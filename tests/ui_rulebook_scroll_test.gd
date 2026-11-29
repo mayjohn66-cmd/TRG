@@ -113,6 +113,7 @@ func run() -> void:
 			var detail: Texture2D = entry.get("texture")
 			if detail is AtlasTexture: detail = detail.atlas
 			check(detail == expected, "Detail uses the draft artwork, including versioned/table overrides: %s" % entry["augment"])
+			check(expected != null and maxi(expected.get_width(),expected.get_height()) >= 512, "360px detail has sufficient source resolution: %s" % entry["augment"])
 	art_book.free()
 	var card_book := Rulebook.new()
 	for entry: Dictionary in card_book._ch_cards()["entries"]:
