@@ -114,6 +114,10 @@ func run() -> void:
 			if detail is AtlasTexture: detail = detail.atlas
 			check(detail == expected, "Detail uses the draft artwork, including versioned/table overrides: %s" % entry["augment"])
 	art_book.free()
+	for role: StringName in [&"back", &"page_next", &"photo_corner"]:
+		var texture: AtlasTexture = Rulebook.NAV_ART.texture(role)
+		check(texture.atlas.get_width() <= 256 and texture.atlas.get_height() <= 256, "Painted navigation remains lightweight: %s" % role)
+		check(Rect2(Vector2.ZERO, texture.atlas.get_size()).encloses(texture.region), "Painted navigation crop stays inside its source: %s" % role)
 	var parent := Control.new()
 	parent.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(parent)
@@ -221,6 +225,15 @@ func run() -> void:
 		var inset := book._book_inset.get_global_rect()
 		check(inset.encloses(book._spread_root.get_node("PhotoSheet").get_global_rect()) and inset.encloses(book._page.get_global_rect()),"Both pages stay inside the book")
 		check(book._spread_root.get_node("PhotoSheet/PhotoCorners")!=null,"Sheet has the four photo corners")
+		for navigation: Button in [book._stage.get_node("CloseBook"), book._arrow_prev, book._arrow_next]:
+			var image := navigation.get_node("PaintedNavigation") as TextureRect
+			check(navigation.get_theme_stylebox("normal") is StyleBoxEmpty, "Complete painted buttons bypass nine-slice deformation")
+			check(image.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED and image.mouse_filter == Control.MOUSE_FILTER_IGNORE, "Navigation keeps artwork proportions and passes pointer input")
+			navigation.button_down.emit()
+			check(is_equal_approx(image.position.y, 2.0), "Pressed artwork settles without moving its hitbox")
+			navigation.button_up.emit()
+			check(is_zero_approx(image.position.y), "Released artwork returns to center")
+		check((book._arrow_prev.get_node("PaintedNavigation") as TextureRect).flip_h and not (book._arrow_next.get_node("PaintedNavigation") as TextureRect).flip_h, "Page directions share one matching painted source")
 		var visual := book._sheet_column.find_child("DetailVisual",true,false) as Control
 		check(visual!=null and visual.size.x>=359.5 and visual.size.y>=359.5,"Left visual frame is 360x360")
 		var boxes := book._page_column.find_children("InfoBox","",true,false)

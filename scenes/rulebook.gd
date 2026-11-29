@@ -23,6 +23,7 @@ const FRAME_EDGE: Color = Color("5fc9a0")
 const TEAL: Color = Color("7cc4b4")
 const TEAL_DARK: Color = Color("4a9a8a")
 const VISUALS = preload("res://scenes/rulebook_visuals.gd")
+const NAV_ART = preload("res://scenes/rulebook_navigation_art.gd")
 const BOARD_PREVIEW_DIR: String = "res://assets/ui/trickcal/board_preview/"
 const DARK_INK: Color = Color("3a2f1f")
 ## 법전 장 (도감 묶음의 법전 탭)과 보드판 장, 카드 장.
@@ -531,15 +532,7 @@ func _build_header() -> void:
 	var back_button := Button.new()
 	back_button.name = "CloseBook"
 	back_button.focus_mode = Control.FOCUS_NONE
-	HubArt.button(back_button, &"round_button", 80)
-	var chevron := HubArt.icon(&"next")
-	chevron.flip_h = true
-	chevron.set_anchors_preset(Control.PRESET_FULL_RECT)
-	chevron.offset_left = 16
-	chevron.offset_top = 14
-	chevron.offset_right = -16
-	chevron.offset_bottom = -14
-	back_button.add_child(chevron)
+	NAV_ART.button(back_button, &"back")
 	back_button.pressed.connect(back)
 	_place(back_button, Vector2(24, 18), Vector2(72, 72))
 	_title = HubKit.outlined("규칙 도감", 50, Color.WHITE, Color("3a3250"), 12)
@@ -1653,6 +1646,7 @@ func _build_spread() -> void:
 	_spread_root.add_child(sheet)
 	var corners := PhotoCorners.new()
 	corners.name = "PhotoCorners"
+	corners.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	corners.set_anchors_preset(Control.PRESET_FULL_RECT)
 	corners.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sheet.add_child(corners)
@@ -1704,19 +1698,12 @@ func _build_arrows() -> void:
 	_place(_arrow_next, Vector2(STAGE.x - SIDE_GUTTER - 18.0 - ARROW_RIGHT_GAP, ARROW_POS_Y), ARROW_SIZE)
 
 
-func _edge_arrow(node_name: String, glyph: String, direction: int) -> Button:
+func _edge_arrow(node_name: String, _glyph: String, direction: int) -> Button:
 	var button := Button.new()
 	button.name = node_name
-	button.text = glyph
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.add_theme_font_size_override("font_size", 30)
-	for state: String in ["normal", "hover", "pressed"]:
-		var fill: Color = Color.WHITE if state == "normal" else (Color("eafaf5") if state == "hover" else Color("c8eee2"))
-		button.add_theme_stylebox_override(state, LobbyTheme.style(fill, TEAL_DARK, 3, 12, 0, 0))
-	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	for key: String in ["font_color", "font_hover_color", "font_pressed_color"]:
-		button.add_theme_color_override(key, TEAL_DARK.darkened(0.2))
+	NAV_ART.button(button, &"page_next", direction < 0)
 	button.pressed.connect(step.bind(direction))
 	return button
 
@@ -2903,19 +2890,15 @@ static func _join_tiles(tiles: Array) -> String:
 
 ## 흰 사진 시트 네 모서리의 사진 코너 장식 (UI-22).
 class PhotoCorners extends Control:
-	const FILL := Color("e8dcbc")
-	const EDGE := Color("c9b78c")
 	const SIDE := 30.0
 	const INSET := 6.0
 
 	func _draw() -> void:
 		for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
 			var origin := Vector2(INSET + corner.x * (size.x - INSET * 2.0), INSET + corner.y * (size.y - INSET * 2.0))
-			var along_x := Vector2(SIDE * (1.0 - corner.x * 2.0), 0)
-			var along_y := Vector2(0, SIDE * (1.0 - corner.y * 2.0))
-			var points := PackedVector2Array([origin, origin + along_x, origin + along_y])
-			draw_colored_polygon(points, FILL)
-			draw_polyline(PackedVector2Array([origin + along_x, origin + along_y]), EDGE, 1.5, true)
+			draw_set_transform(origin, 0.0, Vector2.ONE - corner * 2.0)
+			draw_texture_rect(Rulebook.NAV_ART.texture(&"photo_corner"), Rect2(Vector2.ZERO, Vector2.ONE * SIDE), false)
+		draw_set_transform(Vector2.ZERO)
 
 
 # ---------------------------------------------------------------------------
