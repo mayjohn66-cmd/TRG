@@ -2967,19 +2967,11 @@ class MiniBoard extends Control:
 	## 칸 지도 아래 한두 줄 범례: [색, 이름].
 	static func contrast_legend(id: StringName) -> Array:
 		var def: Dictionary = BoardCatalog.def_of(id)
-		var layout: Dictionary = BoardCatalog.layout_of(id)
 		var shop: Dictionary = BoardCatalog.tile_kind(def["shop"])
 		var items: Array = [[HC_START, L10n.t("출발")], [HC_SHOP, L10n.t(str(shop["name"]))]]
 		if def["portal"] != def["shop"]:
 			var portal: Dictionary = BoardCatalog.PORTAL_KINDS.get(def["portal"], BoardCatalog.tile_kind(def["portal"]))
-			var label: String = L10n.t(str(portal["name"]))
-			var warps: Dictionary = layout.get("portal_warp_targets", {})
-			if bool(portal.get("warps", false)) and not warps.is_empty():
-				var parts: Array[String] = []
-				for from_tile: int in warps.keys():
-					if not parts.has("%d↔%d" % [int(warps[from_tile]), from_tile]):  # 양방향 옷장은 한 번만
-						parts.append("%d↔%d" % [from_tile, int(warps[from_tile])])
-				label = "%s (%s)" % [label, ", ".join(parts)]
+			var label: String = L10n.t(str(portal["name"]))  # 옷장 번호는 적지 않는다: 지도의 점선 화살표가 어디로 가는지 보여 준다 (사용자 요청)
 			items.append([HC_DEVICE, label])
 		return items + [[HC_BOOST, L10n.t("부스터")], [HC_HALFWAY, L10n.t("반환점")], [HC_CORNER, L10n.t("코너")]]
 
