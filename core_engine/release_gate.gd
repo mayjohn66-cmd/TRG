@@ -13,6 +13,24 @@ static var preview: bool = false
 const TOOL_SINCE: Dictionary = {
 	&"DICE_PIRATE": "1.3.0",
 	&"DICE_SCRATCH": "1.3.0",
+	&"DICE_CROC": "1.4.0", &"DICE_FUKUBIKI": "1.4.0", &"DICE_SODA": "1.4.0", &"DICE_KARAOKE": "1.4.0",
+}
+
+
+## 생떼 카드별 공개 버전 (덱 구성·카드 패키지·도감에서 그 버전 전에는 빠진다).
+const CARD_SINCE: Dictionary = {
+	&"ACT_28": "1.4.0", &"ACT_31": "1.4.0", &"ACT_32": "1.4.0", &"ACT_36": "1.4.0",
+	&"CNT_16": "1.4.0", &"TRP_11": "1.4.0",
+}
+
+## 증강별 공개 버전 (드래프트 풀·도감). 기물 진화는 계열 단위로 PAWN_KIND_SINCE를 본다.
+const AUGMENT_SINCE: Dictionary = {
+	&"SUPER_20": "1.4.0", &"SUPER_21": "1.4.0",
+}
+
+## 기물 계열별 공개 버전 (그 계열의 진화 증강 전부).
+const PAWN_KIND_SINCE: Dictionary = {
+	GameEnums.PawnKind.SNACK: "1.4.0",  # 간식 세트 (: 젤리 곰·미니 도넛·미니 푸딩·마카롱)
 }
 
 
@@ -30,6 +48,22 @@ static func is_open(since: String) -> bool:
 
 static func tool_open(tool_id: StringName) -> bool:
 	return is_open(str(TOOL_SINCE.get(tool_id, "")))
+
+
+static func card_open(card_id: StringName) -> bool:
+	return is_open(str(CARD_SINCE.get(card_id, "")))
+
+
+## 증강이 공개되었는가 (판정 도구 교체는 TOOL_SINCE, 기물 진화는 PAWN_KIND_SINCE도 본다).
+static func augment_open(definition: AugmentDef) -> bool:
+	if not is_open(str(AUGMENT_SINCE.get(definition.augment_id, ""))):
+		return false
+	match definition.category:
+		GameEnums.AugmentCategory.TOOL_SWAP:
+			return tool_open(StringName(str(definition.payload)))
+		GameEnums.AugmentCategory.PAWN_EVOLUTION:
+			return is_open(str(PAWN_KIND_SINCE.get(int(definition.payload), "")))
+	return true
 
 
 ## 점으로 나눈 버전 비교: a < b면 -1, 같으면 0, 크면 1.

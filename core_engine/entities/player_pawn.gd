@@ -46,6 +46,17 @@ var melon_size: int = 0
 ## TRPG 기물의 레벨 (처치할 때마다 +1, 잡히면 1로 돌아간다).
 var trpg_level: int = 1
 const TRPG_MAX_LEVEL: int = 5
+## 1.4.0 간식 세트 (V1_4 4.3 · 10.3 C1~C7).
+## 미니 도넛 설탕 코팅: 잡기·함정·스피키를 한 번 막는다 (공격 카드는 못 막는다). 출발선에 있으면 다시 입은 채로 출격한다.
+var sugar_coat: bool = false
+## 미니 푸딩: 출격한 라운드 (0 = 아직 출격 전) · 각성했는가 (각성하면 사출돼도 유지).
+var pudding_round: int = 0
+var pudding_awake: bool = false
+## 젤리 곰: 짝수 라운드 잡기 방어를 쓴 라운드 · 홀수 라운드 +2칸을 쓴 차례 (GameState.turn_serial).
+var jelly_guard_round: int = -1
+var jelly_leap_turn: int = -1
+## 마카롱: 아군 밀어주기를 쓴 차례 (GameState.turn_serial, 차례당 1회).
+var macaron_push_turn: int = -1
 const MELON_MAX: int = 3
 
 
@@ -94,6 +105,12 @@ func evolve(new_kind: GameEnums.PawnKind, new_unit_no: int) -> void:
 	shield_broken_hit = false
 	melon_size = 0
 	trpg_level = 1
+	sugar_coat = sub_type() == GameEnums.PawnSubType.SNACK_DONUT
+	pudding_round = 0
+	pudding_awake = false
+	jelly_guard_round = -1
+	jelly_leap_turn = -1
+	macaron_push_turn = -1
 
 
 func display_label() -> String:
@@ -148,4 +165,7 @@ func reset_to_start() -> void:
 	restrained_turns = 0
 	blocked_this_turn = false
 	carrier = null
+	sugar_coat = sub_type() == GameEnums.PawnSubType.SNACK_DONUT  # 도넛: 출발선에서 다시 코팅을 입고 출격한다 (C3)
+	if not pudding_awake:
+		pudding_round = 0  # 푸딩: 각성 전에 사출되면 숙성이 처음부터 (C5)
 	carried.clear()

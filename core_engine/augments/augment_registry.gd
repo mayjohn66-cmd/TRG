@@ -7,7 +7,7 @@ extends RefCounted
 static var _cache: Array[AugmentDef] = []
 
 ## 교체 대상 판정 도구. 기본 주사위(D6)를 제외한 확정 12종이다.
-const SWAPPABLE_TOOLS: Array[StringName] = [&"YUT", &"HOLDEM", &"LIFE_ROULETTE", &"CHINCHIRO", &"SLOT_777", &"REVOLVER", &"DICE_HWATU", &"DICE_MAHJONG", &"DICE_TAROT", &"DICE_YACHT", &"DICE_BLACKJACK", &"DICE_PINBALL", &"DICE_STOCK", &"DICE_DARTS", &"DICE_OMIKUJI", &"DICE_ICECREAM", &"DICE_COOKIE", &"DICE_CAPSULE", &"DICE_PIRATE", &"DICE_SCRATCH"]
+const SWAPPABLE_TOOLS: Array[StringName] = [&"YUT", &"HOLDEM", &"LIFE_ROULETTE", &"CHINCHIRO", &"SLOT_777", &"REVOLVER", &"DICE_HWATU", &"DICE_MAHJONG", &"DICE_TAROT", &"DICE_YACHT", &"DICE_BLACKJACK", &"DICE_PINBALL", &"DICE_STOCK", &"DICE_DARTS", &"DICE_OMIKUJI", &"DICE_ICECREAM", &"DICE_COOKIE", &"DICE_CAPSULE", &"DICE_PIRATE", &"DICE_SCRATCH", &"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE"]
 
 
 ## 기본 가중치 (augments_table.csv weight가 우선). 계열이 뽑힐 확률은 계열 평균 가중치에 비례한다.
@@ -55,10 +55,10 @@ static func all() -> Array[AugmentDef]:
 			utility.min_round = 2
 			_cache.append(utility)
 		_apply_table(_cache)
-		# 다음 버전용 판정 도구(ReleaseGate.TOOL_SINCE)는 그 버전이 되기 전까지 증강 풀·도감에서 뺀다 (표에 줄이 있어도)
+		# 다음 버전용 증강(판정 도구 TOOL_SINCE · 기물 계열 PAWN_KIND_SINCE · 초증강 등 AUGMENT_SINCE)은 그 버전이 되기 전까지 증강 풀·도감에서 뺀다 (표에 줄이 있어도)
 		var released: Array[AugmentDef] = []
 		for definition: AugmentDef in _cache:
-			if definition.category != GameEnums.AugmentCategory.TOOL_SWAP or ReleaseGate.tool_open(StringName(str(definition.payload))):
+			if ReleaseGate.augment_open(definition):
 				released.append(definition)
 		_cache = released
 		apply_board_variants(_cache)

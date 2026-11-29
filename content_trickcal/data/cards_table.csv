@@ -52,3 +52,4 @@ ACT_25,TRUE,INSTANT,회유책,,[기타 발동] 밴·스킵·해킹이 걸린 채
 ACT_26,TRUE,INSTANT,수은 가드,,[버프 발동] 내 말 하나에 수은 보호막 · 공격 카드로 출발선으로 사출되는 것을 1회 막음,,2,ACT_26.png,Mercury Guard,,[Buff] Coat one of your pawns in mercury - blocks one ejection from an attack card.,水銀ガード,,[バフ発動] 自分の駒1つに水銀の盾・攻撃カードによる射出を1回防ぐ
 CNT_10,TRUE,COUNTER,민트초코,,[공격 방어] 공격 카드를 막고 카드 1장 획득,,1,CNT_10.png,Mint Chocolate,,[Attack Guard] Block an attack card and draw 1 card.,ミントチョコ,,[攻撃ガード] 攻撃カードを防ぎ、カードを1枚獲得する
 CNT_11,TRUE,COUNTER,긴급수리,,[공격 방어] 공격 카드를 막고 상대가 쓴 그 카드를 내 손패로 획득,,1,CNT_11.png,Emergency Repair,,[Attack Guard] Block an attack card and take the card the opponent used into your hand.,緊急修理,,[攻撃ガード] 攻撃カードを防ぎ、相手が使ったカードを手札に獲得
+CNT_16,TRUE,COUNTER,계획대로,,[기타 방어] 공격·잡기·함정을 막지 않고 그대로 받는 대신 카드 {p1}장 획득,3,1,CNT_16.png,Just As Planned,,"[Misc Guard] Take the attack, capture or trap as is, and draw {p1} cards instead.",計画通り,,[その他ガード] 攻撃・捕獲・罠を防がずにそのまま受ける代わりにカードを{p1}枚獲得

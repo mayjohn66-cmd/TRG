@@ -37,6 +37,11 @@ const SHOP_KINDS: Dictionary = {
 		"name": "정령 칸", "toast": "정령!", "law_tag": "[기운 목표]", "visit_stamp": "정령의 기운 모음! (%d/%d)", "legend": "정령 칸 (매 라운드 정령이 바뀜)", "legend_color": Color("bfe7df"),
 		"tiles_key": "spirit_tiles", "words": {"ko": "정령 칸", "en": "spirit tile", "ja": "精霊マス"},  # 일본어(ja) 값은 일본어 화면에서 _JA 글꼴(Mochiy Pop One)로 그린다
 		"band": Color("63c7b2"), "edge": Color("2f7f73"), "ink": Color("1d5a51"), "decal": "res://assets/board/decals/BOARD_SPIRIT.png", "decal_span": 0.8},
+	# 유령 늪 (1.4.0): 빵집과 같은 규칙(딱 멈추면 카드 1장 · LAW_02 기록)인데, 4곳 중 1곳에 스피키가 몰래 숨어 있다 (GhostSwamp)
+	&"pumpkin_patch": {"rulebook": {"art": &"pumpkin", "tone": Color("e8590c"), "summary": "딱 멈추면 [b]생떼 카드 1장[/b]. 그런데 4곳 중 한 곳에 [b]스피키[/b]가 몰래 숨어 있어요. 거기 딱 멈추면 출발선으로 날아가요 (지나가기만 하면 안전, 1회 보호막으로 막을 수 있어요). 한 번 튀어나온 스피키는 다음 라운드까지 쉬었다가 다시 숨어요."},
+		"name": "호박밭", "toast": "호박 수확!", "law_tag": "[호박 목표]", "visit_stamp": "호박 수확! (%d/%d)", "legend": "호박밭 (카드 1장, 스피키 주의)", "legend_color": Color("ffc078"),
+		"words": {"ko": "호박밭", "en": "pumpkin patch", "ja": "かぼちゃ畑"},
+		"band": Color("ff922b"), "edge": Color("c2560c"), "ink": Color("7a3306"), "decal": "res://assets/board/decals/BOARD_PUMPKIN.png", "decal_span": 0.8},
 }
 ## 옷장 자리(portal_tiles) 칸 종류: 종류마다 규칙이 다르다 (옷장 = 왕복 워프, 자판기 = 랜덤 음료 버프, 가마솥 = 랜덤 물약).
 ## tiles_key: BoardSpec에서 이 칸들을 담는 목록 이름 / warps: 옷장처럼 워프가 있는가 / legend: 도감 미니 보드 범례 / 색·그림 키는 SHOP_KINDS와 같다
@@ -53,6 +58,10 @@ const PORTAL_KINDS: Dictionary = {
 	&"spirit": {"rulebook": {"art": &"spirit", "tone": Color("2f9e8f"), "summary": "매 라운드 [b]하급 정령[/b]이 자리를 바꿔 깃들어요."},
 		"name": "정령 칸", "tiles_key": "spirit_tiles", "warps": false, "legend": "정령 칸 (매 라운드 정령이 바뀜)", "legend_color": Color("bfe7df"),
 		"band": Color("63c7b2"), "edge": Color("2f7f73"), "ink": Color("1d5a51"), "decal": "res://assets/board/decals/BOARD_SPIRIT.png", "decal_span": 0.8},
+	# 유령 늪 (1.4.0): 딱 멈추면 차원문이 열려 50% 셰이디(혼돈 3종) / 50% 림(질서 3종) (GhostSwamp)
+	&"rift": {"rulebook": {"art": &"rift", "tone": Color("7048e8"), "summary": "딱 멈추면 [b]차원문[/b]이 열려요. 반반 확률로 혼돈의 [b]셰이디[/b](턴 종료 · 손패 전부 교체 · 말 랜덤 교체) 또는 질서의 [b]림[/b](반대편 차원문 워프 · 카드 2장 · 1회 보호막)이 나와요."},
+		"name": "차원문", "tiles_key": "rift_tiles", "warps": false, "legend": "차원문 (셰이디 또는 림)", "legend_color": Color("d0bfff"),
+		"band": Color("9775fa"), "edge": Color("5f3dc4"), "ink": Color("3b1f8a"), "decal": "res://assets/board/decals/BOARD_RIFT.png", "decal_span": 0.82},
 }
 
 ## 보드 목록. 키:
@@ -109,6 +118,24 @@ const BOARDS: Array[Dictionary] = [
 				"win_reason": "정령들아, 나에게 힘을 조금만 나눠줘! — 특대 정령 원기옥 완성!", "result_phrase": "SPIRIT BOMB!", "geometry_key": "LAW_02:S",
 				"theme": {"font": "bungee", "headline": "SPIRIT BOMB!", "lines": "SPIRIT\nBOMB!", "ink": "0b2533", "accent": "2cc7c2", "tilt": -0.055},
 				"paper": "e3f6f7", "comic_title": {"upper": "aef5ff", "lower": "ffffff", "shadow": "126b7a"}},
+		}},
+	# 유령 늪 (1.4.0, V1_4_UPDATE_PLAN 2절): 호박밭(+숨은 스피키) · 차원문(셰이디/림) · 전용 특수 승리 잭 오 랜턴
+	{"id": &"ghost_swamp", "settings_note": "호박밭 한 곳에 스피키가 숨어 있고, 차원문에서는 셰이디나 림이 나와요.", "since": "1.4.0", "name": "유령 늪", "desc": "유령들의 늪 · 호박밭(카드, 숨은 스피키 주의)과 차원문(셰이디의 혼돈 또는 림의 질서)", "tiles": 32,
+		"shop": &"pumpkin_patch", "portal": &"rift", "surface": "res://assets/board/ghost_swamp/board_surface.png",
+		"palette": {  # 안개 낀 늪: 회청색 타일 · 보랏빛 늪 안개 코너 · 도깨비불 청록 반환점 · 인광 부스터
+			"fill": Color("e8f1f0"), "edge": Color("465973"), "ink": Color("223147"), "band": Color("8fa9c2"),
+			"corner_edge": Color("5c4680"), "corner_ink": Color("3f2c5e"), "corner_fill": Color("ebe5f5"),
+			"half_edge": Color("2f7d6e"), "half_ink": Color("1f5a4f"), "half_fill": Color("dff2ea"),
+			"shadow": Color(0.1, 0.12, 0.22, 0.16),
+			"dash_base": Color("192938"), "dash_inner": Color("52e5b7"), "dash_pulse": Color("a678ff"), "dash_rim": Color("e6fcf5")},
+		"law_variants": {
+			# 잭 오 랜턴 (V1_4 2.3·9.1): 호박밭에서 호박 6개를 거둬 거대 잭 오 랜턴을 깨운다 (스피키가 튀어나온 멈춤은 세지 않는다)
+			"LAW_02": {"name": "잭 오 랜턴", "condition": "호박밭에 {p1}회 멈춤",
+				"card_title": {"ko": "[특수 승리] 잭 오 랜턴", "en": "[Special Win] Jack-o'-Lantern", "ja": "[特殊勝利] ジャック・オー・ランタン"},
+				"icon": "laws/LAW_02_JACK_O_LANTERN.png", "stage": &"jack_o_lantern",
+				"win_reason": "호박밭 %d회 수확 · 잭 오 랜턴 완성!", "result_phrase": "JACK-O'-LANTERN!", "geometry_key": "LAW_02:G",
+				"theme": {"font": "bungee", "headline": "JACK-O'-LANTERN!", "lines": "JACK-O'-\nLANTERN!", "ink": "1a0f24", "accent": "ff8c1a", "tilt": -0.055},
+				"paper": "f5ead8", "comic_title": {"upper": "ffd8a8", "lower": "ffffff", "shadow": "7a3306"}},
 		}},
 ]
 

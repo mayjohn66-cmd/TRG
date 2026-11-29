@@ -9,6 +9,7 @@ const ALL_IDS: Array[StringName] = [
 	&"DICE_HWATU", &"DICE_MAHJONG", &"DICE_TAROT", &"DICE_YACHT", &"DICE_BLACKJACK", &"DICE_PINBALL",
 	&"DICE_STOCK", &"DICE_DARTS", &"DICE_OMIKUJI", &"DICE_ICECREAM", &"DICE_COOKIE", &"DICE_CAPSULE",
 	&"DICE_PIRATE", &"DICE_SCRATCH",
+	&"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE",  # 1.4.0 (ReleaseGate.TOOL_SINCE)
 ]
 
 
@@ -42,6 +43,10 @@ static func _create_default(id: StringName) -> BaseJudgmentTool:
 		&"DICE_CAPSULE": return ToolCapsuleGacha.new()
 		&"DICE_PIRATE": return ToolPirateRoulette.new()
 		&"DICE_SCRATCH": return ToolScratchLottery.new()
+		&"DICE_CROC": return ToolCrocRoulette.new()
+		&"DICE_FUKUBIKI": return ToolFukubiki.new()
+		&"DICE_SODA": return ToolSodaShake.new()
+		&"DICE_KARAOKE": return ToolKaraoke.new()
 	push_error("ToolRegistry: 알 수 없는 도구 ID '%s'" % id)
 	return null
 
@@ -69,6 +74,10 @@ const TABLES: Dictionary = {
 	&"DICE_CAPSULE": "미니어처표: 버터(2) / 셰이디(3) / 벨리타(4) / 죠안(6) / ★시크릿 에르핀(8칸+한번더)",
 	&"DICE_PIRATE": "누적표: 칼 1개 +2칸(최대 14) / 해적(8구멍 중 1개) 0칸·턴 종료 / 멈추면 누적 칸만큼",
 	&"DICE_SCRATCH": "당첨표: 문양 3개 일치(12칸+한번더) / 2개(5) / 1개(1) / 꽝(0) / ★일치한 칸이 황금 문양이면 2배",
+	&"DICE_CROC": "누적표: 이빨 누를 때마다 +2 → +3 → +3 → +4 (누적 2·5·8·12, 최대 4번) / 함정 이빨(8개 중 1개) 0칸·턴 종료 / 멈추면 누적 칸만큼",
+	&"DICE_FUKUBIKI": "구슬표: 흰(2) / 파랑(5) / 빨강(7) / 금(9) / ★무지개 특등(11칸+한번더)",
+	&"DICE_SODA": "누적표: 기본 2칸, 흔들 때마다 +3칸(최대 4번 = 14칸) / 폭발 확률 10·20·35·50% → 0칸·턴 종료 / 따면 누적 칸만큼",
+	&"DICE_KARAOKE": "점수표: 60점대(1) / 70점대(3) / 80점대(5) / 90점대(7) / ★100점(9칸+한번더)",
 }
 
 
@@ -94,6 +103,8 @@ const ZERO_OUTCOME: Array[StringName] = [
 	&"DICE_OMIKUJI",  # 대흉: 0칸 + 턴 종료
 	&"DICE_PIRATE",  # 해적: 누적 0칸 + 턴 종료
 	&"DICE_SCRATCH",  # 꽝: 0칸
+	&"DICE_CROC",  # 함정 이빨: 누적 0칸 + 턴 종료
+	&"DICE_SODA",  # 캔 폭발: 누적 0칸 + 턴 종료
 ]
 
 
@@ -101,6 +112,7 @@ const ZERO_OUTCOME: Array[StringName] = [
 const NATURAL_JACKPOT: Dictionary = {
 	&"YUT": 5, &"HOLDEM": 15, &"SLOT_777": 20, &"DICE_HWATU": 8, &"DICE_MAHJONG": 12,
 	&"DICE_YACHT": 12, &"DICE_BLACKJACK": 11, &"DICE_PINBALL": 10, &"DICE_STOCK": 20, &"DICE_DARTS": 10, &"DICE_OMIKUJI": 8, &"DICE_COOKIE": 8, &"DICE_CAPSULE": 8, &"DICE_SCRATCH": 12,
+	&"DICE_FUKUBIKI": 11, &"DICE_KARAOKE": 9,
 }
 
 

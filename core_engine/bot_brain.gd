@@ -505,6 +505,10 @@ static func should_stop_roulette(tool: BaseJudgmentTool, pull_target: int) -> bo
 		return false
 	if tool is ToolPirateRoulette:
 		return (tool as ToolPirateRoulette).swords >= pull_target + 1
+	if tool is ToolCrocRoulette:  # 악어: 3번 누르고 멈춘다 (EV 최적, 쉬움은 2번, V1_4 10.2 B3)
+		return (tool as ToolCrocRoulette).pressed.size() >= pull_target
+	if tool is ToolSodaShake:  # 탄산캔: 2번 흔들고 딴다 (EV 최적, 쉬움은 1번)
+		return (tool as ToolSodaShake).shakes >= pull_target
 	if not (tool is ToolRussianRoulette):
 		return false
 	return (tool as ToolRussianRoulette).accumulated >= ToolRussianRoulette.STEPS_PER_EMPTY * pull_target
@@ -737,6 +741,20 @@ static func skill_option(state: GameState, pawn: PlayerPawn) -> Dictionary:
 			return {"params": {}, "value": SKILL_USE_THRESHOLD + 1.0} if not state.board.get_tile(pawn.current_tile_idx).has_trap() else {}
 		&"extra_roll":
 			return {"params": {}, "value": SKILL_USE_THRESHOLD + 2.0}  # 한 번 더!: 굴리기 전에 바로 쓴다
+		&"jelly_snack":  # 손패가 넉넉하면 1칸 손해를 감수하고 카드 2장
+			var room: int = state.hand_limit(pawn.owner_id) - (state.hands.get(pawn.owner_id, []) as Array).size()
+			return {"params": {}, "value": SKILL_USE_THRESHOLD + 1.0} if room >= 2 else {}
+		&"sugar_recoat", &"pudding_rush":
+			return {"params": {}, "value": SKILL_USE_THRESHOLD + 1.0}
+		&"macaron_call":
+			var waiting: Array[PlayerPawn] = PawnSkills.drop_partners(state, pawn)
+			if waiting.is_empty():
+				return {}
+			var value: float = SKILL_USE_THRESHOLD + 1.5
+			for leader: PlayerPawn in state.leaders_at(PawnSkills.snack_back_tile(state, pawn)):
+				if leader.owner_id != pawn.owner_id and leader.has_left_start and not MoveExecutor.is_capture_immune(state, leader):
+					value += pawn_progress(state, leader)
+			return {"params": {"partner": waiting[0].entity_id}, "value": value}
 	return {}
 
 

@@ -24,6 +24,16 @@ static func is_ready(pawn: PlayerPawn) -> bool:
 		return not pawn.skill_used and not pawn.is_finished and pawn.carrier == null
 	if PawnCatalog.PROMOTED_SKILLS.has(skill) and not pawn.promoted:
 		return false
+	match skill:  # 간식 (1.4.0): 효과가 없을 때는 쓰지 않는다
+		&"jelly_snack":
+			if pawn.current_tile_idx == 1:
+				return false  # 1번 칸에서는 뒤로 갈 곳이 없다
+		&"sugar_recoat":
+			if pawn.sugar_coat:
+				return false
+		&"pudding_rush":
+			if pawn.pudding_awake:
+				return false
 	return has_skill(pawn) and not pawn.skill_used and pawn.has_left_start and not pawn.is_finished \
 			and pawn.carrier == null and pawn.current_tile_idx != GameEnums.GOAL_TILE \
 			and not pawn.is_imprisoned and not pawn.blocked_this_turn and pawn.restrained_turns <= 0
@@ -116,6 +126,14 @@ static func drop_partners(state: GameState, fu: PlayerPawn) -> Array[PlayerPawn]
 				and not pawn.is_imprisoned and not pawn.blocked_this_turn and pawn.restrained_turns <= 0:
 			result.append(pawn)
 	return result
+
+
+## 간식 필살기 뒤 1칸 (젤리 곰 뒤로 1칸 · 마카롱 합류 위치): 온 길의 직전 칸, 1번 미만(출발선)이면 1번 (C7).
+static func snack_back_tile(state: GameState, pawn: PlayerPawn) -> int:
+	var back: int = pawn.step_history[pawn.step_history.size() - 2] if pawn.step_history.size() >= 2 else state.board.default_previous(pawn.current_tile_idx)
+	if back == GameEnums.GOAL_TILE or back == pawn.current_tile_idx or not state.board.is_valid_tile(back) or back < 1:
+		back = 1
+	return back
 
 
 ## 낙하 위치: 보병 바로 뒷칸 (온 길의 직전 타일). 뒷칸이 출발선이거나 없으면 앞칸(한 칸 전진한 타일). 둘 다 쓸 수 없으면 -1.

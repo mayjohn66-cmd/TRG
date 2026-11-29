@@ -62,6 +62,19 @@ var cauldron_potion: StringName = &""
 var spirit: StringName = &""
 ## 그 정령이 있던 칸 (불 정령으로 뒤로 밀려도 원래 칸).
 var spirit_tile: int = -1
+## 유령 늪: 스피키가 튀어나온 칸 (-1이면 없음)과 결과 (막았으면 spiky_blocked, 사출된 말 id들).
+var spiky_tile: int = -1
+## 마카롱이 밀어 준 아군 말 id (-1이면 없음, 1.4.0).
+var macaron_pushed: int = -1
+var spiky_blocked: bool = false
+var spiky_ejected: Array[int] = []
+## 유령 늪: 차원문이 열린 칸 (-1이면 없음) · 나온 쪽(shady/rim) · 효과 · 결과 세부 (교체 대상 말·새로 받은 카드 수·워프 도착 칸).
+var rift_tile: int = -1
+var rift_side: StringName = &""
+var rift_effect: StringName = &""
+var rift_detail: Dictionary = {}
+## 셰이디 [그대로 턴 종료]: 이번 차례에 남은 굴림(재굴림·한 번 더·쌓인 눈금)을 모두 취소한다.
+var end_turn_now: bool = false
 ## 리벤지 부스터로 더해진 칸 수 (0이면 발동하지 않음)와 그때의 최종 계획 칸 수.
 var revenge_bonus: int = 0
 var revenge_total: int = 0
@@ -95,6 +108,18 @@ func merge(other: MoveReport) -> void:
 		vending_drink = other.vending_drink
 	if cauldron_potion == &"":
 		cauldron_potion = other.cauldron_potion
+	if macaron_pushed == -1:
+		macaron_pushed = other.macaron_pushed
+	if spiky_tile == -1:
+		spiky_tile = other.spiky_tile
+		spiky_blocked = other.spiky_blocked
+		spiky_ejected = other.spiky_ejected
+	if rift_tile == -1:
+		rift_tile = other.rift_tile
+		rift_side = other.rift_side
+		rift_effect = other.rift_effect
+		rift_detail = other.rift_detail
+	end_turn_now = end_turn_now or other.end_turn_now
 	effect_names.append_array(other.effect_names)
 	cannon_bonus = cannon_bonus or other.cannon_bonus
 	pushed_back = pushed_back or other.pushed_back
@@ -153,4 +178,13 @@ func to_dict() -> Dictionary:
 		"cauldron_potion": cauldron_potion,
 		"spirit": spirit,
 		"spirit_tile": spirit_tile,
+		"spiky_tile": spiky_tile,
+		"macaron_pushed": macaron_pushed,
+		"spiky_blocked": spiky_blocked,
+		"spiky_ejected": spiky_ejected,
+		"rift_tile": rift_tile,
+		"rift_side": rift_side,
+		"rift_effect": rift_effect,
+		"rift_detail": rift_detail,
+		"end_turn_now": end_turn_now,
 	}

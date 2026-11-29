@@ -15,6 +15,7 @@ const SET_NAMES: Dictionary = {
 	GameEnums.PawnKind.ARCADE: "아케이드",
 	GameEnums.PawnKind.TRPG: "TRPG",
 	GameEnums.PawnKind.COLLECTIBLE: "수집품",
+	GameEnums.PawnKind.SNACK: "간식",
 }
 const EVOLVABLE_SETS: Array[GameEnums.PawnKind] = [
 	GameEnums.PawnKind.YUT,
@@ -26,6 +27,7 @@ const EVOLVABLE_SETS: Array[GameEnums.PawnKind] = [
 	GameEnums.PawnKind.ARCADE,
 	GameEnums.PawnKind.TRPG,
 	GameEnums.PawnKind.COLLECTIBLE,
+	GameEnums.PawnKind.SNACK,  # 1.4.0 (ReleaseGate.PAWN_KIND_SINCE)
 ]
 const SubType := GameEnums.PawnSubType
 ## 세트별 1~4호기(체스는 5번째 = 승진한 퀸)의 세부 기물.
@@ -39,6 +41,7 @@ const SUB_TYPES: Dictionary = {
 	GameEnums.PawnKind.ARCADE: [SubType.CHECKERS_KING, SubType.LUDO_AVENGER, SubType.POOL_8BALL, SubType.KART_STAR, SubType.MINESWEEPER_FLAG, SubType.MOB_KYUI, SubType.ODD_MELON],
 	GameEnums.PawnKind.TRPG: [SubType.TRPG_WARRIOR, SubType.TRPG_MAGE, SubType.TRPG_ARCHER, SubType.TRPG_ROGUE],
 	GameEnums.PawnKind.COLLECTIBLE: [SubType.COLLECT_COROTTO, SubType.COLLECT_CHIBI],
+	GameEnums.PawnKind.SNACK: [SubType.SNACK_JELLY_BEAR, SubType.SNACK_DONUT, SubType.SNACK_PUDDING, SubType.SNACK_MACARON],
 }
 ## 세부 기물 이름 / 보드 위 한 글자 라벨 / 한 줄 능력 설명.
 const SUB_NAMES: Dictionary = {
@@ -52,6 +55,7 @@ const SUB_NAMES: Dictionary = {
 	SubType.MOB_KYUI: "아케이드:모브 큐이", SubType.ODD_MELON: "아케이드:괴상한 멜론",
 	SubType.TRPG_WARRIOR: "TRPG:전사", SubType.TRPG_MAGE: "TRPG:마법사", SubType.TRPG_ARCHER: "TRPG:궁수", SubType.TRPG_ROGUE: "TRPG:도적",
 	SubType.COLLECT_COROTTO: "수집품:코롯토", SubType.COLLECT_CHIBI: "수집품:치비구루미",
+	SubType.SNACK_JELLY_BEAR: "간식:젤리 곰", SubType.SNACK_DONUT: "간식:미니 도넛", SubType.SNACK_PUDDING: "간식:미니 푸딩", SubType.SNACK_MACARON: "간식:마카롱",
 }
 ## 나리(成り) 승급 뒤 이름 / 한 글자 라벨 (보병 -> 토금, 비차 -> 용왕, 각행 -> 용마, 계마 -> 성계).
 const PROMOTED_NAMES: Dictionary = {
@@ -71,6 +75,7 @@ const SUB_LETTERS: Dictionary = {
 	SubType.MOB_KYUI: "큐", SubType.ODD_MELON: "멜",
 	SubType.TRPG_WARRIOR: "전", SubType.TRPG_MAGE: "마", SubType.TRPG_ARCHER: "궁", SubType.TRPG_ROGUE: "도",
 	SubType.COLLECT_COROTTO: "코", SubType.COLLECT_CHIBI: "치",
+	SubType.SNACK_JELLY_BEAR: "곰", SubType.SNACK_DONUT: "넛", SubType.SNACK_PUDDING: "푸", SubType.SNACK_MACARON: "롱",
 }
 ## 영어 화면의 보드판 라벨 (한두 글자).
 const PROMOTED_LETTERS_EN: Dictionary = {
@@ -87,6 +92,7 @@ const SUB_LETTERS_EN: Dictionary = {
 	SubType.MOB_KYUI: "Ky", SubType.ODD_MELON: "Me",
 	SubType.TRPG_WARRIOR: "Wr", SubType.TRPG_MAGE: "Mg", SubType.TRPG_ARCHER: "Ar", SubType.TRPG_ROGUE: "Rg",
 	SubType.COLLECT_COROTTO: "Co", SubType.COLLECT_CHIBI: "Cg",
+	SubType.SNACK_JELLY_BEAR: "Jb", SubType.SNACK_DONUT: "Dn", SubType.SNACK_PUDDING: "Pd", SubType.SNACK_MACARON: "Mc",
 }
 ## 일본어 화면의 보드판 라벨 (한 글자, 한자·가나).
 const PROMOTED_LETTERS_JA: Dictionary = {
@@ -103,6 +109,7 @@ const SUB_LETTERS_JA: Dictionary = {
 	SubType.MOB_KYUI: "瓜", SubType.ODD_MELON: "メ",
 	SubType.TRPG_WARRIOR: "戦", SubType.TRPG_MAGE: "魔", SubType.TRPG_ARCHER: "弓", SubType.TRPG_ROGUE: "盗",
 	SubType.COLLECT_COROTTO: "コ", SubType.COLLECT_CHIBI: "チ",
+	SubType.SNACK_JELLY_BEAR: "熊", SubType.SNACK_DONUT: "輪", SubType.SNACK_PUDDING: "プ", SubType.SNACK_MACARON: "マ",
 }
 ## 언어별 보드판 라벨 표 (한국어는 SUB_LETTERS·PROMOTED_LETTERS).
 const LETTERS_BY_LANG: Dictionary = {"en": [SUB_LETTERS_EN, PROMOTED_LETTERS_EN], "ja": [SUB_LETTERS_JA, PROMOTED_LETTERS_JA]}
@@ -141,6 +148,10 @@ const SUB_ABILITIES: Dictionary = {
 	SubType.TRPG_ROGUE: "처치하면 레벨 업 → 곧바로 추가 전진 (Lv마다 +1칸, 최대 +3칸)",
 	SubType.COLLECT_COROTTO: "완주하면 수집 버프: 주사위 결과 +1 (영구)",
 	SubType.COLLECT_CHIBI: "완주하면 수집 버프: 턴 종료 눈금이 나와도 절반 확률로 다시 굴림",
+	SubType.SNACK_JELLY_BEAR: "홀수 라운드: 도착 칸 다음 칸이 비면 +2칸 · 짝수 라운드: 잡기 1회 방어",
+	SubType.SNACK_DONUT: "출격할 때마다 설탕 코팅(잡기·함정·스피키 1회 방어) · 깨지면 그 칸에 끈적 함정",
+	SubType.SNACK_PUDDING: "출격 후 2라운드 숙성(이동 -1칸) → 3라운드째 각성해 영구 이동 +2칸",
+	SubType.SNACK_MACARON: "지나가거나 멈춘 칸의 아군 말을 +2칸 밀어 준다 (차례당 1회)",
 }
 ## 1회용 필살기: 세부 기물 -> 스킬 ID / 이름 / 설명. 필살기가 없으면 스킬 ID가 빈 값이다.
 const SKILL_IDS: Dictionary = {
@@ -166,6 +177,10 @@ const SKILL_IDS: Dictionary = {
 	SubType.TRPG_MAGE: &"fireball",
 	SubType.TRPG_ARCHER: &"arrow_shot",
 	SubType.TRPG_ROGUE: &"stealth",
+	SubType.SNACK_JELLY_BEAR: &"jelly_snack",
+	SubType.SNACK_DONUT: &"sugar_recoat",
+	SubType.SNACK_PUDDING: &"pudding_rush",
+	SubType.SNACK_MACARON: &"macaron_call",
 }
 ## 나리 승급해야 쓸 수 있는 필살기 (용왕·용마).
 const PROMOTED_SKILLS: Array[StringName] = [&"slash", &"horse"]
@@ -192,6 +207,10 @@ const SKILL_NAMES: Dictionary = {
 	&"fireball": "파이어볼",
 	&"arrow_shot": "애로우샷",
 	&"stealth": "은밀기동",
+	&"jelly_snack": "말랑 간식",
+	&"sugar_recoat": "설탕 재코팅",
+	&"pudding_rush": "즉시 완성",
+	&"macaron_call": "마카롱 합류",
 }
 const SKILL_TEXTS: Dictionary = {
 	&"shoot": "조준 발사 → 적 전원 출발선, 근처 안착",
@@ -216,7 +235,20 @@ const SKILL_TEXTS: Dictionary = {
 	&"fireball": "가장 앞에 있는 적의 말 처치",
 	&"arrow_shot": "가장 뒤에 있는 적의 말 처치",
 	&"stealth": "이번 차례 동안 사출 면역",
+	&"jelly_snack": "이 말을 뒤로 1칸 옮기고 카드 2장 획득 (1번 칸에서는 못 씀)",
+	&"sugar_recoat": "설탕 코팅을 즉시 다시 입힌다",
+	&"pudding_rush": "숙성을 건너뛰고 바로 각성 (영구 이동 +2칸)",
+	&"macaron_call": "대기 말 1개를 이 말 바로 뒤 칸으로 즉시 출격",
 }
+
+
+## 지금 버전에서 고를 수 있는 기물 세트 (다음 버전 세트는 ReleaseGate.PAWN_KIND_SINCE로 잠긴다: 변이·돌연변이·도감이 미리 내주지 않게).
+static func released_sets() -> Array[GameEnums.PawnKind]:
+	var sets: Array[GameEnums.PawnKind] = []
+	for kind: GameEnums.PawnKind in EVOLVABLE_SETS:
+		if ReleaseGate.is_open(str(ReleaseGate.PAWN_KIND_SINCE.get(int(kind), ""))):
+			sets.append(kind)
+	return sets
 
 
 ## 말 하나의 이름/라벨: 나리 승급한 쇼기 기물은 승급 이름·글자를 쓴다.

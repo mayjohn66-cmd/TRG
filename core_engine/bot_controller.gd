@@ -280,11 +280,21 @@ func _step_turn_begin() -> void:
 	_act(player_id, &"proceed")
 
 
+## 1.4.0 이어 굴리기 도구의 멈춤 기준 (V1_4 10.2 B3): 악어 3번 · 탄산 2번, 쉬운 난이도(1~2단계)는 1번 적게. 나머지는 2~3번 그대로.
+func _new_tool_target(tool: BaseJudgmentTool) -> int:
+	var easy: int = 1 if difficulty >= BotTemper.LEVEL_MIN and difficulty <= BotTemper.EARLY_MERCY_MAX_LEVEL else 0
+	if tool is ToolCrocRoulette:
+		return 3 - easy
+	if tool is ToolSodaShake:
+		return 2 - easy
+	return _roulette_pull_target
+
+
 ## 굴리기: 러시안 룰렛은 2~3번 당긴 뒤 멈추고, 야추는 고정·다시 굴리기, 블랙잭은 16 이하 히트·17 이상 스탠드, 나머지는 그냥 굴린다.
 func _step_roll() -> void:
 	var player_id: int = manager.current_player_id()
 	var tool: BaseJudgmentTool = manager.state.tools[player_id]
-	if BotBrain.should_stop_roulette(tool, _roulette_pull_target):
+	if BotBrain.should_stop_roulette(tool, _new_tool_target(tool)):
 		_act(player_id, &"stop")
 	elif tool is ToolYacht and tool.has_pending_state():
 		# 야추: 가장 많이 겹친 눈금을 고정하고 1~2번 다시 굴린 뒤 확정한다.

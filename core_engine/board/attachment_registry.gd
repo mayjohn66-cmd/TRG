@@ -23,6 +23,7 @@ static func create(attachment_id: String) -> TileAttachment:
 		"TRP_C05": return TrapIfrit.new()
 		"HOTEL": return Hotel.new()
 		"TRP_CUKE": return TrapCucumber.new()
+		"TRP_SYRUP": return TrapSyrup.new()
 	push_error("AttachmentRegistry: 알 수 없는 설치물 ID '%s'" % attachment_id)
 	return null
 

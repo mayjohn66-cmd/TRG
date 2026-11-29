@@ -839,6 +839,8 @@ func _build_card_filters() -> void:
 static func card_filter_count(category: int) -> int:
 	var total: int = 0
 	for card_id: StringName in CardRegistry.DECK_COMPOSITION.keys():
+		if not ReleaseGate.card_open(card_id):
+			continue  # 다음 버전 카드는 도감에서도 빠진다
 		if category < 0 or int(CardRegistry.get_card(card_id).category) == category:
 			total += 1
 	return total
@@ -2559,7 +2561,16 @@ func _kind_block(kind_id: StringName, board_id: StringName) -> Dictionary:
 		&"vending": block["rows"] = _drink_rows()
 		&"cauldron": block["rows"] = _potion_rows()
 		&"spirit": block["rows"] = _spirit_rows()
+		&"rift": block["rows"] = _rift_rows()
 	return block
+
+
+## 유령 늪 차원문: 셰이디 3종 · 림 3종 (각 1/6).
+func _rift_rows() -> Array:
+	var rows: Array = []
+	for effect: Dictionary in GhostSwamp.EFFECTS:
+		rows.append(["%s · %s" % [GhostSwamp.side_name(effect["side"]), str(effect["name"])], str(effect["text"])])
+	return rows
 
 
 func _spirit_rows() -> Array:
@@ -2696,7 +2707,7 @@ static func _augments(category: GameEnums.AugmentCategory) -> Array[AugmentDef]:
 
 func _ch_pawns() -> Dictionary:
 	var entries: Array = [
-		{"title": "진화와 필살기", "art": &"pawn_ability", "tone": Color("f08aa8"), "chips": ["%d계열" % PawnCatalog.EVOLVABLE_SETS.size(), "필살기 1회"],
+		{"title": "진화와 필살기", "art": &"pawn_ability", "tone": Color("f08aa8"), "chips": ["%d계열" % PawnCatalog.released_sets().size(), "필살기 1회"],
 			"summary": "증강의 [b]기물 진화[/b]로 기본 말 하나를 오른쪽 기물로 진화시켜요.",
 			"rows": _family_rows(),
 			"points": ["보드 위 말에는 한 글자 라벨이 붙어요", "필살기는 하단 중앙 기물 독(내 말 위 [필살기 발동!])에서 굴리기 전에 눌러요", "잡혀서 출발선으로 가도 필살기는 되살아나지 않아요"]},
@@ -2728,7 +2739,7 @@ func _ch_pawns() -> Dictionary:
 ## 전체 설명용: 계열마다 대표 그림 + 이름 + 한 줄 소개.
 func _family_rows() -> Array:
 	var rows: Array = []
-	for kind: GameEnums.PawnKind in PawnCatalog.EVOLVABLE_SETS:
+	for kind: GameEnums.PawnKind in PawnCatalog.released_sets():
 		rows.append([_pawn_texture(PawnCatalog.SUB_TYPES[kind][0], kind), PawnCatalog.display_set_name(kind), PAWN_LINES.get(kind, "")])
 	return rows
 
@@ -2782,6 +2793,8 @@ func _ch_cards() -> Dictionary:
 			"tip": "일기토 데스매치는 [b]상대 프로필이나 말 위에[/b] 놓으면 그 상대와 붙어요. 종목은 6종 중 무작위!"},
 	]
 	for card_id: StringName in CardRegistry.DECK_COMPOSITION.keys():
+		if not ReleaseGate.card_open(card_id):
+			continue  # 다음 버전 카드 (CARD_SINCE)
 		var card: BaseCard = CardRegistry.get_card(card_id)
 		if card_filter >= 0 and int(card.category) != card_filter:
 			continue  # 위쪽 분류 필터 (UI-01)

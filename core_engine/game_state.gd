@@ -169,6 +169,12 @@ var gambler_round: Dictionary = {}
 var super_status: Dictionary = {}
 ## 정령산: 정령 칸 -> 깃든 정령 (MountainSpirits: fire/water/earth/wind). 판 시작과 매 라운드 시작마다 다시 배치한다.
 var spirits: Dictionary = {}
+## 유령 늪 (1.4.0): 스피키가 숨은 호박밭 칸 (-1이면 지금은 쉬는 중 또는 유령 늪이 아님). 모두에게 비공개 (GhostSwamp).
+var spiky_tile: int = -1
+## 쉬던 스피키가 다시 숨는 라운드 (0이면 쉬지 않음).
+var spiky_wake_round: int = 0
+## 지금이 판 전체에서 몇 번째 차례인가 (TurnManager가 차례를 시작할 때 1 늘린다): "차례당 1회" 기물 능력(젤리 곰·마카롱)이 본다.
+var turn_serial: int = 0
 ## v1.1 기억상실빔: 이 라운드 동안 모든 말이 사출 면역 (-1이면 꺼짐).
 var amnesia_round: int = -1
 ## v1.1 강화 망치: 강화를 고르는 중인 사람 -> 지금 강화 단계(+N) / 멈춰서 다음 굴림에 더할 +N.
@@ -295,6 +301,7 @@ func setup(ids: Array[int], seed_value: int = 0, loadouts: Dictionary = {}) -> v
 	else:
 		rng.randomize()
 	MountainSpirits.shuffle(self)  # 정령산: 정령 칸에 정령을 놓는다 (다른 보드는 아무것도 하지 않는다)
+	GhostSwamp.setup(self)  # 유령 늪: 1라운드 시작에 스피키가 호박밭 한 곳에 숨는다 (다른 보드는 아무것도 하지 않는다)
 	for old_pawn: PlayerPawn in pawns:
 		old_pawn.free()
 	pawns.clear()
@@ -985,7 +992,8 @@ func exempt_existing_attachments() -> void:
 
 
 ## 바둑 백돌 방어막(또는 [범용] 관심사도 지정 보호막)이 있으면 깨뜨리고 true (잡기·함정을 막았다).
-func break_shield(pawn: PlayerPawn) -> bool:
+## cause: 부른 쪽이 아는 피해 종류 (잡기 판정은 begin_attack 전에 방어막을 보므로 &"capture"를 넘긴다).
+func break_shield(pawn: PlayerPawn, cause: StringName = &"") -> bool:
 	if pawn != null and amnesia_active():
 		amnesia_blocked.emit(pawn.entity_id, pawn.current_tile_idx)  # 기억상실빔: 잡기·함정 사출을 막는다 (닳지 않는다)
 		return true
@@ -999,6 +1007,19 @@ func break_shield(pawn: PlayerPawn) -> bool:
 		pawn.ward = false
 		pawn.ward_box = false
 		shield_broken.emit(pawn.entity_id, pawn.current_tile_idx)
+		return true
+	var source_kind: StringName = cause if cause != &"" else StringName(attack_source.get("kind", &""))
+	# 젤리 곰 (1.4.0, C1): 짝수 라운드마다 잡기를 한 번 막는다 (말랑 쿠션)
+	if pawn != null and pawn.sub_type() == GameEnums.PawnSubType.SNACK_JELLY_BEAR and source_kind == &"capture" \
+			and round_number % 2 == 0 and pawn.jelly_guard_round != round_number:
+		pawn.jelly_guard_round = round_number
+		passive_triggered.emit(pawn.entity_id, &"jelly_cushion")
+		return true
+	# 미니 도넛 (1.4.0, C3·C4): 설탕 코팅이 잡기·함정·스피키를 한 번 막는다 (공격 카드는 못 막는다). 깨지면 그 칸에 끈적 함정을 남긴다
+	if pawn != null and pawn.sugar_coat and (source_kind == &"capture" or source_kind == &"trap" or source_kind == &""):
+		pawn.sugar_coat = false
+		passive_triggered.emit(pawn.entity_id, &"sugar_coat")
+		SnackPawns.drop_syrup(self, pawn)
 		return true
 	if pawn == null or not pawn.shield or pawn.sub_type() != GameEnums.PawnSubType.BADUK_WHITE:
 		return false
@@ -1137,7 +1158,7 @@ func pawn_state(pawn: PlayerPawn) -> Dictionary:
 		carried_ids.append(carried_pawn.entity_id)
 	return {"tile": pawn.current_tile_idx, "history": pawn.step_history.duplicate(), "started": pawn.has_left_start,
 		"finished": pawn.is_finished, "revenge": pawn.revenge_boost, "comeback": pawn.comeback_run, "restrained": pawn.restrained_turns,
-		"imprisoned": pawn.is_imprisoned, "shield": pawn.shield, "ward": pawn.ward, "ward_box": pawn.ward_box, "mercury": pawn.mercury, "turn_guard": pawn.turn_guard, "carrier": pawn.carrier.entity_id if pawn.carrier != null else -1, "carried": carried_ids}
+		"imprisoned": pawn.is_imprisoned, "shield": pawn.shield, "ward": pawn.ward, "ward_box": pawn.ward_box, "mercury": pawn.mercury, "turn_guard": pawn.turn_guard, "sugar_coat": pawn.sugar_coat, "jelly_guard_round": pawn.jelly_guard_round, "pudding_round": pawn.pudding_round, "carrier": pawn.carrier.entity_id if pawn.carrier != null else -1, "carried": carried_ids}
 
 
 ## 방어으로 피해를 되돌린다: 저장한 말 상태·휴식·밴·기록을 복원하고, 공격으로 오른 특수 승리 기록을 되돌린다.
@@ -1164,6 +1185,9 @@ func undo_attack(entry: Dictionary) -> void:
 		pawn.ward_box = bool(data.get("ward_box", false))
 		pawn.mercury = bool(data.get("mercury", false))
 		pawn.turn_guard = bool(data.get("turn_guard", false))
+		pawn.sugar_coat = bool(data.get("sugar_coat", pawn.sugar_coat))
+		pawn.jelly_guard_round = int(data.get("jelly_guard_round", pawn.jelly_guard_round))
+		pawn.pudding_round = int(data.get("pudding_round", pawn.pudding_round))
 		if from_tile != pawn.current_tile_idx:
 			pawn_teleported.emit(pawn.entity_id, pawn.current_tile_idx)
 	for pawn_id: Variant in saved.keys():

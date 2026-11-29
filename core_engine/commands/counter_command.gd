@@ -23,6 +23,12 @@ func can_execute(_ctx: RuleContext) -> bool:
 func _run() -> void:
 	var entry: Dictionary = state.get_attack(attack_id)
 	var attacker: int = int(entry.get("attacker", -1))
+	if card_id == &"CNT_16":
+		# 계획대로 [기타 방어]: 피해는 그대로 두고(되돌리지 않음) 카드 3장 (손패가 가득 차면 넘치는 만큼 못 받는다)
+		entry["countered"] = true
+		for _i: int in CardRegistry.param(&"CNT_16", CardCounter.PLANNED_DRAW):
+			state.draw_card(sender_id)
+		return
 	if entry["kind"] == CardCounter.TRAP:
 		_remove_trap(entry)
 	state.undo_attack(entry)

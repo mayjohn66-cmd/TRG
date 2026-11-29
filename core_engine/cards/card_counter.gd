@@ -20,7 +20,12 @@ const DEFS: Dictionary = {
 	&"CNT_09": ["비상 식량", [CAPTURE]],  # 잡기 방어: 잡기를 막고 카드 1장 획득
 	&"CNT_10": ["민트초코", [CARD]],  # 공격 방어: 공격 카드를 막고 카드 1장 획득
 	&"CNT_11": ["긴급수리", [CARD]],  # 공격 방어: 공격 카드를 막고 그 카드를 내 손패로
+	&"CNT_16": ["계획대로", [CAPTURE, CARD, TRAP]],  # 기타 방어 (1.4.0): 막지 않고 그대로 맞는 대신 카드 3장
 }
+## [기타 방어]: 피격 팝업에서 내지만 공격을 막지 않고 보상을 받는 방어 카드 (V1_4 10.4 026-③).
+const ETC_GUARDS: Array[StringName] = [&"CNT_16"]
+## 계획대로가 주는 카드 수 (cards_table.csv CNT_16 param_1).
+const PLANNED_DRAW: int = 3
 ## 싸이크론으로 함정을 부순 뒤 전진하는 칸 수 (cards_table.csv CNT_05 param_1).
 const CYCLONE_STEPS: int = 3
 
@@ -34,6 +39,8 @@ func _init(id: StringName = &"CNT_01") -> void:
 
 ## 방어 카드의 분류 이름: 막는 공격이 한 종류면 [잡기 방어]·[공격 방어]·[함정 방어], 여러 종류면 [만능 방어].
 static func kind_label(id: StringName) -> String:
+	if ETC_GUARDS.has(id):
+		return "기타 방어"
 	var kinds: Array = DEFS[id][1] if DEFS.has(id) else []
 	if kinds.size() != 1:
 		return "만능 방어"

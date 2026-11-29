@@ -37,6 +37,12 @@ static func capture(state: GameState) -> TurnSnapshot:
 			"turn_guard": pawn.turn_guard,
 			"melon": pawn.melon_size,
 			"trpg_level": pawn.trpg_level,
+			"sugar_coat": pawn.sugar_coat,
+			"pudding_round": pawn.pudding_round,
+			"pudding_awake": pawn.pudding_awake,
+			"jelly_guard_round": pawn.jelly_guard_round,
+			"jelly_leap_turn": pawn.jelly_leap_turn,
+			"macaron_push_turn": pawn.macaron_push_turn,
 			"shield_hit": pawn.shield_broken_hit,
 			"carrier": pawn.carrier.entity_id if pawn.carrier != null else -1,
 			"carried": carried_ids,
@@ -93,6 +99,9 @@ static func capture(state: GameState) -> TurnSnapshot:
 			"auto_law_preview": state.auto_law_preview,
 			"super_status": state.super_status.duplicate(true),
 			"spirits": state.spirits.duplicate(true),
+			"spiky_tile": state.spiky_tile,
+			"spiky_wake_round": state.spiky_wake_round,
+			"turn_serial": state.turn_serial,
 		},
 	}
 	return snapshot
@@ -136,6 +145,12 @@ func restore(state: GameState, restore_meta: bool = false) -> void:
 		pawn.turn_guard = bool(entry.get("turn_guard", false))
 		pawn.melon_size = int(entry.get("melon", 0))
 		pawn.trpg_level = int(entry.get("trpg_level", 1))
+		pawn.sugar_coat = bool(entry.get("sugar_coat", false))
+		pawn.pudding_round = int(entry.get("pudding_round", 0))
+		pawn.pudding_awake = bool(entry.get("pudding_awake", false))
+		pawn.jelly_guard_round = int(entry.get("jelly_guard_round", -1))
+		pawn.jelly_leap_turn = int(entry.get("jelly_leap_turn", -1))
+		pawn.macaron_push_turn = int(entry.get("macaron_push_turn", -1))
 		pawn.shield_broken_hit = bool(entry.get("shield_hit", false))
 		pawn.carrier = null
 		pawn.carried.clear()
@@ -207,6 +222,9 @@ func restore(state: GameState, restore_meta: bool = false) -> void:
 		state.amnesia_round = int(meta.get("amnesia_round", -1))
 		state.super_status = (meta.get("super_status", {}) as Dictionary).duplicate(true)
 		state.spirits = (meta.get("spirits", {}) as Dictionary).duplicate(true)
+		state.spiky_tile = int(meta.get("spiky_tile", -1))
+		state.spiky_wake_round = int(meta.get("spiky_wake_round", 0))
+		state.turn_serial = int(meta.get("turn_serial", state.turn_serial))
 		state.hammer_pending = (meta.get("hammer_pending", {}) as Dictionary).duplicate()
 		state.hammer_bonus = (meta.get("hammer_bonus", {}) as Dictionary).duplicate()
 		state.roll_penalty = (meta.get("roll_penalty", {}) as Dictionary).duplicate()

@@ -497,6 +497,12 @@ func _handle_roll(actor: int, params: Dictionary = {}) -> void:
 	# 해적 룰렛 (1.3.1): 누른 구멍 번호 (칼이 꽂히는 자리만 바뀐다. 해적이 튀어나오는 차례는 그대로)
 	if params.has("hole") and tool is ToolPirateRoulette and (params["hole"] is int or params["hole"] is float):
 		(tool as ToolPirateRoulette).prefer_hole(int(params["hole"]))
+	# 악어 룰렛 (1.4.0): 누른 이빨 번호 (함정 이빨은 굴림 시작에 정해져 있고, 고른 이빨로 판정한다)
+	if params.has("tooth") and tool is ToolCrocRoulette and (params["tooth"] is int or params["tooth"] is float):
+		(tool as ToolCrocRoulette).prefer_tooth(int(params["tooth"]))
+	# 탄산캔 (1.4.0): 흔들지 않고 바로 따기 (기본 2칸)
+	if bool(params.get("open", false)) and tool is ToolSodaShake and not tool.has_pending_state():
+		(tool as ToolSodaShake).prefer_open()
 	state.pacing_humans = pacing_humans
 	# 파워 게이지 값 (1.3.1 풀 파워): 게이지를 모아 던졌을 때만 실려 온다. 야추는 마지막으로 굴린 값으로 확정한다.
 	_roll_power = clampf(float(params["power"]), 0.0, 1.0) if params.has("power") and (params["power"] is float or params["power"] is int) else NAN
@@ -727,6 +733,8 @@ func _handle_use_skill(actor: int, params: Dictionary) -> void:
 			pawn.turn_guard = true
 			_emit_skill_event(actor, pawn, skill, {"from": pawn.current_tile_idx})
 			_broadcast_state()
+		&"jelly_snack", &"sugar_recoat", &"pudding_rush", &"macaron_call":
+			_skill_snack(actor, pawn, skill, params)
 		&"keima_jump":
 			var jump: Array[int] = PawnSkills.keima_path(state, pawn)
 			if jump.is_empty():
@@ -784,6 +792,25 @@ func _skill_effect(actor: int, pawn: PlayerPawn, skill: StringName) -> void:
 	if _check_victory(null):
 		return
 	if _open_counter_offer(&"turn_begin"):
+		return
+	_broadcast_state()
+
+
+## 간식 필살기 (1.4.0): 굴림은 그대로 남는다. 마카롱 합류는 대기 말을 고른다 (없으면 첫 번째).
+func _skill_snack(actor: int, pawn: PlayerPawn, skill: StringName, params: Dictionary) -> void:
+	var partner_id: int = int(params.get("partner", -1))
+	if skill == &"macaron_call" and partner_id == -1:
+		var partners: Array[PlayerPawn] = PawnSkills.drop_partners(state, pawn)
+		partner_id = partners[0].entity_id if not partners.is_empty() else -1
+	var from_tile: int = pawn.current_tile_idx
+	var command := SnackSkillCommand.new(actor, pawn.entity_id, skill, partner_id)
+	if not command_stack.execute_command(command, _make_ctx(actor)):
+		action_rejected.emit(actor, &"use_skill", &"invalid_skill")
+		return
+	_emit_skill_event(actor, pawn, skill, {"from": from_tile, "tile": command.landing_tile, "partner": partner_id, "drawn": command.drawn.size()})
+	if command.report != null:
+		_emit_event(&"move_resolved", command.report.to_dict())
+	if _check_victory(command.report):
 		return
 	_broadcast_state()
 
@@ -1374,6 +1401,8 @@ func _on_timeout() -> void:
 			var tool: BaseJudgmentTool = state.tools[current_player_id()]
 			if tool.has_pending_state():
 				_apply_roll_result(tool.cash_out())
+			elif tool is ToolSodaShake:
+				_apply_roll_result((tool as ToolSodaShake).open_now())  # 탄산캔: 시간이 다 되면 지금 누적(흔들기 전이면 기본 2칸)으로 딴다 (B3)
 			else:
 				state.pacing_humans = pacing_humans
 				_apply_roll_result(_roll_with_modifiers(current_player_id(), tool))
@@ -1424,6 +1453,8 @@ func _enter_round_start() -> void:
 	if state.round_number > 1 and not BoardSpec.spirit_tiles.is_empty():
 		MountainSpirits.shuffle(state)  # 정령산: 매 라운드 시작마다 정령이 자리를 바꾼다 (1.3.1, 첫 라운드는 판 시작 때 놓은 그대로)
 		_emit_event(&"spirits_shifted", {"round": state.round_number, "spirits": state.spirits.duplicate()})
+	if GhostSwamp.on_round_start(state):
+		_emit_event(&"spiky_hid", {"round": state.round_number})  # 유령 늪: 쉬던 스피키가 호박밭 어딘가에 다시 숨었다 (어디인지는 알리지 않는다)
 	if draft_enabled and GameEnums.is_draft_round(state.round_number):
 		for player_id: int in player_order:
 			if not state.is_graduated(player_id):  # 졸업한 플레이어는 드래프트에서 빠진다
@@ -1593,6 +1624,7 @@ func _finish_review() -> void:
 
 ## new_turn: 새 플레이어의 턴이면 true (구속 카운터를 줄인다). 추가 턴·롤백 재시작은 false.
 func _begin_turn(new_turn: bool = true) -> void:
+	state.turn_serial += 1  # 차례당 1회 기물 능력 (젤리 곰·마카롱)
 	if new_turn:
 		_card_played_this_turn = false
 	state.hurt_players.clear()
@@ -1937,6 +1969,11 @@ func _finish_move(pawn: PlayerPawn, ctx: RuleContext) -> void:
 	var report: MoveReport = _move_report
 	_move_report = null
 	_extra_turn_pending = _extra_turn_pending or report.extra_turn
+	if report.end_turn_now:
+		# 유령 늪 셰이디 [그대로 턴 종료]: 이번 차례에 남은 굴림(쌓인 눈금·재굴림·한 번 더)을 모두 취소한다 (V1_4 10.1 A7)
+		move_queue.clear()
+		_bonus_roll_pending = false
+		_extra_turn_pending = false
 	_emit_event(&"move_resolved", report.to_dict())
 	if _check_victory(report):
 		return

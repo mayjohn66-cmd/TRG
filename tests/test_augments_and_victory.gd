@@ -111,8 +111,8 @@ func test_augment_pool_has_all_four_categories() -> void:
 	var counts: Dictionary = {}
 	for def: AugmentDef in AugmentRegistry.all():
 		counts[def.category] = int(counts.get(def.category, 0)) + 1
-	check_eq(counts[GameEnums.AugmentCategory.PAWN_EVOLUTION], 32, "기물 지급: 윷 1 + 체스 4 + 장기 4 + 모노폴리 4 + 바둑 2 + 쇼기 4 + 아케이드 7 + TRPG 4 + 수집품 2")
-	check_eq(counts[GameEnums.AugmentCategory.TOOL_SWAP], 20, "판정 도구 교체 20종 (D6 제외)")
+	check_eq(counts[GameEnums.AugmentCategory.PAWN_EVOLUTION], 36, "기물 지급: 간식 4 (1.4.0) + 윷 1 + 체스 4 + 장기 4 + 모노폴리 4 + 바둑 2 + 쇼기 4 + 아케이드 7 + TRPG 4 + 수집품 2")
+	check_eq(counts[GameEnums.AugmentCategory.TOOL_SWAP], 24, "판정 도구 교체 24종 (D6 제외, 1.4.0 4종 포함)")
 	check_eq(counts[GameEnums.AugmentCategory.LAW_ENACT], 9, "교칙 9종")
 	check_eq(counts[GameEnums.AugmentCategory.CARD_PACKAGE], 3, "카드 패키지 3종 (생떼·방어 보급·공병 보급)")
 	check_eq(counts[GameEnums.AugmentCategory.UTILITY], 16, "범용 보급 16종 (v1.1 관성 드리프트·현상금 수배서, 1.3.1 풀 파워)")

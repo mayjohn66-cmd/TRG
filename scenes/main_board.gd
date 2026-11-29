@@ -2946,7 +2946,7 @@ func _tile_tag_base(index: int, tile_type: TileNode.TileType) -> String:
 	match tile_type:
 		TileNode.TileType.START_GOAL: return "▲출발"
 		TileNode.TileType.BAKERY: return str(BoardCatalog.current_shop()["name"])
-		TileNode.TileType.PORTAL, TileNode.TileType.VENDING, TileNode.TileType.CAULDRON: return str(BoardCatalog.current_portal()["name"])
+		TileNode.TileType.PORTAL, TileNode.TileType.VENDING, TileNode.TileType.CAULDRON, TileNode.TileType.RIFT: return str(BoardCatalog.current_portal()["name"])
 		TileNode.TileType.SPIRIT:  # 정령산: 지금 깃든 정령과 효과 (매 라운드 바뀐다)
 			var spirit: StringName = MountainSpirits.at(state, index)
 			return "%s · %s" % [MountainSpirits.name_of(spirit), MountainSpirits.text_of(spirit)] if spirit != &"" else str(BoardCatalog.current_portal()["name"])
@@ -3237,6 +3237,8 @@ static func _structure_kind(attachment: TileAttachment) -> StringName:
 		return &"mine"
 	if attachment.attachment_id == "TRP_CUKE" and not attachment.is_hidden_trap:
 		return &"cucumber"
+	if attachment.attachment_id == "TRP_SYRUP":
+		return &"syrup"  # 미니 도넛 끈적 시럽 (1.4.0): 공개 함정
 	return &""
 
 
@@ -3271,7 +3273,7 @@ func _refresh_structures() -> void:
 			_pawn_layer.move_child(model, 0)  # 말 그림보다 먼저 그려 말이 건물 앞에 선다 (z를 낮추면 보드 칸 밑으로 숨는다)
 			_structure_views[index] = {"kind": model.kind, "owner": wanted[index]["owner"], "node": model}
 			if _fx_on():
-				Sfx.play(&"cucumber_plant" if model.kind == &"cucumber" else (&"build_hotel" if model.kind == &"hotel" else &"build_mine"), -2.0)
+				Sfx.play(&"cucumber_plant" if model.kind == &"cucumber" or model.kind == &"syrup" else (&"build_hotel" if model.kind == &"hotel" else &"build_mine"), -2.0)
 				# 땅에서 솟아오르듯 세워진다
 				model.scale = Vector2(1.0, 0.05)
 				model.create_tween().tween_property(model, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -3843,9 +3845,136 @@ func _bakery_feedback(data: Dictionary) -> void:
 	# 같은 이동에서 잡기가 있었다면 처치 연출(컷인·사출)이 먼저 나오도록 그 뒤에 세운다 (잡기도 프레임 끝에 큐로 들어간다).
 	_enqueue_late(func() -> void:
 		if drawn != &"":
-			Sfx.play(&"good")
+			Sfx.play(&"pumpkin_pop" if BoardSpec.shop_kind == &"pumpkin_patch" else &"good")  # 유령 늪 호박 수확은 톡 소리
 		await _await_tween(_fly_card_to_profile(at, owner_id, drawn == &""))
 		await _await_seconds(BURST_LIFETIME))  # 카드가 프로필에 닿아 터진 파편까지 사라진 뒤에 다음 연출  # 어떤 카드인지는 알려 주지 않는다 (뒷면만 날아간다). 카드가 프로필에 닿을 때까지 다음 연출은 기다린다
+
+
+## 유령 늪 (1.4.0, V1_4 9.1): 스피키가 튀어나옴 / 차원문(셰이디·림)이 열림. 기록 한 줄 + 연출 (사출 자체는 공통 사출 연출이 맡는다).
+func _swamp_feedback(data: Dictionary) -> void:
+	var pawn_id: int = int(data.get("pawn_id", -1))
+	var pawn: PlayerPawn = state.get_pawn(pawn_id)
+	var owner_id: int = pawn.owner_id if pawn != null else manager.current_player_id()
+	var spiky_tile: int = int(data.get("spiky_tile", -1))
+	if spiky_tile >= 0:
+		var blocked: bool = bool(data.get("spiky_blocked", false))
+		_record(owner_id, "[스피키] %s" % ("호박밭에서 스피키가 튀어나왔지만 보호막이 막았다!" if blocked else "호박밭에서 스피키가 튀어나와 출발선으로 날아갔다!"), "", true)
+		if _fx_on():
+			_enqueue_late(func() -> void: await _play_spiky_pop(spiky_tile, blocked))
+	var rift_tile: int = int(data.get("rift_tile", -1))
+	if rift_tile >= 0:
+		var side: StringName = StringName(str(data.get("rift_side", "")))
+		var effect: StringName = StringName(str(data.get("rift_effect", "")))
+		var detail: Dictionary = data.get("rift_detail", {})
+		var text: String = L10n.t(GhostSwamp.text_of(effect))
+		if effect == GhostSwamp.PAWN_SWAP and int(detail.get("target", 0)) == -1:
+			text = L10n.t("바꿀 적 말이 없어 아무 일도 없었어요")
+		_record(owner_id, "[차원문] %s: %s · %s" % [L10n.t(GhostSwamp.side_name(side)), L10n.t(GhostSwamp.name_of(effect)), text], "", true)
+		if _fx_on():
+			_enqueue_late(func() -> void: await _play_rift_open(rift_tile, side, effect, text))
+
+
+## 스피키 튀어나옴 (약 0.9초): 호박이 갈라지는 섬광 + 스피키 컷인 + 화면 흔들림. 막았으면 보호막 링.
+func _play_spiky_pop(tile: int, blocked: bool) -> void:
+	var pace: float = _motion_pace()
+	var at: Vector2 = (_pawn_layer.position if _pawn_layer != null else Vector2.ZERO) + _tile_center(tile)
+	var pop := (preload("res://scenes/swamp_fx.gd")).SpikyPop.new()
+	pop.name = "SpikyPop"
+	pop.position = at
+	pop.blocked = blocked
+	pop.z_index = 62
+	add_child(pop)
+	_mark_oneshot(pop, 1.4 * pace)
+	Sfx.play(&"spiky_pop", -3.0)
+	if not blocked:
+		screen_shake(10.0, 0.16 * pace)
+	var tween: Tween = pop.create_tween()
+	tween.tween_property(pop, "progress", 1.0, 0.9 * pace)
+	tween.tween_callback(pop.queue_free)
+	await _await_freed(pop)
+
+
+## 스피키 재잠복 알림 (1.05초): 가운데 배너.
+func _play_spiky_hide() -> void:
+	Sfx.play(&"spiky_hide", -6.0)
+	_announce("유령 늪", "스피키가 숨었다!", "", Color("ff922b"), null, 1.05, true, {"key": "spiky_hid", "sub": L10n.t("호박밭 어딘가에 다시 숨었습니다!")})
+	await _await_seconds(1.05 * _motion_pace())
+
+
+## 차원문 개방 (약 2.4초): 보라·청록 소용돌이 창에 셰이디(혼돈) 또는 림(질서)이 나와 효과 이름·설명을 보여 준다.
+func _play_rift_open(tile: int, side: StringName, effect: StringName, text: String) -> void:
+	var pace: float = _motion_pace()
+	var shady: bool = side == GhostSwamp.SHADY
+	var tone: Color = Color("b197fc") if shady else Color("63e6be")
+	var panel := PanelContainer.new()
+	panel.name = "RiftOpenModal"
+	panel.size = Vector2(560, 360)
+	panel.position = (get_viewport_rect().size - panel.size) / 2.0
+	panel.pivot_offset = panel.size / 2.0
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.z_index = 61
+	panel.add_theme_stylebox_override("panel", _style(Color(0.07, 0.06, 0.15, 0.97), tone, 5, 22, 0, 0))
+	panel.modulate.a = 0.0
+	panel.scale = Vector2.ONE * 0.85
+	add_child(panel)
+	_mark_oneshot(panel, 3.0 * pace)
+	var holder := Control.new()
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(holder)
+	var title: Label = _make_label("차원문", 28, tone)
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title.position = Vector2(0, 14)
+	title.size = Vector2(panel.size.x, 40)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	holder.add_child(title)
+	var portal := (preload("res://scenes/swamp_fx.gd")).RiftPortal.new()
+	portal.name = "RiftPortal"
+	portal.position = Vector2(30, 70)
+	portal.size = Vector2(260, 260)
+	portal.shady = shady
+	holder.add_child(portal)
+	var who: Label = _make_label("%s 등장!" % GhostSwamp.side_name(side), 34, tone)
+	who.name = "RiftSide"
+	who.add_theme_constant_override("outline_size", 8)
+	who.add_theme_color_override("font_outline_color", Color("140b24"))
+	who.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	who.position = Vector2(300, 96)
+	who.size = Vector2(240, 50)
+	who.modulate.a = 0.0
+	holder.add_child(who)
+	var name_label: Label = _make_label(L10n.t(GhostSwamp.name_of(effect)), 28, Color.WHITE)
+	name_label.name = "RiftEffect"
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.position = Vector2(300, 160)
+	name_label.size = Vector2(240, 80)
+	name_label.modulate.a = 0.0
+	holder.add_child(name_label)
+	var effect_label: Label = _make_label(text, 19, Color("e5dbff") if shady else Color("c3fae8"))
+	effect_label.name = "RiftText"
+	effect_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	effect_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	effect_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	effect_label.position = Vector2(300, 244)
+	effect_label.size = Vector2(240, 90)
+	effect_label.modulate.a = 0.0
+	holder.add_child(effect_label)
+	Sfx.play(&"rift_open", -4.0)
+	var tween: Tween = panel.create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(panel, "modulate:a", 1.0, 0.22 * pace)
+	tween.tween_property(panel, "scale", Vector2.ONE, 0.32 * pace).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(portal, "spin", 1.0, 2.2 * pace)
+	tween.tween_property(who, "modulate:a", 1.0, 0.2 * pace).set_delay(0.35 * pace)
+	tween.tween_callback(func() -> void: Sfx.play(&"shady_laugh" if shady else &"rim_chime", -4.0)).set_delay(0.35 * pace)
+	tween.tween_property(name_label, "modulate:a", 1.0, 0.2 * pace).set_delay(0.75 * pace)
+	tween.tween_property(effect_label, "modulate:a", 1.0, 0.2 * pace).set_delay(0.95 * pace)
+	tween.tween_property(panel, "modulate:a", 0.0, 0.3 * pace).set_delay(2.1 * pace)
+	tween.chain().tween_callback(panel.queue_free)
+	_fx_until_msec = maxi(_fx_until_msec, _msec_from_now(2400.0 * pace))
+	await _await_freed(panel)
 
 
 ## 물약 색 (마녀의 가마솥 연출).
@@ -6874,6 +7003,8 @@ func _attachment_tip_lines(attachment: TileAttachment) -> Array[String]:
 		kind = "지뢰"
 	elif _structure_kind(attachment) == &"cucumber":
 		kind = "설치물"
+	elif _structure_kind(attachment) == &"syrup":
+		kind = "함정"
 	var known: bool = id == "HOTEL" or _trap_known(attachment)
 	var title: String = "[%s] %s  (설치: %s)" % [kind, _attachment_name(id), _player_name(attachment.owner_id)] if known else "[? 수상한 함정]  (설치: %s)" % _player_name(attachment.owner_id)
 	var effect: String = "직접 밟거나 해체하기 전까지 정체를 알 수 없습니다!"
@@ -6881,6 +7012,8 @@ func _attachment_tip_lines(attachment: TileAttachment) -> Array[String]:
 		effect = "다른 플레이어가 멈추면 통행료"
 	elif id == "TRP_CUKE" and known:
 		effect = "적이 이 칸에 멈추면 오이 카드 1장을 받고 오이는 사라집니다"
+	elif id == "TRP_SYRUP":
+		effect = "적이 지나가거나 멈추면 이 칸에서 강제로 멈춥니다 (1회)"
 	elif known:
 		effect = card_summary(StringName(id))
 	var keep: String = "남은 유지: %d턴" % attachment.duration_turns if attachment.duration_turns > 0 else "유지: 발동할 때까지"
@@ -7463,6 +7596,8 @@ func _pawn_prediction(pawn: PlayerPawn) -> Dictionary:
 		return {"text": str(BoardCatalog.current_shop()["toast"]), "good": true}
 	if tile.tile_type == TileNode.TileType.CAULDRON:
 		return {"text": "가마솥!", "good": true}
+	if tile.tile_type == TileNode.TileType.RIFT:
+		return {"text": "차원문!", "good": true}
 	if tile.tile_type == TileNode.TileType.SPIRIT and MountainSpirits.at(state, dest) != &"":
 		var spirit_def: Dictionary = MountainSpirits.def_of(MountainSpirits.at(state, dest))
 		return {"text": str(spirit_def["preview"]), "good": bool(spirit_def["good"])}
@@ -7557,6 +7692,10 @@ const TOOL_CARDS: Dictionary = {
 	&"DICE_COOKIE": ["쿠", Color("d9822b"), "쿠키를 깨서 종이를 펼쳐라!", "★대박 8칸 · 종이에 적힌 대로"],
 	&"DICE_CAPSULE": ["캡", Color("7950f2"), "코인을 넣고 돌려라! 캡슐 속 미니어처가 칸수를 정한다!", "★시크릿 에르핀 8칸+한 번 더"],
 	&"DICE_PIRATE": ["해", Color("c4803f"), "통에 칼을 꽂을 때마다 +2칸! 해적이 튀어나오기 전에 멈춰라!", "해적 → 0칸·턴 종료"],
+	&"DICE_CROC": ["악", Color("2f9e44"), "악어 이빨을 누를 때마다 +2 → +3 → +3 → +4! 함정 이빨을 누르면 콰직!", "함정 이빨 → 0칸·턴 종료"],
+	&"DICE_FUKUBIKI": ["복", Color("c92a2a"), "손잡이를 돌려 구슬 하나! 무지개 특등이면 11칸 + 한 번 더!", "★무지개 특등 11칸+한번더"],
+	&"DICE_SODA": ["캔", Color("1c7ed6"), "흔들수록 +3칸! 너무 흔들면 펑! 적당할 때 따세요.", "폭발 → 0칸·턴 종료"],
+	&"DICE_KARAOKE": ["노", Color("ae3ec9"), "마이크를 잡고 열창! 100점이면 서비스 연장 9칸 + 한 번 더!", "★100점 9칸+한번더"],
 	&"DICE_SCRATCH": ["복", Color("3c78d8"), "칸 3개를 긁어 당첨 문양을 맞춰라!", "★황금 문양은 2배"],
 }
 
@@ -7580,6 +7719,10 @@ const TOOL_RULES: Dictionary = {
 	&"DICE_OMIKUJI": {"rows": [["★대길 (8%)", "8칸 + 한 번 더"], ["중길 (17%)", "6칸"], ["소길·길 (25%씩)", "4칸 / 3칸"], ["말길 (15%)", "2칸"], ["흉 (5%)", "1칸"], ["대흉 (5%)", "0칸 · 턴 종료"]], "note": "통을 흔들어 나온 점괘 그대로 · 순수한 운"},
 	&"DICE_ICECREAM": {"rows": [["막대 1~6칸 (85%)", "드러난 칸만큼"], ["★한번 더! (15%)", "3칸 + 새 아이스크림(한 번 더)"]], "note": "한 입 베어 물면 막대에 칸이 드러나요"},
 	&"DICE_PIRATE": {"rows": [["칼 1개", "+2칸 누적"], ["최대 누적", "14칸 (칼 7개 모두 무사하면 자동 확정)"], ["해적 (8구멍 중 1개)", "누적 0칸, 턴 종료"], ["멈추기", "누적한 칸만큼 이동"]], "note": "꽂을수록 해적 구멍만 남는다 · 버튼 한 번에 칼 하나"},
+	&"DICE_CROC": {"rows": [["1번째 이빨", "+2칸 (누적 2)"], ["2·3번째 이빨", "+3칸씩 (누적 5·8)"], ["4번째 이빨", "+4칸 (누적 12, 자동 확정)"], ["함정 이빨 (8개 중 1개)", "누적 0칸, 턴 종료"], ["멈추기", "누적한 칸만큼 이동"]], "note": "함정 이빨은 처음부터 정해져 있다 · 누를 이빨을 직접 고른다"},
+	&"DICE_FUKUBIKI": {"rows": [["흰 구슬 (4/10)", "2칸"], ["파랑 구슬 (3/10)", "5칸"], ["빨강 구슬 (1/10)", "7칸"], ["금 구슬 (1/10)", "9칸"], ["★무지개 특등 (1/10)", "11칸 + 한 번 더"]], "note": "0칸 없음 · 손잡이를 돌리면 구슬이 배출구로 굴러 나온다"},
+	&"DICE_SODA": {"rows": [["따기", "기본 2칸 + 흔든 횟수 × 3칸"], ["1번째 흔들기", "폭발 10%"], ["2번째 흔들기", "폭발 20%"], ["3번째 흔들기", "폭발 35%"], ["4번째 흔들기", "폭발 50% · 성공하면 14칸 자동"], ["폭발", "누적 0칸, 턴 종료"]], "note": "흔들지 않고 바로 따도 2칸 · 2번 흔들고 따기가 평균 가장 멀리"},
+	&"DICE_KARAOKE": {"rows": [["60점대 (1/8)", "1칸"], ["70점대 (2/8)", "3칸"], ["80점대 (2/8)", "5칸"], ["90점대 (2/8)", "7칸"], ["★100점 (1/8)", "9칸 + 한 번 더"]], "note": "0칸 없음 · 최소 1칸"},
 	&"DICE_SCRATCH": {"rows": [["3개 일치", "12칸 + 한 번 더"], ["2개 일치", "5칸"], ["1개 일치", "1칸"], ["꽝", "0칸"], ["★황금 문양", "일치한 칸이 황금이면 칸수 2배"]], "note": "당첨 문양은 ♠♥◆♣ 중 하나 · 칸마다 당첨 문양이 나올 확률 43%"},
 	&"DICE_CAPSULE": {"rows": [["버터 (35%) · 셰이디 (30%)", "2칸 / 3칸 (흔함)"], ["벨리타 (20%)", "4칸 (보통)"], ["죠안 (10%)", "6칸 (희귀)"], ["★시크릿 에르핀 (5%)", "8칸 + 한 번 더"]], "note": "버튼만 누르면 코인 넣기 · 돌리기 · 캡슐 열기까지 자동 · 순수한 운"},
 	&"DICE_COOKIE": {"rows": [["1칸 (10%) · 2칸 (15%)", "종이에 적힌 대로"], ["3칸 (25%) · 4칸 (20%)", "종이에 적힌 대로"], ["5칸 (15%) · 6칸 (10%)", "종이에 적힌 대로"], ["★대박 쿠키 (5%)", "8칸"]], "note": "쿠키를 깨면 안의 종이에 몇 칸 갈지 적혀 있어요 · 순수한 운"},
@@ -12946,6 +13089,7 @@ func _on_event(kind: StringName, data: Dictionary) -> void:
 			_vending_feedback(data)
 			_cauldron_feedback(data)
 			_spirit_feedback(data)
+			_swamp_feedback(data)
 			_corner_buff_feedback(data)
 			if bool(data.get("jailed", false)) and (data.get("path", []) as Array).is_empty():
 				_announce_move_failed("무인도 탈출 실패!", manager.current_player_id(), "짝수 눈금이 나와야 탈출할 수 있습니다")
@@ -13010,6 +13154,11 @@ func _on_event(kind: StringName, data: Dictionary) -> void:
 					_log_line("[중립 기물] %s" % result_text, Color("fa5252"))
 					if not caught.is_empty():
 						_record(-1, "%s" % result_text), not caught.is_empty())  # 잡은 말은 처치 컷인·사출로 보인다 (따로 [말을 잡았습니다!] 카드는 띄우지 않는다)
+		&"spiky_hid":  # 유령 늪: 쉬던 스피키가 호박밭 어딘가에 다시 숨었다 (어디인지는 비밀)
+			_log_line("[유령 늪] 스피키가 호박밭 어딘가에 다시 숨었습니다!", Color("ff922b"))
+			_record(-1, "스피키가 호박밭 어딘가에 다시 숨었습니다!", "", true)
+			if _fx_on():
+				_enqueue_late(func() -> void: await _play_spiky_hide())
 		&"spirits_shifted":  # 정령산: 매 라운드 정령이 자리를 바꾼다
 			_log_line("[정령산] 정령들이 자리를 바꿨습니다", Color("63c7b2"))
 			_record(-1, "정령들이 자리를 바꿨습니다! 칸 위의 정령을 확인하세요", "", true)
@@ -13639,6 +13788,7 @@ func _attachment_name(attachment_id: String) -> String:
 		"TRP_C05": return "이프리트의 분노"
 		"TRP_C04": return "물의 세례를 받아라"
 		"TRP_CUKE": return "오이"
+		"TRP_SYRUP": return "끈적 시럽"
 		"HOTEL": return "호텔"
 	return attachment_id
 
@@ -14779,7 +14929,8 @@ class BoardStructure extends Node2D:
 
 	func _ready() -> void:
 		var filename: String = {&"mine": "MINE.png", &"hotel": "HOTEL.png", &"cucumber": "CUCUMBER_V01.png"}.get(kind, "")
-		artwork = PawnArt.load_sprite(["res://assets/board/structures/" + filename])
+		if filename != "":
+			artwork = PawnArt.load_sprite(["res://assets/board/structures/" + filename])
 		set_process(kind == &"mine")
 
 	func _process(_delta: float) -> void:
@@ -14795,6 +14946,15 @@ class BoardStructure extends Node2D:
 			_draw_mine()
 		elif kind == &"hotel":
 			_draw_hotel()
+		elif kind == &"syrup":
+			_draw_syrup()
+
+	## 미니 도넛 끈적 시럽 (1.4.0): 반투명 분홍 웅덩이 + 설탕 알갱이.
+	func _draw_syrup() -> void:
+		_ellipse(Vector2(0, 0), Vector2(17, 6.5), Color(1.0, 0.45, 0.68, 0.62), Color(0.75, 0.2, 0.45, 0.9))
+		_ellipse(Vector2(-4, -1.2), Vector2(6, 2), Color(1.0, 0.85, 0.92, 0.7))
+		for dot: Vector2 in [Vector2(7, 1), Vector2(-9, 2), Vector2(2, -3)]:
+			draw_circle(dot, 1.2, Color(1, 1, 1, 0.9))
 
 	func _draw_artwork() -> void:
 		# The foundation stays independent of the neutral sprite so all four

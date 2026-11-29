@@ -82,6 +82,13 @@ static func plan_path(state: GameState, mover: PlayerPawn, ctx: RuleContext, rep
 		if mover.sub_type() == GameEnums.PawnSubType.LUDO_AVENGER:
 			report.passives.append(&"ludo_revenge")
 	var sub: GameEnums.PawnSubType = mover.sub_type()
+	# 미니 푸딩 (1.4.0, C5): 각성 전 숙성 중이면 굴림 이동마다 -1칸 (최소 1칸), 3라운드차 각성 뒤 영구 +2칸
+	if sub == GameEnums.PawnSubType.SNACK_PUDDING and ctx.charge_depth == 0:
+		var aged: int = SnackPawns.adjusted_steps(state, mover, steps)
+		if aged != steps:
+			report.ability_notes.append(("푸딩 각성 +%d칸" % (aged - steps)) if aged > steps else "푸딩 숙성 -1칸")
+			report.passives.append(&"pudding_awake" if aged > steps else &"pudding_aging")
+			steps = aged
 	# 스타 카트: 발판·돌진 같은 추가 이동은 모두 +2칸.
 	if sub == GameEnums.PawnSubType.KART_STAR and ctx.charge_depth > 0:
 		steps += KART_FOLLOW_UP_BONUS
@@ -161,6 +168,15 @@ static func plan_path(state: GameState, mover: PlayerPawn, ctx: RuleContext, rep
 		if leap > 0:
 			report.leapfrog_pending = leap
 			report.ability_notes.append("점프 부스트! (+%d칸)" % leap)
+	# 젤리 곰 쫀득 탄력 (1.4.0, C1): 홀수 라운드, 도착할 칸 바로 다음 칸이 비어 있으면 +2칸 (차례당 1회)
+	if ctx.charge_depth == 0 and not path.is_empty() and path.back() != GameEnums.GOAL_TILE and SnackPawns.jelly_leap_ready(state, mover) \
+			and not _tile_has_other_pawn(state, mover, posmod(path.back() + 1, BoardSpec.tile_count)):
+		steps += SnackPawns.JELLY_LEAP
+		path = state.board.calculate_path(mover, steps, ctx)
+		report.ability_notes.append("젤리 곰 탄력 +%d칸" % SnackPawns.JELLY_LEAP)
+		report.passives.append(&"jelly_leap")
+		if not ctx.is_preview:
+			mover.jelly_leap_turn = state.turn_serial
 	if report.revenge_bonus > 0:
 		report.revenge_total = path.size()
 	return path
@@ -335,6 +351,7 @@ static func apply_step(
 	if is_forward and from_tile == GameEnums.GOAL_TILE:
 		mover.retreated_run = false
 	if not mover.has_left_start:
+		SnackPawns.on_sortie(state, mover)  # 간식: 푸딩 숙성 시작 · 도넛 설탕 코팅 (1.4.0)
 		mover.revenge_boost = false  # 복수 부스터는 출발할 때 한 번 쓰이고 사라진다
 		if is_first and report.revenge_bonus > 0:
 			state.revenge_boost_fired.emit(mover.entity_id, maxi(ctx.dice_value, 0), report.revenge_bonus, report.revenge_total)
@@ -344,6 +361,9 @@ static func apply_step(
 	ctx.path_nodes.append(destination)
 	state.pawn_stepped.emit(mover.entity_id, from_tile, destination)
 	_promote_pawns(state, mover, report)
+	# 마카롱 (1.4.0, C6): 아군 말이 있는 칸을 지나가거나 멈추면 그 아군 덩어리를 +2칸 밀어 준다 (차례당 1회)
+	if mover.sub_type() == GameEnums.PawnSubType.SNACK_MACARON and mover.macaron_push_turn != state.turn_serial and destination != GameEnums.GOAL_TILE:
+		_macaron_push(state, mover, destination, report)
 	if not is_last and (mover.sub_type() == GameEnums.PawnSubType.CHECKERS_KING or mover.is_giant_melon()):
 		_checkers_jump(state, mover, destination, report)  # 다 자란 괴상한 멜론도 굴러가며 스친 적을 처치한다
 	if not is_last:
@@ -394,6 +414,20 @@ static func apply_step(
 		_finish(state, mover, report)
 		return StepOutcome.FINISHED
 	return StepOutcome.CONTINUE
+
+
+## 마카롱 밀어주기: 이 칸의 아군(다른 덩어리) 하나를 +2칸 보낸다. 밀려난 쪽은 평소 이동처럼 함정·잡기·도착 칸을 판정하고, 결승선 완주도 된다.
+static func _macaron_push(state: GameState, mover: PlayerPawn, tile: int, report: MoveReport) -> void:
+	for ally: PlayerPawn in state.leaders_at(tile):
+		if ally == mover or ally.owner_id != mover.owner_id or ally.carrier == mover or mover.carrier == ally \
+				or not ally.has_left_start or ally.is_finished:
+			continue
+		for own: PlayerPawn in state.pawns_of(mover.owner_id):  # 연쇄도 같은 차례당 1회 제한
+			own.macaron_push_turn = state.turn_serial
+		state.passive_triggered.emit(mover.entity_id, &"macaron_push")
+		report.macaron_pushed = ally.entity_id
+		forced_advance(state, ally, SnackPawns.MACARON_PUSH)
+		return
 
 
 ## 발동하지 않은 함정의 피해 기록을 지운다.
@@ -605,7 +639,24 @@ static func _resolve_landing(state: GameState, mover: PlayerPawn, ctx: RuleConte
 			if not _warp_to(state, mover, ctx, report, warp_target):
 				return
 			tile = state.board.get_tile(mover.current_tile_idx)
-	if tile.tile_type == TileNode.TileType.BAKERY and _primary_move(ctx):
+	if tile.tile_type == TileNode.TileType.BAKERY and _primary_move(ctx) and GhostSwamp.spiky_at(state, mover.current_tile_idx) and not mover.is_finished:
+		# 유령 늪 숨은 스피키 (V1_4 2.2·10.1): 딱 멈추면 튀어나와 업힌 말까지 출발선으로 사출. 공격이 아니라 방어 팝업은 없고,
+		# 1회 보호막·사출 면역 라운드만 막는다 (send_to_start가 판정). 카드·LAW_02 기록은 없다. 스피키는 쉬러 들어간다.
+		report.spiky_tile = mover.current_tile_idx
+		GhostSwamp.spring_spiky(state)
+		var riders: Array[PlayerPawn] = mover.stack_members()
+		state.note_ejection_cause(mover, &"spiky")
+		state.send_to_start(mover, -1)
+		if mover.has_left_start:
+			report.spiky_blocked = true
+			state.ejection_causes.clear()
+		else:
+			for rider: PlayerPawn in riders:
+				report.spiky_ejected.append(rider.entity_id)
+			report.trapped = true
+			report.stopped_early = true
+			return
+	elif tile.tile_type == TileNode.TileType.BAKERY and _primary_move(ctx):
 		state.stat_tile = mover.current_tile_idx
 		state.add_stat(mover.owner_id, VictoryLaw.BAKERY)  # 봉인된 에르핀의 식권: 빵집 방문 횟수
 		state.stat_tile = -1
@@ -639,6 +690,11 @@ static func _resolve_landing(state: GameState, mover: PlayerPawn, ctx: RuleConte
 					spirit_steps = -MountainSpirits.FIRE_STEPS
 				MountainSpirits.WIND:
 					spirit_steps = MountainSpirits.WIND_STEPS
+	if tile.tile_type == TileNode.TileType.RIFT and _primary_move(ctx) and not mover.is_finished and not mover.is_imprisoned and not bool(ctx.metadata.get("no_warp_chain", false)):
+		# 유령 늪 차원문: 워프·말 교체로 도착한 차원문은 다시 열리지 않는다 (무한 루프 방지, V1_4 2.4)
+		if not _open_rift(state, mover, ctx, report):
+			return
+		tile = state.board.get_tile(mover.current_tile_idx)
 	var potion_steps: int = 0  # 가마솥 물약의 이어지는 이동: +N = 앞으로(신속), -N = 뒤로(폭발)
 	if tile.tile_type == TileNode.TileType.CAULDRON and _primary_move(ctx) and not mover.is_finished and not mover.is_imprisoned:
 		var potion: StringName = WitchPotions.pick(state)  # 벨라티엔 왕국 마녀의 가마솥: 딱 멈추면 물약이 끓는다 (좋은 것 3종 + 나쁜 것 2종)
@@ -683,6 +739,52 @@ static func _resolve_landing(state: GameState, mover: PlayerPawn, ctx: RuleConte
 			command.execute()
 			report.effect_names.append(command.command_name)
 	ctx.effects.clear()
+
+
+## 유령 늪 차원문 (V1_4 2.2·10.1 A5~A8): 50% 셰이디 / 50% 림, 각 3종 균등. 반환: 이어서 이 칸의 도착 정산(잡기·업기)을 계속할지
+## (말 교체·워프는 새 칸에서 따로 정산을 끝내므로 false).
+static func _open_rift(state: GameState, mover: PlayerPawn, ctx: RuleContext, report: MoveReport) -> bool:
+	var roll: Array = GhostSwamp.roll_rift(state, mover)
+	report.rift_tile = mover.current_tile_idx
+	report.rift_side = roll[0]
+	report.rift_effect = roll[1]
+	match report.rift_effect:
+		GhostSwamp.TURN_END:
+			report.end_turn_now = true  # TurnManager가 남은 굴림·쌓인 눈금을 모두 지운다 (A7)
+		GhostSwamp.HAND_SWAP:
+			report.rift_detail = {"cards": GhostSwamp.swap_hand(state, mover.owner_id).size()}
+		GhostSwamp.PAWN_SWAP:
+			var target: PlayerPawn = GhostSwamp.swap_target(state, mover)
+			if target == null:
+				report.rift_detail = {"target": -1}  # 트랙 위 적 말이 없으면 무효 (A5)
+				return true
+			report.rift_detail = {"target": target.entity_id, "from": mover.current_tile_idx, "to": target.current_tile_idx}
+			state.swap_stacks(mover, target)
+			resolve_forced_arrival(state, target)  # 차원문으로 끌려온 쪽은 이 칸의 함정만 판정 (차원문은 다시 열리지 않는다)
+			# 내 말은 상대가 있던 칸에 도착한 것으로 판정한다 (함정 → 잡기·업기, 차원문 재발동 없음)
+			var follow: RuleContext = ctx.make_follow_up(0)
+			if _trigger_attachments(state, mover, follow, mover.current_tile_idx, true, report):
+				if not mover.has_left_start:
+					report.trapped = true
+				return false
+			teleport_to(state, mover, follow, report, mover.current_tile_idx)
+			return false
+		GhostSwamp.WARP:
+			var other: int = GhostSwamp.other_rift(mover.current_tile_idx)
+			if other == -1:
+				return true
+			report.rift_detail = {"to": other}
+			teleport_to(state, mover, ctx.make_follow_up(0), report, other)  # 옷장 워프와 같은 도착 판정 (A8)
+			return false
+		GhostSwamp.CARDS:
+			var got: int = 0
+			for _index: int in GhostSwamp.RIM_CARDS:
+				if state.draw_card(mover.owner_id) != &"":
+					got += 1
+			report.rift_detail = {"cards": got}
+		GhostSwamp.SHIELD:
+			mover.ward = true  # 1회 보호막 (잡기·함정·스피키를 한 번 막는다, 긴급 엄폐·보호의 물약과 같은 보호막)
+	return true
 
 
 ## 필살기 순간이동(비행기 워프·알까기로 날아간 흑돌의 안착): 기물을 destination에 놓고 도착 칸의 설치물·빵집·잡기·업기를 평소 도착처럼 판정한다.
@@ -768,8 +870,8 @@ static func _resolve_captures(state: GameState, mover: PlayerPawn, ctx: RuleCont
 	# 잡기 면역(바둑 백돌 본인, 백돌과 같은 칸의 아군)인 말은 잡을 수 없다. 잡을 수 있는 말이 하나도 없으면 이동한 말이 한 칸 밀려난다.
 	var vulnerable: Array[PlayerPawn] = []
 	for enemy: PlayerPawn in enemies:
-		if state.break_shield(enemy):
-			continue  # 백돌 방어막이 이번 잡기를 막았다
+		if state.break_shield(enemy, &"capture"):
+			continue  # 백돌 방어막(젤리 곰 말랑 쿠션·도넛 설탕 코팅 포함)이 이번 잡기를 막았다
 		if not is_capture_immune(state, enemy):
 			vulnerable.append(enemy)
 	if vulnerable.is_empty():

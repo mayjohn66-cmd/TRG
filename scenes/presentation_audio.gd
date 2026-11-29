@@ -6,6 +6,7 @@ extends RefCounted
 const MONATIUM_CASH = preload("res://scenes/monatium_cash_stage.gd")
 const BAD_CARROT = preload("res://scenes/bad_carrot_stage.gd")
 const SPIRIT_BOMB = preload("res://scenes/spirit_bomb_stage.gd")
+const JACK_O_LANTERN = preload("res://scenes/jack_o_lantern_stage.gd")
 var _owner:WeakRef
 var _cues:Array[Dictionary]=[]
 var _seen:Dictionary={}
@@ -85,6 +86,12 @@ static func victory_plan(id:String,offset:float,finale:float,confirm:bool) -> Ar
 				cues.append(cue(offset + SPIRIT_BOMB.DROP_START_AT, &"dash", -4.0))
 				cues.append(cue(offset + SPIRIT_BOMB.IMPACT_AT, &"hero_impact", -3.0))
 				cues.append(cue(offset + SPIRIT_BOMB.IMPACT_AT, &"spirit_bomb_burst", -4.0))
+			elif stage == &"jack_o_lantern":  # 유령 늪 잭 오 랜턴 (V1_4 9.1): 호박 합류마다 톡 · 1.72초 점화 · 2.18초 섬광 폭발
+				for index: int in JACK_O_LANTERN.COUNT:
+					cues.append(cue(offset + JACK_O_LANTERN.gather_at(index), &"pumpkin_gather", -6.0 + index * 0.6))
+				cues.append(cue(offset + JACK_O_LANTERN.IGNITE_AT, &"lantern_ignite", -4.0))
+				cues.append(cue(offset + JACK_O_LANTERN.IMPACT_AT, &"hero_impact", -3.0))
+				cues.append(cue(offset + JACK_O_LANTERN.IMPACT_AT, &"lantern_burst", -4.0))
 			elif stage == &"monatium_cash":
 				for index: int in MONATIUM_CASH.COUNT:
 					cues.append(cue(offset + MONATIUM_CASH.drop_at(index), &"monatium_cash_drop", -7.0))

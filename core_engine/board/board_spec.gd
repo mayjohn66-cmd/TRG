@@ -26,6 +26,8 @@ static var vending_tiles: Array[int] = []
 static var cauldron_tiles: Array[int] = []
 ## 정령 칸 (정령산): 빵집·옷장 자리 모두에 정령이 깃든다. 어떤 정령인지는 GameState.spirits (MountainSpirits).
 static var spirit_tiles: Array[int] = []
+## 차원문 (유령 늪, 1.4.0): 옷장 자리에 선다. 딱 멈추면 셰이디(혼돈) 또는 림(질서)이 나온다 (GhostSwamp). 두 차원문이 서로의 반대편이다.
+static var rift_tiles: Array[int] = []
 ## 옷장 포탈 일반 워프 (LAW_01 중에는 작동하지 않는다): 두 옷장은 왕복이라 12번을 밟으면 22번으로, 22번을 밟으면 12번으로 간다 / 모노폴리 비행기가 워프하는 곳.
 static var portal_warp_targets: Dictionary = {12: 22, 22: 12}
 static var plane_warp_targets: Dictionary = {12: 24, 22: 30}
@@ -41,7 +43,7 @@ static var dash_tiles: Array[int] = [3, 27]
 
 ## 일반 함정을 설치할 수 없는 칸: 코너(출발선 포함)·빵집·옷장·부스터 발판. 코너는 코너 전용 함정 슬롯이다.
 static func is_special_tile(index: int) -> bool:
-	return corner_tiles.has(index) or bakery_tiles.has(index) or portal_tiles.has(index) or vending_tiles.has(index) or cauldron_tiles.has(index) or spirit_tiles.has(index) or dash_tiles.has(index)
+	return corner_tiles.has(index) or bakery_tiles.has(index) or portal_tiles.has(index) or vending_tiles.has(index) or cauldron_tiles.has(index) or spirit_tiles.has(index) or rift_tiles.has(index) or dash_tiles.has(index)
 
 
 ## 칸 수(24 또는 32)에 따른 특수 타일 배치. 전역 값을 바꾸지 않는 순수 함수라 보드 선택 화면·도감이 판 밖에서 각 보드의 모양을 보여 줄 때도 쓴다.
@@ -51,6 +53,7 @@ static func layout_for(count: int, portal: StringName = &"portal", shop: StringN
 	layout["vending_tiles"] = [] as Array[int]
 	layout["cauldron_tiles"] = [] as Array[int]
 	layout["spirit_tiles"] = [] as Array[int]
+	layout["rift_tiles"] = [] as Array[int]
 	var shop_kind: Dictionary = BoardCatalog.SHOP_KINDS.get(shop, BoardCatalog.SHOP_KINDS[&"bakery"])
 	var shop_key: String = str(shop_kind.get("tiles_key", "bakery_tiles"))
 	if shop_key != "bakery_tiles":  # 빵집 자리에 다른 칸이 선다 (정령 칸 등): 카드 받는 빵집은 없다
@@ -86,6 +89,7 @@ static func apply(count: int, portal: StringName = &"portal", shop: StringName =
 	vending_tiles = layout["vending_tiles"]
 	cauldron_tiles = layout["cauldron_tiles"]
 	spirit_tiles = layout["spirit_tiles"]
+	rift_tiles = layout["rift_tiles"]
 	tile_count = count
 	side = count / 4
 	last_tile = count - 1

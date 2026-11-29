@@ -3623,3 +3623,72 @@ TRPG,TRPG,TRPG
 다음 항목,Next entry,次の項目
 이전 장,Previous chapter,前の章
 다음 장,Next chapter,次の章
+유령 늪,Ghost Swamp,幽霊沼
+"유령들의 늪 · 호박밭(카드, 숨은 스피키 주의)과 차원문(셰이디의 혼돈 또는 림의 질서)","The swamp of ghosts · pumpkin patches (cards, beware the hidden Spiky) and rifts (Shady's chaos or Rim's order)",幽霊たちの沼・かぼちゃ畑（カード、隠れたスパイキーに注意）と次元の扉（シェイディの混沌かリムの秩序）
+"호박밭 한 곳에 스피키가 숨어 있고, 차원문에서는 셰이디나 림이 나와요.","Spiky hides in one pumpkin patch, and Shady or Rim appears from the rifts.",かぼちゃ畑の一つにスパイキーが隠れていて、次元の扉からはシェイディかリムが出てきます。
+호박밭,Pumpkin Patch,かぼちゃ畑
+호박 수확!,Pumpkin harvest!,かぼちゃ収穫！
+[호박 목표],[Pumpkin Goal],[かぼちゃ目標]
+호박 수확! (%d/%d),Pumpkin harvest! (%d/%d),かぼちゃ収穫！(%d/%d)
+"호박밭 (카드 1장, 스피키 주의)","Pumpkin patch (1 card, beware Spiky)",かぼちゃ畑（カード1枚、スパイキー注意）
+"딱 멈추면 [b]생떼 카드 1장[/b]. 그런데 4곳 중 한 곳에 [b]스피키[/b]가 몰래 숨어 있어요. 거기 딱 멈추면 출발선으로 날아가요 (지나가기만 하면 안전, 1회 보호막으로 막을 수 있어요). 한 번 튀어나온 스피키는 다음 라운드까지 쉬었다가 다시 숨어요.","Stop exactly for [b]1 Tantrum Card[/b]. But [b]Spiky[/b] secretly hides in one of the 4 patches. Stop exactly there and you fly back to the start (passing is safe, and a one-time shield blocks it). Once Spiky pops out, it rests until the next round, then hides again.",ぴったり止まると[b]わがままカード1枚[/b]。でも4か所のうち1か所に[b]スパイキー[/b]がこっそり隠れています。そこにぴったり止まるとスタートへ飛ばされます（通過は安全、1回バリアで防げます）。一度飛び出したスパイキーは次のラウンドまで休んでから、また隠れます。
+차원문,Rift,次元の扉
+차원문 (셰이디 또는 림),Rift (Shady or Rim),次元の扉（シェイディかリム）
+딱 멈추면 [b]차원문[/b]이 열려요. 반반 확률로 혼돈의 [b]셰이디[/b](턴 종료 · 손패 전부 교체 · 말 랜덤 교체) 또는 질서의 [b]림[/b](반대편 차원문 워프 · 카드 2장 · 1회 보호막)이 나와요.,"Stop exactly and a [b]rift[/b] opens. With even odds, chaotic [b]Shady[/b] (turn ends · whole hand swapped · random pawn swap) or orderly [b]Rim[/b] (warp to the other rift · 2 cards · one-time shield) appears.",ぴったり止まると[b]次元の扉[/b]が開きます。半々の確率で混沌の[b]シェイディ[/b]（ターン終了・手札総入れ替え・駒ランダム交換）か秩序の[b]リム[/b]（反対側の扉へワープ・カード2枚・1回バリア）が現れます。
+림,Rim,リム
+%s 등장!,%s appears!,%s登場！
+그대로 턴 종료,Turn Ends Here,そのままターン終了
+남은 굴림까지 모두 취소하고 차례 끝,All remaining rolls are canceled and the turn ends,残りの振りもすべて取り消して手番終了
+손패 전부 교체,Swap Whole Hand,手札総入れ替え
+손패를 모두 덱 밑으로 버리고 같은 장수만큼 새로 받기,Put your whole hand on the bottom of the deck and draw the same number,手札をすべて山札の下に捨て、同じ枚数を引き直す
+말 랜덤 교체,Random Pawn Swap,駒ランダム交換
+트랙 위 무작위 적 말과 자리 맞바꾸기,Swap places with a random enemy pawn on the track,トラック上のランダムな敵の駒と位置を入れ替える
+반대편 차원문 워프,Warp to the Other Rift,反対側の扉へワープ
+반대편 차원문으로 순간이동,Teleport to the rift on the other side,反対側の次元の扉へ瞬間移動
+카드 2장 지급,Get 2 Cards,カード2枚獲得
+생떼 카드 2장 받기,Receive 2 Tantrum Cards,わがままカードを2枚もらう
+말 보호막 부여,Grant a Pawn Shield,駒にバリア付与
+이 말에 1회 보호막 (잡기·함정·스피키),"A one-time shield on this pawn (capture, trap, Spiky)",この駒に1回バリア（捕獲・罠・スパイキー）
+바꿀 적 말이 없어 아무 일도 없었어요,"No enemy pawn to swap with, so nothing happened",入れ替える敵の駒がなく、何も起きませんでした
+[차원문] %s: %s · %s,[Rift] %s: %s · %s,[次元の扉] %s：%s・%s
+[스피키] %s,[Spiky] %s,[スパイキー] %s
+호박밭에서 스피키가 튀어나왔지만 보호막이 막았다!,"Spiky burst out of the pumpkin patch, but a shield blocked it!",かぼちゃ畑からスパイキーが飛び出したが、バリアが防いだ！
+호박밭에서 스피키가 튀어나와 출발선으로 날아갔다!,Spiky burst out of the pumpkin patch and sent the pawn flying to the start!,かぼちゃ畑からスパイキーが飛び出し、スタートへ吹き飛ばされた！
+[유령 늪] 스피키가 호박밭 어딘가에 다시 숨었습니다!,[Ghost Swamp] Spiky hid again somewhere in the pumpkin patches!,[幽霊沼] スパイキーがかぼちゃ畑のどこかにまた隠れました！
+스피키가 호박밭 어딘가에 다시 숨었습니다!,Spiky hid again somewhere in the pumpkin patches!,スパイキーがかぼちゃ畑のどこかにまた隠れました！
+스피키가 숨었다!,Spiky hid!,スパイキーが隠れた！
+호박밭 어딘가에 다시 숨었습니다!,Hidden again somewhere in the pumpkin patches!,かぼちゃ畑のどこかにまた隠れました！
+차원문!,Rift!,次元の扉！
+잭 오 랜턴,Jack-o'-Lantern,ジャック・オー・ランタン
+호박밭에 {p1}회 멈춤,Stop on pumpkin patches {p1} times,かぼちゃ畑に{p1}回止まる
+호박밭 %d회 수확 · 잭 오 랜턴 완성!,%d pumpkin harvests · the Jack-o'-Lantern is complete!,かぼちゃを%d回収穫・ジャック・オー・ランタン完成！
+유령 늪 보기,View Ghost Swamp,幽霊沼を見る
+간식,Snacks,おやつ
+간식:젤리 곰,Snacks: Jelly Bear,おやつ:グミベア
+간식:미니 도넛,Snacks: Mini Donut,おやつ:ミニドーナツ
+간식:미니 푸딩,Snacks: Mini Pudding,おやつ:ミニプリン
+간식:마카롱,Snacks: Macaron,おやつ:マカロン
+홀수 라운드: 도착 칸 다음 칸이 비면 +2칸 · 짝수 라운드: 잡기 1회 방어,Odd rounds: +2 if the tile after your stop is empty · Even rounds: blocks 1 capture,奇数ラウンド：到着マスの次が空いていれば+2マス・偶数ラウンド：捕獲を1回防ぐ
+출격할 때마다 설탕 코팅(잡기·함정·스피키 1회 방어) · 깨지면 그 칸에 끈적 함정,Sugar coat on every sortie (blocks 1 capture/trap/Spiky) · leaves a sticky trap where it breaks,出撃のたびに砂糖コーティング（捕獲・罠・スパイキーを1回防ぐ）・割れるとそのマスにベタベタ罠
+출격 후 2라운드 숙성(이동 -1칸) → 3라운드째 각성해 영구 이동 +2칸,Ages 2 rounds after sortie (move -1) → awakens in round 3 for a permanent +2,出撃後2ラウンド熟成（移動-1マス）→3ラウンド目に覚醒し移動+2マス（永続）
+지나가거나 멈춘 칸의 아군 말을 +2칸 밀어 준다 (차례당 1회),Pushes an ally on a tile it passes or stops on +2 (once per turn),通過・停止したマスの味方駒を+2マス押し出す（手番ごとに1回）
+말랑 간식,Squishy Snack,ぷにぷにおやつ
+설탕 재코팅,Sugar Recoat,砂糖リコート
+즉시 완성,Instant Set,即完成
+마카롱 합류,Macaron Call,マカロン合流
+이 말을 뒤로 1칸 옮기고 카드 2장 획득 (1번 칸에서는 못 씀),Move this pawn back 1 and draw 2 cards (not on tile 1),この駒を1マス戻してカード2枚獲得（1番マスでは使えない）
+설탕 코팅을 즉시 다시 입힌다,Restore the sugar coat right away,砂糖コーティングをすぐ付け直す
+숙성을 건너뛰고 바로 각성 (영구 이동 +2칸),Skip aging and awaken now (permanent +2),熟成を飛ばしてすぐ覚醒（移動+2マス永続）
+대기 말 1개를 이 말 바로 뒤 칸으로 즉시 출격,Send 1 waiting pawn out to the tile right behind this pawn,待機中の駒1つをこの駒のすぐ後ろのマスへ即出撃
+[젤리 곰] 쫀득 탄력 +2칸!,[Jelly Bear] Bouncy +2!,[グミベア] もちもち弾力 +2マス！
+[젤리 곰] 말랑 쿠션 방어!,[Jelly Bear] Squishy cushion block!,[グミベア] ぷにぷにクッション防御！
+[미니 도넛] 설탕 코팅 방어!,[Mini Donut] Sugar coat block!,[ミニドーナツ] 砂糖コーティング防御！
+[미니 푸딩] 숙성 중 -1칸,[Mini Pudding] Aging -1,[ミニプリン] 熟成中 -1マス
+[미니 푸딩] 각성! 이동 +2칸!,[Mini Pudding] Awakened! Move +2!,[ミニプリン] 覚醒！移動 +2マス！
+[마카롱] 아군 +2칸 밀어주기!,[Macaron] Ally push +2!,[マカロン] 味方を+2マス押し出し！
+끈적 시럽,Sticky Syrup,ベタベタシロップ
+적이 지나가거나 멈추면 이 칸에서 강제로 멈춥니다 (1회),An enemy that passes or stops here is forced to stop on this tile (once),敵が通過・停止するとこのマスで強制停止します（1回）
+홀수 라운드: 도착 칸 다음 칸이 비면 +2칸,Odd rounds: +2 if the tile after your stop is empty,奇数ラウンド：到着マスの次が空いていれば+2マス
+짝수 라운드: 잡기 1회 방어,Even rounds: blocks 1 capture,偶数ラウンド：捕獲を1回防ぐ
+출격할 때마다 설탕 코팅(잡기·함정·스피키 1회 방어),Sugar coat on every sortie (blocks 1 capture/trap/Spiky),出撃のたびに砂糖コーティング（捕獲・罠・スパイキーを1回防ぐ）
+깨지면 그 칸에 끈적 함정,Leaves a sticky trap where it breaks,割れるとそのマスにベタベタ罠

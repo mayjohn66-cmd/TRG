@@ -47,6 +47,12 @@ const TEXTS: Dictionary = {
 	&"drift": "[관성 드리프트] 코너 +2칸!",
 	&"collect_corotto": "[코롯토] 수집 완료! 주사위 +1!",
 	&"collect_chibi": "[치비구루미] 수집 완료! 턴 종료 방어!",
+	&"jelly_leap": "[젤리 곰] 쫀득 탄력 +2칸!",
+	&"jelly_cushion": "[젤리 곰] 말랑 쿠션 방어!",
+	&"sugar_coat": "[미니 도넛] 설탕 코팅 방어!",
+	&"pudding_aging": "[미니 푸딩] 숙성 중 -1칸",
+	&"pudding_awake": "[미니 푸딩] 각성! 이동 +2칸!",
+	&"macaron_push": "[마카롱] 아군 +2칸 밀어주기!",
 }
 ## 뱃지 테두리 색: 이동 보너스(노랑) / 방어·면역(하늘) / 처치(빨강) / 카드(초록) / 승급·워프(보라).
 const COLORS: Dictionary = {
@@ -54,6 +60,7 @@ const COLORS: Dictionary = {
 	&"shield_block": Color("74c0fc"), &"kart_immune": Color("74c0fc"), &"knight_pass": Color("74c0fc"), &"queen_pass": Color("74c0fc"), &"keima_pass": Color("74c0fc"), &"ship_sink": Color("74c0fc"),
 	&"dog_pad": Color("8ce99a"), &"car_booster": Color("8ce99a"), &"plane_halfway": Color("8ce99a"), &"sweeper_defuse": Color("8ce99a"), &"yut_reroll": Color("8ce99a"),
 	&"plane_warp": Color("b197fc"), &"knight_guard": Color("74c0fc"), &"stack_magnet": Color("b197fc"),
+	&"jelly_cushion": Color("74c0fc"), &"sugar_coat": Color("74c0fc"), &"pudding_awake": Color("b197fc"), &"macaron_push": Color("b197fc"),
 }
 
 

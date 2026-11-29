@@ -8,7 +8,7 @@ static var _cache: Dictionary = {}
 
 ## v4.0 카드 32종: 방어 7 · 즉발 13 · 함정 6 · 코너 함정 4 · 소환 2. 값은 기본 덱 장수 (cards_table.csv param_2가 우선).
 const DECK_COMPOSITION: Dictionary = {
-	&"CNT_01": 1, &"CNT_02": 2, &"CNT_03": 2, &"CNT_04": 2, &"CNT_05": 1, &"CNT_06": 1, &"CNT_07": 1, &"CNT_08": 1, &"CNT_09": 1, &"CNT_10": 1, &"CNT_11": 1,
+	&"CNT_01": 1, &"CNT_02": 2, &"CNT_03": 2, &"CNT_04": 2, &"CNT_05": 1, &"CNT_06": 1, &"CNT_07": 1, &"CNT_08": 1, &"CNT_09": 1, &"CNT_10": 1, &"CNT_11": 1, &"CNT_16": 1,
 	&"ACT_02": 2, &"ACT_03": 2, &"ACT_04": 2, &"ACT_06": 2, &"ACT_07": 2, &"ACT_08": 2, &"ACT_09": 2,
 	&"ACT_10": 2, &"ACT_11": 1, &"ACT_12": 1, &"ACT_13": 2, &"ACT_14": 1, &"ACT_15": 2, &"ACT_16": 1, &"ACT_17": 2, &"ACT_18": 6, &"ACT_19": 6, &"ACT_20": 6, &"ACT_21": 1, &"ACT_22": 2, &"ACT_23": 1, &"ACT_24": 1, &"ACT_25": 1, &"ACT_26": 2,
 	&"TRP_02": 2, &"TRP_03": 2, &"TRP_05": 2, &"TRP_06": 2, &"TRP_07": 2, &"TRP_08": 1, &"TRP_09": 1, &"TRP_10": 2,
@@ -24,7 +24,7 @@ static func get_card(card_id: StringName) -> BaseCard:
 		return cached
 	var card: BaseCard = null
 	match card_id:
-		&"CNT_01", &"CNT_02", &"CNT_03", &"CNT_04", &"CNT_05", &"CNT_06", &"CNT_07", &"CNT_08", &"CNT_09", &"CNT_10", &"CNT_11": card = CardCounter.new(card_id)
+		&"CNT_01", &"CNT_02", &"CNT_03", &"CNT_04", &"CNT_05", &"CNT_06", &"CNT_07", &"CNT_08", &"CNT_09", &"CNT_10", &"CNT_11", &"CNT_16": card = CardCounter.new(card_id)
 		&"ACT_02": card = CardBang.new()
 		&"ACT_03": card = CardUnoPlusFour.new()
 		&"ACT_04": card = CardRocketBooster.new()
@@ -62,7 +62,7 @@ static func get_card(card_id: StringName) -> BaseCard:
 
 ## 이 카드가 덱과 카드 패키지 풀에 들어가는가 (cards_table.csv enabled).
 static func is_enabled(card_id: StringName) -> bool:
-	return GameData.enabled("cards", card_id)
+	return GameData.enabled("cards", card_id) and ReleaseGate.card_open(card_id)  # 다음 버전 카드(CARD_SINCE)는 그 버전 전까지 덱·패키지·도감에서 빠진다
 
 
 ## 카드 한 종류의 덱 장수: cards_table.csv param_2가 있으면 그것, 없으면 코드 기본값. 꺼진 카드는 0장.

@@ -420,7 +420,7 @@ static func _options(state: GameState, player_id: int, changing: Array[PlayerPaw
 		owned_subs.append(PawnCatalog.sub_type_of((entry as Array)[0], (entry as Array)[1]))
 		taken.append(entry)
 	var result: Array = []
-	for kind: GameEnums.PawnKind in PawnCatalog.EVOLVABLE_SETS:
+	for kind: GameEnums.PawnKind in PawnCatalog.released_sets():
 		for units: Variant in PawnCatalog.unit_groups(kind):
 			var sub: GameEnums.PawnSubType = PawnCatalog.sub_type_of(kind, int((units as Array)[0]))
 			if owned_subs.has(sub):
