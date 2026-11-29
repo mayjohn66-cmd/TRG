@@ -42,9 +42,11 @@ func _check_art(art: Dictionary, filename: String, sources: Dictionary) -> void:
 	if art.is_empty():
 		return
 	var texture: Texture2D = art.texture
-	check_eq(texture.resource_path, filename if filename.begins_with("res://") else PawnArt.ROOT + filename, filename + " exact state image")
-	check(not sources.has(texture.resource_path), filename + " is not shared with another state")
-	sources[texture.resource_path] = true
+	# 토큰은 도감 상세용 512px 원본을 256px로 줄인 사본일 수 있다 (PawnArt.TOKEN_MAX_PX): 원본 경로는 "source"
+	var source: String = str(art.get("source", texture.resource_path))
+	check_eq(source, filename if filename.begins_with("res://") else PawnArt.ROOT + filename, filename + " exact state image")
+	check(not sources.has(source), filename + " is not shared with another state")
+	sources[source] = true
 	check(texture.get_width() <= 256 and texture.get_height() <= 256, filename + " runtime size limit")
 	var image: Image = texture.get_image()
 	check(image != null and not image.is_empty(), filename + " decodes")
@@ -64,8 +66,8 @@ func test_trpg_augments_and_playable_tokens_use_the_same_revision() -> void:
 		var icon:=AugmentArt.load_first(AugmentArt.candidates(definition))
 		var token:=PawnToken.new()
 		token.configure(pawn,Color("3e8bff"))
-		check_eq((token.artwork.texture as Texture2D).resource_path,icon.resource_path,"TRPG choice and board token resolve to the same image")
+		check_eq(PawnArt.source_path(token.artwork.texture as Texture2D),icon.resource_path,"TRPG choice and board token resolve to the same image")
 		pawn.trpg_level=2
 		token.configure(pawn,Color("e5484d"))
-		check_eq((token.artwork.texture as Texture2D).resource_path,icon.resource_path,"level and owner changes preserve the approved class artwork")
+		check_eq(PawnArt.source_path(token.artwork.texture as Texture2D),icon.resource_path,"level and owner changes preserve the approved class artwork")
 		token.free()
