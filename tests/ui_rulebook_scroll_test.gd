@@ -317,7 +317,9 @@ func run() -> void:
 			book.show_entry(index)
 			var names: Array = book._page_column.find_children("BoxTitle","",true,false).map(func(label: Node) -> String: return (label as Label).text)
 			var quoted: bool = book._content.entries[index].has("note")
-			check(names==(["카드 효과","세부 규칙 / 주의사항","패러디 / 대사"] if quoted else ["카드 효과","세부 규칙 / 주의사항"]),"Card boxes: quote box only when the card has a quote (%s)" % [names])
+			check(names==["카드 효과","세부 규칙 / 주의사항"],"Card boxes: effect and details (%s)" % [names])
+			var doodle := book._page_column.find_child("QuoteDoodle",true,false)
+			check((doodle!=null)==quoted and (doodle==null or doodle.find_children("*","PanelContainer",true,false).is_empty()),"A card quote is a short doodle line, not a titled box")
 		for chapter: int in [Rulebook.LAW_SPREAD+1, Rulebook.LAW_SPREAD+2]:
 			book.show_spread(chapter)
 			for index: int in book.entry_count():

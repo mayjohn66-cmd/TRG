@@ -1929,6 +1929,28 @@ func _info_box(title: String, tone: Color, nodes: Array) -> Control:
 	return panel
 
 
+## 카드 대사: 설명 상자처럼 적지 않고 쪽 귀퉁이에 끄적인 낙서처럼 (살짝 기울인 갈색 손글씨 한 줄, 오른쪽 정렬).
+func _quote_doodle(text: String) -> Control:
+	var holder := MarginContainer.new()
+	holder.name = "QuoteDoodle"
+	holder.add_theme_constant_override("margin_top", 4)
+	holder.add_theme_constant_override("margin_right", 10)
+	holder.add_theme_constant_override("margin_left", 40)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var line := Label.new()
+	line.name = "QuoteLine"
+	line.text = text
+	line.add_theme_font_size_override("font_size", 16)
+	line.add_theme_color_override("font_color", Color("9a6a3a"))
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.rotation = deg_to_rad(-2.5)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.resized.connect(func() -> void: line.pivot_offset = line.size * Vector2(1.0, 0.5))
+	holder.add_child(line)
+	return holder
+
+
 ## 박스 안 문단 (가득 폭).
 func _box_text(text: String, size_px: int = 17) -> RichTextLabel:
 	var label: RichTextLabel = _rich(text, size_px, DARK_INK)
@@ -1962,7 +1984,7 @@ func _detail_boxes(data: Dictionary, tone: Color) -> Array[Control]:
 		if not rows.is_empty():
 			boxes.append(_info_box("세부 규칙 / 주의사항", tone, [_table(rows, tone)]))
 		if data.has("note"):
-			boxes.append(_info_box("패러디 / 대사", tone, [_box_text("[color=#8a5a2a]%s[/color]" % str(data["note"]), 16)]))
+			boxes.append(_quote_doodle(str(data["note"])))  # 제목 달린 상자 대신 쪽 아래 짧은 낙서 한 줄 (사용자 요청)
 	elif data.has("law_id"):
 		var goal := HFlowContainer.new()
 		goal.add_theme_constant_override("h_separation", 8)
