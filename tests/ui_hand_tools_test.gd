@@ -345,6 +345,7 @@ func bot_pirate_no_stop() -> void:
 	board.ai_mode = true
 	board.local_player_id = bot_id % 4 + 1  # 지금 차례(컴퓨터)가 아닌 사람 자리
 	var tool: BaseJudgmentTool = board.state.tools[bot_id]
+	(tool as ToolPirateRoulette).arm(4)  # 첫 칼에 해적이 튀면 준비가 안 된다: 5번째 칼에서 튀게 정해 둔다 (난수 무관)
 	for _try: int in 20:
 		if tool.has_pending_state() or board.manager.current_player_id() != bot_id:
 			break
