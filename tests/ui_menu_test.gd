@@ -243,13 +243,14 @@ func _run() -> void:
 	_expect(menu.find_child("Popup", true, false) != null, "규칙 팝업이 뜬다")
 	var book: Rulebook = menu.find_child("Popup", true, false) as Rulebook
 	_expect(book != null and book.spread == 0 and book.spread_count() == Rulebook.TAB_NAMES.size(), "규칙은 %d장짜리 규칙 도감의 첫 장으로 열린다" % Rulebook.TAB_NAMES.size())
-	_expect(book.find_child("PrevPage", true, false) == null and book.find_child("NextPage", true, false) == null, "도감에 이전·다음 화살표가 없다")
+	_expect(book.find_child("PrevPage", true, false) == null and book.find_child("NextPage", true, false) == null, "도감에 옛 이전·다음 쪽 화살표가 없다")
+	_expect(book._arrow_prev.visible and book._arrow_next.visible and book.find_child("Ribbon", true, false) == null, "기본 규칙은 책 가장자리 [<][>]로 넘기고 아래 N/11 리본은 없다 (UI-26)")
 	book._list_buttons[1].pressed.emit()
 	_expect(book.spread == 1, "왼쪽 탭으로 장을 선택한다")
 	for tab_index: int in book.spread_count():
 		book.show_spread(tab_index)
-		_expect(book._left_holder.get_child_count() >= 3 and book._right_holder.get_child_count() >= 1, "펼침면 %d에 내용이 있다" % tab_index)
-	_expect(book._page_label.text == "%d / %d" % [book.spread_count(), book.spread_count()], "마지막 장의 쪽 번호가 맞다")
+		_expect((Rulebook.group_of(tab_index) == 1 or book._left_holder.get_child_count() >= 3) and book._right_holder.get_child_count() >= 1, "펼침면 %d에 내용이 있다" % tab_index)
+	_expect(book._list_buttons[book.spread_count() - 1].visible and not book.in_detail(), "마지막 장(초증강)은 도감 목록으로 열린다")
 	var all_text: String = ""
 	book.show_spread(Rulebook.CARD_SPREAD)
 	for node: Node in book.find_children("*", "Label", true, false):
@@ -271,12 +272,11 @@ func _run() -> void:
 	book.show_spread(Rulebook.BOARD_SPREAD + 1)
 	var swappable: int = AugmentRegistry.all().filter(func(d: AugmentDef) -> bool: return d.category == GameEnums.AugmentCategory.TOOL_SWAP).size()
 	_expect(book.entry == -1 and book._notebook_title.text == "굴리는 도구" and book._tiles.size() == book.entry_count() and book.entry_count() == swappable, "도구 장: 처음엔 전체 설명, 오른쪽엔 증강 카드 %d장 (전체 설명 타일 없음)" % swappable)
-	_expect(book._tiles[0].get_child(0) is Button and book._tiles[0].custom_minimum_size.x < MainBoard.AUGMENT_CARD_SIZE.x, "도감 타일은 증강 선택 카드를 줄인 그림")
+	_expect(book._tiles[0].get_child(0) is Button and book._tiles[0].custom_minimum_size == Rulebook.list_card_size(), "도감 타일은 그림 + 이름 목록 카드 (UI-25)")
 	(book._tiles[2].get_child(0) as Button).pressed.emit()
-	# 도감 묶음은 상세를 팝업으로 띄우므로 뒤 격자에는 선택 외곽선을 그리지 않는다
-	_expect(book.entry == 2 and not book._tiles[2].get_meta("marker").visible, "증강 카드를 누르면 그 도구 상세가 팝업으로 나온다 (%s)" % book._notebook_title.text)
-	_expect(book._left_holder.find_children("*", "RichTextLabel", true, false).size() >= 2, "항목 화면: 그림·요약 + 규칙표")
-	var rounded: Control = book._left_holder.find_child("RoundedArt", true, false)
+	_expect(book.entry == 2 and book.in_detail() and not book._tiles[2].get_meta("marker").visible, "목록 카드를 누르면 그 도구 상세가 양면 스프레드로 나온다 (%s)" % book._title.text)
+	_expect(book._page_column.find_children("*", "RichTextLabel", true, false).size() >= 2, "항목 화면: 오른쪽 박스에 요약 + 규칙표")
+	var rounded: Control = book._sheet_column.find_child("RoundedArt", true, false)
 	var mask: Panel = rounded.get_node("Mask") if rounded != null else null
 	_expect(mask != null and mask.clip_children == CanvasItem.CLIP_CHILDREN_ONLY and mask.get_child(0) is TextureRect and rounded.get_node("Outline") != null, "도감 큰 그림은 둥근 네모로 잘리고 같은 둥글기의 외곽선이 그림에 맞춰 붙는다")
 	book.free()

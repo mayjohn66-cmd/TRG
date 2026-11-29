@@ -3590,3 +3590,37 @@ TRPG,TRPG,TRPG
 굴리기 전에 카드 1장 · 필살기 사용 (안 써도 돼요),1 card before rolling · use your special (optional),振る前にカード1枚・必殺技も (使わなくてもOK)
 "정령들아, 나에게 힘을 조금만 나눠줘! — 특대 정령 원기옥 완성!","Spirits, lend me just a little of your power! — A giant Spirit Bomb is complete!",精霊たちよ、オラにほんの少しだけ力を分けてくれ！ — 特大精霊元気玉、完成！
 "쇼벤! (낙) (0칸, 턴 종료)","Shoben! (Out) (0 spaces, turn ends)",ションベン！(落) (0マス、ターン終了)
+%s 기록,%s Records,%sの記録
+규칙 도감 - %s,Rulebook - %s,ルール図鑑 - %s
+3D 전경,3D View,3D全景
+칸 지도,Tile Map,マス地図
+보드 전용 특수 칸,Board-Only Special Tiles,ボード専用の特殊マス
+공용 트랙 & 부스터,Shared Track & Boosters,共通トラック＆ブースター
+연동 특수 승리 법전,Linked Special Victory Law,連動する特殊勝利の法典
+조작 & 핵심 규칙,Controls & Key Rules,操作＆基本ルール
+전체 족보 표,Full Results Table,役の一覧表
+상시 능력,Passive Ability,常時能力
+1회 필살기,One-Time Special,1回きりの必殺技
+진화 / 특수 조건,Evolution / Special Conditions,進化 / 特殊条件
+카드 효과,Card Effect,カード効果
+세부 규칙 / 주의사항,Details / Cautions,詳細ルール / 注意事項
+패러디 / 대사,Parody / Quote,パロディ / セリフ
+특수 승리 조건,Special Victory Condition,特殊勝利の条件
+판정 시점 & 규칙,Check Timing & Rules,判定タイミング＆ルール
+내 달성 기록,My Record,自分の達成記録
+핵심 효과,Main Effect,主な効果
+리스크 / 발동 조건,Risk / Trigger Conditions,リスク / 発動条件
+세부 참고,Notes,詳細メモ
+[b]달성 완료 ★[/b]  이 교칙으로 특수 승리해 졸업한 적이 있어요,[b]Achieved ★[/b]  You have graduated with a special victory under this law,[b]達成済み ★[/b]  この校則で特殊勝利して卒業したことがあります
+아직 이 교칙으로 특수 승리하지 못했어요,You have not won a special victory with this law yet,この校則での特殊勝利はまだありません
+늘 켜진 능력은 없어요,No always-on ability,常時発動の能力はありません
+필살기가 없어요,No special move,必殺技はありません
+출발·결승 (0번): 안전 지대 · 말 4개 완주 레이스,Start/Finish (0): safe zone · race to bring all 4 pawns home,スタート・ゴール (0番): 安全地帯・コマ4つの完走レース
+코너 (%s번): 딱 멈추면 다음 굴림 +1 · 코너 전용 함정,Corners (%s): stop exactly for +1 on your next roll · corner-only traps,コーナー (%s番): ぴったり止まると次の出目+1・コーナー専用罠
+반환점 (%d번): 체스 폰 퀸 승급 · 쇼기 승급 기준,Halfway (%d): chess pawns become queens · shogi promotion line,折り返し (%d番): チェスのポーンがクイーンに昇格・将棋の成りの基準
+부스터 발판 (%s번): 딱 멈추면 +%d칸,Booster pads (%s): stop exactly for +%d spaces,ブースター床 (%s番): ぴったり止まると+%dマス
+부스터,Booster,ブースター
+이전 항목,Previous entry,前の項目
+다음 항목,Next entry,次の項目
+이전 장,Previous chapter,前の章
+다음 장,Next chapter,次の章

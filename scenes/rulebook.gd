@@ -52,18 +52,36 @@ const BOOK_SHIFT_X := 0.0  # UI-11: 책을 화면 좌우 24px 대칭으로 둔�
 const CHAPTER_COLUMN_POS: Vector2 = Vector2(24, 160)  # UI-11·12: 책 외곽(202)과 분리, 내곽 위아래 36px 대칭
 const CHAPTER_BUTTON: Vector2 = Vector2(186, 64)
 const CHAPTER_SEP: int = 14
-## 아래 [N / 11] 리본 (책 외곽 아래선에 맞춘다).
-const RIBBON_Y: float = 716.0
-const RIBBON_H: float = 40.0
+## 책 좌·우 가장자리 세로 가운데의 [<]·[>] 넘김 화살표 (UI-21·26): 기본 규칙과 도감 상세가 같은 자리.
+const ARROW_POS_Y: float = 394.0
+const ARROW_LEFT_X: float = 228.0
+const ARROW_RIGHT_GAP: float = 52.0  # 내곽 오른쪽 끝(1324)에서 왼쪽으로: x 1272
+const ARROW_SIZE: Vector2 = Vector2(44, 64)
+const ARROW_TOUCH_SIZE: Vector2 = Vector2(48, 64)
+## 도감 상세 양면 스프레드 (UI-21~24): 가운데 척추 x 772, 왼쪽 흰 시트, 오른쪽 민무늬 크림지.
+const SPREAD_SPINE_X: float = 772.0
+const SHEET_POS: Vector2 = Vector2(284, 144)
+const PAGE_SIZE: Vector2 = Vector2(468, 564)
+const RIGHT_PAGE_POS: Vector2 = Vector2(792, 144)
+const DETAIL_VISUAL: Vector2 = Vector2(360, 360)
+const BOX_FILL: Color = Color("f1e9d2")
+const BOARD_TOGGLE: Vector2 = Vector2(240, 36)
+const BOARD_TOGGLE_TOUCH_H: float = 44.0
+## 머리 제목: 상세에서는 대탭을 숨기고 x 110~1030 (920px), 40→26px 줄인 뒤 말줄임.
+const TITLE_POS: Vector2 = Vector2(110, 26)
+const TITLE_DETAIL_W: float = 920.0
+## 도감 목록 카드 (UI-25): 그림 + 이름만. PC 5열 188×236 / 터치 4열 238×298, 간격 20·18.
+const LIST_CARD: Vector2 = Vector2(188, 236)
+const LIST_CARD_TOUCH: Vector2 = Vector2(238, 298)
+const LIST_H_SEP: int = 20
+const LIST_V_SEP: int = 18
 ## 기본 규칙 노트의 메달: 가죽 오른쪽 모서리에서 8px 안쪽.
 const MEDAL_POS: Vector2 = Vector2(692, 134)
 ## 기본 규칙 → 특수 칸 노트의 작은 판 (도감 보드판 상세는 320).
-const BASIC_BOARD_PX: float = 260.0  # UI-17: 판 260 + 범례를 오른쪽에 나란히
+const BASIC_BOARD_PX: float = 250.0  # UI-26: 판 250 + 범례를 오른쪽에 나란히
 ## 도감 스크롤 아래 여백 (마지막 줄이 바닥에 붙지 않게).
 const SCROLL_BOTTOM_MARGIN: int = 18
-## 이보다 짧은 상세 팝업은 세로 가운데로 (노트 종이 안쪽 높이 대비).
-const SHORT_DETAIL_RATIO: float = 0.55
-## 상세 팝업 [닫기] 색 (이전·다음 청록과 구분).
+## 동그란 [×] 닫기 색.
 const CLOSE_FILL: Color = Color("5f4630")
 ## 카드 장 분류 필터 (UI-01): -1 = 전체.
 const CARD_FILTERS: Array[int] = [-1, GameEnums.CardCategory.COUNTER, GameEnums.CardCategory.INSTANT, GameEnums.CardCategory.TRAP, GameEnums.CardCategory.SUMMON]
@@ -94,7 +112,6 @@ var _list_buttons: Array[Button] = []
 var _group_tabs: Array[Button] = []
 var _save_notice: Label = null
 var _code_field: LineEdit = null
-var _page_label: Label = null
 var _list_box: VBoxContainer = null
 ## 왼쪽 노트(항목 설명) 묶음. 기본 규칙 탭에서는 왼쪽에 늘 보이고, 도감 탭에서는 카드를 누를 때만 가운데 팝업으로 뜬다.
 var _notebook_root: Control = null
@@ -102,28 +119,33 @@ var _notebook_page: Control = null
 var _note_leather: Panel = null
 var _note_paper: Control = null
 var _note_column: VBoxContainer = null
-var _dismiss_finger := -2
 var _book_inset: Panel = null
-var _popup_dim: ColorRect = null
-var _popup_close: Button = null
-## 상세 팝업 오른쪽 위 [×].
-var _popup_x: Button = null
-## 상세 본문 여백 (짧은 팝업은 위 여백으로 세로 가운데에 둔다, UI-05).
 var _detail_margin: MarginContainer = null
+## 머리 제목 ("규칙 도감" / 상세에서는 "규칙 도감 - 항목명").
+var _title: Label = null
+## 도감 상세 양면 스프레드 (UI-21): 왼쪽 흰 시트(그림) + 오른쪽 크림지(정보 박스).
+var _spread_root: Control = null
+var _sheet_column: VBoxContainer = null
+var _page: Panel = null
+var _page_scroll: ScrollContainer = null
+var _page_column: VBoxContainer = null
+## 상세 오른쪽 쪽 안의 버튼 (끌기 스크롤이 누름을 가로채지 않게).
+var _page_buttons: Array[Button] = []
+## 보드판 상세 왼쪽: 0 = 3D 전경, 1 = 칸 지도 (UI-23).
+var board_view: int = 0
+## 책 가장자리 [<]·[>] (UI-21·26).
+var _arrow_prev: Button = null
+var _arrow_next: Button = null
 ## 백업 팝업 오른쪽 위 [×].
 var _save_close: Button = null
 ## 카드 장 분류 필터 (UI-01): 알약 줄과 지금 고른 분류 (-1 = 전체).
 var _filter_row: HBoxContainer = null
 var _filter_buttons: Array[Button] = []
 var card_filter: int = -1
-## 도감 상세 창의 [◀ 이전]·[다음 ▶].
-var _prev_entry: Button = null
-var _next_entry: Button = null
 ## 도감 탭 위쪽 한 줄 요약 배너.
 var _summary_banner: PanelContainer = null
 var _summary_label: Label = null
 var _medal: Control = null
-var _ribbon: Control = null
 ## [기록 백업/복구] 미니 팝업.
 var _save_popup: PanelContainer = null
 ## 지금 장의 내용 ({"title", "entries"})과 고른 항목 번호.
@@ -133,9 +155,6 @@ var _tiles: Array[Control] = []
 var _chapter_label: Label = null
 ## 카드 항목에서 왼쪽에 크게 보여 주는 카드 앞면 크기.
 const CARD_FACE: Vector2 = Vector2(170, 238)
-## 도감 오른쪽 그림 타일: 증강 카드 배율(두 칸씩)과 손패 카드 크기.
-const AUGMENT_TILE_SCALE: float = 0.8
-const CARD_TILE: Vector2 = Vector2(230, 322)  # UI-15: 4열 + 간격 20 = 980 (실효 1020 안에 좌우 20씩)
 ## 지금 보고 있는 그림 타일의 외곽선 색 (눈에 띄는 형광 분홍).
 const SELECTED_OUTLINE: Color = Color("ff2d95")
 ## 도감 기본 격자 영역. 실제 너비는 화면에 맞추며 터치에서는 증강을 3열로 키운다.
@@ -151,16 +170,17 @@ const BAND_H: float = 40.0
 ## 도감 격자 칸 간격 (UI-14) · 기본 규칙 오른쪽 타일 간격 (UI-19).
 const GRID_SEP: int = 20
 const BASIC_TILE_SEP: int = 14
-## 기본 규칙 2분할 (UI-16): 왼쪽 노트 x 244 폭 536, 가운데 20, 오른쪽 타일 x 800 폭 500.
-const NOTE_POS: Vector2 = Vector2(244, 142)
-const NOTE_SIZE: Vector2 = Vector2(536, 564)
-const BASIC_TILES_POS: Vector2 = Vector2(800, 142)
-const BASIC_TILES_SIZE: Vector2 = Vector2(500, 564)
+## 기본 규칙 2분할 (UI-26): [<] 228~272 · 노트 x 280 폭 500 · 가운데 16 · 타일 x 796 폭 468 · [>] 1272~1316.
+const NOTE_POS: Vector2 = Vector2(280, 142)
+const NOTE_SIZE: Vector2 = Vector2(500, 564)
+const BASIC_TILES_POS: Vector2 = Vector2(796, 142)
+const BASIC_TILES_SIZE: Vector2 = Vector2(468, 564)
+## 기본 규칙 오른쪽 타일 (UI-26): 2열 226×148 / 3열 146×128.
+const BASIC_TILE_LARGE: Vector2 = Vector2(226, 148)
+const BASIC_TILE_SMALL: Vector2 = Vector2(146, 128)
 ## 보드판 장 (UI-18): 2열 와이드 카드.
 const BOARD_WIDE_CARD: Vector2 = Vector2(490, 236)
 const BOARD_WIDE_PREVIEW: Vector2 = Vector2(272, 170)
-const GRID_COLUMNS: int = 4
-const COMPACT_TILE_SCALE: float = 0.9
 ## 도감 탭 장(보드판~초증강)마다 위쪽 한 줄 요약 (법전은 수집 수가 붙는다).
 const BANNERS: Dictionary = {
 	4: "[보드판] 보드판마다 상점 자리·장치 자리에 서는 특수 칸과 연동 법전이 달라요.",
@@ -210,7 +230,8 @@ func _ready() -> void:
 	_build_list()
 	_build_notebook()
 	_build_cards_area()
-	_build_ribbon()
+	_build_spread()
+	_build_arrows()
 	_build_save_tools()
 	resized.connect(_fit_book)
 	_fit_book()
@@ -230,8 +251,15 @@ func _fit_book() -> void:
 	for index: int in _group_tabs.size():
 		_group_tabs[index].position.x = book_center - 177.0 + index * 184.0  # UI-13: 책 가운데 기준 170 + 간격 14
 	_summary_banner.size.x = _grid_inner_width()
-	if _popup_dim != null and _popup_dim.visible: _cover_screen.call_deferred()
+	# 오른쪽 [>]과 상세 오른쪽 쪽은 내곽 오른쪽 끝을 따라간다 (넓은 화면에서도 가장자리에)
+	_arrow_next.position.x = _inset_right() - ARROW_RIGHT_GAP
+	_page.size.x = _inset_right() - 64.0 - RIGHT_PAGE_POS.x
 	if not _content.is_empty(): _apply_group_layout(group_of(spread))
+
+
+## 책 내곽의 오른쪽 끝 x (1366에서 1324).
+func _inset_right() -> float:
+	return _book_inset.position.x + _book_inset.size.x
 
 
 func _inside(control: Control, point: Vector2) -> bool:
@@ -240,8 +268,7 @@ func _inside(control: Control, point: Vector2) -> bool:
 
 func _scroll_at(point: Vector2) -> ScrollContainer:
 	if _save_popup != null and _save_popup.visible: return null
-	for scroll: ScrollContainer in [_left_scroll,_right_scroll]:
-		if scroll == _right_scroll and group_of(spread)==1 and entry>=0: continue
+	for scroll: ScrollContainer in [_left_scroll,_right_scroll,_page_scroll]:
 		if not _inside(scroll,point): continue
 		# Keep the actual scrollbar available for mouse/keyboard users.
 		if _inside(scroll.get_v_scroll_bar(),point): return null
@@ -291,25 +318,14 @@ func _input(event: InputEvent) -> void:
 			_hide_save_popup()
 			get_viewport().set_input_as_handled()
 			return
-	# Own an outside tap through release so it cannot click behind the modal.
-	if _dismiss_finger != -2:
-		if finger==_dismiss_finger and released:
-			var dismiss := not _inside(_notebook_page,point)
-			if event is InputEventScreenTouch and event.canceled: dismiss = false
-			_dismiss_finger = -2
-			if dismiss: show_entry(-1)
-		get_viewport().set_input_as_handled()
-		return
-	if group_of(spread)==1 and entry>=0 and not _inside(_notebook_page,point) and _drag_scroll==null:
-		if pressed: _dismiss_finger = finger
-		get_viewport().set_input_as_handled()
-		return
 	if _drag_scroll != null and finger != _drag_finger:
 		get_viewport().set_input_as_handled()
 		return
 	if pressed:
 		var scroll := _scroll_at(point)
 		if scroll == null: return
+		# 상세 오른쪽 쪽의 버튼([보드 1/4 ▶])은 버튼이 직접 누름을 받는다
+		if scroll == _page_scroll and _page_buttons.any(func(button: Button) -> bool: return is_instance_valid(button) and _inside(button, point)): return
 		_drag_scroll = scroll
 		_drag_finger = finger
 		_drag_start = point
@@ -373,23 +389,40 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if key == null or not key.pressed or key.echo:
 		return
 	match key.keycode:
-		KEY_RIGHT:
-			if group_of(spread) == 1 and entry >= 0: show_entry(wrapi(entry + 1, 0, entry_count()))
-			else: show_spread(spread + 1)
-		KEY_LEFT:
-			if group_of(spread) == 1 and entry >= 0: show_entry(wrapi(entry - 1, 0, entry_count()))
-			else: show_spread(spread - 1)
+		KEY_RIGHT: step(1)
+		KEY_LEFT: step(-1)
 		KEY_DOWN: show_entry(entry + 1)
 		KEY_UP: show_entry(entry - 1)
-		KEY_ESCAPE:
-			if group_of(spread)==1 and entry>=0: show_entry(-1)
-			else: close()
+		KEY_ESCAPE: back()
 		_: return
 	get_viewport().set_input_as_handled()
 
 
 func close() -> void:
 	queue_free()
+
+
+## 도감 항목 상세(양면 스프레드)를 보고 있는가.
+func in_detail() -> bool:
+	return group_of(spread) == 1 and entry >= 0
+
+
+## [←]·Esc: 상세 → 목록 → 도감 닫기 (UI-21).
+func back() -> void:
+	if in_detail():
+		show_entry(-1)
+	else:
+		close()
+
+
+## [<]·[>]·좌우 키: 도감 상세는 (카드 필터가 걸렸으면 그 안의) 항목을, 기본 규칙은 4장을 돈다.
+func step(direction: int) -> void:
+	if in_detail():
+		show_entry(wrapi(entry + direction, 0, entry_count()))
+	elif group_of(spread) == 0:
+		show_spread(wrapi(spread + direction, 0, GROUP_STARTS[1]))
+	else:
+		show_spread(clampi(spread + direction, GROUP_STARTS[1], spread_count() - 1))
 
 
 func spread_count() -> int:
@@ -426,15 +459,6 @@ func _place(node: Control, pos: Vector2, node_size: Vector2) -> void:
 	node.position = pos
 	node.size = node_size
 	_stage.add_child(node)
-
-
-## [닫기]: 이전·다음(청록)과 구분되는 짙은 갈색 + 흰 글씨. 바깥 스킨이 덮지 않게 모든 상태를 직접 칠한다.
-static func _paint_close(button: Button) -> void:
-	for state: String in ["normal", "hover", "pressed", "focus"]:
-		var fill: Color = CLOSE_FILL.lightened(0.12) if state == "hover" else (CLOSE_FILL.darkened(0.2) if state == "pressed" else CLOSE_FILL)
-		button.add_theme_stylebox_override(state, LobbyTheme.style(fill, Color.WHITE, 2, 12, 0, 8) if state != "focus" else StyleBoxEmpty.new())
-	for key: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		button.add_theme_color_override(key, Color.WHITE)
 
 
 ## 오른쪽 위 동그란 [×] 닫기 버튼.
@@ -504,10 +528,10 @@ func _build_book() -> void:
 
 
 func _build_header() -> void:
-	var back := Button.new()
-	back.name = "CloseBook"
-	back.focus_mode = Control.FOCUS_NONE
-	HubArt.button(back, &"round_button", 80)
+	var back_button := Button.new()
+	back_button.name = "CloseBook"
+	back_button.focus_mode = Control.FOCUS_NONE
+	HubArt.button(back_button, &"round_button", 80)
 	var chevron := HubArt.icon(&"next")
 	chevron.flip_h = true
 	chevron.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -515,11 +539,15 @@ func _build_header() -> void:
 	chevron.offset_top = 14
 	chevron.offset_right = -16
 	chevron.offset_bottom = -14
-	back.add_child(chevron)
-	back.pressed.connect(close)
-	_place(back, Vector2(24, 18), Vector2(72, 72))
-	var title := HubKit.outlined("규칙 도감", 50, Color.WHITE, Color("3a3250"), 12)
-	_place(title, Vector2(110, 26), Vector2(340, 56))
+	back_button.add_child(chevron)
+	back_button.pressed.connect(back)
+	_place(back_button, Vector2(24, 18), Vector2(72, 72))
+	_title = HubKit.outlined("규칙 도감", 50, Color.WHITE, Color("3a3250"), 12)
+	_title.name = "BookTitle"
+	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_title.clip_text = true
+	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_place(_title, TITLE_POS, Vector2(340, 56))
 	# 위쪽 탭 두 개 (책 위로 살짝 솟은 베이지 탭)
 	for index: int in GROUP_NAMES.size():
 		var tab := Button.new()
@@ -667,6 +695,19 @@ func _build_list() -> void:
 		plate.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		_shrink_to_fit(plate, 22, 13)
 		button.add_child(plate)
+		# 상세에서 지금 장 탭 아래에 "1 / 4" 위치 배지 (UI-21)
+		var badge := Label.new()
+		badge.name = "PositionBadge"
+		badge.add_theme_font_size_override("font_size", 14)
+		badge.add_theme_color_override("font_color", Color.WHITE)
+		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		badge.add_theme_stylebox_override("normal", LobbyTheme.style(GOLD, GOLD.darkened(0.25), 0, 10, 0, 0))
+		badge.position = Vector2(79, 39)
+		badge.size = Vector2(80, 20)
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.visible = false
+		button.add_child(badge)
 		_list_box.add_child(button)
 		_list_buttons.append(button)
 
@@ -677,16 +718,6 @@ func _build_notebook() -> void:
 	_notebook_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_notebook_root.size = STAGE
 	_stage.add_child(_notebook_root)
-	# 상세 팝업 뒤 암전 (UI-02): 도감 화면 전체를 덮는다. 노트(z 10) 아래, 격자·장 버튼·[기록 백업/복구] 위.
-	# 노트와 같은 무대(_stage) 안, 노트 바로 앞 순서에 둔다: GUI 클릭은 z가 아니라 노드 순서로 고르므로
-	# 도감 노드 맨 끝에 두면 노트의 [이전]·[다음]·[닫기]·[×] 클릭까지 막을 가로챈다 (1.3.1 제보).
-	_popup_dim = ColorRect.new()
-	_popup_dim.name = "NotebookPopupDim"
-	_popup_dim.color = Color(0, 0, 0, 0.65)
-	_popup_dim.z_index = 9
-	_popup_dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	_popup_dim.visible = false
-	_stage.add_child(_popup_dim)
 	_notebook_page = Control.new()
 	_notebook_page.name = "NotebookPage"
 	_notebook_page.size = STAGE
@@ -746,22 +777,6 @@ func _build_notebook() -> void:
 	medal.name = "RulebookBadge"
 	_place_note(medal, MEDAL_POS, Vector2(80, 96))
 	_medal = medal
-	_popup_close = LobbyTheme.small_button("닫기", func() -> void: show_entry(-1), &"gray", 16)
-	_popup_close.name = "CloseEntry"
-	_paint_close(_popup_close)
-	_popup_x = _x_button("ClosePopupX", func() -> void: show_entry(-1), 44)
-	_popup_x.visible = false
-	_notebook_page.add_child(_popup_x)
-	_popup_close.visible = false
-	_place_note(_popup_close, NOTE_POS + NOTE_SIZE - Vector2(100, 50), Vector2(84, 36))
-	_prev_entry = LobbyTheme.small_button("◀ 이전", func() -> void: show_entry(wrapi(entry - 1, 0, entry_count())), &"teal", 22)
-	_prev_entry.name = "PrevEntry"
-	_prev_entry.visible = false
-	_place_note(_prev_entry, Vector2.ZERO, Vector2(160, 64))
-	_next_entry = LobbyTheme.small_button("다음 ▶", func() -> void: show_entry(wrapi(entry + 1, 0, entry_count())), &"teal", 22)
-	_next_entry.name = "NextEntry"
-	_next_entry.visible = false
-	_place_note(_next_entry, Vector2.ZERO, Vector2(160, 64))
 
 
 func _build_cards_area() -> void:
@@ -869,18 +884,6 @@ func _paint_filters() -> void:
 		pill.add_theme_color_override("font_pressed_color", Color.WHITE)
 
 
-func _build_ribbon() -> void:
-	var ribbon := Ribbon.new()
-	_ribbon = ribbon
-	_place(ribbon, Vector2(BOOK_OUTER_POS.x + 570.0 - 123.0, RIBBON_Y), Vector2(246, RIBBON_H))  # 책 가운데 아래
-	_page_label = HubKit.outlined("", 20, Color.WHITE, Color("8a3a0a"), 5)
-	_page_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_page_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_page_label.position = Vector2(30, (RIBBON_H-30.0)*0.5)
-	_page_label.size = Vector2(186, 30)
-	ribbon.add_child(_page_label)
-
-
 # ---------------------------------------------------------------------------
 # 장 바꾸기: 오른쪽은 항목 제목 타일, 고른 항목의 자세한 모습은 왼쪽 노트에 그림·표로 나온다
 # ---------------------------------------------------------------------------
@@ -891,9 +894,11 @@ func show_spread(index: int, entry_index: int = -1) -> void:
 		# 아직 트리에 붙기 전 (부모가 화면 밖): 붙으면 연다
 		ready.connect(show_spread.bind(index, entry_index), CONNECT_ONE_SHOT)
 		return
-	_dismiss_finger = -2
 	_clear_scroll_drag()
+	var old_spread: int = spread
 	spread = clampi(index, 0, spread_count() - 1)
+	if spread != old_spread or _content.is_empty():
+		board_view = 0  # 보드판 상세는 3D 전경부터 (UI-23)
 	_content = _chapter(spread)
 	_rebuild_tiles()
 	show_entry(entry_index)
@@ -928,7 +933,6 @@ func show_spread(index: int, entry_index: int = -1) -> void:
 		plate.add_theme_color_override("font_outline_color", Color(0.1, 0.35, 0.3, 0.9))
 		plate.add_theme_constant_override("outline_size", 0 if selected else 5)
 	_apply_group_layout(group)
-	_page_label.text = "%d / %d" % [spread + 1, spread_count()]
 
 
 ## 한 줄 요약이 길면 (영어·일본어) 글자를 17→12px까지 줄여 한 줄에 맞춘다. 그래도 넘치면 말줄임.
@@ -966,13 +970,16 @@ func _set_grid_margins(catalog: bool) -> void:
 		_right_margin.add_theme_constant_override(pair[0], pair[1])
 
 
-## 기본 규칙은 왼쪽 노트 + 오른쪽 좁은 칸 + 쪽 표시,
-## 도감은 위쪽 한 줄 요약 + 화면에 맞춘 격자 (노트는 항목을 누를 때만 팝업).
+## 기본 규칙은 왼쪽 노트 + 오른쪽 좁은 칸, 도감 목록은 위쪽 한 줄 요약 + 화면에 맞춘 격자,
+## 도감 상세는 책 내곽이 통째로 양면 스프레드가 된다 (UI-21: 팝업 없음).
 func _apply_group_layout(group: int) -> void:
 	var catalog: bool = group == 1
+	var detail: bool = in_detail()
 	var filters: bool = spread == CARD_SPREAD
-	_summary_banner.visible = catalog and not filters
-	_filter_row.visible = filters
+	_summary_banner.visible = catalog and not filters and not detail
+	_filter_row.visible = filters and not detail
+	_right_scroll.visible = not detail
+	_spread_root.visible = detail
 	var inner: float = _grid_inner_width()
 	_summary_banner.size.x = inner
 	_filter_row.size.x = inner
@@ -990,89 +997,68 @@ func _apply_group_layout(group: int) -> void:
 		_right_scroll.size = Vector2(_grid_width(), GRID_SIZE.y)
 	else:
 		_right_scroll.position = BASIC_TILES_POS
-		_right_scroll.size = Vector2(_book_inset.size.x - (BASIC_TILES_POS.x - BOOK_INSET_POS.x) - 24.0, BASIC_TILES_SIZE.y)
-	_ribbon.visible = not catalog
+		_right_scroll.size = Vector2(_inset_right() - 60.0 - BASIC_TILES_POS.x, BASIC_TILES_SIZE.y)
 	_layout_notebook()
+	_refresh_chrome()
 
 
-## 노트 묶음: 기본 규칙이면 왼쪽 제자리, 도감이면 항목을 골랐을 때만 책 가운데 팝업 (뒤를 어둡게, 바깥을 누르거나 [닫기]로 닫는다).
+## 노트 묶음: 기본 규칙에서만 왼쪽 제자리에 보인다 (도감 상세는 양면 스프레드가 맡는다).
 func _layout_notebook() -> void:
 	if _notebook_root == null:
 		return
-	var catalog: bool = group_of(spread) == 1
-	var popup: bool = catalog and entry >= 0
-	_notebook_root.visible = not catalog or popup
-	# Grid selection outlines (z=6) and collection stamps (z=7) must stay
-	# behind both the modal dim and the notebook, regardless of sibling order.
-	_notebook_root.z_index = 10 if popup else 0
-	_notebook_root.position = Vector2.ZERO
-	_notebook_root.size = Vector2(_stage_width(),STAGE.y)
-	_popup_dim.visible = popup
-	_popup_close.visible = popup
-	_popup_x.visible = popup
-	_medal.visible = not popup  # 팝업에서는 오른쪽 위 [×] 자리라 숨긴다 (UI-08)
-	_prev_entry.visible = popup and entry_count() > 1
-	_next_entry.visible = popup and entry_count() > 1
-	_list_box.z_index = 0
-	if popup:
-		var frame := Vector2(_stage_width(),STAGE.y)
-		var extent := Vector2(frame.x*0.88,frame.y-48.0)
-		_notebook_page.position = (frame-extent)*0.5
-		_notebook_page.size = extent
-		_notebook_page.mouse_filter = Control.MOUSE_FILTER_STOP
-		_note_leather.position = Vector2.ZERO
-		_note_leather.size = extent
-		_note_paper.position = Vector2(16,16)
-		_note_paper.size = extent-Vector2(32,32)
-		# Render fonts, card borders and paper at their final size, without
-		# magnifying an already laid-out control tree.
-		_note_column.position = Vector2(36,30)
-		_note_column.scale = Vector2.ONE
-		_note_column.size = extent-Vector2(72,142)
-		_popup_x.position = Vector2(extent.x-44-22,22)
-		_popup_x.size = Vector2(44,44)
-		_popup_close.position = extent-Vector2(192,96)
-		_popup_close.size = Vector2(160,64)
-		_next_entry.position = extent-Vector2(192+184,96)
-		_prev_entry.position = extent-Vector2(192+184*2,96)
-	else:
-		_notebook_page.position = Vector2.ZERO
-		_notebook_page.size = STAGE
-		_notebook_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_note_leather.position = NOTE_POS
-		_note_leather.size = NOTE_SIZE
-		_note_paper.position = NOTE_POS + Vector2(16, 16)
-		_note_paper.size = NOTE_SIZE - Vector2(32, 32)
-		_note_column.position = NOTE_POS + Vector2(30, 26)
-		_note_column.scale = Vector2.ONE
-		_note_column.size = NOTE_SIZE - Vector2(60, 52)
-		_medal.position = MEDAL_POS  # 노트 가죽 모서리 안쪽 8px (UI-08)
-		_popup_close.position = NOTE_POS + NOTE_SIZE - Vector2(100, 50)
-		_popup_close.size = Vector2(84,36)
-	_note_column.add_theme_constant_override("separation", 12 if popup else 6)
-	_chapter_label.add_theme_font_size_override("font_size", 20 if popup else 15)
-	_notebook_title.add_theme_font_size_override("font_size", 40 if popup else 30)
-	# Keep the title away from the inset medal, including translated titles.
-	_notebook_title.get_parent().custom_minimum_size.x = _note_column.size.x-160.0 if popup else 0.0
-	_notebook_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if popup else TextServer.AUTOWRAP_OFF
-	_notebook_title.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_notebook_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_notebook_title.custom_minimum_size.x = minf(720.0,_note_column.size.x-264.0) if popup else 0.0
-	_popup_close.add_theme_font_size_override("font_size",22 if popup else 16)
-	if popup:
-		_cover_screen()
-		_stage.move_child(_popup_dim, -1)
-		_stage.move_child(_notebook_root, -1)  # 격자 위에 뜬다 (암전 막 바로 뒤 순서라 노트 버튼이 클릭을 받는다)
-		_cover_screen.call_deferred()
+	_notebook_root.visible = group_of(spread) == 0
+	_notebook_root.size = Vector2(_stage_width(), STAGE.y)
 
 
-## 암전 막을 도감 화면 전체(이 노드의 사각형)에 맞춘다. 무대는 가운데 정렬이라 위치를 무대 좌표로 바꿔 넣는다.
-func _cover_screen() -> void:
-	if _popup_dim == null or not is_inside_tree():
+## 머리 제목·대탭·장 탭 위치 배지·[<][>]: 목록/상세에 맞춰 바꾼다.
+func _refresh_chrome() -> void:
+	if _title == null:
 		return
-	var to_stage: Transform2D = _stage.get_global_transform().affine_inverse() * get_global_transform()
-	_popup_dim.position = to_stage.origin
-	_popup_dim.size = size * to_stage.get_scale()
+	var detail: bool = in_detail()
+	for tab: Button in _group_tabs:
+		tab.visible = not detail  # 상세에서는 대탭을 숨겨 제목 폭 920px (UI-21)
+	_title.text = "규칙 도감 - %s" % str(_current_data().get("title", "")) if detail else "규칙 도감"
+	_title.size = Vector2(TITLE_DETAIL_W if detail else 340.0, 56)
+	_fit_title(40 if detail else 50, 26)
+	for index: int in _list_buttons.size():
+		var button: Button = _list_buttons[index]
+		var plate: Label = button.get_node("Plate")
+		var badge: Label = button.get_node("PositionBadge")
+		var marked: bool = detail and index == spread
+		badge.visible = marked
+		if marked:
+			badge.text = "%d / %d" % [entry + 1, entry_count()]
+		plate.position.y = -10.0 if marked else 0.0
+	var arrows: bool = group_of(spread) == 0 or detail
+	var touch: bool = MobileSupport.touch_mode()
+	var extent: Vector2 = ARROW_TOUCH_SIZE if touch else ARROW_SIZE
+	for arrow: Button in [_arrow_prev, _arrow_next]:
+		arrow.visible = arrows
+		arrow.size = extent
+	_arrow_prev.position = Vector2(ARROW_LEFT_X - (extent.x - ARROW_SIZE.x), ARROW_POS_Y)
+	_arrow_next.position = Vector2(_inset_right() - ARROW_RIGHT_GAP, ARROW_POS_Y)
+	var hint: String = "이전 항목" if detail else "이전 장"
+	_arrow_prev.tooltip_text = hint
+	_arrow_next.tooltip_text = "다음 항목" if detail else "다음 장"
+
+
+## 제목 글자를 칸 폭에 맞을 때까지 줄이고, 그래도 넘치면 말줄임 (번역 포함).
+func _fit_title(max_px: int, min_px: int) -> void:
+	var font: Font = _title.get_theme_font("font")
+	var text: String = L10n.t(_title.text)
+	var outline: int = _title.get_theme_constant("outline_size")
+	var px: int = max_px
+	while px > min_px and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + outline > _title.size.x:
+		px -= 1
+	_title.add_theme_font_size_override("font_size", px)
+
+
+## 지금 보고 있는 항목 (상세가 아니면 장의 전체 설명).
+func _current_data() -> Dictionary:
+	var entries: Array = _content.get("entries", [])
+	if entry >= 0 and entry < entries.size():
+		return entries[entry]
+	return _content.get("overview", {})
 
 
 ## 장 번호가 속한 위쪽 탭(묶음).
@@ -1089,9 +1075,8 @@ func entry_count() -> int:
 	return (_content.get("entries", []) as Array).size()
 
 
-## 오른쪽 타일 중 하나를 골라 왼쪽 노트에 자세히 보여 준다. -1이면 장의 전체 설명.
+## 항목을 연다. 기본 규칙은 왼쪽 노트에, 도감은 책 내곽 양면 스프레드에. -1이면 장의 전체 설명 (도감은 목록).
 func show_entry(index: int) -> void:
-	_dismiss_finger = -2
 	_clear_scroll_drag()
 	var entries: Array = _content.get("entries", [])
 	entry = clampi(index, -1, entries.size() - 1)
@@ -1101,30 +1086,15 @@ func show_entry(index: int) -> void:
 	var data: Dictionary = _content["overview"] if entry == -1 else entries[entry]
 	_notebook_title.text = str(data["title"])
 	_chapter_label.text = "%s  ·  전체 설명" % _content["title"] if entry == -1 else "%s  ·  %d / %d" % [_content["title"], entry + 1, entries.size()]
-	for node: Control in _detail(data):
-		_left_holder.add_child(node)
+	if group_of(spread) == 0:
+		for node: Control in _detail(data):
+			_left_holder.add_child(node)
 	_left_scroll.scroll_vertical = 0
-	_detail_margin.add_theme_constant_override("margin_top", 0)
 	for tile_index: int in _tiles.size():
 		_paint_tile(_tiles[tile_index], tile_index == entry)
-	_layout_notebook()
-	_balance_detail.call_deferred(entry, spread)
-
-
-## 짧은 상세 팝업 (본문이 노트 안 높이의 55% 미만)은 위에 여백을 줘 세로 가운데에 둔다 (아래 절반이 텅 비지 않게).
-func _balance_detail(for_entry: int, for_spread: int) -> void:
-	if not is_inside_tree():
-		return
-	await get_tree().process_frame
-	if not is_instance_valid(_detail_margin) or entry != for_entry or spread != for_spread:
-		return
-	if group_of(spread) != 1 or entry < 0:
-		return
-	var body: float = _left_holder.get_combined_minimum_size().y
-	var room: float = _left_scroll.size.y
-	if room <= 0.0 or body >= _note_paper.size.y * SHORT_DETAIL_RATIO or body >= room:
-		return
-	_detail_margin.add_theme_constant_override("margin_top", floori((room - body - SCROLL_BOTTOM_MARGIN) * 0.5))
+	if in_detail():
+		_show_spread_detail(data)
+	_apply_group_layout(group_of(spread))
 
 
 func _rebuild_tiles() -> void:
@@ -1141,18 +1111,17 @@ func _rebuild_tiles() -> void:
 	if spread == BOARD_SPREAD:
 		grid.columns = 2  # UI-18: 보드판은 2열 와이드 쇼케이스
 	elif catalog:
-		grid.columns = 3 if MobileSupport.touch_mode() and spread != CARD_SPREAD else GRID_COLUMNS
+		grid.columns = 4 if MobileSupport.touch_mode() else 5  # UI-25: PC 5열 / 터치 4열
 	else:
 		grid.columns = 2 if wide or few else 3
-	# UI-14·19: 도감 격자 20px, 보드판 24/20px, 기본 규칙 타일 14px
-	grid.add_theme_constant_override("h_separation", 24 if spread == BOARD_SPREAD else (GRID_SEP if catalog else BASIC_TILE_SEP))
-	grid.add_theme_constant_override("v_separation", GRID_SEP if catalog else BASIC_TILE_SEP)
-	# 카드·보드판은 정한 크기의 타일을 가운데에 (좌우 크림 여백 대칭), 나머지는 칸을 채운다
-	var fixed: bool = spread == CARD_SPREAD or spread == BOARD_SPREAD
-	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if fixed else Control.SIZE_EXPAND_FILL
+	# UI-25: 도감 목록 20/18px, 보드판 24/20px, 기본 규칙 타일 14px
+	grid.add_theme_constant_override("h_separation", 24 if spread == BOARD_SPREAD else (LIST_H_SEP if catalog else BASIC_TILE_SEP))
+	grid.add_theme_constant_override("v_separation", GRID_SEP if spread == BOARD_SPREAD else (LIST_V_SEP if catalog else BASIC_TILE_SEP))
+	# 도감은 정한 크기의 카드를 가운데에 (좌우 크림 여백 대칭), 기본 규칙 타일은 칸을 채운다
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if catalog else Control.SIZE_EXPAND_FILL
 	for index: int in entries.size():
 		var data: Dictionary = entries[index]
-		var tile: Control = _picture_tile(data, show_entry.bind(index), catalog) if wide else _tile(data, few)
+		var tile: Control = _picture_tile(data, show_entry.bind(index)) if wide else _tile(data, few)
 		if not wide:
 			(tile as Button).pressed.connect(show_entry.bind(index))
 		grid.add_child(tile)
@@ -1172,7 +1141,7 @@ func _tile(data: Dictionary, large: bool = false) -> Button:
 	button.name = "Entry_" + str(data["title"])
 	button.focus_mode = Control.FOCUS_NONE
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.custom_minimum_size = Vector2(236, 150) if large else Vector2(154, 132)  # UI-19
+	button.custom_minimum_size = BASIC_TILE_LARGE if large else BASIC_TILE_SMALL  # UI-26
 	button.set_meta("tone", tone)
 	button.tooltip_text = str(data.get("summary", "")).replace("[b]", "").replace("[/b]", "")
 	var column := VBoxContainer.new()
@@ -1245,55 +1214,30 @@ func _tile(data: Dictionary, large: bool = false) -> Button:
 	return button
 
 
-## 도감 그림 타일: 기존 카드 전체를 격자 칸 너비에 비례해 맞춘다.
-## compact: 낮은 카드 (그림·제목·조건만, 아래 빈 공간 없이).
-func _picture_tile(data: Dictionary, on_pick: Callable, compact: bool = false) -> Control:
+## 도감 목록 타일: 보드판은 2×2 와이드 카드, 나머지는 그림 + 이름만 있는 목록 카드 (UI-25).
+func _picture_tile(data: Dictionary, on_pick: Callable) -> Control:
 	var holder := Control.new()
 	holder.name = "Entry_" + str(data["title"])
 	holder.mouse_filter = Control.MOUSE_FILTER_PASS
-	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var card_size: Vector2
-	var card_radius: int = 12
+	var card_radius: int = 16
 	if data.has("board_id"):
 		card_size = BOARD_WIDE_CARD  # UI-18: 2열 와이드 (미리보기 + 이름·특수 칸·전용 법전)
-		card_radius = 16
-		compact = false
-		holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		var board_card: Button = _board_wide_card(data)
 		board_card.pressed.connect(on_pick)
 		holder.add_child(board_card)
-	elif data.has("augment"):
-		var definition: AugmentDef = AugmentRegistry.get_def(data["augment"])
-		var tile_scale: float = COMPACT_TILE_SCALE if compact else AUGMENT_TILE_SCALE
-		var full: Vector2 = Vector2(MainBoard.AUGMENT_CARD_SIZE.x, MainBoard.AUGMENT_COMPACT_HEIGHT) if compact else MainBoard.AUGMENT_CARD_SIZE
-		card_size = full * tile_scale
-		card_radius = int(round(16.0 * tile_scale))  # 증강 카드 모서리(16)를 줄인 배율 그대로
-		var card: Button = MainBoard.make_augment_card(_brief_info(_card_info_for_tile(definition, data), data), on_pick, tile_scale, true, compact)
-		card.position = -full * (1.0 - tile_scale) / 2.0  # 가운데 기준으로 줄였으니 왼쪽 위를 맞춘다
-		holder.add_child(card)
 	else:
-		card_size = CARD_TILE
-		var face := Button.new()
-		face.focus_mode = Control.FOCUS_NONE
-		face.size = CARD_TILE
-		var card_data: BaseCard = CardRegistry.get_card(data["card"])
-		for state: String in ["normal", "hover", "pressed", "focus"]:
-			face.add_theme_stylebox_override(state, CardSkin.frame(card_data.category, false, 12))  # 도감은 마우스를 올려도 그대로
-		var body: Control = CardSkin.body(card_data, CARD_TILE, MainBoard.card_summary(data["card"]), MainBoard.category_label(card_data), true)
-		body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		face.add_child(body)
-		face.pressed.connect(on_pick)
-		holder.add_child(face)
+		card_size = list_card_size()
+		var card: Button = _list_card(data, card_size)
+		card.pressed.connect(on_pick)
+		holder.add_child(card)
 	holder.custom_minimum_size = card_size
-	if compact:
-		var visual := holder.get_child(0) as Button
-		visual.pivot_offset = visual.size*0.5
-		holder.resized.connect(_fit_picture_tile.bind(holder,visual,visual.size))
 	# 특수 승리 법전으로 졸업해 본 교칙: [달성 완료 ★] 도장 (영구 기록)
 	if data.has("law_id") and PlayerSave.has_law(str(data["law_id"])):
 		var stamp: PanelContainer = MetaIcon.stamp("달성 완료 ★", 18)
 		stamp.add_theme_stylebox_override("panel",VISUALS.panel(Color("fff4d6"),12,8))
-		stamp.position = Vector2(card_size.x * 0.5 - 64.0, card_size.y * 0.30)
+		stamp.position = Vector2((card_size.x - stamp.get_combined_minimum_size().x) * 0.5, card_size.y * 0.30)
 		stamp.z_index = 7
 		stamp.name = "CollectionStamp"
 		holder.add_child(stamp)
@@ -1335,9 +1279,97 @@ func _picture_tile(data: Dictionary, on_pick: Callable, compact: bool = false) -
 		switch_button.offset_top = 6.0
 		switch_button.offset_bottom = 6.0 + chip_h
 		switch_button.z_index = 8
-		switch_button.pressed.connect(_flip_board_variant.bind(holder, data, on_pick, compact))
+		switch_button.pressed.connect(_flip_board_variant.bind(holder, data, on_pick))
 		holder.add_child(switch_button)
 	return holder
+
+
+## 목록 카드 크기 (UI-25): PC 188×236, 터치 238×298.
+static func list_card_size() -> Vector2:
+	return LIST_CARD_TOUCH if MobileSupport.touch_mode() else LIST_CARD
+
+
+## 목록 카드 분류 색: 카드는 분류 필터 색, 나머지는 항목 색.
+static func _list_tone(data: Dictionary) -> Color:
+	if data.has("card"):
+		var category: int = int(CardRegistry.get_card(data["card"]).category)
+		var at: int = CARD_FILTERS.find(category)
+		if at > 0:
+			return CARD_FILTER_COLORS[at]
+	var tone: Color = data.get("tone", Color("5fc1e8"))
+	return tone.darkened(0.25) if tone.get_luminance() > 0.7 else tone
+
+
+## 목록 카드 왼쪽 위 작은 분류 배지 글.
+func _badge_text(data: Dictionary) -> String:
+	if data.has("card"):
+		return MainBoard.category_label(CardRegistry.get_card(data["card"]))
+	if data.has("law_id"):
+		return "법전"
+	var chips: Array = data.get("chips", [])
+	return str(chips[0]) if not chips.is_empty() else str(_content.get("title", ""))
+
+
+## 그림 + 이름 목록 카드 (UI-25): 큰 일러스트, 아래 흰 이름표 한 줄, 분류 색 테두리와 왼쪽 위 미니 배지. 긴 설명은 상세에만.
+func _list_card(data: Dictionary, extent: Vector2) -> Button:
+	var tone: Color = _list_tone(data)
+	var unit: float = extent.x / LIST_CARD.x
+	var card := Button.new()
+	card.name = "ListCard"
+	card.focus_mode = Control.FOCUS_NONE
+	card.size = extent
+	card.custom_minimum_size = extent
+	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	card.tooltip_text = str(data["title"])
+	for state: String in ["normal", "hover", "pressed"]:
+		var skin := StyleBoxFlat.new()
+		skin.bg_color = Color("fffdf6") if state != "hover" else Color.WHITE
+		skin.border_color = tone if state != "pressed" else tone.darkened(0.2)
+		skin.set_border_width_all(4)
+		skin.set_corner_radius_all(16)
+		skin.shadow_color = Color(tone.darkened(0.5), 0.25)
+		skin.shadow_size = 3 if state == "hover" else 2
+		skin.shadow_offset = Vector2(0, 2)
+		skin.anti_aliasing = true
+		card.add_theme_stylebox_override(state, skin)
+	card.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	var pad: float = round(8.0 * unit)
+	var plate_h: float = round(40.0 * unit)
+	var art_size := Vector2(extent.x - pad * 2.0, extent.y - pad * 3.0 - plate_h)
+	var art: Control = _rounded_art(_picture(data, art_size), art_size, 12, tone.lightened(0.35))
+	art.name = "ListArt"
+	art.position = Vector2(pad, pad)
+	card.add_child(art)
+	var badge := Label.new()
+	badge.name = "CategoryBadge"
+	badge.text = _badge_text(data)
+	badge.add_theme_font_size_override("font_size", roundi(13.0 * unit))
+	badge.add_theme_color_override("font_color", Color.WHITE)
+	var badge_box: StyleBoxFlat = LobbyTheme.style(tone, tone.darkened(0.25), 0, roundi(10.0 * unit), 0, 0)
+	badge_box.content_margin_left = 8.0 * unit
+	badge_box.content_margin_right = 8.0 * unit
+	badge_box.content_margin_top = 1.0
+	badge_box.content_margin_bottom = 1.0
+	badge.add_theme_stylebox_override("normal", badge_box)
+	badge.position = Vector2(pad + 5.0, pad + 5.0)
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(badge)
+	var name_label := Label.new()
+	name_label.name = "ListName"
+	name_label.text = str(data["title"])
+	name_label.add_theme_font_size_override("font_size", roundi(18.0 * unit))
+	name_label.add_theme_color_override("font_color", Color("3a2f1f"))
+	name_label.add_theme_stylebox_override("normal", LobbyTheme.style(Color.WHITE, tone.lightened(0.45), 2, 10, 0, 0))
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_label.clip_text = true
+	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_label.position = Vector2(pad, extent.y - pad - plate_h)
+	name_label.size = Vector2(extent.x - pad * 2.0, plate_h)
+	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shrink_to_fit(name_label, roundi(18.0 * unit), roundi(12.0 * unit))
+	card.add_child(name_label)
+	return card
 
 
 ## 보드판 와이드 카드 (UI-18): 왼쪽 큰 미리보기 + 오른쪽 보드 이름 · 특수 칸 · 전용 법전 꼬리표.
@@ -1395,44 +1427,6 @@ func _board_wide_card(data: Dictionary) -> Button:
 	return card
 
 
-## 보드판 카드: 증강 카드와 같은 크기의 둥근 판에 미리보기 그림 + 이름 + 고유 칸 이름.
-func _board_card(data: Dictionary, full: Vector2) -> Button:
-	var card := Button.new()
-	card.name = "BoardCard"
-	card.focus_mode = Control.FOCUS_NONE
-	card.size = full
-	var skin := VISUALS.panel(Color("d8eef8"), 16, 0)
-	for state: String in ["normal", "hover", "pressed", "focus"]:
-		card.add_theme_stylebox_override(state, skin)
-	var column := VBoxContainer.new()
-	column.set_anchors_preset(Control.PRESET_FULL_RECT)
-	column.offset_left = 14
-	column.offset_right = -14
-	column.offset_top = 14
-	column.offset_bottom = -12
-	column.add_theme_constant_override("separation", 8)
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(column)
-	var picture_size := Vector2(full.x - 28.0, 160.0)
-	column.add_child(_rounded_art(_picture(data, picture_size), picture_size, 16, Color("5fc1e8")))
-	var title := Label.new()
-	title.text = str(data["title"])
-	title.add_theme_font_size_override("font_size", 24)
-	title.add_theme_color_override("font_color", Color("1f4a63"))
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(title)
-	var kinds := Label.new()
-	kinds.text = " · ".join(PackedStringArray(data.get("kind_names", [])))
-	kinds.add_theme_font_size_override("font_size", 18)
-	kinds.add_theme_color_override("font_color", Color("3a6a80"))
-	kinds.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	kinds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	kinds.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(kinds)
-	return card
-
-
 ## 보드 넘기기 화살표: BoardCatalog의 보드 순서대로 돈다 (안내 문구는 "<보드 이름> 보기", 번역 행이 있어야 한다).
 ## 이 증강이 보드마다 바꿔 쓰는 특수 승리인가.
 static func _has_board_variant(definition: AugmentDef) -> bool:
@@ -1458,18 +1452,6 @@ static func _shown_board_id(data: Dictionary) -> StringName:
 	return BoardCatalog.ids()[_shown_variant_board(data)]
 
 
-## 도감 카드는 한 줄 요약만: 판정 도구의 작은 족보표(detail)와 기물의 필살기 줄(skill)은 빼고 (상세 창에 있다),
-## 설명은 항목의 brief(교칙 조건·기물 패시브 첫 줄)가 있으면 그것으로.
-static func _brief_info(info: Dictionary, data: Dictionary) -> Dictionary:
-	var brief: Dictionary = info.duplicate()
-	brief["detail"] = ""
-	brief["skill"] = ""
-	brief["skill_only"] = false
-	if data.has("brief") and str(data["brief"]) != "":
-		brief["desc"] = str(data["brief"])
-	return brief
-
-
 ## 타일에 보일 카드 정보: 화살표로 뒤집었으면 다른 보드의 판 문구로 만든다 (끝나면 지금 보드 문구로 되돌린다).
 static func _card_info_for_tile(definition: AugmentDef, data: Dictionary) -> Dictionary:
 	if int(data.get("variant_step", 0)) == 0 or not _has_board_variant(definition):
@@ -1483,7 +1465,7 @@ static func _card_info_for_tile(definition: AugmentDef, data: Dictionary) -> Dic
 
 
 ## 화살표: 이 카드를 다른 보드의 판으로 바꿔 다시 그린다 (자리·선택 상태는 그대로, 오른쪽 설명 글도 같이 바뀐다).
-func _flip_board_variant(holder: Control, data: Dictionary, on_pick: Callable, compact: bool) -> void:
+func _flip_board_variant(holder: Control, data: Dictionary, on_pick: Callable) -> void:
 	data["variant_step"] = (int(data.get("variant_step", 0)) + 1) % BoardCatalog.ids().size()
 	data["variant_flipped"] = int(data["variant_step"]) != 0  # 지금 보드가 아닌 판을 보는 중 (옛 키, 테스트 호환)
 	var law_id: String = str(data.get("law_id", ""))
@@ -1494,7 +1476,7 @@ func _flip_board_variant(holder: Control, data: Dictionary, on_pick: Callable, c
 		VictoryLaw.preview_board = &""
 		data["title"] = law.law_name
 		data["summary"] = law.condition_text()
-	var fresh: Control = _picture_tile(data, on_pick, compact)
+	var fresh: Control = _picture_tile(data, on_pick)
 	var parent: Node = holder.get_parent()
 	var slot: int = holder.get_index()
 	var tile_index: int = _tiles.find(holder)
@@ -1506,20 +1488,6 @@ func _flip_board_variant(holder: Control, data: Dictionary, on_pick: Callable, c
 	holder.queue_free()
 	if tile_index != -1 and tile_index == entry:
 		show_entry(entry)  # 보고 있던 항목이면 오른쪽 설명도 새 이름·조건으로
-
-
-## Scale the whole original face uniformly into its actual grid column.
-## The minimum height follows that scale so rows and their hit areas match.
-func _fit_picture_tile(holder: Control, visual: Button, full: Vector2) -> void:
-	var factor := holder.size.x/full.x
-	var extent := full*factor
-	visual.scale = Vector2.ONE*factor
-	visual.position = -full*(1.0-factor)*0.5
-	holder.custom_minimum_size.y = extent.y
-	var marker := holder.get_node_or_null("SelectedOutline") as Control
-	if marker != null: marker.size = extent+Vector2.ONE*2.0
-	var stamp := holder.get_node_or_null("CollectionStamp") as Control
-	if stamp != null: stamp.position = Vector2(extent.x*0.5-64.0,extent.y*0.3)
 
 
 func _paint_tile(tile: Control, selected: bool) -> void:
@@ -1637,22 +1605,501 @@ func _picture(data: Dictionary, extent: Vector2) -> Control:
 
 
 # ---------------------------------------------------------------------------
+# 도감 상세 양면 스프레드 (UI-21~24): 왼쪽 흰 사진 시트(그림) + 가운데 척추 + 오른쪽 민무늬 크림지(정보 박스)
+# ---------------------------------------------------------------------------
+
+func _build_spread() -> void:
+	_spread_root = Control.new()
+	_spread_root.name = "DetailSpread"
+	_spread_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_spread_root.size = STAGE
+	_spread_root.visible = false
+	_stage.add_child(_spread_root)
+	var spine := ColorRect.new()
+	spine.name = "Spine"
+	spine.color = Color(0.55, 0.42, 0.25, 0.35)
+	spine.position = Vector2(SPREAD_SPINE_X - 1.0, SHEET_POS.y - 6.0)
+	spine.size = Vector2(2, PAGE_SIZE.y + 12.0)
+	spine.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_spread_root.add_child(spine)
+	# 왼쪽: 흰 종이 시트 + 네 모서리 사진 코너 (시각 전담, UI-22)
+	var sheet := Panel.new()
+	sheet.name = "PhotoSheet"
+	var sheet_box := StyleBoxFlat.new()
+	sheet_box.bg_color = Color("fffefa")
+	sheet_box.border_color = Color("e2d6b8")
+	sheet_box.set_border_width_all(2)
+	sheet_box.set_corner_radius_all(10)
+	sheet_box.shadow_color = Color(0, 0, 0, 0.16)
+	sheet_box.shadow_size = 6
+	sheet_box.shadow_offset = Vector2(0, 3)
+	sheet.add_theme_stylebox_override("panel", sheet_box)
+	sheet.position = SHEET_POS
+	sheet.size = PAGE_SIZE
+	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_spread_root.add_child(sheet)
+	var corners := PhotoCorners.new()
+	corners.name = "PhotoCorners"
+	corners.set_anchors_preset(Control.PRESET_FULL_RECT)
+	corners.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sheet.add_child(corners)
+	_sheet_column = VBoxContainer.new()
+	_sheet_column.name = "SheetColumn"
+	_sheet_column.alignment = BoxContainer.ALIGNMENT_CENTER
+	_sheet_column.add_theme_constant_override("separation", 10)
+	_sheet_column.position = Vector2(24, 12)
+	_sheet_column.size = PAGE_SIZE - Vector2(48, 24)
+	_sheet_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sheet.add_child(_sheet_column)
+	# 오른쪽: 가로줄 없는 크림지 + 연베이지 박스 2~3개, 넘칠 때만 스크롤 (UI-24)
+	_page = Panel.new()
+	_page.name = "InfoPage"
+	_page.add_theme_stylebox_override("panel", LobbyTheme.style(PAPER, Color("e6d8b4"), 1, 14, 0, 0))
+	_page.position = RIGHT_PAGE_POS
+	_page.size = PAGE_SIZE
+	_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_spread_root.add_child(_page)
+	_page_scroll = ScrollContainer.new()
+	_page_scroll.name = "InfoScroll"
+	_page_scroll.set_meta(MobileSupport.CUSTOM_DRAG_SCROLL, true)
+	_page_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_page_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_page_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_page_scroll.offset_top = 4
+	_page_scroll.offset_bottom = -4
+	_page.add_child(_page_scroll)
+	var margin := MarginContainer.new()
+	margin.name = "InfoMargins"
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for pair: Array in [["margin_left", 20], ["margin_right", 20], ["margin_top", 14], ["margin_bottom", 16]]:
+		margin.add_theme_constant_override(pair[0], pair[1])
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_page_scroll.add_child(margin)
+	_page_column = VBoxContainer.new()
+	_page_column.name = "InfoColumn"
+	_page_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_page_column.add_theme_constant_override("separation", 14)
+	_page_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(_page_column)
+
+
+## 책 좌·우 가장자리 [<]·[>] (UI-21·26). 하단 3버튼 바와 N/11 리본을 대신한다.
+func _build_arrows() -> void:
+	_arrow_prev = _edge_arrow("PrevArrow", "<", -1)
+	_place(_arrow_prev, Vector2(ARROW_LEFT_X, ARROW_POS_Y), ARROW_SIZE)
+	_arrow_next = _edge_arrow("NextArrow", ">", 1)
+	_place(_arrow_next, Vector2(STAGE.x - SIDE_GUTTER - 18.0 - ARROW_RIGHT_GAP, ARROW_POS_Y), ARROW_SIZE)
+
+
+func _edge_arrow(node_name: String, glyph: String, direction: int) -> Button:
+	var button := Button.new()
+	button.name = node_name
+	button.text = glyph
+	button.focus_mode = Control.FOCUS_NONE
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.add_theme_font_size_override("font_size", 30)
+	for state: String in ["normal", "hover", "pressed"]:
+		var fill: Color = Color.WHITE if state == "normal" else (Color("eafaf5") if state == "hover" else Color("c8eee2"))
+		button.add_theme_stylebox_override(state, LobbyTheme.style(fill, TEAL_DARK, 3, 12, 0, 0))
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	for key: String in ["font_color", "font_hover_color", "font_pressed_color"]:
+		button.add_theme_color_override(key, TEAL_DARK.darkened(0.2))
+	button.pressed.connect(step.bind(direction))
+	return button
+
+
+func _clear_children(node: Node) -> void:
+	for child: Node in node.get_children():
+		node.remove_child(child)
+		child.queue_free()
+
+
+## 고른 항목을 양면에 그린다: 왼쪽 그림·이름·칩, 오른쪽 카테고리별 정보 박스.
+func _show_spread_detail(data: Dictionary) -> void:
+	_clear_children(_sheet_column)
+	_clear_children(_page_column)
+	_page_buttons.clear()
+	var tone: Color = _list_tone(data)
+	if data.has("board_id"):
+		_sheet_column.add_child(_board_view_toggle())
+	_sheet_column.add_child(_detail_visual(data, tone))
+	var name_label := Label.new()
+	name_label.name = "DetailName"
+	name_label.text = str(data["title"])
+	name_label.add_theme_font_size_override("font_size", 24)
+	name_label.add_theme_color_override("font_color", Color("3a2f1f"))
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.clip_text = true
+	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_label.custom_minimum_size = Vector2(PAGE_SIZE.x - 48.0, 0)
+	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shrink_to_fit(name_label, 24, 16)
+	_sheet_column.add_child(name_label)
+	var rule := ColorRect.new()
+	rule.name = "DetailRule"
+	rule.color = Color("d9c9a3")
+	rule.custom_minimum_size = Vector2(300, 2)
+	rule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sheet_column.add_child(rule)
+	var chips := HFlowContainer.new()
+	chips.name = "DetailChips"
+	chips.alignment = FlowContainer.ALIGNMENT_CENTER
+	chips.add_theme_constant_override("h_separation", 8)
+	chips.add_theme_constant_override("v_separation", 6)
+	chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var chip_texts: Array = data.get("chips", [])
+	for chip_text: Variant in chip_texts.slice(0, 3):
+		chips.add_child(_chip(str(chip_text), tone))
+	if chips.get_child_count() == 0:
+		chips.add_child(_chip(str(_content["title"]), tone))
+	_sheet_column.add_child(chips)
+	# 오른쪽 머리: ── {장} 기록 ──
+	var header := HBoxContainer.new()
+	header.name = "InfoHeader"
+	header.alignment = BoxContainer.ALIGNMENT_CENTER
+	header.add_theme_constant_override("separation", 12)
+	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side: int in 2:
+		var line := ColorRect.new()
+		line.color = Color("b89a64")
+		line.custom_minimum_size = Vector2(36, 2)
+		line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		header.add_child(line)
+		if side == 0:
+			var heading := Label.new()
+			heading.name = "InfoHeading"
+			heading.text = "%s 기록" % str(_content["title"])
+			heading.add_theme_font_size_override("font_size", 21)
+			heading.add_theme_color_override("font_color", Color("4a3520"))
+			heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			header.add_child(heading)
+	_page_column.add_child(header)
+	for box: Control in _detail_boxes(data, tone):
+		_page_column.add_child(box)
+	_page_scroll.scroll_vertical = 0
+
+
+## 왼쪽 시트 가운데 큰 그림 (360×360): 카드는 손패와 같은 카드 앞면, 보드판은 3D 전경/칸 지도, 나머지는 증강 카드와 같은 일러스트.
+func _detail_visual(data: Dictionary, tone: Color) -> Control:
+	var frame := CenterContainer.new()
+	frame.name = "DetailVisual"
+	frame.custom_minimum_size = DETAIL_VISUAL
+	frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if data.has("card"):
+		# 카드 일러스트(4:3)를 자르지 않고 360×270으로. 효과 글은 오른쪽 박스 1에 있다 (긴 번역이 작은 카드 앞면에서 잘리지 않게)
+		var card_art := Vector2(DETAIL_VISUAL.x, roundf(DETAIL_VISUAL.x * 0.75))
+		var art: Control = _rounded_art(_picture(data, card_art), card_art, 20, tone.lightened(0.2))
+		art.name = "CardArt"
+		frame.add_child(art)
+	elif data.has("board_id") and board_view == 1:
+		frame.add_child(_board_map(data["board_id"]))
+	elif data.has("board_id"):
+		var texture: Texture2D = data.get("texture", null)
+		var ratio: float = float(texture.get_width()) / maxf(float(texture.get_height()), 1.0) if texture != null else 1.0
+		var extent := Vector2(DETAIL_VISUAL.x, roundf(DETAIL_VISUAL.x / maxf(ratio, 1.0)))
+		var art: Control = _rounded_art(_picture(data, extent), extent, 18, Color("5fc1e8"))
+		art.name = "BoardPreview"
+		frame.add_child(art)
+	else:
+		frame.add_child(_rounded_art(_picture(data, DETAIL_VISUAL), DETAIL_VISUAL, 24, tone.lightened(0.3)))
+	return frame
+
+
+## 보드판 상세 [3D 전경 | 칸 지도] 알약 토글 (UI-23).
+func _board_view_toggle() -> Control:
+	var row := HBoxContainer.new()
+	row.name = "BoardViewToggle"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 0)
+	row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tall: float = BOARD_TOGGLE_TOUCH_H if MobileSupport.touch_mode() else BOARD_TOGGLE.y
+	for index: int in 2:
+		var button := Button.new()
+		button.name = ["BoardViewPreview", "BoardViewMap"][index]
+		button.text = ["3D 전경", "칸 지도"][index]
+		button.focus_mode = Control.FOCUS_NONE
+		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		button.custom_minimum_size = Vector2(BOARD_TOGGLE.x * 0.5, tall)
+		button.add_theme_font_size_override("font_size", 16)
+		var active: bool = index == board_view
+		var fill: Color = GREEN if active else Color.WHITE
+		var radius: int = int(tall * 0.5)
+		for state: String in ["normal", "hover", "pressed"]:
+			var box: StyleBoxFlat = LobbyTheme.style(fill if state != "hover" or active else Color("eef8f0"), GREEN.darkened(0.15), 2, radius, 0, 0)
+			if index == 0:
+				box.corner_radius_top_right = 0
+				box.corner_radius_bottom_right = 0
+			else:
+				box.corner_radius_top_left = 0
+				box.corner_radius_bottom_left = 0
+			button.add_theme_stylebox_override(state, box)
+		button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		for key: String in ["font_color", "font_hover_color", "font_pressed_color"]:
+			button.add_theme_color_override(key, Color.WHITE if active else GREEN.darkened(0.3))
+		button.pressed.connect(set_board_view.bind(index))
+		row.add_child(button)
+	return row
+
+
+## 보드판 상세 왼쪽을 3D 전경(0) / 칸 지도(1)로 바꾼다.
+func set_board_view(view: int) -> void:
+	board_view = clampi(view, 0, 1)
+	if in_detail():
+		_show_spread_detail(_current_data())
+
+
+## 칸 지도 (UI-23): 고대비 미니 보드 + 바로 아래 1~2줄 색 범례 칩.
+func _board_map(board_id: StringName) -> Control:
+	var column := VBoxContainer.new()
+	column.name = "BoardMap"
+	column.add_theme_constant_override("separation", 8)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var board := MiniBoard.new()
+	board.name = "ContrastBoard"
+	board.board_id = board_id
+	board.contrast = true
+	board.custom_minimum_size = Vector2(300, 300)
+	board.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(board)
+	var legend := HFlowContainer.new()
+	legend.name = "MapLegend"
+	legend.alignment = FlowContainer.ALIGNMENT_CENTER
+	legend.custom_minimum_size = Vector2(DETAIL_VISUAL.x, 0)
+	legend.add_theme_constant_override("h_separation", 12)
+	legend.add_theme_constant_override("v_separation", 4)
+	legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for item: Array in MiniBoard.contrast_legend(board_id):
+		var pair := HBoxContainer.new()
+		pair.add_theme_constant_override("separation", 4)
+		pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var swatch := ColorRect.new()
+		swatch.color = item[0]
+		swatch.custom_minimum_size = Vector2(12, 12)
+		swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pair.add_child(swatch)
+		var text := Label.new()
+		text.text = str(item[1])
+		text.add_theme_font_size_override("font_size", 13)
+		text.add_theme_color_override("font_color", (item[0] as Color).darkened(0.2))
+		text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pair.add_child(text)
+		legend.add_child(pair)
+	column.add_child(legend)
+	return column
+
+
+## 오른쪽 연베이지 박스 하나: ◆ 제목 ◆ + 내용 (#f1e9d2, 반경 14, 패딩 16×14).
+func _info_box(title: String, tone: Color, nodes: Array) -> Control:
+	var panel := PanelContainer.new()
+	panel.name = "InfoBox"
+	var style := StyleBoxFlat.new()
+	style.bg_color = BOX_FILL
+	style.set_corner_radius_all(14)
+	style.content_margin_left = 16
+	style.content_margin_right = 16
+	style.content_margin_top = 14
+	style.content_margin_bottom = 14
+	panel.add_theme_stylebox_override("panel", style)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 8)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(column)
+	var head := HBoxContainer.new()
+	head.alignment = BoxContainer.ALIGNMENT_CENTER
+	head.add_theme_constant_override("separation", 6)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ink: Color = tone.darkened(0.35)
+	for part: String in ["◆", title, "◆"]:
+		var label := Label.new()
+		label.text = part
+		label.add_theme_font_size_override("font_size", 19 if part != "◆" else 13)
+		label.add_theme_color_override("font_color", ink)
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if part != "◆":
+			label.name = "BoxTitle"
+		head.add_child(label)
+	column.add_child(head)
+	for node: Variant in nodes:
+		if node is Control:
+			column.add_child(node)
+	return panel
+
+
+## 박스 안 문단 (가득 폭).
+func _box_text(text: String, size_px: int = 17) -> RichTextLabel:
+	var label: RichTextLabel = _rich(text, size_px, DARK_INK)
+	label.custom_minimum_size = Vector2.ZERO
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return label
+
+
+## 카테고리별 오른쪽 박스 표준 구성 (RULEBOOK_SPEC 4.2 표).
+func _detail_boxes(data: Dictionary, tone: Color) -> Array[Control]:
+	var boxes: Array[Control] = []
+	var rows: Array = data.get("rows", [])
+	var points: Array = data.get("points", [])
+	if data.has("board_id"):
+		var kinds: Array = []
+		kinds.append(_box_text(str(data.get("summary", "")), 16))
+		for block: Dictionary in data.get("blocks", []):
+			kinds.append(_kind_summary(block))
+		boxes.append(_info_box("보드 전용 특수 칸", Color("e8590c"), kinds))
+		boxes.append(_info_box("공용 트랙 & 부스터", Color("1971c2"), [_points(_track_points(data["board_id"]), Color("1971c2"))]))
+		boxes.append(_info_box("연동 특수 승리 법전", Color("8e4aa8"), _board_law_nodes(data["board_id"])))
+	elif spread == BOARD_SPREAD + 1:  # 도구
+		var lead: Array = [_box_text(str(data.get("summary", "")))]
+		if data.has("note"):
+			lead.append(_box_text("[color=#8a5a2a]%s[/color]" % str(data["note"]), 15))
+		boxes.append(_info_box("조작 & 핵심 규칙", tone, lead))
+		if not rows.is_empty():
+			boxes.append(_info_box("전체 족보 표", tone, [_table(rows, tone)]))
+	elif data.has("card"):
+		boxes.append(_info_box("카드 효과", tone, [_box_text(str(data.get("summary", "")))]))
+		if not rows.is_empty():
+			boxes.append(_info_box("세부 규칙 / 주의사항", tone, [_table(rows, tone)]))
+		if data.has("note"):
+			boxes.append(_info_box("패러디 / 대사", tone, [_box_text("[color=#8a5a2a]%s[/color]" % str(data["note"]), 16)]))
+	elif data.has("law_id"):
+		var goal := HFlowContainer.new()
+		goal.add_theme_constant_override("h_separation", 8)
+		goal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for chip_text: Variant in data.get("chips", []):
+			goal.add_child(_chip(str(chip_text), tone))
+		if data.has("augment") and _has_board_variant(AugmentRegistry.get_def(data["augment"])):
+			goal.add_child(_variant_chip(data))
+		boxes.append(_info_box("특수 승리 조건", tone, [goal, _box_text(str(data.get("summary", "")))]))
+		boxes.append(_info_box("판정 시점 & 규칙", tone, [_table(rows, tone)]))
+		var done: bool = PlayerSave.has_law(str(data["law_id"]))
+		var record: String = "[b]달성 완료 ★[/b]  이 교칙으로 특수 승리해 졸업한 적이 있어요" if done else "아직 이 교칙으로 특수 승리하지 못했어요"
+		boxes.append(_info_box("내 달성 기록", tone, [_box_text(record, 16)]))
+	elif spread == BOARD_SPREAD + 2:  # 말
+		var passive: Array = []
+		var skill: Array = []
+		var special: Array = []
+		for row: Array in rows:
+			match row.size():
+				1: passive.append(_box_text(str(row[0]), 16))
+				2: skill.append(row)
+				_: special.append(row)
+		if passive.is_empty():
+			passive.append(_box_text("늘 켜진 능력은 없어요", 16))
+		boxes.append(_info_box("상시 능력", tone, passive))
+		boxes.append(_info_box("1회 필살기", tone, [_table(skill, tone)] if not skill.is_empty() else [_box_text("필살기가 없어요", 16)]))
+		var extra: Array = [_box_text(str(data.get("summary", "")), 16)]
+		if not special.is_empty():
+			extra.append(_table(special, tone))
+		boxes.append(_info_box("진화 / 특수 조건", tone, extra))
+	else:  # 보급 · 초증강
+		boxes.append(_info_box("핵심 효과", tone, [_box_text(str(data.get("summary", "")))]))
+		if not rows.is_empty():
+			boxes.append(_info_box("리스크 / 발동 조건", tone, [_table(rows, tone)]))
+		if not points.is_empty():
+			boxes.append(_info_box("세부 참고", tone, [_points(points, tone)]))
+	return boxes
+
+
+## 보드 전용 칸 하나: [칸 번호] 이름 + 요약 (+ 칸별 표).
+func _kind_summary(block: Dictionary) -> Control:
+	var tone: Color = block.get("tone", Color("5fc1e8"))
+	var column := VBoxContainer.new()
+	column.name = "KindSummary"
+	column.add_theme_constant_override("separation", 6)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var title := Label.new()
+	title.text = str(block["title"])
+	title.add_theme_font_size_override("font_size", 18)
+	title.add_theme_color_override("font_color", tone.darkened(0.45))
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(title)
+	for chip_text: Variant in block.get("chips", []):
+		head.add_child(_chip(str(chip_text), tone))
+	column.add_child(head)
+	column.add_child(_box_text(str(block.get("summary", "")), 16))
+	var rows: Array = block.get("rows", [])
+	if not rows.is_empty():
+		column.add_child(_table(rows, tone))
+	return column
+
+
+## 공용 트랙 요점: 출발·코너·반환점·부스터 (그 보드의 배치 그대로).
+static func _track_points(board_id: StringName) -> Array:
+	var layout: Dictionary = BoardCatalog.layout_of(board_id)
+	var corners: Array = (layout["corner_tiles"] as Array).filter(func(tile: Variant) -> bool: return int(tile) != 0)
+	return ["출발·결승 (0번): 안전 지대 · 말 4개 완주 레이스",
+		"코너 (%s번): 딱 멈추면 다음 굴림 +1 · 코너 전용 함정" % _join_tiles(corners),
+		"반환점 (%d번): 체스 폰 퀸 승급 · 쇼기 승급 기준" % int(layout["halfway_tile"]),
+		"부스터 발판 (%s번): 딱 멈추면 +%d칸" % [_join_tiles(layout["dash_tiles"]), GameData.dash_steps()]]
+
+
+## 보드판의 연동 특수 승리 (LAW_02 보드 변형): 이름 · 조건 · 판정 시점.
+func _board_law_nodes(board_id: StringName) -> Array:
+	VictoryLaw.preview_board = board_id
+	var law: VictoryLaw = LawRegistry.create("LAW_02") as VictoryLaw
+	var law_name: String = law.law_name if law != null else ""
+	var condition: String = law.condition_text() if law != null else ""
+	VictoryLaw.preview_board = &""
+	var chip := _chip(law_name, GOLD)
+	chip.name = "BoardLawName"
+	chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	return [chip, _box_text(condition, 16), _table([["판정", _law_judgement(law) if law != null else ""], ["기록", "법전에 오른 순간부터 전원이 0에서 새로 세요"]], GOLD)]
+
+
+## 법전 상세 박스 1의 [보드 1/4 ▶] (목록 카드의 칩과 같이 다른 보드의 판으로 넘긴다).
+func _variant_chip(data: Dictionary) -> Button:
+	var chip := Button.new()
+	chip.name = "DetailVariantButton"
+	var chip_h: float = 44.0 if MobileSupport.touch_mode() else 36.0
+	chip.custom_minimum_size = Vector2(108, chip_h)
+	chip.focus_mode = Control.FOCUS_NONE
+	chip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	chip.text = L10n.tf("보드 %d/%d ▶", [_shown_variant_board(data) + 1, BoardCatalog.ids().size()])
+	chip.add_theme_font_size_override("font_size", 15)
+	var tint := Color("ffe8a3")
+	for state: String in ["normal", "hover", "pressed"]:
+		var fill: Color = tint if state == "normal" else (tint.lightened(0.45) if state == "hover" else tint.darkened(0.18))
+		chip.add_theme_stylebox_override(state, LobbyTheme.style(fill, GOLD, 2, int(chip_h * 0.5), 0, 4))
+	chip.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	for key: String in ["font_color", "font_hover_color", "font_pressed_color"]:
+		chip.add_theme_color_override(key, Color("6b4a2a"))
+	var destination: String = L10n.t("%s 보기" % BoardCatalog.name_of(BoardCatalog.ids()[_next_variant_board(data)]))
+	chip.tooltip_text = destination
+	chip.accessibility_name = destination
+	chip.pressed.connect(_flip_detail_variant)
+	_page_buttons.append(chip)
+	return chip
+
+
+func _flip_detail_variant() -> void:
+	var entries: Array = _content.get("entries", [])
+	if entry < 0 or entry >= _tiles.size():
+		return
+	_flip_board_variant(_tiles[entry], entries[entry], show_entry.bind(entry))
+
+
+# ---------------------------------------------------------------------------
 # 왼쪽 노트의 자세한 모습: 큰 그림 + 한 줄 요약 + 표 + 요점 + 꿀팁
 # ---------------------------------------------------------------------------
 
 func _detail(data: Dictionary) -> Array[Control]:
 	var nodes: Array[Control] = []
-	var enlarged := group_of(spread)==1 and entry>=0
-	_left_holder.add_theme_constant_override("separation", 10 if enlarged else 5)
-	var hero_size := Vector2(288,288) if enlarged else HERO_ART
+	_left_holder.add_theme_constant_override("separation", 5)
+	var hero_size := HERO_ART
 	var tone: Color = data.get("tone", Color("5fc1e8"))
 	var hero := HBoxContainer.new()
-	hero.add_theme_constant_override("separation", 24 if enlarged else 14)
+	hero.add_theme_constant_override("separation", 14)
 	hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if data.has("card"):
-		var face := _card_face(data["card"],Vector2(320,448) if enlarged else CARD_FACE)
-		face.set_meta("native_card_detail", true)
-		hero.add_child(face)
+		hero.add_child(_card_face(data["card"], CARD_FACE))
 	elif data.get("texture", null) != null or ART.has(data.get("art", &"")) or VISUALS.has(data.get("art", &"")):
 		hero.add_child(_rounded_art(_picture(data,hero_size),hero_size,HERO_RADIUS,tone))
 	else:
@@ -1664,7 +2111,7 @@ func _detail(data: Dictionary) -> Array[Control]:
 		frame.add_child(_picture(data, Vector2(112, 112)))
 		hero.add_child(frame)
 	var side := VBoxContainer.new()
-	side.add_theme_constant_override("separation", 16 if enlarged else 8)
+	side.add_theme_constant_override("separation", 8)
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hero.add_child(side)
@@ -1695,26 +2142,7 @@ func _detail(data: Dictionary) -> Array[Control]:
 		nodes.append(_rich("[color=#8a7a58]%s[/color]" % str(data["note"]), 15))
 	if data.has("tip"):
 		nodes.append(_tip(str(data["tip"])))
-	if enlarged:
-		for index: int in range(1,nodes.size()): side.add_child(nodes[index])
-		_detail_native_type(hero)
-		return [hero]
 	return nodes
-
-
-## Larger live text replaces the old 1.4x subtree transform. CardSkin already
-## builds its labels and shader geometry for the requested final card size.
-func _detail_native_type(node: Control) -> void:
-	if node.has_meta("native_card_detail"):
-		return
-	for key: String in ["font_size", "normal_font_size", "bold_font_size"]:
-		if node.has_theme_font_size_override(key):
-			node.add_theme_font_size_override(key, roundi(node.get_theme_font_size(key)*1.3))
-	if node is Label and node.custom_minimum_size.x == 150.0:
-		node.custom_minimum_size.x = 180.0
-	for child: Node in node.get_children():
-		if child is Control:
-			_detail_native_type(child)
 
 
 ## 작은 묶음 (보드판의 고유 칸 설명): 그림 + 이름 + 꼬리표 + 요약, 아래 표.
@@ -2349,6 +2777,7 @@ func _ch_cards() -> Dictionary:
 				rows.append(["방법", "보드에 끌어 놓고 %s 고르기" % ("코너" if card.corner_only else "칸")])
 			GameEnums.CardCategory.SUMMON:
 				tone = Color("2f9a85")
+				rows.append(["방법", "상단 코너에 중립 기물을 불러내요 · 라운드 끝마다 움직여요"])
 		var quote: String = GameData.text("cards", card_id, "parody_quote")
 		var data: Dictionary = {"title": card.display_name, "card": card_id, "texture": TextureCache.fetch("res://assets/cards/%s.png" % card_id), "icon": &"book", "tone": tone,
 			"chips": [MainBoard.category_label(card), "%d장" % int(CardRegistry.DECK_COMPOSITION[card_id])],
@@ -2454,10 +2883,21 @@ static func _join_tiles(tiles: Array) -> String:
 	return "·".join(parts)
 
 
-## 책 아래쪽에 걸친 주황 리본 (쪽 번호가 올라간다).
-class Ribbon extends Control:
+## 흰 사진 시트 네 모서리의 사진 코너 장식 (UI-22).
+class PhotoCorners extends Control:
+	const FILL := Color("e8dcbc")
+	const EDGE := Color("c9b78c")
+	const SIDE := 30.0
+	const INSET := 6.0
+
 	func _draw() -> void:
-		draw_texture_rect(VISUALS.texture(&"ribbon"),Rect2(Vector2.ZERO,size),false)
+		for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+			var origin := Vector2(INSET + corner.x * (size.x - INSET * 2.0), INSET + corner.y * (size.y - INSET * 2.0))
+			var along_x := Vector2(SIDE * (1.0 - corner.x * 2.0), 0)
+			var along_y := Vector2(0, SIDE * (1.0 - corner.y * 2.0))
+			var points := PackedVector2Array([origin, origin + along_x, origin + along_y])
+			draw_colored_polygon(points, FILL)
+			draw_polyline(PackedVector2Array([origin + along_x, origin + along_y]), EDGE, 1.5, true)
 
 
 # ---------------------------------------------------------------------------
@@ -2472,7 +2912,53 @@ class MiniBoard extends Control:
 	const HALFWAY := Color("ffe48a")
 	const BOOST := Color("ffd3e2")
 	const WARP_LINE := Color("2f9aa3")
+	## 칸 지도 (UI-23) 고대비 색: 일반 칸은 번호 없이 비우고 코너·특수 칸만 진하게.
+	const HC_START := Color("2b8a3e")
+	const HC_SHOP := Color("e8590c")
+	const HC_DEVICE := Color("1971c2")
+	const HC_BOOST := Color("c2255c")
+	const HC_HALFWAY := Color("d99a00")
+	const HC_CORNER := Color("5c940d")
+	const HC_BLANK := Color("fbf5e3")
 	var board_id: StringName = &""
+	## true면 도감 상세의 고대비 칸 지도 (UI-23).
+	var contrast: bool = false
+
+	## 칸 지도 아래 한두 줄 범례: [색, 이름].
+	static func contrast_legend(id: StringName) -> Array:
+		var def: Dictionary = BoardCatalog.def_of(id)
+		var layout: Dictionary = BoardCatalog.layout_of(id)
+		var shop: Dictionary = BoardCatalog.tile_kind(def["shop"])
+		var items: Array = [[HC_START, L10n.t("출발")], [HC_SHOP, L10n.t(str(shop["name"]))]]
+		if def["portal"] != def["shop"]:
+			var portal: Dictionary = BoardCatalog.PORTAL_KINDS.get(def["portal"], BoardCatalog.tile_kind(def["portal"]))
+			var label: String = L10n.t(str(portal["name"]))
+			var warps: Dictionary = layout.get("portal_warp_targets", {})
+			if bool(portal.get("warps", false)) and not warps.is_empty():
+				var parts: Array[String] = []
+				for from_tile: int in warps.keys():
+					if not parts.has("%d↔%d" % [int(warps[from_tile]), from_tile]):  # 양방향 옷장은 한 번만
+						parts.append("%d↔%d" % [from_tile, int(warps[from_tile])])
+				label = "%s (%s)" % [label, ", ".join(parts)]
+			items.append([HC_DEVICE, label])
+		return items + [[HC_BOOST, L10n.t("부스터")], [HC_HALFWAY, L10n.t("반환점")], [HC_CORNER, L10n.t("코너")]]
+
+	## 고대비 칸 색과 칸 위 글 (일반 칸은 빈 칸, 글 없음).
+	func _contrast_of(index: int, layout: Dictionary) -> Array:
+		var def: Dictionary = BoardCatalog.def_of(board_id if board_id != &"" else BoardSpec.board_id)
+		for slot: String in ["shop", "portal"]:
+			var kind: Dictionary = BoardCatalog.tile_kind(def[slot])
+			if (layout.get(str(kind.get("tiles_key", "bakery_tiles")), []) as Array).has(index):
+				return [HC_SHOP if slot == "shop" else HC_DEVICE, L10n.t(str(kind["name"])).left(1)]
+		if (layout["dash_tiles"] as Array).has(index):
+			return [HC_BOOST, ">>"]
+		if index == 0:
+			return [HC_START, L10n.t("출발")]
+		if index == int(layout["halfway_tile"]):
+			return [HC_HALFWAY, str(index)]
+		if (layout["corner_tiles"] as Array).has(index):
+			return [HC_CORNER, str(index)]
+		return [HC_BLANK, ""]
 
 	func _layout() -> Dictionary:
 		return BoardCatalog.layout_of(board_id if board_id != &"" else BoardSpec.board_id)
@@ -2522,6 +3008,9 @@ class MiniBoard extends Control:
 		var warps: Dictionary = layout.get("portal_warp_targets", {})
 		for from_tile: int in warps.keys():
 			_dashed(from_tile, int(warps[from_tile]), unit)
+		if contrast:
+			_draw_contrast(layout, font, unit)
+			return
 		for index: int in BoardSpec.tile_count:
 			var center: Vector2 = _tile_pos(index)
 			var corner: bool = (layout["corner_tiles"] as Array).has(index)
@@ -2532,6 +3021,30 @@ class MiniBoard extends Control:
 			var px: int = int(round((15.0 if corner else 13.0) * unit))
 			var width: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 			draw_string(font, center + Vector2(-width / 2.0, px * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color("3a2f1f"))
+
+	func _draw_contrast(layout: Dictionary, font: Font, unit: float) -> void:
+		var px: int = maxi(12, roundi(15.0 * unit))
+		for index: int in BoardSpec.tile_count:
+			var center: Vector2 = _tile_pos(index)
+			var corner: bool = (layout["corner_tiles"] as Array).has(index)
+			var side: float = (48.0 if corner else 36.0) * unit
+			var look: Array = _contrast_of(index, layout)
+			var rect := Rect2(center - Vector2(side, side) / 2.0, Vector2(side, side))
+			var box := StyleBoxFlat.new()
+			box.bg_color = look[0]
+			box.set_corner_radius_all(roundi((10.0 if corner else 7.0) * unit))
+			box.border_color = Color("c9b78c") if str(look[1]) == "" else (look[0] as Color).darkened(0.3)
+			box.set_border_width_all(1 if str(look[1]) == "" else 2)
+			box.anti_aliasing = true
+			draw_style_box(box, rect)
+			var label: String = str(look[1])
+			if label == "":
+				continue
+			var size_px: int = px if label.length() <= 2 else maxi(12, px - 2)
+			var width: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
+			var at: Vector2 = center + Vector2(-width / 2.0, size_px * 0.36)
+			draw_string_outline(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, 3, (look[0] as Color).darkened(0.45))
+			draw_string(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, Color.WHITE)
 
 	func _dashed(from_tile: int, to_tile: int, unit: float) -> void:
 		var a: Vector2 = _tile_pos(from_tile)

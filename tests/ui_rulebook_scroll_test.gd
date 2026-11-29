@@ -67,7 +67,7 @@ func capture(label: String) -> void:
 	root.get_texture().get_image().save_png(folder.path_join(label+".png"))
 
 func run() -> void:
-	create_timer(80).timeout.connect(func() -> void: printerr("UI_RULEBOOK_SCROLL_FAIL timeout"); quit(1))
+	create_timer(160).timeout.connect(func() -> void: printerr("UI_RULEBOOK_SCROLL_FAIL timeout"); quit(1))
 	PlayerSave.use_browser = false
 	PlayerSave._data = PlayerSave.blank()
 	PlayerSave._loaded = true
@@ -132,31 +132,37 @@ func run() -> void:
 			await frames(10)
 			var scroll := book._right_scroll
 			var grid := book._right_holder.get_node("EntryGrid") as GridContainer
-			var expected_columns: int = 2 if chapter==Rulebook.BOARD_SPREAD else (3 if MobileSupport.touch_mode() and chapter!=Rulebook.CARD_SPREAD else 4)
-			check(grid.columns==expected_columns,"Readable columns for chapter %d (%d)" % [chapter,grid.columns])
+			var board_chapter: bool = chapter==Rulebook.BOARD_SPREAD
+			var expected_columns: int = 2 if board_chapter else (4 if MobileSupport.touch_mode() else 5)
+			check(grid.columns==expected_columns,"UI-25 columns for chapter %d (%d)" % [chapter,grid.columns])
 			check(not scroll.get_h_scroll_bar().visible,"No sideways overflow in chapter %d" % chapter)
-			check(grid.get_theme_constant("v_separation")==Rulebook.GRID_SEP,"Catalog rows breathe 20px apart (UI-14)")
-			# UI-14: 격자는 안쪽 여백(왼 12 · 오른 24) 안에서 좌우 대칭 (칸을 채우는 장은 양쪽 0, 정한 크기 카드 장은 같은 여백)
+			check(grid.get_theme_constant("v_separation")==(Rulebook.GRID_SEP if board_chapter else Rulebook.LIST_V_SEP),"List rows are 18px apart (UI-25), board showcase 20px")
+			check(grid.get_theme_constant("h_separation")==(24 if board_chapter else Rulebook.LIST_H_SEP),"List columns are 20px apart (UI-25)")
+			# UI-14: 격자는 안쪽 여백(왼 12 · 오른 24) 안에서 좌우 대칭
 			var inner := book._right_margin.get_global_rect()
 			var scale_x: float = book._right_margin.get_global_transform_with_canvas().get_scale().x
 			var left_gap: float = grid.get_global_rect().position.x-(inner.position.x+12.0*scale_x)
 			var bar_w: float = scroll.get_v_scroll_bar().size.x if scroll.get_v_scroll_bar().visible else 0.0
 			var right_gap: float = (inner.end.x-(24.0-bar_w)*scale_x)-grid.get_global_rect().end.x
 			check(left_gap>=-1.0 and right_gap>=-1.0 and absf(left_gap-right_gap)<3.0,"Grid sits centered inside its safe margins (chapter %d: %.0f vs %.0f)" % [chapter,left_gap,right_gap])
-			check(absf(book._summary_banner.get_global_rect().get_center().x-grid.get_global_rect().get_center().x)<3.0 or chapter==Rulebook.CARD_SPREAD,"Banner shares the grid's centre line (chapter %d: %.1f vs %.1f, bar %.0f)" % [chapter,book._summary_banner.get_global_rect().get_center().x,grid.get_global_rect().get_center().x,scroll.get_v_scroll_bar().size.x if scroll.get_v_scroll_bar().visible else 0.0])
+			check(absf(book._summary_banner.get_global_rect().get_center().x-grid.get_global_rect().get_center().x)<3.0 or chapter==Rulebook.CARD_SPREAD,"Banner shares the grid's centre line (chapter %d)" % chapter)
 			for tile: Control in book._tiles:
 				var face := tile.get_child(0) as Button
-				check(absf(face.size.x*face.scale.x-tile.size.x)<0.1,"Card face fills its grid hit area")
-				check(absf(face.size.y*face.scale.y-tile.size.y)<1.0,"Row height matches card face (chapter %d: %.1f vs %.1f)" % [chapter,face.size.y*face.scale.y,tile.size.y])  # 줄을 다 못 채우면 행 높이가 정수로 올림된다
+				var extent: Vector2 = Rulebook.BOARD_WIDE_CARD if board_chapter else Rulebook.list_card_size()
+				check(face.size.is_equal_approx(extent) and tile.custom_minimum_size.is_equal_approx(extent),"List card keeps its fixed size (chapter %d: %s)" % [chapter,face.size])
+				if not board_chapter:
+					check(face.find_children("*","RichTextLabel",true,false).is_empty(),"UI-25: list cards carry no long description (chapter %d)" % chapter)
+					check(face.find_child("ListName",true,false)!=null and face.find_child("CategoryBadge",true,false)!=null and face.find_child("ListArt",true,false)!=null,"UI-25: picture + name plate + category badge (chapter %d)" % chapter)
 			await capture("chapter_%d_%d" % [chapter,resolution.x])
 		book.show_spread(Rulebook.LAW_SPREAD)
 		await frames()
 		var switch_button := book._right_holder.find_child("BoardVariantButton", true, false) as Button
 		check(switch_button != null, "The bakery law has a board variant button")
+		check(book._right_holder.find_children("CollectionStamp","",true,false).is_empty(),"No stamp before any law is achieved")
 		if switch_button != null:
 			var variant_index := book._tiles.find(switch_button.get_parent())
 			check(switch_button.text.begins_with(L10n.t("보드 %d/%d ▶").get_slice("%", 0)) and switch_button.text.ends_with("▶"), "The switch is a [Board 1/4 ▶] chip (%s)" % switch_button.text)
-			check(switch_button.size.y >= (44.0 if MobileSupport.touch_mode() else 36.0) - 0.5, "The board chip keeps its touch height")
+			check(switch_button.size.y >= (44.0 if MobileSupport.touch_mode() else 36.0) - 0.5 and absf(switch_button.size.x-108.0)<0.5, "The board chip keeps W108 and its touch height")
 			var switch_point := point(switch_button)
 			await drag(switch_point, switch_point + Vector2.ONE, MobileSupport.touch_mode())
 			check(book.entry == -1, "The switch flips the card without opening its detail")
@@ -166,7 +172,6 @@ func run() -> void:
 			switch_point = point(reverse_button)
 			await drag(switch_point, switch_point + Vector2.ONE, MobileSupport.touch_mode())
 			check(str(book._content.entries[variant_index].get("title", "")) == "Bad Carrot", "The second press shows the Belatien witch-shop card (%s)" % book._content.entries[variant_index].get("title", ""))
-			# 남은 보드 판(정령산 등)을 한 장씩 넘긴 뒤 한 번 더 누르면 원래 빵집 카드로 돌아온다
 			var variant_boards: int = 0
 			for board: Dictionary in BoardCatalog.available():
 				if (board.get("law_variants", {}) as Dictionary).has("LAW_02"):
@@ -177,6 +182,19 @@ func run() -> void:
 				await drag(switch_point, switch_point + Vector2.ONE, MobileSupport.touch_mode())
 				var flipped: bool = bool(book._content.entries[variant_index].get("variant_flipped", false))
 				check(flipped == (press < variant_boards - 2), "Press %d shows %s" % [press + 3, "the next board card" if press < variant_boards - 2 else "the bakery card again"])
+			# 상세 오른쪽 박스 1의 같은 칩 (UI-24·HANDOFF-019 답변 8)
+			await drag(point(book._tiles[variant_index]),point(book._tiles[variant_index])+Vector2.ONE,MobileSupport.touch_mode())
+			check(book.in_detail() and book.entry==variant_index,"Tapping the law card opens its spread")
+			var detail_chip := book._page_column.find_child("DetailVariantButton",true,false) as Button
+			check(detail_chip!=null and absf(detail_chip.size.x-108.0)<0.5,"Law detail box 1 carries the [Board 1/4 ▶] chip")
+			if detail_chip!=null:
+				var before_title: String = str(book._content.entries[variant_index]["title"])
+				await drag(point(detail_chip),point(detail_chip)+Vector2.ONE,MobileSupport.touch_mode())
+				check(book.in_detail() and str(book._content.entries[variant_index]["title"])!=before_title and (book.find_child("DetailName",true,false) as Label).text==str(book._content.entries[variant_index]["title"]),"The detail chip flips the shown board law")
+			var titles: Array = book._page_column.find_children("BoxTitle","",true,false).map(func(label: Node) -> String: return (label as Label).text)
+			check(titles==["특수 승리 조건","판정 시점 & 규칙","내 달성 기록"],"Law boxes follow the spec order (%s)" % [titles])
+			book.show_entry(-1)
+			await frames()
 		book.show_spread(Rulebook.BOARD_SPREAD+1)
 		await frames()
 		var scroll := book._right_scroll
@@ -190,71 +208,105 @@ func run() -> void:
 		scroll.scroll_vertical = 0
 		await frames()
 		await drag(point(book._tiles[0]),point(book._tiles[0])+Vector2(1,1))
-		check(book.entry==0 and book._notebook_root.visible,"A short tap still opens exactly that card")
-		check(book._popup_dim.visible and book._popup_dim.get_global_rect().encloses(root.get_visible_rect()),"Detail dim covers the whole rulebook screen")
-		check(is_equal_approx(book._popup_dim.color.a,0.65),"Detail dim is 65% black")
-		check(book._popup_x.visible and book._popup_x.size==Vector2(44,44) and book._notebook_page.get_global_rect().encloses(book._popup_x.get_global_rect()),"Detail popup has a 44x44 [x] inside its frame")
-		check((book._popup_close.get_theme_stylebox("normal") as StyleBoxFlat).bg_color==Rulebook.CLOSE_FILL,"[Close] is the dark brown button")
-		check(book._notebook_root.z_index>book._list_box.z_index,"Large detail stays above the background tabs")
-		check(book._notebook_page.size.x>=book._stage.size.x*0.85 and book._notebook_page.size.y>=700,"Detail fills most of the landscape screen")
-		check(root.get_visible_rect().encloses(book._notebook_page.get_global_rect()),"Large detail stays inside the viewport")
-		check(book._note_column.scale.is_equal_approx(Vector2.ONE),"Detail text and card geometry render at their native size")
-		var page := book._notebook_page.get_global_rect()
-		check(not book._medal.visible,"The medal yields the top-right corner to [x] in the detail popup")
-		for action: Button in [book._prev_entry,book._next_entry,book._popup_close]:
-			check(page.encloses(action.get_global_rect()),"Detail navigation stays inside the frame")
-			check(page.end.y-action.get_global_rect().end.y>=30.0,"Detail navigation has a bottom safe margin")
-		check(book._left_scroll.get_global_rect().end.y+12.0<=book._popup_close.get_global_rect().position.y,"Scrollable rules do not cover the navigation row")
+		# UI-21: 팝업 없이 책 내곽이 양면 스프레드로
+		check(book.entry==0 and book.in_detail(),"A short tap still opens exactly that card")
+		check(book._spread_root.visible and not book._right_scroll.visible and not book._notebook_root.visible,"Detail replaces the list inside the book (no popup)")
+		for gone: String in ["NotebookPopupDim","ClosePopupX","CloseEntry","PrevEntry","NextEntry"]:
+			check(book.find_child(gone,true,false)==null,"Popup part %s is gone (UI-21)" % gone)
+		check(book.find_children("*","Ribbon",true,false).is_empty() and book._spread_root.find_children("*","LinedPaper",true,false).is_empty(),"No ribbon and no lined paper in the spread")
+		check(book._spread_root.get_node("PhotoSheet").position==Rulebook.SHEET_POS and book._spread_root.get_node("PhotoSheet").size==Rulebook.PAGE_SIZE,"Left white sheet at (284,144) 468x564 (UI-22)")
+		check(book._page.position==Rulebook.RIGHT_PAGE_POS and is_equal_approx(book._page.size.y,Rulebook.PAGE_SIZE.y) and book._page.size.x>=Rulebook.PAGE_SIZE.x-0.5,"Right cream page at (792,144) 468x564 (UI-24)")
+		check((book._page.get_theme_stylebox("panel") as StyleBoxFlat).bg_color==Rulebook.PAPER,"Right page is plain cream #fbf4df")
+		check(is_equal_approx(book._spread_root.get_node("Spine").position.x+1.0,Rulebook.SPREAD_SPINE_X),"Spine sits at x 772")
+		var inset := book._book_inset.get_global_rect()
+		check(inset.encloses(book._spread_root.get_node("PhotoSheet").get_global_rect()) and inset.encloses(book._page.get_global_rect()),"Both pages stay inside the book")
+		check(book._spread_root.get_node("PhotoSheet/PhotoCorners")!=null,"Sheet has the four photo corners")
+		var visual := book._sheet_column.find_child("DetailVisual",true,false) as Control
+		check(visual!=null and visual.size.x>=359.5 and visual.size.y>=359.5,"Left visual frame is 360x360")
+		var boxes := book._page_column.find_children("InfoBox","",true,false)
+		check(boxes.size()>=1 and boxes.size()<=3,"Right page holds 1-3 beige boxes")
+		for box: Node in boxes:
+			check(((box as PanelContainer).get_theme_stylebox("panel") as StyleBoxFlat).bg_color==Rulebook.BOX_FILL,"Boxes are #f1e9d2")
+		check(book._page_scroll.vertical_scroll_mode==ScrollContainer.SCROLL_MODE_AUTO,"Right page scrolls only when needed")
+		for tab: Button in book._group_tabs:
+			check(not tab.visible,"Top group tabs hide in detail (UI-21)")
+		check(book._title.text==("규칙 도감 - %s" % book._content.entries[0]["title"]) and is_equal_approx(book._title.size.x,Rulebook.TITLE_DETAIL_W) and is_equal_approx(book._title.position.x,110.0),"Detail title spans x 110-1030")
+		var title_px := book._title.get_theme_font_size("font_size")
+		check(title_px>=26 and title_px<=40,"Detail title shrinks within 40-26px (%d)" % title_px)
+		var badge := book._list_buttons[book.spread].get_node("PositionBadge") as Label
+		check(badge.visible and badge.text=="1 / %d" % book.entry_count(),"Active chapter tab shows 1 / n (%s)" % badge.text)
+		check(book._list_box.visible and book._list_buttons[Rulebook.CARD_SPREAD].visible,"Left 7 chapter tabs stay in detail")
+		var arrow_size: Vector2 = Rulebook.ARROW_TOUCH_SIZE if MobileSupport.touch_mode() else Rulebook.ARROW_SIZE
+		check(book._arrow_prev.visible and book._arrow_next.visible and book._arrow_prev.size==arrow_size and book._arrow_next.size==arrow_size,"Edge arrows are %s" % arrow_size)
+		check(is_equal_approx(book._arrow_prev.position.y,394.0) and is_equal_approx(book._arrow_prev.position.x+book._arrow_prev.size.x,272.0) and is_equal_approx(book._arrow_next.position.x,book._inset_right()-52.0),"Arrows sit at x 228 / 1272, y 394")
+		check(not book._arrow_prev.get_global_rect().intersects(book._spread_root.get_node("PhotoSheet").get_global_rect()) and not book._arrow_next.get_global_rect().intersects(book._page.get_global_rect()),"Arrows do not overlap the pages")
 		await capture("detail_%d" % resolution.x)
-		# 실제 클릭·터치로 상세 창 버튼이 눌린다 (암전 막이 노트 버튼 클릭을 가로채던 1.3.1 제보)
+		# 실제 클릭·터치: [>] [<] 와 [←] 2단계 복귀
 		for touch: bool in [false, true]:
 			book.show_entry(0)
 			await frames()
-			await drag(point(book._next_entry),point(book._next_entry)+Vector2.ONE,touch)
-			check(book.entry==1,"[Next] responds to a real %s" % ("touch" if touch else "click"))
-			await drag(point(book._prev_entry),point(book._prev_entry)+Vector2.ONE,touch)
-			check(book.entry==0,"[Prev] responds to a real %s" % ("touch" if touch else "click"))
-			await drag(point(book._popup_close),point(book._popup_close)+Vector2.ONE,touch)
-			check(book.entry==-1,"[Close] responds to a real %s" % ("touch" if touch else "click"))
-			book.show_entry(0)
-			await frames()
-			await drag(point(book._popup_x),point(book._popup_x)+Vector2.ONE,touch)
-			check(book.entry==-1,"[x] responds to a real %s" % ("touch" if touch else "click"))
+			await drag(point(book._arrow_next),point(book._arrow_next)+Vector2.ONE,touch)
+			check(book.entry==1 and badge.text=="2 / %d" % book.entry_count(),"[>] responds to a real %s" % ("touch" if touch else "click"))
+			await drag(point(book._arrow_prev),point(book._arrow_prev)+Vector2.ONE,touch)
+			check(book.entry==0,"[<] responds to a real %s" % ("touch" if touch else "click"))
+			await drag(point(book._arrow_prev),point(book._arrow_prev)+Vector2.ONE,touch)
+			check(book.entry==book.entry_count()-1,"[<] wraps to the last entry")
+			var back_button := book._stage.get_node("CloseBook") as Button
+			await drag(point(back_button),point(back_button)+Vector2.ONE,touch)
+			check(is_instance_valid(book) and book.entry==-1 and not book.in_detail() and book._right_scroll.visible,"[←] returns from detail to the list first")
 		book.show_entry(0)
 		await frames()
-		var wheel := InputEventMouseButton.new()
-		wheel.position = book._stage.get_global_transform_with_canvas()*Vector2(book._stage.size.x-56,300)
-		wheel.global_position = wheel.position
-		wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
-		wheel.pressed = true
-		root.push_input(wheel,true)
+		var esc := InputEventKey.new()
+		esc.keycode = KEY_ESCAPE
+		esc.pressed = true
+		root.push_input(esc,true)
 		await frames()
-		check(book.entry==0 and scroll.scroll_vertical==0,"Wheel outside the page cannot move the background catalog")
-		var outside := book._stage.get_global_transform_with_canvas()*Vector2(40,280)
-		await mouse(outside,true)
-		await mouse(outside,false)
-		check(book.entry==-1 and book.spread==Rulebook.BOARD_SPREAD+1 and is_instance_valid(book),"Outside click returns to the same catalog instead of closing the book or changing chapter")
+		check(is_instance_valid(book) and book.entry==-1,"Esc returns from detail to the list")
 		book.show_entry(0)
 		await frames()
-		var inside_blank := book._notebook_page.get_global_transform_with_canvas()*Vector2(30,book._notebook_page.size.y-60)
-		await mouse(inside_blank,true)
-		await mouse(inside_blank,false)
-		check(book.entry==0,"A tap inside the detail frame does not dismiss it")
-		await drag(outside,outside+Vector2.ONE,true)
-		check(book.entry==-1 and book.spread==Rulebook.BOARD_SPREAD+1,"Native touch outside returns without activating the chapter behind it")
-		book.show_entry(0)
-		await frames()
-		var old := scroll.scroll_vertical
-		await drag(point(book._popup_dim)+Vector2(300,0),point(book._popup_dim)+Vector2(300,-100))
-		check(scroll.scroll_vertical==old,"An open detail does not drag the background grid")
-		book.show_entry(-1)
+		var other_tab := book._list_buttons[Rulebook.CARD_SPREAD]
+		await drag(point(other_tab),point(other_tab)+Vector2.ONE)
+		check(book.spread==Rulebook.CARD_SPREAD and book.entry==-1,"A chapter tab in detail jumps straight to that list")
+		book.show_spread(Rulebook.BOARD_SPREAD+1)
 		await frames()
 		await drag(point(book._tiles[0]),point(book._tiles[0])+Vector2(1,1),true)
 		check(book.entry==0,"Native touch tap opens the same card without a mouse click")
+		# 카테고리별 박스 구성 (RULEBOOK_SPEC 4.2 표)
+		var expected_boxes: Dictionary = {Rulebook.BOARD_SPREAD: ["보드 전용 특수 칸","공용 트랙 & 부스터","연동 특수 승리 법전"], Rulebook.BOARD_SPREAD+1: ["조작 & 핵심 규칙","전체 족보 표"], Rulebook.BOARD_SPREAD+2: ["상시 능력","1회 필살기","진화 / 특수 조건"]}
+		for chapter: int in expected_boxes:
+			book.show_spread(chapter, 0)
+			await frames()
+			var names: Array = book._page_column.find_children("BoxTitle","",true,false).map(func(label: Node) -> String: return (label as Label).text)
+			check(names==expected_boxes[chapter],"Chapter %d boxes follow the spec (%s)" % [chapter,names])
 		book.show_spread(Rulebook.CARD_SPREAD)
-		book.show_entry(4)
+		for index: int in book.entry_count():
+			book.show_entry(index)
+			var names: Array = book._page_column.find_children("BoxTitle","",true,false).map(func(label: Node) -> String: return (label as Label).text)
+			var quoted: bool = book._content.entries[index].has("note")
+			check(names==(["카드 효과","세부 규칙 / 주의사항","패러디 / 대사"] if quoted else ["카드 효과","세부 규칙 / 주의사항"]),"Card boxes: quote box only when the card has a quote (%s)" % [names])
+		for chapter: int in [Rulebook.LAW_SPREAD+1, Rulebook.LAW_SPREAD+2]:
+			book.show_spread(chapter, 0)
+			var names: Array = book._page_column.find_children("BoxTitle","",true,false).map(func(label: Node) -> String: return (label as Label).text)
+			check(names.size()>=1 and names[0]=="핵심 효과","Supply/super start with the main effect box (%s)" % [names])
+		# UI-23: 보드판 [3D 전경 | 칸 지도]
+		book.show_spread(Rulebook.BOARD_SPREAD, 0)
 		await frames()
-		await capture("card_detail_%d" % resolution.x)
+		var toggle := book._sheet_column.find_child("BoardViewToggle",true,false) as Control
+		check(toggle!=null and absf(toggle.size.x-Rulebook.BOARD_TOGGLE.x)<0.5 and toggle.size.y>=(Rulebook.BOARD_TOGGLE_TOUCH_H if MobileSupport.touch_mode() else Rulebook.BOARD_TOGGLE.y)-0.5,"Board detail has the 240-wide view toggle")
+		check(book.board_view==0 and book._sheet_column.find_child("BoardPreview",true,false)!=null and book._sheet_column.find_child("ContrastBoard",true,false)==null,"3D view is the default")
+		var map_button := book._sheet_column.find_child("BoardViewMap",true,false) as Button
+		await drag(point(map_button),point(map_button)+Vector2.ONE,MobileSupport.touch_mode())
+		var map := book._sheet_column.find_child("ContrastBoard",true,false) as Control
+		check(book.board_view==1 and map!=null and book._sheet_column.find_child("BoardPreview",true,false)==null,"[Tile map] swaps the 3D view for the map in place")
+		var legend := book._sheet_column.find_child("MapLegend",true,false) as Control
+		check(legend!=null and legend.size.y<=44.0,"Map legend stays within two short lines (%.0f)" % (legend.size.y if legend!=null else -1.0))
+		check(book._spread_root.get_node("PhotoSheet").get_global_rect().encloses(book._sheet_column.get_global_rect()),"Toggle, map, name and chips fit inside the sheet")
+		book.step(1)
+		await frames()
+		check(book.entry==1 and book.board_view==1,"The map stays chosen while flipping boards")
+		await capture("board_map_%d" % resolution.x)
+		book.show_spread(Rulebook.CARD_SPREAD)
+		await frames()
 		var long_index := 0
 		var rows := 0
 		for index: int in book.entry_count():
@@ -264,13 +316,10 @@ func run() -> void:
 				long_index = index
 		book.show_entry(long_index)
 		await frames(10)
-		var detail := book._left_scroll
-		check(detail.get_v_scroll_bar().max_value>detail.size.y,"Long real card rules need vertical scrolling")
-		var content_before := book._left_holder.global_position
-		var available := detail.get_v_scroll_bar().max_value-detail.get_v_scroll_bar().page
+		var detail := book._page_scroll
+		check(detail.get_v_scroll_bar().max_value>detail.size.y,"Long real card rules scroll on the right page")
 		await drag(point(detail),point(detail)-Vector2(0,150),true)
-		check(detail.scroll_vertical>0,"Long entry detail supports finger dragging")
-		check(absf((content_before-book._left_holder.global_position).y-minf(150.0,available*detail.get_global_transform().get_scale().y))<2.0,"Magnified content follows the drag distance without speeding up")
+		check(detail.scroll_vertical>0 and book.entry==long_index,"Long entry detail supports finger dragging")
 		book.show_entry(-1)
 		await frames()
 		var bar := scroll.get_v_scroll_bar()
@@ -288,13 +337,16 @@ func run() -> void:
 			check(book._right_scroll.size.x<=book._book_inset.size.x,"Translated card grid stays in book")
 			book.show_entry(0)
 			await frames()
-			check(not book._left_scroll.get_h_scroll_bar().visible,"Translated card detail has no sideways clipping")
-			check(book._left_holder.get_global_rect().end.x+10.0<=book._left_scroll.get_global_rect().end.x,"Detail content leaves a gutter beside its scrollbar")
+			check(not book._page_scroll.get_h_scroll_bar().visible,"Translated card detail has no sideways clipping")
+			var font: Font = book._title.get_theme_font("font")
+			var title_px2 := book._title.get_theme_font_size("font_size")
+			check(title_px2>=26 and (font.get_string_size(L10n.t(book._title.text),HORIZONTAL_ALIGNMENT_LEFT,-1,title_px2).x<=book._title.size.x or title_px2==26),"Translated detail title fits or ellipsizes at 26px (%s)" % lang)
 		L10n.set_language("ko")
-		# UI-01: 카드 장 분류 필터 5종 (배너 대신), 이전·다음은 필터 안에서만
+		# UI-01: 카드 장 분류 필터 5종 (배너 대신), [<][>]는 필터 안에서만
 		book.show_spread(Rulebook.CARD_SPREAD)
 		await frames()
 		check(book._filter_row.visible and not book._summary_banner.visible,"Card chapter shows the filter row instead of the banner")
+		check(not book._arrow_prev.visible and not book._arrow_next.visible,"Catalog list has no edge arrows")
 		check(book._filter_buttons.size()==5,"Five card filter pills")
 		check(Rulebook.card_filter_count(-1)==book._tiles.size(),"[All] counts every card tile")
 		check(book._right_scroll.get_global_rect().position.y>=book._filter_row.get_global_rect().end.y-2.0,"Card grid starts below the filter pills")
@@ -306,9 +358,10 @@ func run() -> void:
 		check(book._right_scroll.scroll_vertical==0,"Switching filter scrolls back to the top")
 		book.show_entry(book.entry_count()-1)
 		await frames()
-		book._next_entry.pressed.emit()
+		check(not book._filter_row.visible,"Filter pills hide in the detail spread")
+		book._arrow_next.pressed.emit()
 		await frames()
-		check(book.entry==0 and CardRegistry.get_card(book._content.entries[0]["card"]).category==GameEnums.CardCategory.TRAP,"[Next] wraps inside the filtered cards")
+		check(book.entry==0 and CardRegistry.get_card(book._content.entries[0]["card"]).category==GameEnums.CardCategory.TRAP,"[>] wraps inside the filtered cards")
 		book.show_entry(-1)
 		book.set_card_filter(-1)
 		await frames()
@@ -360,7 +413,7 @@ func run() -> void:
 		check(chip.size.x>=80.0,"Law chip keeps a readable width")
 		book.show_spread(0)
 		await frames(6)
-		check((book._right_holder.get_node("EntryGrid") as GridContainer).columns==2 and book._tiles[0].size.x>=200.0,"Four-entry chapters use 2x2 large tiles (UI-19)")
+		check((book._right_holder.get_node("EntryGrid") as GridContainer).columns==2 and book._tiles[0].size.x>=Rulebook.BASIC_TILE_LARGE.x-0.5 and book._tiles[0].size.y>=Rulebook.BASIC_TILE_LARGE.y-0.5,"Four-entry chapters use 2x2 226x148 tiles (UI-26)")
 		book.show_spread(2)
 		await frames(6)
 		var grid2 := book._right_holder.get_node("EntryGrid") as GridContainer
@@ -382,6 +435,15 @@ func run() -> void:
 		var panel := book._left_holder.find_child("BoardPanel",true,false) as Control
 		check(panel is HBoxContainer,"Special tiles: mini board and legend sit side by side (UI-17)")
 		check(book._left_scroll.get_global_rect().encloses(panel.get_global_rect()),"Mini board and the whole legend show without scrolling (UI-17)")
+		# UI-26: 기본 규칙 [<] 노트 · 타일 [>] 비겹침, 4장 순환
+		check(book._note_leather.position==Rulebook.NOTE_POS and book._note_leather.size==Rulebook.NOTE_SIZE,"Basic note at (280,142) 500x564")
+		check(book._right_scroll.position==Rulebook.BASIC_TILES_POS and is_equal_approx(book._right_scroll.size.y,564.0) and book._right_scroll.size.x>=Rulebook.BASIC_TILES_SIZE.x-0.5,"Basic tiles at (796,142) 468 wide")
+		check(book._arrow_prev.visible and book._arrow_next.visible and not book._arrow_prev.get_global_rect().intersects(book._note_leather.get_global_rect()) and not book._arrow_next.get_global_rect().intersects(book._right_scroll.get_global_rect()),"Basic arrows never overlap the note or tiles (UI-26)")
+		await drag(point(book._arrow_next),point(book._arrow_next)+Vector2.ONE,MobileSupport.touch_mode())
+		check(book.spread==0,"[>] on the last basic chapter wraps to the first")
+		await drag(point(book._arrow_prev),point(book._arrow_prev)+Vector2.ONE,MobileSupport.touch_mode())
+		check(book.spread==3,"[<] on the first basic chapter wraps to the last")
+		check(book.find_child("PositionBadge",true,false)==null or not book._list_buttons[3].get_node("PositionBadge").visible,"Basic chapters show no detail position badge")
 		book.queue_free()
 		await frames()
 	check(PlayerSave.data()==saved,"Browsing and dragging do not change saved records")
