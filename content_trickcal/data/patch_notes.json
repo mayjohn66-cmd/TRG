@@ -262,6 +262,11 @@
        "ko": "캡슐뽑기 등 일부 판정 도구가 두 번째 사용부터 화면에 보이지 않던 문제를 고쳤어요 (제보 감사합니다!)",
        "en": "Fixed some Judgment Tools, such as the Capsule Gacha, not appearing on screen from the second use onward (thanks for the report!)",
        "ja": "カプセルガチャなど一部のダイス道具が2回目以降に表示されなくなる問題を修正しました（ご報告ありがとうございます！）"
+      },
+      {
+       "ko": "[지하노역장 친치로]의 주사위 3개가 그릇 안에서 서로 겹쳐 파고들던 문제를 고쳤어요. [야추 다이스]는 컵을 흔들 때 딸그락 소리가 나요",
+       "en": "Fixed the three [Underground Chinchiro] dice sinking into each other in the bowl. [Yacht Dice] now rattles while the cup is shaken",
+       "ja": "［地下強制労働所チンチロ］のサイコロ3つがお椀の中で重なってめり込む問題を修正しました。［ヨットダイス］はカップを振るとカラカラ音が鳴ります"
       }
      ]
     }

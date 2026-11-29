@@ -5,7 +5,9 @@ class_name YachtRoll3D
 extends TextureRect
 
 const ROLL_TIME: float = 1.05
-const STAGGER: float = 0.035
+const STAGGER: float = 0.065  # HANDOFF-017: 컵 입구에서 나오자마자 이웃 주사위와 겹치지 않게
+## 컵 입구 폭 안에서 주사위마다 다른 출현 자리 (±0.26).
+const MOUTH_SPREAD: float = 0.26
 ## 1.3.1 (기획서 PRESENTATION 2.3 · HANDOFF-008): 컵이 주사위를 품고 흔들린 뒤(CUP_SHAKE) 펠트 쪽으로 기울어(CUP_LEAD까지)
 ## 입구에서 주사위를 쏟아 낸다. 주사위 움직임(pose_at)은 CUP_LEAD 뒤에 시작하고, 쏟고 나면 컵은 다시 바로 선다.
 const CUP_SHAKE: float = 0.34
@@ -273,6 +275,7 @@ static func pose_at(seconds: float, face: int, index: int) -> Transform3D:
 		bounce = sin(PI * (u - 0.84) / 0.16) * 0.025
 	# 기울인 컵의 입구에서 쏟아져 나와 펠트 위 제자리로 굴러간다 (멀리 있는 주사위일수록 오래 굴러간다)
 	var home := Vector3((index - 2) * GAP, FELT_Y, 0.0)
-	var position: Vector3 = home.lerp(cup_mouth(), remaining) + Vector3(0.0, bounce, 0.0)
+	var mouth: Vector3 = cup_mouth() + Vector3((index - 2) * MOUTH_SPREAD * 0.5, 0.0, 0.0)
+	var position: Vector3 = home.lerp(mouth, remaining) + Vector3(0.0, bounce, 0.0)
 	var scale: float = 1.0 - 0.18 * remaining
 	return Transform3D(Basis(rotation).scaled(Vector3.ONE * scale), position)

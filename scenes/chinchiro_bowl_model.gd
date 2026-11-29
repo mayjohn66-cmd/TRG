@@ -4,7 +4,10 @@ extends RefCounted
 
 const SEGMENTS: int = 96
 const FLOOR_Y: float = 0.30
-const DIE_SCALE: float = 0.70
+## 친치로 주사위 3개 전용 크기 (HANDOFF-017: 0.70이면 변 1.40이라 정지 자리끼리 겹쳤다 → 변 1.04, 대각선 1.47).
+const DIE_SCALE: float = 0.52
+## 그릇 평평한 바닥 반경 (INNER[1].x).
+const FLOOR_RADIUS: float = 1.72
 const CREAM: Color = Color("fff4df")
 const BLUE: Color = Color("315b8d")
 const INNER: Array[Vector2] = [Vector2(0,0.30),Vector2(1.72,0.30),Vector2(2.0,0.42),Vector2(2.32,0.65),Vector2(2.67,1.02),Vector2(2.92,1.40),Vector2(3.08,1.79),Vector2(3.12,1.87),Vector2(3.18,1.91)]

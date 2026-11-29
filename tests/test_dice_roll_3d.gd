@@ -141,3 +141,70 @@ func test_yacht_cup_is_a_separate_prop_that_pours_from_its_mouth() -> void:
 	for index: int in 5:
 		var start: Transform3D = YachtRoll3D.pose_at(YachtRoll3D.STAGGER * index, 3, index)
 		check(start.origin.distance_to(YachtRoll3D.cup_mouth()) < 0.3, "die %d leaves from the cup mouth" % index)
+
+
+## HANDOFF-017 (PRESENTATION 2.4 기하 비겹침): 친치로 3주사위는 날아들 때·튈 때·멈춘 뒤 모두 겹치지 않는다.
+func test_chinchiro_three_dice_never_overlap() -> void:
+	var side: float = 2.0 * Bowl.DIE_SCALE
+	var diagonal: float = side * sqrt(2.0)
+	check(absf(side - 1.04) < 0.001, "chinchiro die side is 1.04")
+	for a: int in 3:
+		check(DiceRoll3D.BOWL_RESTS[a].length() + 0.0 <= Bowl.FLOOR_RADIUS, "rest spot sits on the flat floor")
+		for b: int in range(a + 1, 3):
+			check(DiceRoll3D.BOWL_RESTS[a].distance_to(DiceRoll3D.BOWL_RESTS[b]) >= 1.62 - 0.001, "rest spots are at least 1.62 apart")
+	var vertices: PackedVector3Array = DiceRoll3D._make_body_mesh().surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var end: float = DiceRoll3D.ROLL_TIME + DiceRoll3D.DIE_STAGGER * 2.0
+	for entry: Vector2 in [Vector2(0.8, 0.6), Vector2(-0.8, 0.6), Vector2(0.2, -1.0), Vector2(-1, -1)]:
+		for out_index: int in [-1, 0, 1, 2]:
+			for power: float in [0.0, 1.0]:
+				var faces: Array[int] = [4, 5, 6]
+				var steps: int = 60
+				for step: int in steps + 1:
+					var seconds: float = end * float(step) / steps
+					var poses: Array[Transform3D] = DiceRoll3D.bowl_layout_at(seconds, faces, power, entry.normalized(), out_index)
+					for a: int in 3:
+						for b: int in range(a + 1, 3):
+							if a == out_index or b == out_index:
+								continue  # 쇼벤 주사위는 그릇 밖으로 따로 튄다 (아래에서 따로 본다)
+							check(poses[a].origin.distance_to(poses[b].origin) >= side - 0.001, "flying and bouncing dice keep a die's width apart")
+					for index: int in 3:
+						if index == out_index:
+							continue
+						for vertex: int in range(0, vertices.size(), 48):
+							var point: Vector3 = poses[index] * vertices[vertex]
+							var radius: float = Vector2(point.x, point.z).length()
+							if radius < 3.0:  # 테두리 바깥 위를 나는 중은 도자기가 없다
+								check(point.y >= Bowl.floor_height(radius) - 0.002, "separated dice never sink into the ceramic (%.2fs, die %d, r %.2f, %.3f < %.3f)" % [seconds, index, radius, point.y, Bowl.floor_height(radius)])
+				var final: Array[Transform3D] = DiceRoll3D.bowl_layout_at(end, faces, power, entry.normalized(), out_index)
+				for a: int in 3:
+					if a == out_index:
+						check(Vector2(final[a].origin.x, final[a].origin.z).length() > 3.5, "shoben die rests outside the bowl")
+						continue
+					check(Vector2(final[a].origin.x, final[a].origin.z).length() <= Bowl.FLOOR_RADIUS, "settled die stays on the flat floor")
+					check_eq(DiceRoll3D.top_face(final[a].basis.orthonormalized().get_rotation_quaternion()), faces[a], "separation keeps the loaded face")
+					for b: int in range(a + 1, 3):
+						if b != out_index:
+							check(final[a].origin.distance_to(final[b].origin) > diagonal, "settled dice sit further apart than a die's diagonal")
+
+
+## HANDOFF-017: 야추 5주사위(펠트 줄·고정 줄)와 윷 4가락은 멈춘 자리에서 겹치지 않는다.
+func test_yacht_and_yut_rest_rows_do_not_overlap() -> void:
+	for index: int in 4:
+		var a: Transform3D = YachtRoll3D.pose_at(YachtRoll3D.TOTAL_TIME, 1 + index, index)
+		var b: Transform3D = YachtRoll3D.pose_at(YachtRoll3D.TOTAL_TIME, 2 + index, index + 1)
+		check(a.origin.distance_to(b.origin) > 2.0, "yacht felt row keeps dice apart")
+	check(YachtRoll3D.GAP > 2.0, "yacht keep row uses the same spacing")
+	check(absf(YachtRoll3D.MOUTH_SPREAD - 0.26) < 0.001 and absf(YachtRoll3D.STAGGER - 0.065) < 0.001, "yacht dice leave the cup mouth spread out and staggered")
+	check(Sfx.SYNTH.has(&"yacht_cup_shake"), "yacht cup shake has its rattle sound")
+	for value: int in [1, 2, 3, 4, 5]:
+		var spans: Array[Vector2] = []
+		for index: int in 4:
+			var pose: Transform3D = YutThrow3D.pose_at(YutThrow3D.TOTAL_TIME, index, value, 0.5)
+			var axis: Vector3 = pose.basis.orthonormalized() * Vector3.FORWARD
+			var yaw: float = rad_to_deg(atan2(axis.x, -axis.z))
+			yaw = fposmod(yaw + 90.0, 180.0) - 90.0
+			check(absf(yaw) <= 14.0 + 0.01, "yut stick %d lies within 14 degrees (%.1f)" % [index, yaw])
+			var half: float = YutThrow3D.RADIUS * cos(deg_to_rad(yaw)) + YutThrow3D.HALF_LENGTH * absf(sin(deg_to_rad(yaw)))
+			spans.append(Vector2(pose.origin.x - half, pose.origin.x + half))
+		for index: int in 3:
+			check(spans[index].y < spans[index + 1].x, "yut stick lanes do not overlap (value %d)" % value)

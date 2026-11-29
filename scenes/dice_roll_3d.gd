@@ -44,9 +44,14 @@ var _bowl_entry: Vector2 = Vector2(0.8, 0.6)
 ## 친치로 (1.3.1 리워크): 사기 주사위 3개. die가 첫째, _extra가 둘째·셋째. 결과 눈·그릇 밖으로 나가는 주사위는 엔진이 정한다.
 const CHINCHIRO_DICE: int = 3
 ## 주사위마다 그릇에 들어오는 시차 (초).
-const DIE_STAGGER: float = 0.035
+const DIE_STAGGER: float = 0.075  # HANDOFF-017: 0.035면 날아드는 세 주사위가 한 덩어리로 겹쳤다
 ## 주사위 3개가 멈추는 자리 (그릇 바닥 좌표, 서로 겹치지 않게).
-const BOWL_RESTS: Array[Vector2] = [Vector2(-1.05, 0.25), Vector2(0.15, -0.55), Vector2(1.05, 0.5)]
+## 그릇 평평한 바닥 안 정삼각형 정지 자리 (HANDOFF-017): 모든 쌍 거리 ≥ 1.62 > 주사위 대각선 1.47, 외접 반경 1.60 < 1.72.
+const BOWL_RESTS: Array[Vector2] = [Vector2(-0.98, 0.42), Vector2(0.04, -0.88), Vector2(0.96, 0.46)]
+## 세 주사위가 날아드는 방향의 벌림 (라디안, 가운데 주사위 기준 ±).
+const BOWL_ENTRY_SPREAD: float = 0.55
+## 비행·튀김 중 주사위 중심끼리의 최소 수평 거리 (변 1.04보다 넉넉히).
+const BOWL_MIN_SEPARATION: float = 1.25
 ## 쇼벤 주사위가 떨어지는 그릇 밖 바닥 (화면 쪽으로 튀어 나와 보이게).
 const OUT_REST: Vector2 = Vector2(3.5, 2.2)
 var dice_values: Array[int] = []
@@ -364,27 +369,75 @@ static func _out_pose_at(u: float, seconds: float, face: int, power: float, entr
 	return Transform3D(Basis(turn).scaled(Vector3.ONE * BOWL_MODEL.DIE_SCALE), Vector3(point.x, y, point.y))
 
 
+## 그릇 안 주사위 3개의 이 순간 자세. 각자 궤적을 따르되, 서로 BOWL_MIN_SEPARATION보다 가까우면
+## 수평으로 밀어 낸다 (그릇 바닥 반경 안으로, 도자기를 뚫지 않게 높이를 다시 받친다). 정지 자리는 이미 충분히 떨어져 있어 결과는 그대로.
+static func bowl_layout_at(seconds: float, faces: Array[int], power: float, entry: Vector2, out_index: int = -1) -> Array[Transform3D]:
+	var count: int = faces.size()
+	var span: float = ROLL_TIME / (ROLL_TIME + DIE_STAGGER * (count - 1))  # 마지막 주사위도 ROLL_TIME에 멈춘다
+	var poses: Array[Transform3D] = []
+	var movable: Array[bool] = []
+	for index: int in count:
+		var local: float = clampf((seconds - DIE_STAGGER * index) / span, 0.0, ROLL_TIME)
+		var direction: Vector2 = entry.rotated((index - 1) * BOWL_ENTRY_SPREAD)
+		poses.append(bowl_pose_at(local, faces[index], power, direction, BOWL_RESTS[index % BOWL_RESTS.size()], index == out_index))
+		# 쇼벤 주사위는 그릇을 떠나기 시작하면 따로 움직인다
+		movable.append(index != out_index or local / ROLL_TIME < BOWL_CONTACTS[0])
+	var points: Array[Vector2] = []
+	var limits: Array[float] = []
+	for pose: Transform3D in poses:
+		var point := Vector2(pose.origin.x, pose.origin.z)
+		points.append(point)
+		limits.append(maxf(point.length(), BOWL_MODEL.FLOOR_RADIUS))
+	for _pass: int in 8:
+		var moved: bool = false
+		for a: int in count:
+			for b: int in range(a + 1, count):
+				if not movable[a] or not movable[b]:
+					continue
+				var gap: Vector2 = points[b] - points[a]
+				var distance: float = gap.length()
+				if distance >= BOWL_MIN_SEPARATION:
+					continue
+				var push: Vector2 = (gap / distance if distance > 0.0001 else Vector2.RIGHT.rotated(0.7 * a + 0.3 * b)) * (BOWL_MIN_SEPARATION - distance) * 0.5
+				points[a] -= push
+				points[b] += push
+				moved = true
+		for index: int in count:
+			if points[index].length() > limits[index]:
+				points[index] = points[index].normalized() * limits[index]
+		if not moved:
+			break
+	for index: int in count:
+		var pose: Transform3D = poses[index]
+		var point: Vector2 = points[index]
+		if point.is_equal_approx(Vector2(pose.origin.x, pose.origin.z)):
+			continue
+		var turn: Quaternion = pose.basis.orthonormalized().get_rotation_quaternion()
+		var y: float = maxf(pose.origin.y, BOWL_MODEL.support_y(turn, point))
+		poses[index] = Transform3D(pose.basis, Vector3(point.x, y, point.y))
+	return poses
+
+
 func _apply_bowl_time(seconds: float) -> void:
 	var nodes: Array[Node3D] = _all_dice()
 	var shadows: Array[MeshInstance3D] = [shadow]
 	shadows.append_array(_extra_shadows)
-	var span: float = ROLL_TIME / (ROLL_TIME + DIE_STAGGER * (CHINCHIRO_DICE - 1))  # 마지막 주사위도 ROLL_TIME에 멈춘다
+	var faces: Array[int] = []
+	for index: int in nodes.size():
+		faces.append(_dice_faces[index] if index < _dice_faces.size() else result_face)
+	var layout: Array[Transform3D] = bowl_layout_at(seconds, faces, _power, _bowl_entry, out_index)
 	for index: int in nodes.size():
 		var node: Node3D = nodes[index]
 		if index > 0 and not node.visible:
 			continue
-		var local: float = clampf((seconds - DIE_STAGGER * index) / span, 0.0, ROLL_TIME)
-		var face: int = _dice_faces[index] if index < _dice_faces.size() else result_face
-		var entry: Vector2 = _bowl_entry.rotated((index - 1) * 0.35)
-		var rest: Vector2 = BOWL_RESTS[index]
-		var pose: Transform3D = bowl_pose_at(local, face, _power, entry, rest, index == out_index)
+		var pose: Transform3D = layout[index]
 		node.transform = _blend_start(pose, seconds) if index == 0 else pose
 		var outside: bool = index == out_index and node.position.distance_to(Vector3(0, node.position.y, 0)) > 3.2
 		var floor_y: float = 0.012 if outside else BOWL_MODEL.FLOOR_Y + 0.012
 		var lift: float = maxf(node.position.y - floor_y - BOWL_MODEL.DIE_SCALE, 0.0)
 		var shade: MeshInstance3D = shadows[index]
 		shade.position = Vector3(node.position.x, floor_y, node.position.z)
-		shade.scale = Vector3.ONE * (0.72 + lift * 0.10)
+		shade.scale = Vector3.ONE * (0.72 * BOWL_MODEL.DIE_SCALE / 0.70 + lift * 0.10)
 		(shade.material_override as ShaderMaterial).set_shader_parameter("opacity", 0.30/(1.0+lift*1.5))
 	settled = seconds >= ROLL_TIME
 

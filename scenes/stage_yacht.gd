@@ -300,7 +300,7 @@ func play(result: Dictionary) -> void:
 		_refresh()
 		return
 	active = true
-	if not rolled.is_empty(): PresentationAudio.one_shot(self,&"dice_roll",-8)
+	if not rolled.is_empty(): PresentationAudio.one_shot(self,&"yacht_cup_shake",-6)  # 컵 흔들기 구간(0~0.34초) 딸그락 (HANDOFF-017), 쏟아져 닿으면 thud
 	_elapsed = 0.0
 	_landed = rolled.is_empty()
 	for index: int in 5:
