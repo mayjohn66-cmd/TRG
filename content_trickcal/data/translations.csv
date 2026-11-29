@@ -3692,3 +3692,26 @@ TRPG,TRPG,TRPG
 짝수 라운드: 잡기 1회 방어,Even rounds: blocks 1 capture,偶数ラウンド：捕獲を1回防ぐ
 출격할 때마다 설탕 코팅(잡기·함정·스피키 1회 방어),Sugar coat on every sortie (blocks 1 capture/trap/Spiky),出撃のたびに砂糖コーティング（捕獲・罠・スパイキーを1回防ぐ）
 깨지면 그 칸에 끈적 함정,Leaves a sticky trap where it breaks,割れるとそのマスにベタベタ罠
+푸딩 각성 +%d칸,Pudding awakened +%d,プリン覚醒 +%dマス
+푸딩 숙성 -1칸,Pudding aging -1,プリン熟成 -1マス
+젤리 곰 탄력 +%d칸,Jelly Bear bounce +%d,グミベア弾力 +%dマス
+[특수 승리] 잭 오 랜턴,[Special Victory] Jack-o'-Lantern,[特殊勝利] ジャック・オー・ランタン
+기타 방어,Misc Guard,その他ガード
+곰,Jb,熊
+넛,Dn,輪
+푸,Pd,プ
+롱,Mc,マ
+"콰직! 함정 이빨! 누적 %d칸 사라짐, 턴 종료","Chomp! Trap tooth! Lost %d stacked spaces, End Turn",ガブッ！罠の歯！累積%dマス消滅、番終了
+이빨 4개 모두 무사! %d칸 확정,All 4 teeth safe! %d spaces locked in,歯4本すべて無事！%dマス確定
+딸깍! 이빨 %d개 · 누적 %d칸,Click! %d teeth · %d stacked,カチッ！歯%d本・累積%dマス
+★무지개 특등! %d칸 + 한 번 더!,★Rainbow grand prize! %d + Extra Roll!,★虹の特賞！%dマス+もう1回！
+구슬,Ball,玉
+★100점! 서비스 연장 %d칸 + 한 번 더!,★100 points! Bonus time %d + Extra Roll!,★100点！延長サービス%dマス+もう1回！
+%d점 → %d칸,%d points → %d spaces,%d点 → %dマス
+"펑! 캔이 터졌다! 누적 %d칸 사라짐, 턴 종료","Pop! The can burst! Lost %d stacked spaces, End Turn",プシャッ！缶が破裂！累積%dマス消滅、番終了
+4번 흔들어도 무사! %d칸 확정,Survived 4 shakes! %d spaces locked in,4回振っても無事！%dマス確定
+흔들흔들! %d번 · 누적 %d칸,Shake shake! %d times · %d stacked,シャカシャカ！%d回・累積%dマス
+치익! %d칸 이동 확정,Pssst! Move %d spaces,プシュッ！%dマス移動確定
+기타 방어: 막지 않고 그대로 맞는 대신 보상,Misc Guard: take the hit as is and get a reward,その他ガード：防がずにそのまま受ける代わりに報酬
+그대로 맞고 카드 3장,"Take the hit, draw 3",そのまま受けてカード3枚
+[기타 방어] 공격·잡기·함정을 막지 않고 그대로 받는 대신 카드 3장 획득,"[Misc Guard] Take the attack, capture or trap as is, and draw 3 cards instead.",[その他ガード] 攻撃・捕獲・罠を防がずにそのまま受ける代わりにカードを3枚獲得

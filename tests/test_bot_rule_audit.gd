@@ -16,7 +16,7 @@ func _on_event(manager: TurnManager, kind: StringName, data: Dictionary) -> void
 	var state: GameState = manager.state
 	if kind == &"card_played":
 		var player: int = int(data["player_id"])
-		if state.is_banned(player):
+		if state.is_banned(player) and StringName(data["card_id"]) != &"ACT_25":  # 회유책은 밴 중에도 쓸 수 있다 (밴을 푸는 카드)
 			_bad("밴 당한 플레이어가 카드를 냈다")
 		if state.is_graduated(player):
 			_bad("졸업한 플레이어가 카드를 냈다")
