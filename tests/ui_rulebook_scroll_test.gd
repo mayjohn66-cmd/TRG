@@ -285,9 +285,26 @@ func run() -> void:
 			var quoted: bool = book._content.entries[index].has("note")
 			check(names==(["카드 효과","세부 규칙 / 주의사항","패러디 / 대사"] if quoted else ["카드 효과","세부 규칙 / 주의사항"]),"Card boxes: quote box only when the card has a quote (%s)" % [names])
 		for chapter: int in [Rulebook.LAW_SPREAD+1, Rulebook.LAW_SPREAD+2]:
-			book.show_spread(chapter, 0)
-			var names: Array = book._page_column.find_children("BoxTitle","",true,false).map(func(label: Node) -> String: return (label as Label).text)
-			check(names.size()>=1 and names[0]=="핵심 효과","Supply/super start with the main effect box (%s)" % [names])
+			book.show_spread(chapter)
+			for index: int in book.entry_count():
+				book.show_entry(index)
+				var data: Dictionary = book._content.entries[index]
+				var names: Array = book._page_column.find_children("BoxTitle","",true,false).map(func(label: Node) -> String: return (label as Label).text)
+				check(names==(["핵심 효과","리스크 / 발동 조건"] if not (data.get("rows",[]) as Array).is_empty() else ["핵심 효과"]),"Supply/super: effect box, then risk only when there is one (%s)" % [names])
+				var first: Node = book._page_column.find_children("InfoBox","",true,false)[0]
+				check((data.get("points",[]) as Array).is_empty() or first.find_children("BulletDot","",true,false).size()==(data["points"] as Array).size(),"HANDOFF-019 review 3: result bullets stay in the effect box with their lead sentence")
+		# HANDOFF-019 검수 1·2: 목록 칩은 짧게, 자해 초증강은 경고 배지
+		book.show_spread(Rulebook.BOARD_SPREAD+1)
+		for tile: Control in book._tiles:
+			check((tile.find_child("CategoryBadge",true,false) as Label).text=="도구","Tool list badge is just 도구")
+		book.show_spread(Rulebook.LAW_SPREAD+2)
+		var risky := 0
+		for tile: Control in book._tiles:
+			var badge_label := tile.find_child("CategoryBadge",true,false) as Label
+			check(badge_label.text=="초증강","Super list badge is just 초증강")
+			check(badge_label.get_combined_minimum_size().x<=tile.size.x*0.5,"List badge stays well inside the card")
+			if tile.find_child("SelfRiskBadge",true,false)!=null: risky += 1
+		check(risky==SuperAugments.SELF_RISK.size(),"Self-risk supers carry the warning badge (%d)" % risky)
 		# UI-23: 보드판 [3D 전경 | 칸 지도]
 		book.show_spread(Rulebook.BOARD_SPREAD, 0)
 		await frames()
@@ -435,6 +452,7 @@ func run() -> void:
 		var panel := book._left_holder.find_child("BoardPanel",true,false) as Control
 		check(panel is HBoxContainer,"Special tiles: mini board and legend sit side by side (UI-17)")
 		check(book._left_scroll.get_global_rect().encloses(panel.get_global_rect()),"Mini board and the whole legend show without scrolling (UI-17)")
+		check(book._detail_margin.get_theme_constant("margin_right")==24,"HANDOFF-019 review 4: basic note text keeps clear of the leather edge")
 		# UI-26: 기본 규칙 [<] 노트 · 타일 [>] 비겹침, 4장 순환
 		check(book._note_leather.position==Rulebook.NOTE_POS and book._note_leather.size==Rulebook.NOTE_SIZE,"Basic note at (280,142) 500x564")
 		check(book._right_scroll.position==Rulebook.BASIC_TILES_POS and is_equal_approx(book._right_scroll.size.y,564.0) and book._right_scroll.size.x>=Rulebook.BASIC_TILES_SIZE.x-0.5,"Basic tiles at (796,142) 468 wide")

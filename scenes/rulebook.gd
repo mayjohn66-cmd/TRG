@@ -735,7 +735,7 @@ func _build_notebook() -> void:
 	_note_column = column
 	column.add_theme_constant_override("separation", 6)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place_note(column, NOTE_POS + Vector2(30, 26), NOTE_SIZE - Vector2(60, 52))
+	_place_note(column, NOTE_POS + Vector2(26, 18), NOTE_SIZE - Vector2(52, 36))  # HANDOFF-019 검수 4: 폭 500 노트에서 본문 폭·높이를 조금 더 (오른쪽은 DetailSafeMargins 24)
 	_chapter_label = Label.new()
 	_chapter_label.name = "ChapterLabel"
 	_chapter_label.add_theme_font_size_override("font_size", 15)
@@ -766,8 +766,8 @@ func _build_notebook() -> void:
 	detail_margin.name = "DetailSafeMargins"
 	detail_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detail_margin.add_theme_constant_override("margin_left", 10)  # UI-16: 표 테두리가 왼쪽에 붙지 않게 (오른쪽 14는 스크롤바 자리)
-	detail_margin.add_theme_constant_override("margin_right", 14)
-	detail_margin.add_theme_constant_override("margin_bottom", 14)
+	detail_margin.add_theme_constant_override("margin_right", 24)  # HANDOFF-019 검수 4: 노트 폭 500에서 본문이 가죽 테두리에 닿지 않게 (스크롤바 자리 포함)
+	detail_margin.add_theme_constant_override("margin_bottom", 6)
 	scroll.add_child(detail_margin)
 	_left_holder = VBoxContainer.new()
 	_left_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1306,6 +1306,11 @@ func _badge_text(data: Dictionary) -> String:
 		return MainBoard.category_label(CardRegistry.get_card(data["card"]))
 	if data.has("law_id"):
 		return "법전"
+	# 목록 칩은 짧게 (HANDOFF-019 검수 1·2): 도구의 긴 족보 문구·초증강 풀네임은 카드 폭을 넘어 잘렸다. 상세 칩은 그대로.
+	if spread == BOARD_SPREAD + 1:
+		return "도구"
+	if spread == spread_count() - 1:
+		return "초증강"
 	var chips: Array = data.get("chips", [])
 	return str(chips[0]) if not chips.is_empty() else str(_content.get("title", ""))
 
@@ -1354,6 +1359,14 @@ func _list_card(data: Dictionary, extent: Vector2) -> Button:
 	badge.position = Vector2(pad + 5.0, pad + 5.0)
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(badge)
+	if bool(data.get("self_risk", false)):
+		# 내 말도 사출될 수 있는 초증강: 오른쪽 위 경고 배지 (배너 안내·증강 카드와 같은 그림)
+		var risk := CardSkin.WarningIcon.new()
+		risk.name = "SelfRiskBadge"
+		var risk_side: float = round(30.0 * unit)
+		risk.position = Vector2(extent.x - pad - 4.0 - risk_side, pad + 3.0)
+		risk.size = Vector2(risk_side, risk_side)
+		card.add_child(risk)
 	var name_label := Label.new()
 	name_label.name = "ListName"
 	name_label.text = str(data["title"])
@@ -1996,12 +2009,15 @@ func _detail_boxes(data: Dictionary, tone: Color) -> Array[Control]:
 		if not special.is_empty():
 			extra.append(_table(special, tone))
 		boxes.append(_info_box("진화 / 특수 조건", tone, extra))
-	else:  # 보급 · 초증강
-		boxes.append(_info_box("핵심 효과", tone, [_box_text(str(data.get("summary", "")))]))
+	else:  # 보급 · 초증강: 리드 문장과 이어지는 결과 줄은 한 박스에 (HANDOFF-019 검수 3: 사이에 [주의]가 끼면 문장이 끊겼다)
+		var effect: Array = [_box_text(str(data.get("summary", "")))]
+		if not points.is_empty():
+			effect.append(_points(points, tone))
+		boxes.append(_info_box("핵심 효과", tone, effect))
 		if not rows.is_empty():
 			boxes.append(_info_box("리스크 / 발동 조건", tone, [_table(rows, tone)]))
-		if not points.is_empty():
-			boxes.append(_info_box("세부 참고", tone, [_points(points, tone)]))
+		if data.has("notes"):
+			boxes.append(_info_box("세부 참고", tone, [_points(data["notes"], tone)]))
 	return boxes
 
 
@@ -2322,7 +2338,8 @@ func _rich(text: String, size_px: int = 19, color: Color = INK) -> RichTextLabel
 	label.add_theme_font_size_override("bold_font_size", size_px)
 	label.add_theme_color_override("default_color", color)
 	label.add_theme_constant_override("line_separation", 6)
-	label.custom_minimum_size = Vector2(440, 0)
+	label.custom_minimum_size = Vector2.ZERO  # 칸 폭을 따른다 (고정 440이면 폭 500 노트에서 꿀팁 상자가 가죽 테두리까지 밀려났다)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# 굵은 글씨는 글꼴에 굵은체가 없어 뭉개지므로 형광펜으로 칠한 것처럼 노란 띠로 강조한다 (밑줄은 쓰지 않는다).
 	label.text = text.replace("[b]", "[bgcolor=#ffe45c99]").replace("[/b]", "[/bgcolor]")
@@ -2860,6 +2877,7 @@ func _ch_super() -> Dictionary:
 	for definition: AugmentDef in _augments(GameEnums.AugmentCategory.SUPER_GAMBLE):
 		var entry: Dictionary = _augment_entry(definition, &"star")
 		if SuperAugments.SELF_RISK.has(StringName(str(definition.payload))):
+			entry["self_risk"] = true
 			entry["rows"] = [["주의", SuperAugments.SELF_RISK_NOTE.trim_prefix("주의: ")]]  # 카드 왼쪽 위에는 경고 아이콘 (카드와 같은 방식)
 		entries.append(entry)
 	return {"title": "초증강", "entries": entries, "wide": true}
