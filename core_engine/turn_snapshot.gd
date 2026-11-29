@@ -102,6 +102,9 @@ static func capture(state: GameState) -> TurnSnapshot:
 			"spiky_tile": state.spiky_tile,
 			"spiky_wake_round": state.spiky_wake_round,
 			"nukes": state.nukes.duplicate(true),
+			"instant_log": state.instant_log.duplicate(true),
+			"shadow_clone": state.shadow_clone.duplicate(),
+			"shadow_first": state.shadow_first.duplicate(),
 			"turn_serial": state.turn_serial,
 		},
 	}
@@ -226,6 +229,9 @@ func restore(state: GameState, restore_meta: bool = false) -> void:
 		state.spiky_tile = int(meta.get("spiky_tile", -1))
 		state.spiky_wake_round = int(meta.get("spiky_wake_round", 0))
 		state.nukes.assign(meta.get("nukes", []))
+		state.instant_log.assign(meta.get("instant_log", state.instant_log))
+		state.shadow_clone = (meta.get("shadow_clone", {}) as Dictionary).duplicate()
+		state.shadow_first = (meta.get("shadow_first", {}) as Dictionary).duplicate()
 		state.turn_serial = int(meta.get("turn_serial", state.turn_serial))
 		state.hammer_pending = (meta.get("hammer_pending", {}) as Dictionary).duplicate()
 		state.hammer_bonus = (meta.get("hammer_bonus", {}) as Dictionary).duplicate()

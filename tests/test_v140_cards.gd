@@ -115,3 +115,54 @@ func test_nuke_marks_then_blasts_three_tiles_on_my_next_turn() -> void:
 	state.rankings.append(2)
 	NukeCommand.detonate(state, 1)
 	check(state.nukes.is_empty(), "시전자가 먼저 졸업하면 예고가 사라진다")
+
+
+func test_mimic_copies_the_last_card_someone_else_played() -> void:
+	var state := make_state(2, 3)
+	var before: int = (state.hands[1] as Array).size()
+	check_eq(CardMimic.source(state, 1), &"", "아직 아무도 안 냈다")
+	check(exec(state, CardMimic.new().create_command(state, 1, {})), "따라 할 카드가 없으면")
+	check_eq((state.hands[1] as Array).size(), before + 2, "카드 2장 획득")
+	place(state, 11, 6, [5])
+	place(state, 21, 9, [8])
+	(state.hands[2] as Array).append(&"ACT_22")
+	state.consume_card(2, &"ACT_22")
+	(state.hands[1] as Array).append(&"ACT_26")
+	state.consume_card(1, &"ACT_26")
+	check_eq(CardMimic.source(state, 1), &"ACT_22", "남이 마지막으로 낸 카드 (내 카드는 빼고)")
+	check_eq(CardMimic.source(state, 2), &"ACT_26", "2번에게는 1번이 낸 카드")
+	(state.hands[2] as Array).append(&"CNT_10")
+	state.consume_card(2, &"CNT_10")
+	check_eq(CardMimic.source(state, 1), &"ACT_22", "방어 카드는 따라 하지 않는다")
+	var mimic := CardMimic.new()
+	check(mimic.can_play(state, 1, {"pawn_id": 11}) and not mimic.can_play(state, 1, {"pawn_id": 21}), "대상은 따라 한 카드 규칙대로 내가 고른다")
+	check(exec(state, mimic.create_command(state, 1, {"pawn_id": 11})), "긴급 엄폐를 따라 함")
+	check(state.get_pawn(11).ward_box, "내 말에 박스")
+
+
+func test_shadow_clone_splits_the_roll_between_two_pawns() -> void:
+	var manager := TurnManager.new()
+	manager.boost_gimmicks = false
+	manager.hotseat_mode = true
+	manager.draft_enabled = false
+	tree.root.add_child(manager)
+	manager.start_game([1, 2] as Array[int], 777, {})
+	var state: GameState = manager.state
+	place(state, 11, 4, [3])
+	place(state, 12, 9, [8])
+	state.shadow_clone[1] = true
+	manager.move_queue.assign([5])
+	manager.change_state(TurnManager.State.PHASE_SELECT_PAWN)
+	check(manager.can_split_roll(1), "말 2개 · 눈금 5: 나눌 수 있다")
+	manager.act(&"select_pawn", {"player_id": 1, "pawn_id": 11, "split": 2})
+	check_eq(state.get_pawn(11).current_tile_idx, 6, "첫 말 2칸")
+	check(manager.current_state == TurnManager.State.PHASE_SELECT_PAWN and manager.move_queue.size() == 1 and manager.move_queue[0] == 3, "남은 3칸은 다른 말을 고른다")
+	manager.act(&"select_pawn", {"player_id": 1, "pawn_id": 11})
+	check_eq(state.get_pawn(11).current_tile_idx, 6, "같은 말은 다시 고를 수 없다")
+	manager.act(&"select_pawn", {"player_id": 1, "pawn_id": 12})
+	check_eq(state.get_pawn(12).current_tile_idx, 12, "둘째 말 3칸")
+	state.shadow_clone[1] = true
+	manager.move_queue.assign([1])
+	check(not manager.can_split_roll(1), "1칸이면 나눌 수 없다")
+	tree.root.remove_child(manager)
+	manager.free()

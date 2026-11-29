@@ -433,6 +433,21 @@ static func _plan_one_turn_card(state: GameState, player_id: int, card: BaseCard
 		&"ACT_24":  # 피라 대출: 결승선이 가까운 말이 있을 때 한 방 (빚이 없을 때만, 반쯤)
 			if card.could_play(state, player_id) and _leader_near_goal(state, player_id, 12) and rng.randf() < 0.5:
 				return {"card_id": card.card_id, "params": {}}
+		&"ACT_32":  # 그림자 분신술 (1.4.0): 보드 위에 내 말이 2개 이상이면 (반쯤)
+			var out: int = 0
+			for mine: PlayerPawn in state.pawns_of(player_id):
+				if mine.has_left_start and not mine.is_finished:
+					out += 1
+			if out >= 2 and card.could_play(state, player_id) and rng.randf() < 0.5:
+				return {"card_id": card.card_id, "params": {}}
+		&"ACT_28":  # 변신! (1.4.0): 따라 할 카드를 그 카드처럼 고른다 (없으면 카드 2장이라 바로 쓴다)
+			var copied: StringName = CardMimic.source(state, player_id)
+			if copied == &"":
+				return {"card_id": card.card_id, "params": {}} if rng.randf() < 0.7 else {}
+			var plan: Dictionary = _plan_one_turn_card(state, player_id, CardRegistry.get_card(copied), rng)
+			if plan.is_empty():
+				return {}
+			return {"card_id": card.card_id, "params": plan.get("params", {})}
 		&"ACT_36":  # 핵폭탄 (1.4.0): 지금 적 말이 몰린 곳 옆 빈 칸에 예고 (내 말이 더 많이 휘말리면 쓰지 않는다)
 			var best_tile: int = -1
 			var best_score: int = 0

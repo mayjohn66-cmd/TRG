@@ -8547,9 +8547,18 @@ func _hint_text(current_phase: TurnManager.State, tool: BaseJudgmentTool) -> Str
 # 버튼 입력 (모든 행동은 TurnManager.act()로만 보낸다)
 # ---------------------------------------------------------------------------
 
+## 변신!(ACT_28)으로 따라 하는 카드의 고르기 흐름이 열려 있다: {"player": 낸 사람, "source": 따라 한 카드}.
+## 그 흐름이 마지막에 따라 한 카드를 내면 변신!을 내는 것으로 바꿔 보낸다.
+var _mimic_pending: Dictionary = {}
+
+
 func _act(action: StringName, params: Dictionary = {}) -> void:
 	if params.get("player_id") == null:
 		params["player_id"] = manager.current_player_id()
+	if action == &"play_card" and not _mimic_pending.is_empty():
+		if StringName(params.get("card_id", &"")) == StringName(_mimic_pending["source"]) and int(params["player_id"]) == int(_mimic_pending["player"]):
+			params["card_id"] = &"ACT_28"
+		_mimic_pending = {}
 	manager.act(action, params)
 	_refresh_all()
 
@@ -8617,6 +8626,16 @@ func _on_skip_pressed() -> void:
 func _on_pawn_pressed(pawn_id: int) -> void:
 	_stop_pawn_flash()
 	_clear_highlight()
+	var player_id: int = manager.current_player_id()
+	if manager.can_split_roll(player_id):
+		# 그림자 분신술 (ACT_32): 이 말이 먼저 갈 칸 수를 고르면 나머지는 다른 말이 간다
+		var total: int = int(manager.move_queue[0])
+		var steps: Array[Dictionary] = []
+		for first: int in range(1, total):
+			steps.append({"label": "%d칸 + %d칸" % [first, total - first], "value": first})
+		steps.append({"label": "나누지 않고 %d칸 모두" % total, "value": 0})
+		_show_choice("그림자 분신술! 이 말이 먼저 갈 칸 수", steps, func(first: Variant) -> void: _act(&"select_pawn", {"pawn_id": pawn_id, "split": int(first)}), 3)
+		return
 	_act(&"select_pawn", {"pawn_id": pawn_id})
 
 
@@ -8662,6 +8681,16 @@ func _on_card_pressed(player_id: int, card_id: StringName) -> void:
 		_show_center_banner(blocked, Color("ff8787"))  # 숨은 로그만 남기면 눌러도 아무 반응이 없는 것처럼 보인다
 		Sfx.play(&"bad", -6.0)
 		return
+	_mimic_pending = {}
+	if card_id == &"ACT_28":
+		# 변신!: 따라 할 카드가 있으면 그 카드의 고르기 흐름을 그대로 열고, 마지막에 변신!으로 낸다 (D4: 대상은 내가 새로 고른다)
+		var copied: StringName = CardMimic.source(state, player_id)
+		if copied == &"":
+			_act(&"play_card", {"player_id": player_id, "card_id": card_id})
+			return
+		_mimic_pending = {"player": player_id, "source": copied}
+		card_id = copied
+		card = CardRegistry.get_card(copied)
 	if card.needs_tile():
 		_begin_tile_pick(player_id, card_id)
 		return

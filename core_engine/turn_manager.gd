@@ -532,7 +532,28 @@ func _handle_select_pawn(actor: int, params: Dictionary) -> void:
 	if pawn == null or pawn.owner_id != actor or not state.can_pick(pawn, _queued_dice()):
 		action_rejected.emit(actor, &"select_pawn", &"invalid_pawn")
 		return
+	if state.shadow_first.has(actor):
+		if int(state.shadow_first[actor]) == pawn.entity_id and state.selectable_pawns(actor, _queued_dice()).size() > 1:
+			action_rejected.emit(actor, &"select_pawn", &"invalid_pawn")  # 그림자 분신술: 나머지는 다른 말로
+			return
+		state.shadow_first.erase(actor)
+	var split: int = int(params.get("split", 0))
+	if split > 0 and can_split_roll(actor):
+		# 그림자 분신술 (ACT_32, 1.4.0): 이번 눈금을 split칸 + 나머지로 나눠 두 말이 차례로 움직인다 (각 최소 1칸)
+		var total: int = int(move_queue[0])
+		if split < total:
+			move_queue[0] = split
+			move_queue.insert(1, total - split)
+			state.shadow_clone.erase(actor)
+			state.shadow_first[actor] = pawn.entity_id
+			_emit_event(&"shadow_split", {"player_id": actor, "pawn_id": pawn.entity_id, "first": split, "rest": total - split})
 	_execute_move(pawn)
+
+
+## 그림자 분신술로 지금 눈금을 나눌 수 있는가: 카드 효과가 걸려 있고 눈금이 2칸 이상이며 움직일 수 있는 말이 2개 이상 (아니면 일반 이동).
+func can_split_roll(player_id: int) -> bool:
+	return state != null and bool(state.shadow_clone.get(player_id, false)) and current_state == State.PHASE_SELECT_PAWN \
+			and _queued_dice() >= 2 and state.selectable_pawns(player_id, _queued_dice()).size() >= 2
 
 
 ## 시간 초과 자동 행동을 막는 상태인가 (지금은 항상 허용: 해킹 턴의 자동 진행도 같은 시간 초과 경로를 쓴다).
@@ -583,8 +604,11 @@ func _handle_play_card(actor: int, params: Dictionary) -> void:
 	# 화면이 [카드 알림 -> 효과] 순서로 보여 줄 수 있도록 효과가 일어나기 전에 알린다 (바로 실행하는 카드는 실행 가능할 때만).
 	command.bind_state(ctx.state)
 	if not queued and command.can_execute(ctx):
-		_emit_event(&"card_played", {"player_id": actor, "card_id": card_id, "params": params, "queued": queued})
-		state.begin_attack({"kind": &"card", "card_id": card_id, "attacker": actor})  # 이 카드로 입힌 피해는 방어 대상
+		_emit_event(&"card_played", {"player_id": actor, "card_id": card_id, "params": params, "queued": queued, "mimic_of": CardMimic.source(state, actor) if card is CardMimic else &""})
+		var source_card: StringName = CardMimic.source(state, actor) if card is CardMimic else card_id  # 변신!은 따라 한 카드로 친다 (반사·긴급수리)
+		if source_card == &"":
+			source_card = card_id
+		state.begin_attack({"kind": &"card", "card_id": source_card, "attacker": actor})  # 이 카드로 입힌 피해는 방어 대상
 		accepted = command_stack.execute_command(command, ctx)
 		state.end_attack()
 		if not accepted:
@@ -1628,6 +1652,9 @@ func _begin_turn(new_turn: bool = true) -> void:
 	if new_turn:
 		_card_played_this_turn = false
 	state.hurt_players.clear()
+	if new_turn:
+		state.shadow_clone.clear()
+		state.shadow_first.clear()
 	state.roll_bonus = 0
 	state.rollback_requested = false
 	move_queue.clear()

@@ -177,6 +177,12 @@ var spiky_tile: int = -1
 var spiky_wake_round: int = 0
 ## 핵폭탄 예고 (ACT_36, 1.4.0): [{"tile": 칸, "owner": 시전자}]. 시전자의 다음 차례 시작에 그 칸과 앞뒤 1칸이 터진다. 설치물이 아니다.
 var nukes: Array[Dictionary] = []
+## 변신! (ACT_28, 1.4.0): 게임 전체에서 낸 발동 카드 기록 [{"player": 낸 사람, "card": 카드}] (최근 8장, 변신! 자신 제외).
+var instant_log: Array[Dictionary] = []
+## 그림자 분신술 (ACT_32, 1.4.0): 이번 차례 굴림을 내 말 2개에 나눌 수 있는 사람 {player_id: true}. 차례가 끝나면 사라진다.
+var shadow_clone: Dictionary = {}
+## 분신술로 나눈 첫 이동을 한 말 (두 번째 이동은 다른 말로) {player_id: 말 id}.
+var shadow_first: Dictionary = {}
 ## 지금이 판 전체에서 몇 번째 차례인가 (TurnManager가 차례를 시작할 때 1 늘린다): "차례당 1회" 기물 능력(젤리 곰·마카롱)이 본다.
 var turn_serial: int = 0
 ## v1.1 기억상실빔: 이 라운드 동안 모든 말이 사출 면역 (-1이면 꺼짐).
@@ -749,7 +755,28 @@ func consume_card(player_id: int, card_id: StringName) -> bool:
 	if index == -1:
 		return false
 	hand.remove_at(index)
+	_note_instant(player_id, card_id)
 	return true
+
+
+## 낸 발동 카드를 변신!이 따라 할 수 있도록 적어 둔다 (방어·함정·소환·변신! 자신은 제외).
+func _note_instant(player_id: int, card_id: StringName) -> void:
+	if card_id == &"ACT_28" or not CardRegistry.DECK_COMPOSITION.has(card_id):
+		return
+	var card: BaseCard = CardRegistry.get_card(card_id)
+	if card == null or card.category != GameEnums.CardCategory.INSTANT:
+		return
+	instant_log.append({"player": player_id, "card": card_id})
+	if instant_log.size() > 8:
+		instant_log.pop_front()
+
+
+## 이 사람이 아닌 누군가가 마지막으로 낸 발동 카드 (없으면 &"").
+func last_instant_by_others(player_id: int) -> StringName:
+	for index: int in range(instant_log.size() - 1, -1, -1):
+		if int(instant_log[index]["player"]) != player_id:
+			return StringName(instant_log[index]["card"])
+	return &""
 
 
 func steal_random_card(player_id: int, source_rng: RandomNumberGenerator) -> StringName:

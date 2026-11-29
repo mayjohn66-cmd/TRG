@@ -333,7 +333,10 @@ func _step_select() -> void:
 	if pawn_id == -1:
 		manager.force_timeout()
 		return
-	_act(player_id, &"select_pawn", {"pawn_id": pawn_id})
+	var pick: Dictionary = {"pawn_id": pawn_id}
+	if manager.can_split_roll(player_id):
+		pick["split"] = maxi(1, int(manager.move_queue[0]) / 2)  # 그림자 분신술: 반씩 나눈다
+	_act(player_id, &"select_pawn", pick)
 
 
 ## 개입 창: 윷놀이 업기 선택은 [업기], 봇들은 낼 카드가 있으면 내고, 사람이 낼 카드가 없으면 0.8초 뒤 자동으로 넘긴다.
