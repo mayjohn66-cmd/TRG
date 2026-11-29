@@ -3041,9 +3041,32 @@ class MiniBoard extends Control:
 			items.append([portal["legend_color"], L10n.t(portal_text)])
 		return items + [[BOOST, L10n.tf("부스터 발판 (%s번, 딱 멈추면 +%d칸)", [Rulebook._join_tiles(layout["dash_tiles"]), GameEnums.DASH_STEPS])]]
 
+	## Diagram-only perimeter: equal outer insets and equal edge-to-edge gaps.
+	## Keep gameplay BoardLayout coordinates unchanged.
+	func _tile_rect(index: int) -> Rect2:
+		var unit := size.x / 440.0
+		var inset := roundf(10.0 * unit)
+		var corner_side := roundf((48.0 if contrast else 44.0) * unit)
+		var ordinary_side := roundf((36.0 if contrast else 34.0) * unit)
+		var step := BoardSpec.side
+		var k := index % step
+		var edge := int(index / step) % 4
+		var span := size - Vector2.ONE * inset * 2.0
+		var side := corner_side if k == 0 else ordinary_side
+		var horizontal := edge == 1 or edge == 3
+		var length := span.x if horizontal else span.y
+		var gap := (length - corner_side * 2.0 - ordinary_side * (step - 1)) / step
+		var along := 0.0 if k == 0 else corner_side + gap + (k - 1) * (ordinary_side + gap)
+		var offset: Vector2
+		match edge:
+			0: offset = Vector2(span.x-side,span.y-along-side)
+			1: offset = Vector2(span.x-along-side,0)
+			2: offset = Vector2(0,along)
+			_: offset = Vector2(along,span.y-side)
+		return Rect2(Vector2.ONE * inset + offset,Vector2.ONE * side)
+
 	func _tile_pos(index: int) -> Vector2:
-		var pad: float = size.x * 0.075
-		return Vector2(pad, pad) + BoardLayout.tile_norm(index) * (size.x - pad * 2.0)
+		return _tile_rect(index).get_center()
 
 	func _fill_of(index: int, layout: Dictionary) -> Color:
 		var def: Dictionary = BoardCatalog.def_of(board_id if board_id != &"" else BoardSpec.board_id)
@@ -3072,11 +3095,11 @@ class MiniBoard extends Control:
 			_draw_contrast(layout, font, unit)
 			return
 		for index: int in BoardSpec.tile_count:
-			var center: Vector2 = _tile_pos(index).round()
+			var rect := _tile_rect(index)
+			var center := rect.get_center()
 			var corner: bool = (layout["corner_tiles"] as Array).has(index)
-			var side: float = (44.0 if corner else 34.0) * unit
 			var fill: Color = _fill_of(index, layout)
-			draw_style_box(Rulebook._smooth_box(fill, fill.darkened(0.25), 1, 9 if not corner else 12), Rect2(center - Vector2(side, side) / 2.0, Vector2(side, side)))
+			draw_style_box(Rulebook._smooth_box(fill, fill.darkened(0.25), 1, 9 if not corner else 12), rect)
 			var label: String = L10n.t("출발") if index == 0 else str(index)
 			var px: int = int(round((15.0 if corner else 13.0) * unit))
 			var width: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
@@ -3085,11 +3108,11 @@ class MiniBoard extends Control:
 	func _draw_contrast(layout: Dictionary, font: Font, unit: float) -> void:
 		var px: int = maxi(12, roundi(15.0 * unit))
 		for index: int in BoardSpec.tile_count:
-			var center: Vector2 = _tile_pos(index).round()
+			var rect := _tile_rect(index)
+			var center := rect.get_center()
 			var corner: bool = (layout["corner_tiles"] as Array).has(index)
-			var side: float = roundf((48.0 if corner else 36.0) * unit)
+			var side: float = rect.size.x
 			var look: Array = _contrast_of(index, layout)
-			var rect := Rect2(center - Vector2(side, side) / 2.0, Vector2(side, side))
 			var box := StyleBoxFlat.new()
 			box.bg_color = look[0]
 			box.set_corner_radius_all(roundi((10.0 if corner else 7.0) * unit))

@@ -102,6 +102,24 @@ func run() -> void:
 			check(layout["portal_warp_targets"][link.x]==link.y,"Displayed warp follows the authoritative board layout")
 		for item: Array in Rulebook.MiniBoard.contrast_legend(id):
 			check(item.size()==3 and Rulebook.VISUALS.has(item[2]),"Every map legend uses an existing approved picture")
+		for contrast_mode: bool in [false,true]:
+			mini.contrast=contrast_mode
+			for extent: float in [300.0,301.0,360.0]:
+				mini.size=Vector2.ONE*extent
+				var first_rect := mini._tile_rect(0)
+				var inset := extent-first_rect.end.x
+				var previous_gap := -1.0
+				for tile_index: int in BoardSpec.tile_count:
+					var r := mini._tile_rect(tile_index)
+					var opposite := mini._tile_rect((tile_index+BoardSpec.side*2)%BoardSpec.tile_count)
+					check(r.size.is_equal_approx(opposite.size) and r.get_center().is_equal_approx(mini.size-opposite.get_center()),"Map cells are centrally symmetric at %.0fpx" % extent)
+					var edge := int(tile_index/BoardSpec.side)
+					var outer_margin: float = [extent-r.end.x,r.position.y,r.position.x,extent-r.end.y][edge]
+					check(absf(outer_margin-inset)<0.001,"Corners and ordinary cells share an equal outer inset")
+					var next := mini._tile_rect((tile_index+1)%BoardSpec.tile_count)
+					var actual_gap: float = [r.position.y-next.end.y,r.position.x-next.end.x,next.position.y-r.end.y,next.position.x-r.end.x][edge]
+					if previous_gap>=0.0:check(absf(actual_gap-previous_gap)<0.001,"Every corner-adjacent and ordinary cell gap is equal")
+					previous_gap=actual_gap
 		mini.free()
 	for role: StringName in [&"board", &"capture", &"hidden_trap", &"pawn_ability", &"corner", &"halfway", &"bread", &"wardrobe", &"store", &"vending", &"witch_shop", &"cauldron", &"spirit", &"boost", &"pawn_basics"]:
 		var image := Rulebook._art(role, Vector2(40, 40))
