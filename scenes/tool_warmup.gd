@@ -114,10 +114,11 @@ func _process(delta: float) -> void:
 
 
 func _freeze(view: Control) -> void:
+	# 쉬게 하기 전에 원래 갱신 방식을 기록하도록 park를 먼저 부른다 (다시 꺼낼 때 restore가 되돌린다)
+	preload("res://scenes/web_3d_budget.gd").park(view)
 	for viewport: Node in view.find_children("*", "SubViewport", true, false):
 		(viewport as SubViewport).render_target_update_mode = SubViewport.UPDATE_DISABLED
 	view.visible = false  # 모델·텍스처는 들고 있되 더 그리지 않는다
-	preload("res://scenes/web_3d_budget.gd").park(view)
 
 
 func _make(id: StringName) -> Control:

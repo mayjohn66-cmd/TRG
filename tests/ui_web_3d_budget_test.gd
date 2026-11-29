@@ -23,8 +23,10 @@ func run() -> void:
 		root.add_child(view)
 		factory._pose(id, view)
 		var dimensions: Dictionary = {}
+		var modes: Dictionary = {}
 		for target: Node in view.find_children("*", "SubViewport", true, false):
 			dimensions[target] = (target as SubViewport).size
+			modes[target] = (target as SubViewport).render_target_update_mode
 		for cycle: int in 3:
 			factory._freeze(view)
 			for target: SubViewport in dimensions:
@@ -33,6 +35,9 @@ func run() -> void:
 			Budget.restore(view)
 			for target: SubViewport in dimensions:
 				check(target.size == dimensions[target], "%s active size restored %d" % [id,cycle])
+				# 1.3.1 일본어 제보: 크기만 되돌리고 갱신 방식(UPDATE_DISABLED)을 안 되돌려 캡슐 기계가 두 번째부터 빈 화면이었다
+				if target.own_world_3d and not target.disable_3d:  # 글자·그림을 한 번 찍어 두는 2D 화면은 일부러 멈춘 채 둔다
+					check(target.render_target_update_mode == modes[target], "%s update mode restored %d (%d vs %d)" % [id,cycle,target.render_target_update_mode,modes[target]])
 		factory._freeze(view)
 		if presenter.adopt_view(id, view):
 			var tool := ToolRegistry.create(id)
@@ -45,6 +50,13 @@ func run() -> void:
 			for target: SubViewport in dimensions:
 				if target.own_world_3d and not target.disable_3d:
 					check(target.size == Budget.PARKED_SIZE, "%s parked after playback" % id)
+			# 두 번째 굴림: 다시 꺼낸 화면이 그려지는 상태여야 한다
+			presenter._result = tool.roll(rng).to_dict()
+			presenter._build(id)
+			if id == &"DICE_CAPSULE":
+				for target: SubViewport in dimensions:
+					check(target.render_target_update_mode != SubViewport.UPDATE_DISABLED, "capsule machine renders again on the second roll")
+			presenter._clear()
 		else:
 			view.free()
 	presenter.release_views()

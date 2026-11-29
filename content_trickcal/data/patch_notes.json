@@ -267,6 +267,11 @@
        "ko": "놀이터 난이도(매운맛 단계)를 고르면 칸 안에 동그란 자국이 보이던 문제를 고쳤어요",
        "en": "Fixed a round mark appearing inside the selected Playground difficulty (spice level) button",
        "ja": "遊び場の難易度（辛さレベル）を選ぶとボタンの中に丸い跡が見えていた問題を修正しました"
+      },
+      {
+       "ko": "캡슐뽑기 등 일부 판정 도구가 두 번째 사용부터 화면에 보이지 않던 문제를 고쳤어요 (제보 감사합니다!)",
+       "en": "Fixed some Judgment Tools, such as the Capsule Gacha, not appearing on screen from the second use onward (thanks for the report!)",
+       "ja": "カプセルガチャなど一部のダイス道具が2回目以降に表示されなくなる問題を修正しました（ご報告ありがとうございます！）"
       }
      ]
     }
