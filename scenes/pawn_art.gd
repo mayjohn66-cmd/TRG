@@ -37,8 +37,39 @@ static func candidates(pawn: PlayerPawn) -> Array[String]:
 	return paths
 
 
+## 보드 위 말 토큰은 256px로 줄인 그림을 쓴다 (도감 상세 확대용으로 512px까지 불러온 증강 그림을 토큰마다 그대로 올리지 않게, 웹 메모리 상한).
+const TOKEN_MAX_PX: int = 256
+static var _token_cache: Dictionary = {}
+
+
+## 토큰 그림의 원본 경로 (256px로 줄인 사본이면 줄이기 전 그림).
+static func source_path(texture: Texture2D) -> String:
+	return str(texture.get_meta("source_path", texture.resource_path)) if texture != null else ""
+
+
 static func sprite(pawn: PlayerPawn) -> Dictionary:
-	return load_sprite(candidates(pawn))
+	var art: Dictionary = load_sprite(candidates(pawn))
+	if art.is_empty():
+		return art
+	var texture: Texture2D = art["texture"]
+	if texture.get_width() <= TOKEN_MAX_PX and texture.get_height() <= TOKEN_MAX_PX:
+		return art
+	var key: String = texture.resource_path if texture.resource_path != "" else "id:%d" % texture.get_instance_id()
+	if not _token_cache.has(key):
+		var image: Image = texture.get_image()
+		if image == null:
+			return art
+		image = image.duplicate()
+		if image.is_compressed():
+			image.decompress()
+		var factor: float = float(TOKEN_MAX_PX) / float(maxi(image.get_width(), image.get_height()))
+		var source_region: Rect2 = art["region"]
+		image.resize(maxi(roundi(image.get_width() * factor), 1), maxi(roundi(image.get_height() * factor), 1), Image.INTERPOLATE_LANCZOS)
+		image.generate_mipmaps()
+		var small := ImageTexture.create_from_image(image)
+		small.set_meta("source_path", key)  # 어느 원본 그림을 줄였는지 (시험·도감 대조용)
+		_token_cache[key] = {"texture": small, "region": Rect2(source_region.position * factor, source_region.size * factor), "source": key}
+	return _token_cache[key]
 
 
 static func load_sprite(paths: Array[String]) -> Dictionary:
