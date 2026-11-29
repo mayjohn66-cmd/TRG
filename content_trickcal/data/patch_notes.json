@@ -171,14 +171,9 @@
        "ja": "ルール図鑑と生意気カードの説明を今のルールに合わせて整えました：法典は8ラウンド（過熱）から登場し、載った瞬間から全員0から数え直し、駒9系統、必殺技は下の駒ドックから、カードの色（発動オレンジ・召喚青緑）、キュウリカード・手札上限の案内など"
       },
       {
-       "ko": "규칙 도감이 보기 편해졌어요: [카드]는 위쪽 분류 버튼(전체·방어·발동·함정·소환)으로 골라 보고, 자세히 보기 창은 화면 전체가 어두워지며 오른쪽 위 [×]로도 닫혀요. [기록 백업/복구] 창에도 [×]가 생기고 바깥을 누르면 닫혀요. [특수 칸] 작은 보드판이 출발선까지 한눈에 보여요",
-       "en": "The Rulebook is easier to browse: filter [Cards] with the category buttons on top (All · Defense · Activate · Trap · Summon); the detail window now dims the whole screen and also closes with the [×] at its top right. The [Backup/Restore] window has an [×] too and closes when you tap outside. The small board in [Special Spaces] now shows everything down to the start line",
-       "ja": "ルール図鑑が見やすくなりました：［カード］は上の分類ボタン（すべて・防御・発動・罠・召喚）で絞り込めます。詳細ウィンドウは画面全体が暗くなり、右上の［×］でも閉じられます。［記録のバックアップ/復元］にも［×］が付き、外側をタップすると閉じます。［特殊マス］の小さなボードがスタートラインまで一目で見えます"
-      },
-      {
-       "ko": "규칙 도감의 여백과 정렬을 다듬었어요: 카드·법전 칸 사이가 넓어지고, [보드판]은 큰 2열 카드로, [특수 칸]은 작은 보드판과 범례가 나란히 보여요",
-       "en": "Polished the Rulebook's spacing and alignment: cards and laws have more room between them, [Boards] uses large two-column cards, and [Special Spaces] shows the small board and its legend side by side",
-       "ja": "ルール図鑑の余白と配置を整えました：カード・法典の間隔が広がり、［ボード］は大きな2列カードに、［特殊マス］は小さなボードと凡例が横並びで表示されます"
+       "ko": "규칙 도감이 펼친 책처럼 바뀌었어요: 목록은 그림과 이름만 크게 보이고, 항목을 누르면 왼쪽에는 큰 그림, 오른쪽에는 정리된 설명 상자가 나와요. 책 양옆 [<][>]로 넘기고, 왼쪽 위 [←]나 Esc로 목록으로 돌아가요. [보드판]은 [3D 전경]과 알아보기 쉬운 [칸 지도]를 바꿔 볼 수 있고, [카드]는 위쪽 분류 버튼(전체·방어·발동·함정·소환)으로 골라 봐요. [기록 백업/복구] 창에도 [×]가 생기고 바깥을 누르면 닫혀요",
+       "en": "The Rulebook now opens like a book: lists show just big pictures and names, and tapping an entry shows a large picture on the left and tidy info boxes on the right. Flip with [<][>] on the book's edges and go back to the list with [←] or Esc. [Board] can switch between [3D View] and an easy-to-read [Tile Map], and [Cards] can be filtered with the buttons on top (All, Defense, Action, Trap, Summon). The [Backup / Restore] window now has an [×] and closes when you tap outside it",
+       "ja": "ルール図鑑が開いた本のようになりました：一覧は絵と名前だけを大きく表示し、項目を押すと左に大きな絵、右に整理された説明ボックスが出ます。本の両端の［<］［>］でめくり、左上の［←］かEscで一覧に戻ります。［ボード］は［3D全景］と見やすい［マス地図］を切り替えられ、［カード］は上の分類ボタン（すべて・防御・発動・罠・召喚）で絞り込めます。［記録バックアップ/復元］ウィンドウにも［×］が付き、外側を押すと閉じます"
       }
      ]
     },
@@ -252,11 +247,6 @@
        "ko": "컴퓨터가 [해적 룰렛]을 이어 꽂는 중에 오른쪽에 [멈추기] 버튼이 떠서, 누르면 컴퓨터의 룰렛이 멈춰 버리던 문제를 고쳤어요. 이제 [멈추기]는 내 차례에만 보여요 (제보 감사합니다!)",
        "en": "Fixed a [Stop] button appearing while a CPU was playing [Pirate Roulette], which let you stop the CPU's roulette. [Stop] now only appears on your own turn (thanks for the report!)",
        "ja": "CPUが［海賊ルーレット］を続けている最中に右側に［止める］ボタンが出て、押すとCPUのルーレットを止められてしまう問題を修正しました。［止める］は自分の手番にだけ表示されます（ご報告ありがとうございます！）"
-      },
-      {
-       "ko": "규칙 도감의 자세히 보기 창에서 [이전]·[다음]·[닫기]·[×] 버튼이 눌리지 않던 문제를 고쳤어요",
-       "en": "Fixed the [Prev], [Next], [Close] and [×] buttons not responding in the Rulebook detail window",
-       "ja": "ルール図鑑の詳細ウィンドウで［前へ］［次へ］［閉じる］［×］が押せなかった問題を修正しました"
       },
       {
        "ko": "야추·블랙잭·핀볼처럼 보드를 가까이 당겨 보는 연출에서 카드 더미가 화면에 혼자 떠 있던 문제를 고쳤어요",
