@@ -16,8 +16,8 @@ static func achieved_by(state: GameState, player_id: int) -> StringName:
 		if law is VictoryLaw and (law as VictoryLaw).achieved(state, player_id):
 			if law.law_id == SIEGE_LAW and not state.siege_ready.has(player_id):
 				continue  # 사도 포위망은 경보 뒤 한 바퀴를 버텨야 졸업한다
-			if law.law_id == HURRICANE_LAW and state.judge_turn_player != player_id:
-				continue  # 방해령 허리케인 포스!!는 내 차례를 끝내는 순간에만 판정한다
+			if law.law_id == HURRICANE_LAW and (state.judge_turn_player != player_id or SharedHand.active(state)):
+				continue  # 방해령 허리케인 포스!!는 내 차례를 끝내는 순간에만 판정한다 · 공용 손패 동안은 판정을 미룬다 (1.4.0 026-⑥)
 			return StringName(law.law_id)
 	return &""
 

@@ -116,7 +116,7 @@ func test_augment_pool_has_all_four_categories() -> void:
 	check_eq(counts[GameEnums.AugmentCategory.LAW_ENACT], 9, "교칙 9종")
 	check_eq(counts[GameEnums.AugmentCategory.CARD_PACKAGE], 3, "카드 패키지 3종 (생떼·방어 보급·공병 보급)")
 	check_eq(counts[GameEnums.AugmentCategory.UTILITY], 16, "범용 보급 16종 (v1.1 관성 드리프트·현상금 수배서, 1.3.1 풀 파워)")
-	check_eq(counts[GameEnums.AugmentCategory.SUPER_GAMBLE], 16, "초증강 16종")
+	check_eq(counts[GameEnums.AugmentCategory.SUPER_GAMBLE], 18, "초증강 18종 (1.4.0 공용 손패·핑거 스냅 포함)")
 
 
 func test_offers_are_three_distinct_mixed_categories() -> void:

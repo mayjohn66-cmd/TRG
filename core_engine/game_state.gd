@@ -34,6 +34,10 @@ signal redistribution_started(hand_counts: Dictionary, reference_player: int)
 signal card_stolen(player_id: int, card_id: StringName)
 ## 서버 롤백(ACT_31, 1.4.0): attacker가 victim의 손패 card_id를 덱 맨 밑으로 태웠다.
 signal card_rolled_back(attacker: int, victim: int, card_id: StringName)
+## 전원 공용 손패(SUPER_20, 1.4.0): 각자 넣은 장수 {player: n}와 합친 공용 손패 장수.
+signal shared_hand_merged(counts: Dictionary, pool_size: int)
+## 핑거 스냅(SUPER_21, 1.4.0): {player: [소각한 카드]} (공용 손패 동안은 고른 사람 하나에 공용 손패분).
+signal finger_snapped(burned: Dictionary)
 ## ACT_01이 턴 순서 반전을 요청했다. 턴 순서는 TurnManager가 소유하므로 TurnManager가 구독해 처리한다.
 signal turn_order_reverse_requested()
 ## ACT_03 우노 +4 결과: victim 플레이어의 선두 말이 from_tile에서 to_tile로 4칸 후퇴했다.
@@ -665,6 +669,8 @@ func place_attachment(tile: int, attachment: TileAttachment) -> void:
 
 ## 이 사람의 손패 상한 (기본 7장 + 에심당 뽈사탕).
 func hand_limit(player_id: int) -> int:
+	if SharedHand.active(self):
+		return SharedHand.POOL_LIMIT  # 전원 공용 손패 (SUPER_20): 공용 10장
 	return GameEnums.MAX_HAND_SIZE + int(hand_bonus.get(player_id, 0))
 
 

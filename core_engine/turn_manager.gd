@@ -1605,6 +1605,9 @@ func _finish_draft() -> void:
 	_draft_picks.clear()
 	_draft_pick_params.clear()
 	_draft_rerolls.clear()
+	if SharedHand.active(state) and state.round_number >= SharedHand.until_round(state):
+		SharedHand.dissolve(state)  # 전원 공용 손패: 다음 증강전이 끝나면 꼴찌부터 나눠 준다
+		_emit_event(&"shared_hand_dissolved", {"round": state.round_number})
 	if review_enabled and not participants.is_empty():
 		_start_review(participants)
 		return
@@ -2331,6 +2334,7 @@ func _rpc_sync_hand(player_id: int, cards: Array) -> void:
 	for card_id: Variant in cards:
 		hand.append(StringName(card_id))
 	state.hands[player_id] = hand
+	SharedHand.relink(state, hand)  # 공용 손패면 모두 같은 배열로
 
 
 @rpc("authority", "call_remote", "reliable")

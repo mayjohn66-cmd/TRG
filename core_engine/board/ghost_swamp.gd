@@ -141,7 +141,7 @@ static func swap_hand(state: GameState, player_id: int) -> Array[StringName]:
 	var hand: Array = state.hands.get(player_id, [])
 	var count: int = hand.size()
 	var drawn: Array[StringName] = []
-	if count == 0:
+	if count == 0 or SharedHand.active(state):  # 공용 손패 동안은 개인 손패가 없어 무효 (026-⑥)
 		return drawn
 	for card_id: Variant in hand:
 		state.card_deck.push_front(StringName(str(card_id)))

@@ -19,14 +19,16 @@ const GUARANTEE: StringName = &"SUPER_12"      # 강제 연대책임 (선두·�
 const PACIFIST: StringName = &"SUPER_13"       # 평화주의자 (다음 증강전까지 내 말은 잡기 면역, 나도 아무도 못 잡음)
 const AGITATE: StringName = &"SUPER_14"        # 날조와 선동 (다음 증강전까지 지정 대상이 모든 공격 카드를 받음, 내 카드는 전부 버림)
 const BLIND_CITY: StringName = &"SUPER_15"     # 눈먼 자의 도시 (이번 라운드 함정·말이 가려지고 아군 말도 잡음)
-const NECKLACE: StringName = &"SUPER_16"       # 사출 목걸이 (내 말 하나: 모든 공격 방어·이동 2배, 라운드가 끝나면 터져 사출)
+const NECKLACE: StringName = &"SUPER_16"
+const SHARED_HAND: StringName = &"SUPER_20"    # 전원 공용 손패 (1.4.0: 다음 증강전까지 모두의 손패가 공용 10장)
+const FINGER_SNAP: StringName = &"SUPER_21"    # 핑거 스냅 (1.4.0: 모두의 손패 절반을 무작위로 소각)       # 사출 목걸이 (내 말 하나: 모든 공격 방어·이동 2배, 라운드가 끝나면 터져 사출)
 
-const ALL_IDS: Array[StringName] = [FLIP, REDISTRIBUTE, DEVIL, MINEFIELD, RAID, GAMBLER, CASTLING, BAKERY, SNIPER, NITRO, RUNAWAY, GUARANTEE, PACIFIST, AGITATE, BLIND_CITY, NECKLACE]
+const ALL_IDS: Array[StringName] = [FLIP, REDISTRIBUTE, DEVIL, MINEFIELD, RAID, GAMBLER, CASTLING, BAKERY, SNIPER, NITRO, RUNAWAY, GUARANTEE, PACIFIST, AGITATE, BLIND_CITY, NECKLACE, SHARED_HAND, FINGER_SNAP]
 ## 고른 사람의 말도 휘말려 출발선으로 사출될 수 있는 초증강: 증강 카드 왼쪽 위에 경고 아이콘(커서를 대면 SELF_RISK_NOTE)을 띄운다.
 ## 판 뒤집기(실패하면 내 말 추방) / 지뢰밭(누구든 밟으면 반경 안 전원) / 니트로(멈춘 칸의 말 전부) / 기관차(그 변의 말 전부) / 연대책임(하나가 탈락하면 둘 다).
 ## 악마의 계약은 완주한 말을 되돌리는 정해진 대가라 넣지 않는다.
-const SELF_RISK: Array[StringName] = [FLIP, MINEFIELD, NITRO, RUNAWAY, GUARANTEE, BLIND_CITY, NECKLACE]
-const SELF_RISK_NOTE: String = "주의: 본인의 말이 사출될 수 있음"
+const SELF_RISK: Array[StringName] = [FLIP, MINEFIELD, NITRO, RUNAWAY, GUARANTEE, BLIND_CITY, NECKLACE, FINGER_SNAP]
+const SELF_RISK_NOTE: String = "주의: 내 말·손패도 피해를 입을 수 있음"  # 1.4.0 E1: 손패까지 넓힘 (핑거 스냅)
 ## 남은 게임 내내 그 플레이어에게만 작동하는 패시브 (RuleBookManager.personal_laws, 법전 슬롯을 차지하지 않는다). 지금은 없다 (아우토반 니트로는 즉시 효과로 바뀌었다).
 const PERSONAL: Array[StringName] = []
 
@@ -113,6 +115,8 @@ const INFO: Dictionary = {
 	AGITATE: ["날조와 선동", "◆ 다음 증강전까지 지정한 대상이 모든 공격 카드를 받는다\n◆ 단 내 손패를 전부 버린다"],
 	BLIND_CITY: ["눈먼 자의 도시", "◆ 이번 라운드 동안 모든 함정과 말이 가려진다\n◆ 아군 말도 잡는다"],
 	NECKLACE: ["사출 목걸이", "◆ 내 말 1개를 골라 목걸이를 채운다: 모든 공격 방어 · 이동 거리 x2\n◆ 라운드가 끝나면 목걸이가 터져 그 말이 사출"],
+	SHARED_HAND: ["전원 공용 손패", "◆ 다음 증강전까지 모두의 손패가 중앙 공용 손패(최대 10장)로 합쳐진다\n◆ 자기 차례에 누구나 먼저 꺼내 쓴다 · 방어 카드는 맞은 사람이 꺼내 쓴다"],
+	FINGER_SNAP: ["핑거 스냅", "◆ 모든 플레이어(나 포함) 손패의 절반(내림)을 무작위로 소각 (덱 맨 밑으로)"],
 }
 
 
@@ -167,11 +171,17 @@ static func is_available(effect: StringName, state: GameState, player_id: int) -
 		PACIFIST:
 			return not SuperStatus.pacifist_active(state, player_id)
 		AGITATE:
-			return not agitation_targets(state, player_id).is_empty() and not SuperStatus.agitation_active_by(state, player_id)
+			return not agitation_targets(state, player_id).is_empty() and not SuperStatus.agitation_active_by(state, player_id) and not SharedHand.active(state)
 		BLIND_CITY:
 			return not SuperStatus.blind_active(state)
 		NECKLACE:
 			return not SuperStatus.necklace_candidates(state, player_id).is_empty()  # 목걸이를 찰 말이 보드 위에 있어야 한다
+		SHARED_HAND:
+			return state.any_hand_has_cards() and not SharedHand.active(state)  # E3: 모두의 손패가 0장이면 드래프트에서 빠진다
+		FINGER_SNAP:
+			return state.any_hand_has_cards()
+		REDISTRIBUTE:
+			return not SharedHand.active(state)  # 공용 손패 동안은 개인 손패가 없다
 	return true  # 재분배·대습격·도박사·빵집 털이·폭주 기관차는 언제든
 
 
@@ -194,6 +204,8 @@ static func apply(effect: StringName, state: GameState, player_id: int, params: 
 		RUNAWAY: return _apply_runaway(state, player_id)
 		GUARANTEE: return _apply_guarantee(state, player_id)
 		NITRO: return _apply_nitro(state, player_id)
+		SHARED_HAND: return _apply_shared_hand(state, player_id)
+		FINGER_SNAP: return _apply_finger_snap(state)
 	return {"ok": false, "text": "알 수 없는 초증강입니다"}
 
 
@@ -216,6 +228,36 @@ static func default_agitation_target(state: GameState, player_id: int) -> int:
 			best = other
 			best_key = key
 	return best
+
+
+static func _apply_shared_hand(state: GameState, player_id: int) -> Dictionary:
+	var counts: Dictionary = {}
+	for owner: int in state.active_players(state.player_ids):
+		counts[owner] = (state.hands[owner] as Array).size()
+	var until: int = SharedHand.start(state, player_id)
+	state.shared_hand_merged.emit(counts, (state.hands[player_id] as Array).size())
+	return {"ok": true, "text": "전원 공용 손패! %d번째 라운드 증강전이 끝날 때까지 모두의 손패가 공용 손패 하나로 합쳐집니다" % until}
+
+
+## 핑거 스냅: 손패마다 절반(내림)을 무작위로 덱 맨 밑으로. 공용 손패 동안은 공용 손패 하나의 절반 (026-⑥).
+static func _apply_finger_snap(state: GameState) -> Dictionary:
+	var burned: Dictionary = {}
+	var seen: Array = []
+	for owner: int in state.active_players(state.player_ids):
+		var hand: Array = state.hands[owner]
+		if seen.any(func(other: Array) -> bool: return is_same(other, hand)):
+			continue
+		seen.append(hand)
+		var lost: Array[StringName] = []
+		for _i: int in hand.size() / 2:
+			var index: int = state.rng.randi_range(0, hand.size() - 1)
+			lost.append(StringName(hand[index]))
+			hand.remove_at(index)
+		for card_id: StringName in lost:
+			state.card_deck.push_front(card_id)
+		burned[owner] = lost
+	state.finger_snapped.emit(burned)
+	return {"ok": true, "text": "핑거 스냅! 모두의 손패 절반이 재가 되어 흩어졌습니다"}
 
 
 static func _apply_pacifist(state: GameState, player_id: int) -> Dictionary:
