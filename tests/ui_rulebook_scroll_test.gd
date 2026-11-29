@@ -114,6 +114,17 @@ func run() -> void:
 			if detail is AtlasTexture: detail = detail.atlas
 			check(detail == expected, "Detail uses the draft artwork, including versioned/table overrides: %s" % entry["augment"])
 	art_book.free()
+	var card_book := Rulebook.new()
+	for entry: Dictionary in card_book._ch_cards()["entries"]:
+		if not entry.has("card"): continue
+		var id: StringName = entry["card"]
+		var card: BaseCard = CardRegistry.get_card(id)
+		var face := CardSkin.body(card, Vector2(300,420),MainBoard.card_summary(id),MainBoard.category_label(card),true)
+		var actual := face.find_child("CardArt",true,false) as TextureRect
+		check(actual != null and actual.texture == entry["texture"], "Card detail uses the live card art, including table versions: %s" % id)
+		face.free()
+	check(CardSkin.art_path(&"ACT_16").ends_with("ACT_16_LETHE_MIB_V04.png"), "Amnesia Beam never falls back to the old IMMUNE placeholder")
+	card_book.free()
 	for role: StringName in [&"back", &"page_next", &"photo_corner"]:
 		var texture: AtlasTexture = Rulebook.NAV_ART.texture(role)
 		check(texture.atlas.get_width() <= 256 and texture.atlas.get_height() <= 256, "Painted navigation remains lightweight: %s" % role)

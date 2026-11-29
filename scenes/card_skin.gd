@@ -190,6 +190,16 @@ static func label(parent: Control, node_name: String, text: String, rect: Rect2,
 	return item
 
 
+## Shared by live cards and rulebook thumbnails/details; honor approved table versions.
+static func art_path(card_id: StringName) -> String:
+	var fallback := "res://assets/cards/%s.png" % card_id
+	var table_icon := GameData.text("cards", card_id, "icon_file")
+	if table_icon != "":
+		var candidate := table_icon if table_icon.begins_with("res://") else "res://assets/cards/" + table_icon
+		if ResourceLoader.exists(candidate): return candidate
+	return fallback
+
+
 static func body(card: BaseCard, card_size: Vector2, summary_text: String, category_name: String, detailed: bool) -> Control:
 	var holder := Control.new()
 	holder.name = "CardBody"
@@ -219,17 +229,12 @@ static func body(card: BaseCard, card_size: Vector2, summary_text: String, categ
 	var art_h: float = detail_y - art_y - (12.0 if detailed else 6.0) * k
 	var art: Panel = panel(holder, "ArtWindow", Rect2(margin, art_y, width, art_h), PANEL, GREEN, maxi(1, roundi(2 * k)), roundi(10 * k))
 	paper(art,"ArtPaper",Rect2(Vector2.ONE*2.0*k,art.size-Vector2.ONE*4.0*k),k,Color("526d36"),true,card_size,art.position)
-	var art_path: String = "res://assets/cards/%s.png" % card.card_id
-	var table_icon: String = GameData.text("cards", card.card_id, "icon_file")  # cards_table.csv의 icon_file
-	if table_icon != "":
-		var candidate: String = table_icon if table_icon.begins_with("res://") else "res://assets/cards/" + table_icon
-		if ResourceLoader.exists(candidate):
-			art_path = candidate
-	if ResourceLoader.exists(art_path):
+	var artwork: String = art_path(card.card_id)
+	if ResourceLoader.exists(artwork):
 		var picture := TextureRect.new()
 		picture.name = "CardArt"
 		picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		picture.texture = TextureCache.fetch(art_path)
+		picture.texture = TextureCache.fetch(artwork)
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		var inset: float = 2.0 * k

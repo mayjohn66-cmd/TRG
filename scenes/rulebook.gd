@@ -2609,7 +2609,7 @@ func _ch_capture() -> Dictionary:
 			"summary": "내 말이 [b]남이 깐 함정[/b]에 걸렸을 때 써요. 내 차례에 걸려도 쓸 수 있어요.",
 			"rows": [["막는 방법", "카드마다 달라요: 함정을 부수고 더 전진 · 함정을 무효로 하고 설치자의 카드 빼앗기 · 그 함정 카드를 내 손패로"]],
 			"points": ["내가 깐 함정에 내 말이 걸린 건 막을 수 없어요"]},
-		{"title": "만능 방어", "texture": TextureCache.fetch("res://assets/cards/CNT_01.png"), "art": &"defense", "tone": Color("74c0fc"), "chips": ["무엇이든"],
+		{"title": "만능 방어", "texture": TextureCache.fetch(CardSkin.art_path(&"CNT_01")), "art": &"defense", "tone": Color("74c0fc"), "chips": ["무엇이든"],
 			"summary": "잡기·공격 카드·함정 [b]어떤 공격이든[/b] 막아요. 공격한 사람의 차례를 통째로 되감고 그 차례를 끝내요.",
 			"points": ["되감아도 손패는 돌아오지 않아요", "순위가 정해졌다면 순위도 그때로 돌아가요"]},
 		{"title": "함정 카드", "art": &"trap_card", "tone": Color("b197fc"), "chips": ["칸에 깔기", "한 칸에 하나"],
@@ -2783,7 +2783,7 @@ func _ch_cards() -> Dictionary:
 				tone = Color("2f9a85")
 				rows.append(["방법", "상단 코너에 중립 기물을 불러내요 · 라운드 끝마다 움직여요"])
 		var quote: String = GameData.text("cards", card_id, "parody_quote")
-		var data: Dictionary = {"title": card.display_name, "card": card_id, "texture": TextureCache.fetch("res://assets/cards/%s.png" % card_id), "icon": &"book", "tone": tone,
+		var data: Dictionary = {"title": card.display_name, "card": card_id, "texture": TextureCache.fetch(CardSkin.art_path(card_id)), "icon": &"book", "tone": tone,
 			"chips": [MainBoard.category_label(card), "%d장" % int(CardRegistry.DECK_COMPOSITION[card_id])],
 			"summary": MainBoard.card_summary(card_id).replace("\n", " "),
 			"rows": rows}
