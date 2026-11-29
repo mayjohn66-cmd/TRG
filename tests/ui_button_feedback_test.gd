@@ -89,6 +89,20 @@ func run() -> void:
 		await settle()
 		expect(custom.get_theme_stylebox("normal")==face,"Selection face must stay intact")
 	expect(custom.get_children().filter(func(node: Node) -> bool: return node.name=="ButtonFeedback").size()==1,"Dynamic reskin must retain one driver")
+	# 1.3.1: 정사각에 가까운 네모 토글 단추(난이도 칸 88×80)는 제 모서리 둥글기 그대로 눌림을 그린다 (원형 그림자가 타원으로 떠 보이지 않게)
+	var cell:=Button.new()
+	cell.toggle_mode=true
+	cell.position=Vector2(40,520)
+	cell.size=Vector2(88,80)
+	var flat:=StyleBoxFlat.new()
+	flat.set_corner_radius_all(14)
+	for state: String in ["normal","hover","pressed","hover_pressed"]:
+		cell.add_theme_stylebox_override(state,flat)
+	page.add_child(cell)
+	cell.button_pressed=true
+	await settle()
+	var pressed_style:=cell.get_theme_stylebox("pressed")
+	expect(pressed_style.get("radius")==14,"Near-square flat toggle keeps its own corner radius (%s)" % str(pressed_style.get("radius")))
 	page.queue_free()
 	await settle()
 	print("GLOBAL_BUTTON_FEEDBACK_OK" if not failed else "GLOBAL_BUTTON_FEEDBACK_FAILED")

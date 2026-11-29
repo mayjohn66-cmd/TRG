@@ -54,10 +54,12 @@ class Driver extends Node:
 			update_tint()
 			return
 		var radius:=roundi(minf(button.size.x,button.size.y)*.25)
-		if button.size.x>0 and absf(button.size.x-button.size.y)<button.size.y*.15:
-			radius=roundi(button.size.y*.5)
-		elif normal is StyleBoxFlat:
+		# 단추 자체의 모서리 둥글기를 먼저 따른다: 정사각에 가까운 네모 단추(난이도 칸 88×80 등)에 동그란 눌림 그림자를 덧그리면
+		# 선택(토글)된 칸 안에 타원이 떠 보였다 (1.3.1). 둥글기를 모르는 그림 단추만 정사각이면 원으로 본다.
+		if normal is StyleBoxFlat:
 			radius=(normal as StyleBoxFlat).corner_radius_top_left
+		elif button.size.x>0 and absf(button.size.x-button.size.y)<button.size.y*.15:
+			radius=roundi(button.size.y*.5)
 		applying=true
 		for state: String in ["hover","pressed","hover_pressed"]:
 			var current:=button.get_theme_stylebox(state)
