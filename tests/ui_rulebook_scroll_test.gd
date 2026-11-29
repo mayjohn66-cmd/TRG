@@ -168,6 +168,16 @@ func run() -> void:
 				if not board_chapter:
 					check(face.find_children("*","RichTextLabel",true,false).is_empty(),"UI-25: list cards carry no long description (chapter %d)" % chapter)
 					check(face.find_child("ListName",true,false)!=null and face.find_child("CategoryBadge",true,false)!=null and face.find_child("ListArt",true,false)!=null,"UI-25: picture + name plate + category badge (chapter %d)" % chapter)
+					var paper := face.get_node("PaintedCardPaper") as TextureRect
+					var art := face.get_node("ListArt") as Control
+					var marker := tile.get_meta("marker") as Control
+					check(Rect2(Vector2.ZERO,extent).encloses(Rect2(marker.position,marker.size)), "Selection never protrudes outside the card")
+					check(face.get_theme_stylebox("normal") is StyleBoxEmpty and marker.get_theme_stylebox("panel") is StyleBoxEmpty, "One painted rim replaces stacked geometric card borders")
+					check(not (art.get_node("Outline") as Control).visible and not (art.get_node("Shadow") as Control).visible, "No duplicate illustration outline or shadow")
+					marker.show()
+					check(bool((paper.material as ShaderMaterial).get_shader_parameter("selected")), "Selection changes the existing painted rim")
+					marker.hide()
+					check(not bool((paper.material as ShaderMaterial).get_shader_parameter("selected")), "Deselection restores the category rim")
 			await capture("chapter_%d_%d" % [chapter,resolution.x])
 		book.show_spread(Rulebook.LAW_SPREAD)
 		await frames()

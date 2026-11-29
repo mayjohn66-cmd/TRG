@@ -1,0 +1,16 @@
+{
+  "generator": "native image_gen",
+  "date": "2026-11-30",
+  "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-f2a9da95-3270-4d7b-b408-52dc6301b6ca.png",
+  "prompt": "One blank portrait collectible-album card UI panel sprite on transparent background. Exact portrait aspect ratio 188:236, front orthographic view, straight parallel sides, four evenly rounded soft corners (radius about 7 percent of width), clean regular silhouette. Warm almost-white ivory paper face with very subtle fine paper texture, a SINGLE continuous medium-dark neutral charcoal-gray ink outline following the outer edge; muted shallow paper thickness and soft warm shadow, tasteful hand-painted cozy fantasy game UI. Center completely blank and clear: no window, no picture, no inner frame, no title plate, no labels, no icons, no text, no corner ornaments. Important: only one border, no double-line outline, no neon glow, no polygon corners, no distorted edges, no perspective tilt, no glossy plastic bevel. The darkest pixels are the neutral charcoal outer outline, inside surface stays nearly white. Full panel visible centered with 10 percent transparent margin around it, landscape-free isolated asset. Designed to be scaled as ONE entire image into a 188x236 UI card, not tiled.",
+  "file": "catalog_panel.png",
+  "runtime": {
+    "size_limit": 512,
+    "mipmaps": true,
+    "lossy_quality": 0.85,
+    "imported_bytes": 30536
+  },
+  "implementation": "One complete painted paper face stretched to existing PC/touch catalog sizes. Only dark source ink is tinted by category/selection shader. No outside selection rectangle, no duplicate art border/shadow, borderless white live title plate. Existing illustrations, badges, text, dimensions, hitboxes preserved.",
+  "validation": "ui_rulebook_scroll_test 4840 checks; native SUPER_01 normal and selected captures reviewed.",
+  "sha256": "5ef3c474d70429e992310a0cdac08cc4a963a6414c2c30c1a823507cbad48b8d"
+}

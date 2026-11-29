@@ -24,6 +24,7 @@ const TEAL: Color = Color("7cc4b4")
 const TEAL_DARK: Color = Color("4a9a8a")
 const VISUALS = preload("res://scenes/rulebook_visuals.gd")
 const NAV_ART = preload("res://scenes/rulebook_navigation_art.gd")
+const CATALOG_ART = preload("res://scenes/rulebook_catalog_art.gd")
 const BOARD_PREVIEW_DIR: String = "res://assets/ui/trickcal/board_preview/"
 const DARK_INK: Color = Color("3a2f1f")
 ## 법전 장 (도감 묶음의 법전 탭)과 보드판 장, 카드 장.
@@ -1237,14 +1238,19 @@ func _picture_tile(data: Dictionary, on_pick: Callable) -> Control:
 	# 지금 보고 있는 항목: 꼬리표 대신 눈에 띄는 색의 굵은 외곽선
 	var marker := Panel.new()
 	marker.name = "SelectedOutline"
-	# 외곽선 모서리는 카드 모서리와 같은 둥글기로, 1px 바깥까지 덮어 카드 테두리가 모서리 틈으로 비치지 않게 한다
-	marker.add_theme_stylebox_override("panel", _box(Color(0, 0, 0, 0), SELECTED_OUTLINE, 6, card_radius + 1))
-	marker.position = -Vector2.ONE  # 목록 스크롤에 잘리지 않게 거의 카드 안쪽에 그린다
-	marker.size = card_size + Vector2.ONE * 2.0
+	# The selection state stays within the card; regular tiles recolor one painted rim.
+	marker.add_theme_stylebox_override("panel", _box(Color(0, 0, 0, 0), SELECTED_OUTLINE, 4, card_radius))
+	marker.position = Vector2.ZERO
+	marker.size = card_size
 	marker.z_index = 6
 	marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	marker.visible = false
 	holder.add_child(marker)
+	if not data.has("board_id"):
+		# Selection changes the same painted rim, rather than stacking an outer box.
+		marker.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		var face := holder.get_node("ListCard") as Button
+		marker.visibility_changed.connect(func() -> void: CATALOG_ART.select(face, marker.visible, SELECTED_OUTLINE))
 	holder.set_meta("marker", marker)
 	# 오른쪽 위 [보드 1/4 ▶] 칩으로 다른 보드판의 법전을 본다 (UI-06: 무엇을 넘기는지 바로 보이게).
 	if data.has("augment") and _has_board_variant(AugmentRegistry.get_def(data["augment"])):
@@ -1319,23 +1325,14 @@ func _list_card(data: Dictionary, extent: Vector2) -> Button:
 	card.custom_minimum_size = extent
 	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	card.tooltip_text = str(data["title"])
-	for state: String in ["normal", "hover", "pressed"]:
-		var skin := StyleBoxFlat.new()
-		skin.bg_color = Color("fffdf6") if state != "hover" else Color.WHITE
-		skin.border_color = tone if state != "pressed" else tone.darkened(0.2)
-		skin.set_border_width_all(4)
-		skin.set_corner_radius_all(16)
-		skin.shadow_color = Color(tone.darkened(0.5), 0.25)
-		skin.shadow_size = 3 if state == "hover" else 2
-		skin.shadow_offset = Vector2(0, 2)
-		skin.anti_aliasing = true
-		card.add_theme_stylebox_override(state, skin)
-	card.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	CATALOG_ART.apply(card, tone)
 	var pad: float = round(8.0 * unit)
 	var plate_h: float = round(40.0 * unit)
 	var art_size := Vector2(extent.x - pad * 2.0, extent.y - pad * 3.0 - plate_h)
 	var art: Control = _rounded_art(_picture(data, art_size), art_size, 12, tone.lightened(0.35))
 	art.name = "ListArt"
+	art.get_node("Outline").hide()
+	art.get_node("Shadow").hide()
 	art.position = Vector2(pad, pad)
 	card.add_child(art)
 	var badge := Label.new()
@@ -1365,7 +1362,7 @@ func _list_card(data: Dictionary, extent: Vector2) -> Button:
 	name_label.text = str(data["title"])
 	name_label.add_theme_font_size_override("font_size", roundi(18.0 * unit))
 	name_label.add_theme_color_override("font_color", Color("3a2f1f"))
-	name_label.add_theme_stylebox_override("normal", LobbyTheme.style(Color.WHITE, tone.lightened(0.45), 2, 10, 0, 0))
+	name_label.add_theme_stylebox_override("normal", LobbyTheme.style(Color.WHITE, Color.TRANSPARENT, 0, 10, 0, 0))
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_label.clip_text = true
