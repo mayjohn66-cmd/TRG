@@ -179,6 +179,8 @@ static func plan_path(state: GameState, mover: PlayerPawn, ctx: RuleContext, rep
 			mover.jelly_leap_turn = state.turn_serial
 	if report.revenge_bonus > 0:
 		report.revenge_total = path.size()
+	if not ctx.is_preview:
+		ctx.metadata["planned_steps"] = path.size()  # 역주행 표지판(TRP_11)이 남은 칸수를 센다
 	return path
 
 
@@ -392,6 +394,9 @@ static func apply_step(
 			report.trapped = true
 			return StepOutcome.TRAPPED
 		report.stopped_early = true
+		if int(ctx.metadata.get("reverse_left", 0)) > 0:
+			_reverse_onward(state, mover, ctx, report)  # 역주행 표지판: 남은 칸수만큼 뒤로
+			return StepOutcome.TRAPPED if not mover.has_left_start else StepOutcome.HALTED
 		# 스프링 대포에 실려 결승선까지 날아갔다.
 		if destination != GameEnums.GOAL_TILE and mover.current_tile_idx == GameEnums.GOAL_TILE and mover.can_finish(state):
 			_finish(state, mover, report)
@@ -414,6 +419,24 @@ static func apply_step(
 		_finish(state, mover, report)
 		return StepOutcome.FINISHED
 	return StepOutcome.CONTINUE
+
+
+## 역주행 표지판(TRP_11): 남은 칸수만큼 뒤로 걷는다 (1번 칸 하한). 뒤로 밟는 칸의 함정은 평소처럼 판정하고, 다른 표지판은 다시 뒤집지 않는다.
+static func _reverse_onward(state: GameState, mover: PlayerPawn, ctx: RuleContext, report: MoveReport) -> void:
+	var left: int = int(ctx.metadata["reverse_left"])
+	ctx.metadata.erase("reverse_left")
+	ctx.metadata["reversed"] = true
+	report.reversed_steps = 0
+	var back: Array[int] = state.board.calculate_path(mover, -left, ctx)
+	for index: int in back.size():
+		if back[index] == GameEnums.GOAL_TILE or back[index] < 1:
+			break  # 1번 칸 하한: 출발선(결승선)으로는 넘어가지 않는다
+		report.reversed_steps += 1
+		var outcome: StepOutcome = apply_step(state, mover, ctx, back[index], index == back.size() - 1, false, report)
+		if outcome != StepOutcome.CONTINUE or not mover.has_left_start:
+			break
+		if back.size() > index + 1 and back[index + 1] == GameEnums.GOAL_TILE:
+			break
 
 
 ## 마카롱 밀어주기: 이 칸의 아군(다른 덩어리) 하나를 +2칸 보낸다. 밀려난 쪽은 평소 이동처럼 함정·잡기·도착 칸을 판정하고, 결승선 완주도 된다.

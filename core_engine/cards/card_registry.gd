@@ -10,8 +10,8 @@ static var _cache: Dictionary = {}
 const DECK_COMPOSITION: Dictionary = {
 	&"CNT_01": 1, &"CNT_02": 2, &"CNT_03": 2, &"CNT_04": 2, &"CNT_05": 1, &"CNT_06": 1, &"CNT_07": 1, &"CNT_08": 1, &"CNT_09": 1, &"CNT_10": 1, &"CNT_11": 1, &"CNT_16": 1,
 	&"ACT_02": 2, &"ACT_03": 2, &"ACT_04": 2, &"ACT_06": 2, &"ACT_07": 2, &"ACT_08": 2, &"ACT_09": 2,
-	&"ACT_10": 2, &"ACT_11": 1, &"ACT_12": 1, &"ACT_13": 2, &"ACT_14": 1, &"ACT_15": 2, &"ACT_16": 1, &"ACT_17": 2, &"ACT_18": 6, &"ACT_19": 6, &"ACT_20": 6, &"ACT_21": 1, &"ACT_22": 2, &"ACT_23": 1, &"ACT_24": 1, &"ACT_25": 1, &"ACT_26": 2,
-	&"TRP_02": 2, &"TRP_03": 2, &"TRP_05": 2, &"TRP_06": 2, &"TRP_07": 2, &"TRP_08": 1, &"TRP_09": 1, &"TRP_10": 2,
+	&"ACT_10": 2, &"ACT_11": 1, &"ACT_12": 1, &"ACT_13": 2, &"ACT_14": 1, &"ACT_15": 2, &"ACT_16": 1, &"ACT_17": 2, &"ACT_18": 6, &"ACT_19": 6, &"ACT_20": 6, &"ACT_21": 1, &"ACT_22": 2, &"ACT_23": 1, &"ACT_24": 1, &"ACT_25": 1, &"ACT_26": 2, &"ACT_31": 2, &"ACT_36": 2,
+	&"TRP_02": 2, &"TRP_03": 2, &"TRP_05": 2, &"TRP_06": 2, &"TRP_07": 2, &"TRP_08": 1, &"TRP_09": 1, &"TRP_10": 2, &"TRP_11": 2,
 	&"TRP_C01": 1, &"TRP_C02": 1, &"TRP_C03": 1, &"TRP_C04": 1, &"TRP_C05": 1,
 	&"SUM_01": 1, &"SUM_02": 1, &"SUM_03": 1, &"SUM_04": 1,
 }
@@ -42,10 +42,12 @@ static func get_card(card_id: StringName) -> BaseCard:
 		&"ACT_24": card = CardLoan.new()
 		&"ACT_25": card = CardAppease.new()
 		&"ACT_26": card = CardMercury.new()
+		&"ACT_31": card = CardRollback.new()
+		&"ACT_36": card = CardNuke.new()
 		&"TRP_02": card = CardTrapPit.new()
 		&"TRP_03": card = CardMine.new()
 		&"TRP_05": card = CardDomino.new()
-		&"TRP_06", &"TRP_07", &"TRP_08", &"TRP_09", &"TRP_10", &"TRP_C02", &"TRP_C03", &"TRP_C04", &"TRP_C05": card = CardTrap.new(card_id)
+		&"TRP_06", &"TRP_07", &"TRP_08", &"TRP_09", &"TRP_10", &"TRP_11", &"TRP_C02", &"TRP_C03", &"TRP_C04", &"TRP_C05": card = CardTrap.new(card_id)
 		&"TRP_C01": card = CardIsland.new()
 		&"SUM_01": card = CardBandit.new()
 		&"SUM_02": card = CardGhost.new()

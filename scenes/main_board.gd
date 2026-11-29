@@ -120,7 +120,7 @@ const STEP_LINGER_MIN_MSEC: int = 60
 ## 처치 확정 대기의 최대 시간(초): 방어 결정이 이보다 오래 걸리면(연결 끊김 등) 연출을 계속한다.
 const COUNTER_GATE_LIMIT: float = 30.0
 ## 상대를 해치는 공격 카드: 카드를 공개하기 전에 [공격 카드 발동!] 경보를 먼저 띄운다.
-const ATTACK_CARDS: Array[StringName] = [&"ACT_02", &"ACT_03", &"ACT_07", &"ACT_08", &"ACT_09", &"ACT_10", &"ACT_21", &"ACT_23"]  # 1.3.1: 이의 있음·밴·스킵은 너프 발동으로
+const ATTACK_CARDS: Array[StringName] = [&"ACT_02", &"ACT_03", &"ACT_07", &"ACT_08", &"ACT_09", &"ACT_10", &"ACT_21", &"ACT_23", &"ACT_31", &"ACT_36"]  # 1.4.0 서버 롤백 / 1.3.1: 이의 있음·밴·스킵은 너프 발동으로
 const ATTACK_TAG: String = "공격"
 const HAND_RAISED_Y: float = -92.0
 ## 우측 하단 기물 독에서 기물 슬롯이 놓이는 기준 y (필살기 버튼 줄 아래).
@@ -13787,6 +13787,7 @@ func _attachment_name(attachment_id: String) -> String:
 		"TRP_C02": return "우이의 소원빌기"
 		"TRP_C03": return "지나가는 상인"
 		"TRP_10": return "뾰족한 성게"
+		"TRP_11": return "역주행 표지판"
 		"TRP_C05": return "이프리트의 분노"
 		"TRP_C04": return "물의 세례를 받아라"
 		"TRP_CUKE": return "오이"

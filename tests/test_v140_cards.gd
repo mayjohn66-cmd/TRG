@@ -1,0 +1,117 @@
+# File: res://tests/test_v140_cards.gd
+# Class: class_name TestV140Cards
+# Role: 1.4.0 생떼 카드 (V1_4_UPDATE_PLAN 6절 · 10.4 D1~D5 · 026-③~⑤) - 계획대로(기타 방어) · 역주행 표지판 · 서버 롤백 · 핵폭탄 · 그림자 분신술 · 변신! · 잠금.
+class_name TestV140Cards
+extends TestCase
+
+
+func test_cards_are_registered_and_gated() -> void:
+	for id: StringName in [&"CNT_16", &"TRP_11"]:
+		check(CardRegistry.DECK_COMPOSITION.has(id) and CardRegistry.get_card(id) != null, "%s 등록" % id)
+		check_eq(str(ReleaseGate.CARD_SINCE.get(id, "")), "1.4.0", "%s는 1.4.0 공개" % id)
+	check_eq(CardCounter.kind_label(&"CNT_16"), "기타 방어", "계획대로는 [기타 방어]")
+	ReleaseGate.preview = false
+	var locked: bool = ReleaseGate.compare(ReleaseGate.current_version(), "1.4.0") < 0
+	check(not locked or (CardRegistry.deck_copies(&"CNT_16") == 0 and not CardRegistry.all_ids().has(&"TRP_11")), "1.4.0 전에는 덱·카드 패키지에 없다")
+	ReleaseGate.preview = true
+
+
+func test_planned_takes_the_hit_and_draws_three() -> void:
+	var state := make_state(2, 3)
+	place(state, 11, 8, [7])
+	place(state, 21, 6, [5])
+	(state.hands[1] as Array).clear()
+	(state.hands[1] as Array).append(&"CNT_16")
+	move(state, 21, 2)
+	check(not state.get_pawn(11).has_left_start, "잡혔다")
+	var attacks: Array[Dictionary] = CardCounter.open_attacks(state, 1, &"CNT_16")
+	check_eq(attacks.size(), 1, "잡기에 계획대로를 낼 수 있다")
+	check(exec(state, CounterCommand.new(1, &"CNT_16", int(attacks[0]["id"]))), "계획대로 발동")
+	check(not state.get_pawn(11).has_left_start, "막지 않는다: 잡힌 채로 남는다")
+	check_eq((state.hands[1] as Array).size(), 1 + 3, "카드 3장 (낸 카드는 손패 처리에서 빠진다)")
+	check(CardCounter.open_attacks(state, 1, &"CNT_16").is_empty(), "같은 공격에 두 번 낼 수 없다")
+
+
+func test_wrong_way_sign_reverses_the_rest_of_the_roll() -> void:
+	var state := make_state(2, 3)
+	place(state, 11, 5, [4])
+	state.place_attachment(7, TrapReverse.new(2))
+	var report: MoveReport = move(state, 11, 5)
+	check_eq(state.get_pawn(11).current_tile_idx, 4, "7번에서 남은 3칸을 뒤로: 7 → 4")
+	check_eq(report.reversed_steps, 3, "뒤로 3칸")
+	check(not state.board.get_tile(7).has_trap(), "1회 발동 후 사라진다")
+	# 1번 칸 하한
+	place(state, 11, 1, [0])
+	state.place_attachment(2, TrapReverse.new(2))
+	move(state, 11, 6)
+	check_eq(state.get_pawn(11).current_tile_idx, 1, "뒤로 가도 1번 칸에서 멈춘다")
+	# 역이동 중 밟는 함정은 발동, 다른 표지판은 다시 뒤집지 않는다
+	place(state, 11, 10, [9])
+	state.place_attachment(12, TrapReverse.new(2))
+	state.place_attachment(11, TrapReverse.new(2))
+	move(state, 11, 4)
+	check(state.board.get_tile(11).has_trap() == false or state.get_pawn(11).current_tile_idx < 11, "첫 표지판에서 반전")
+	place(state, 11, 10, [9])
+	for tile: int in [11, 12]:
+		for attachment: TileAttachment in state.board.get_tile(tile).attachments.duplicate():
+			state.board.get_tile(tile).remove_attachment(attachment)
+	state.place_attachment(12, TrapReverse.new(2))
+	state.place_attachment(11, TrapPit.new(2))
+	move(state, 11, 5)
+	check(not state.get_pawn(11).has_left_start, "뒤로 가며 밟은 나락(눈금 5)에 빠진다")
+	# 내 표지판·도착 칸·추가 이동에는 걸리지 않는다
+	place(state, 21, 14, [13])
+	state.place_attachment(16, TrapReverse.new(2))
+	move(state, 21, 4)
+	check_eq(state.get_pawn(21).current_tile_idx, 18, "내 표지판은 그냥 지나간다")
+	place(state, 11, 20, [19])
+	state.place_attachment(22, TrapReverse.new(2))
+	move(state, 11, 2)
+	check(state.get_pawn(11).current_tile_idx == 22 and state.board.get_tile(22).has_trap(), "도착 칸에서는 뒤집을 남은 이동이 없다")
+
+
+func test_server_rollback_burns_a_chosen_card_and_can_be_countered() -> void:
+	var state := make_state(2, 3)
+	(state.hands[2] as Array).assign([&"ACT_14", &"CNT_10", &"ACT_17"])
+	(state.hands[1] as Array).assign([&"ACT_31"])
+	check(CardRollback.targets(state, 1).has(2), "손패가 있는 상대를 고를 수 있다")
+	check_eq(CardRollback.preferred_index(state, 2), 1, "컴퓨터는 방어 카드부터 태운다 (D1)")
+	state.begin_attack({"kind": &"card", "card_id": &"ACT_31", "attacker": 1})
+	check(exec(state, RollbackBurnCommand.new(1, 2, 2)), "서버 롤백")
+	state.end_attack()
+	check_eq(state.hands[2], [&"ACT_14", &"CNT_10"], "고른 1장이 손패에서 사라진다")
+	check_eq(state.card_deck[0], &"ACT_17", "덱 맨 밑으로")
+	var attacks: Array[Dictionary] = CardCounter.open_attacks(state, 2, &"CNT_10")
+	check_eq(attacks.size(), 1, "공격 방어로 막을 수 있다")
+	check(exec(state, CounterCommand.new(2, &"CNT_10", int(attacks[0]["id"]))), "민트초코")
+	check((state.hands[2] as Array).has(&"ACT_17"), "막으면 태운 카드가 손패로 돌아온다")
+	(state.hands[2] as Array).clear()
+	check(not CardRollback.targets(state, 1).has(2), "손패 0장이면 대상이 될 수 없다 (D1)")
+
+
+func test_nuke_marks_then_blasts_three_tiles_on_my_next_turn() -> void:
+	var state := make_state(2, 3)
+	place(state, 11, 9, [8])
+	check(not CardNuke.is_target_tile(state, 9), "말이 있는 칸은 예고할 수 없다")
+	check(not CardNuke.is_target_tile(state, 0), "출발선은 예고할 수 없다")
+	state.place_attachment(4, TrapPit.new(2))
+	check(not CardNuke.is_target_tile(state, 4), "함정이 있는 칸도 안 된다")
+	check(exec(state, NukeCommand.new(1, 10)), "10번 예고")
+	check(not CardNuke.is_target_tile(state, 10), "같은 칸 중복 예고 불가")
+	check_eq(CardNuke.blast_tiles(1), [1, 2] as Array[int], "0번은 범위에서 빠진다")
+	place(state, 21, 11, [10])
+	place(state, 22, 13, [12])
+	var blasts: Array[Dictionary] = NukeCommand.detonate(state, 2)
+	check(blasts.is_empty() and state.nukes.size() == 1, "남의 차례에는 터지지 않는다")
+	blasts = NukeCommand.detonate(state, 1)
+	check_eq(blasts.size(), 1, "내 차례 시작에 터진다")
+	check(not state.get_pawn(11).has_left_start and not state.get_pawn(21).has_left_start, "중심 앞뒤 1칸: 내 말도 적 말도 사출")
+	check(state.get_pawn(22).has_left_start, "범위 밖은 무사")
+	check(state.nukes.is_empty(), "예고는 터지면 사라진다")
+	var attacks: Array[Dictionary] = CardCounter.open_attacks(state, 2, &"CNT_10")
+	check_eq(attacks.size(), 1, "맞은 상대는 공격 방어로 막을 수 있다")
+	# 졸업하면 소멸
+	exec(state, NukeCommand.new(2, 20))
+	state.rankings.append(2)
+	NukeCommand.detonate(state, 1)
+	check(state.nukes.is_empty(), "시전자가 먼저 졸업하면 예고가 사라진다")

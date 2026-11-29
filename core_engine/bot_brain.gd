@@ -433,6 +433,27 @@ static func _plan_one_turn_card(state: GameState, player_id: int, card: BaseCard
 		&"ACT_24":  # 피라 대출: 결승선이 가까운 말이 있을 때 한 방 (빚이 없을 때만, 반쯤)
 			if card.could_play(state, player_id) and _leader_near_goal(state, player_id, 12) and rng.randf() < 0.5:
 				return {"card_id": card.card_id, "params": {}}
+		&"ACT_36":  # 핵폭탄 (1.4.0): 지금 적 말이 몰린 곳 옆 빈 칸에 예고 (내 말이 더 많이 휘말리면 쓰지 않는다)
+			var best_tile: int = -1
+			var best_score: int = 0
+			for tile: int in range(1, BoardSpec.tile_count):
+				if not CardNuke.is_target_tile(state, tile):
+					continue
+				var score: int = 0
+				for at: int in CardNuke.blast_tiles(tile):
+					for leader: PlayerPawn in state.leaders_at(at):
+						if leader.has_left_start:
+							score += leader.stack_members().size() * (-2 if leader.owner_id == player_id else 1)
+				if score > best_score:
+					best_score = score
+					best_tile = tile
+			if best_tile != -1 and rng.randf() < 0.5:
+				return {"card_id": card.card_id, "params": {"tile": best_tile}}
+		&"ACT_31":  # 서버 롤백 (1.4.0): 손패가 가장 많은 상대의 방어 카드부터 (D1)
+			var victims: Array[int] = CardRollback.targets(state, player_id)
+			if not victims.is_empty() and rng.randf() < 0.6:
+				victims.sort_custom(func(a: int, b: int) -> bool: return (state.hands[a] as Array).size() > (state.hands[b] as Array).size())
+				return {"card_id": card.card_id, "params": {"target_player": victims[0], "card_index": CardRollback.preferred_index(state, victims[0])}}
 		&"ACT_25":
 			return {}  # 회유책: 차례 시작 창에서만 (BotController가 쓴다)
 		&"ACT_26":  # 수은 가드: 가장 앞선 내 말에 (반쯤)

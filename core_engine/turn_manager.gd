@@ -1670,11 +1670,19 @@ func _begin_turn(new_turn: bool = true) -> void:
 		if _check_victory(null):
 			return
 	_tick_owned_attachments(current_player_id())
+	# 핵폭탄이 감지되었습니다 (ACT_36, 1.4.0): 내 차례 시작에 내 예고가 터진다
+	var blasts: Array[Dictionary] = NukeCommand.detonate(state, current_player_id()) if new_turn and not state.nukes.is_empty() else ([] as Array[Dictionary])
+	for blast: Dictionary in blasts:
+		_emit_event(&"nuke_detonated", blast)
+	if not blasts.is_empty() and _check_victory(null):
+		return
 	state.turn_snapshot = TurnSnapshot.capture(state)
 	(state.tools[current_player_id()] as BaseJudgmentTool).on_turn_begin(state.rng)
 	if appease:
 		_emit_event(&"appease_offered", {"player_id": current_player_id(), "banned": state.is_banned(current_player_id()), "skipped": bool(state.rest_next_turn.get(current_player_id(), false)), "hacked": _hack_turn_player == current_player_id()})
 	change_state(State.PHASE_TURN_BEGIN)
+	if not blasts.is_empty():
+		_open_counter_offer(&"turn_begin")  # 핵폭탄에 맞은 사람은 각자 공격 방어로 막을 수 있다 (D2)
 
 
 ## 회유책 창이 떠 있는가 (지금 차례인 사람의 답을 기다린다).

@@ -32,6 +32,8 @@ signal card_drawn(player_id: int, card_id: StringName)
 ## Read-only presentation snapshot, before redistribution changes pieces/hands.
 signal redistribution_started(hand_counts: Dictionary, reference_player: int)
 signal card_stolen(player_id: int, card_id: StringName)
+## 서버 롤백(ACT_31, 1.4.0): attacker가 victim의 손패 card_id를 덱 맨 밑으로 태웠다.
+signal card_rolled_back(attacker: int, victim: int, card_id: StringName)
 ## ACT_01이 턴 순서 반전을 요청했다. 턴 순서는 TurnManager가 소유하므로 TurnManager가 구독해 처리한다.
 signal turn_order_reverse_requested()
 ## ACT_03 우노 +4 결과: victim 플레이어의 선두 말이 from_tile에서 to_tile로 4칸 후퇴했다.
@@ -173,6 +175,8 @@ var spirits: Dictionary = {}
 var spiky_tile: int = -1
 ## 쉬던 스피키가 다시 숨는 라운드 (0이면 쉬지 않음).
 var spiky_wake_round: int = 0
+## 핵폭탄 예고 (ACT_36, 1.4.0): [{"tile": 칸, "owner": 시전자}]. 시전자의 다음 차례 시작에 그 칸과 앞뒤 1칸이 터진다. 설치물이 아니다.
+var nukes: Array[Dictionary] = []
 ## 지금이 판 전체에서 몇 번째 차례인가 (TurnManager가 차례를 시작할 때 1 늘린다): "차례당 1회" 기물 능력(젤리 곰·마카롱)이 본다.
 var turn_serial: int = 0
 ## v1.1 기억상실빔: 이 라운드 동안 모든 말이 사출 면역 (-1이면 꺼짐).
@@ -1214,6 +1218,12 @@ func undo_attack(entry: Dictionary) -> void:
 		banned_turns[victim] = int(effects["ban"])
 	if effects.has("hack"):
 		hacked_turns[victim] = int(effects["hack"])
+	if effects.has("burned"):  # 서버 롤백 (1.4.0): 덱 맨 밑으로 간 카드를 손패로 되돌린다
+		var burned: StringName = StringName(effects["burned"])
+		var at: int = card_deck.find(burned)
+		if at != -1:
+			card_deck.remove_at(at)
+			(hands[victim] as Array).append(burned)
 	for key: String in effects.keys():
 		if key.begins_with("trpg:"):
 			var leveler: PlayerPawn = get_pawn(int(key.trim_prefix("trpg:")))
