@@ -113,7 +113,23 @@ func run() -> void:
 			var detail: Texture2D = entry.get("texture")
 			if detail is AtlasTexture: detail = detail.atlas
 			check(detail == expected, "Detail uses the draft artwork, including versioned/table overrides: %s" % entry["augment"])
+			check(expected != null and maxi(expected.get_width(),expected.get_height()) >= 512, "360px detail has sufficient source resolution: %s" % entry["augment"])
 	art_book.free()
+	var card_book := Rulebook.new()
+	for entry: Dictionary in card_book._ch_cards()["entries"]:
+		if not entry.has("card"): continue
+		var id: StringName = entry["card"]
+		var card: BaseCard = CardRegistry.get_card(id)
+		var face := CardSkin.body(card, Vector2(300,420),MainBoard.card_summary(id),MainBoard.category_label(card),true)
+		var actual := face.find_child("CardArt",true,false) as TextureRect
+		check(actual != null and actual.texture == entry["texture"], "Card detail uses the live card art, including table versions: %s" % id)
+		face.free()
+	check(CardSkin.art_path(&"ACT_16").ends_with("ACT_16_LETHE_MIB_V04.png"), "Amnesia Beam never falls back to the old IMMUNE placeholder")
+	card_book.free()
+	for role: StringName in [&"back", &"page_next", &"photo_corner"]:
+		var texture: AtlasTexture = Rulebook.NAV_ART.texture(role)
+		check(texture.atlas.get_width() <= 256 and texture.atlas.get_height() <= 256, "Painted navigation remains lightweight: %s" % role)
+		check(Rect2(Vector2.ZERO, texture.atlas.get_size()).encloses(texture.region), "Painted navigation crop stays inside its source: %s" % role)
 	var parent := Control.new()
 	parent.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(parent)
@@ -153,6 +169,16 @@ func run() -> void:
 				if not board_chapter:
 					check(face.find_children("*","RichTextLabel",true,false).is_empty(),"UI-25: list cards carry no long description (chapter %d)" % chapter)
 					check(face.find_child("ListName",true,false)!=null and face.find_child("CategoryBadge",true,false)!=null and face.find_child("ListArt",true,false)!=null,"UI-25: picture + name plate + category badge (chapter %d)" % chapter)
+					var paper := face.get_node("PaintedCardPaper") as TextureRect
+					var art := face.get_node("ListArt") as Control
+					var marker := tile.get_meta("marker") as Control
+					check(Rect2(Vector2.ZERO,extent).encloses(Rect2(marker.position,marker.size)), "Selection never protrudes outside the card")
+					check(face.get_theme_stylebox("normal") is StyleBoxEmpty and marker.get_theme_stylebox("panel") is StyleBoxEmpty, "One painted rim replaces stacked geometric card borders")
+					check(not (art.get_node("Outline") as Control).visible and not (art.get_node("Shadow") as Control).visible, "No duplicate illustration outline or shadow")
+					marker.show()
+					check(bool((paper.material as ShaderMaterial).get_shader_parameter("selected")), "Selection changes the existing painted rim")
+					marker.hide()
+					check(not bool((paper.material as ShaderMaterial).get_shader_parameter("selected")), "Deselection restores the category rim")
 			await capture("chapter_%d_%d" % [chapter,resolution.x])
 		book.show_spread(Rulebook.LAW_SPREAD)
 		await frames()
@@ -221,6 +247,15 @@ func run() -> void:
 		var inset := book._book_inset.get_global_rect()
 		check(inset.encloses(book._spread_root.get_node("PhotoSheet").get_global_rect()) and inset.encloses(book._page.get_global_rect()),"Both pages stay inside the book")
 		check(book._spread_root.get_node("PhotoSheet/PhotoCorners")!=null,"Sheet has the four photo corners")
+		for navigation: Button in [book._stage.get_node("CloseBook"), book._arrow_prev, book._arrow_next]:
+			var image := navigation.get_node("PaintedNavigation") as TextureRect
+			check(navigation.get_theme_stylebox("normal") is StyleBoxEmpty, "Complete painted buttons bypass nine-slice deformation")
+			check(image.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED and image.mouse_filter == Control.MOUSE_FILTER_IGNORE, "Navigation keeps artwork proportions and passes pointer input")
+			navigation.button_down.emit()
+			check(is_equal_approx(image.position.y, 2.0), "Pressed artwork settles without moving its hitbox")
+			navigation.button_up.emit()
+			check(is_zero_approx(image.position.y), "Released artwork returns to center")
+		check((book._arrow_prev.get_node("PaintedNavigation") as TextureRect).flip_h and not (book._arrow_next.get_node("PaintedNavigation") as TextureRect).flip_h, "Page directions share one matching painted source")
 		var visual := book._sheet_column.find_child("DetailVisual",true,false) as Control
 		check(visual!=null and visual.size.x>=359.5 and visual.size.y>=359.5,"Left visual frame is 360x360")
 		var boxes := book._page_column.find_children("InfoBox","",true,false)

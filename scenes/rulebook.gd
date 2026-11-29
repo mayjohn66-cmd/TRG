@@ -23,6 +23,8 @@ const FRAME_EDGE: Color = Color("5fc9a0")
 const TEAL: Color = Color("7cc4b4")
 const TEAL_DARK: Color = Color("4a9a8a")
 const VISUALS = preload("res://scenes/rulebook_visuals.gd")
+const NAV_ART = preload("res://scenes/rulebook_navigation_art.gd")
+const CATALOG_ART = preload("res://scenes/rulebook_catalog_art.gd")
 const BOARD_PREVIEW_DIR: String = "res://assets/ui/trickcal/board_preview/"
 const DARK_INK: Color = Color("3a2f1f")
 ## 법전 장 (도감 묶음의 법전 탭)과 보드판 장, 카드 장.
@@ -531,15 +533,7 @@ func _build_header() -> void:
 	var back_button := Button.new()
 	back_button.name = "CloseBook"
 	back_button.focus_mode = Control.FOCUS_NONE
-	HubArt.button(back_button, &"round_button", 80)
-	var chevron := HubArt.icon(&"next")
-	chevron.flip_h = true
-	chevron.set_anchors_preset(Control.PRESET_FULL_RECT)
-	chevron.offset_left = 16
-	chevron.offset_top = 14
-	chevron.offset_right = -16
-	chevron.offset_bottom = -14
-	back_button.add_child(chevron)
+	NAV_ART.button(back_button, &"back")
 	back_button.pressed.connect(back)
 	_place(back_button, Vector2(24, 18), Vector2(72, 72))
 	_title = HubKit.outlined("규칙 도감", 50, Color.WHITE, Color("3a3250"), 12)
@@ -1244,14 +1238,19 @@ func _picture_tile(data: Dictionary, on_pick: Callable) -> Control:
 	# 지금 보고 있는 항목: 꼬리표 대신 눈에 띄는 색의 굵은 외곽선
 	var marker := Panel.new()
 	marker.name = "SelectedOutline"
-	# 외곽선 모서리는 카드 모서리와 같은 둥글기로, 1px 바깥까지 덮어 카드 테두리가 모서리 틈으로 비치지 않게 한다
-	marker.add_theme_stylebox_override("panel", _box(Color(0, 0, 0, 0), SELECTED_OUTLINE, 6, card_radius + 1))
-	marker.position = -Vector2.ONE  # 목록 스크롤에 잘리지 않게 거의 카드 안쪽에 그린다
-	marker.size = card_size + Vector2.ONE * 2.0
+	# The selection state stays within the card; regular tiles recolor one painted rim.
+	marker.add_theme_stylebox_override("panel", _box(Color(0, 0, 0, 0), SELECTED_OUTLINE, 4, card_radius))
+	marker.position = Vector2.ZERO
+	marker.size = card_size
 	marker.z_index = 6
 	marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	marker.visible = false
 	holder.add_child(marker)
+	if not data.has("board_id"):
+		# Selection changes the same painted rim, rather than stacking an outer box.
+		marker.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		var face := holder.get_node("ListCard") as Button
+		marker.visibility_changed.connect(func() -> void: CATALOG_ART.select(face, marker.visible, SELECTED_OUTLINE))
 	holder.set_meta("marker", marker)
 	# 오른쪽 위 [보드 1/4 ▶] 칩으로 다른 보드판의 법전을 본다 (UI-06: 무엇을 넘기는지 바로 보이게).
 	if data.has("augment") and _has_board_variant(AugmentRegistry.get_def(data["augment"])):
@@ -1326,23 +1325,14 @@ func _list_card(data: Dictionary, extent: Vector2) -> Button:
 	card.custom_minimum_size = extent
 	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	card.tooltip_text = str(data["title"])
-	for state: String in ["normal", "hover", "pressed"]:
-		var skin := StyleBoxFlat.new()
-		skin.bg_color = Color("fffdf6") if state != "hover" else Color.WHITE
-		skin.border_color = tone if state != "pressed" else tone.darkened(0.2)
-		skin.set_border_width_all(4)
-		skin.set_corner_radius_all(16)
-		skin.shadow_color = Color(tone.darkened(0.5), 0.25)
-		skin.shadow_size = 3 if state == "hover" else 2
-		skin.shadow_offset = Vector2(0, 2)
-		skin.anti_aliasing = true
-		card.add_theme_stylebox_override(state, skin)
-	card.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	CATALOG_ART.apply(card, tone)
 	var pad: float = round(8.0 * unit)
 	var plate_h: float = round(40.0 * unit)
 	var art_size := Vector2(extent.x - pad * 2.0, extent.y - pad * 3.0 - plate_h)
 	var art: Control = _rounded_art(_picture(data, art_size), art_size, 12, tone.lightened(0.35))
 	art.name = "ListArt"
+	art.get_node("Outline").hide()
+	art.get_node("Shadow").hide()
 	art.position = Vector2(pad, pad)
 	card.add_child(art)
 	var badge := Label.new()
@@ -1372,7 +1362,7 @@ func _list_card(data: Dictionary, extent: Vector2) -> Button:
 	name_label.text = str(data["title"])
 	name_label.add_theme_font_size_override("font_size", roundi(18.0 * unit))
 	name_label.add_theme_color_override("font_color", Color("3a2f1f"))
-	name_label.add_theme_stylebox_override("normal", LobbyTheme.style(Color.WHITE, tone.lightened(0.45), 2, 10, 0, 0))
+	name_label.add_theme_stylebox_override("normal", LobbyTheme.style(Color.WHITE, Color.TRANSPARENT, 0, 10, 0, 0))
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_label.clip_text = true
@@ -1653,6 +1643,7 @@ func _build_spread() -> void:
 	_spread_root.add_child(sheet)
 	var corners := PhotoCorners.new()
 	corners.name = "PhotoCorners"
+	corners.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	corners.set_anchors_preset(Control.PRESET_FULL_RECT)
 	corners.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sheet.add_child(corners)
@@ -1704,19 +1695,12 @@ func _build_arrows() -> void:
 	_place(_arrow_next, Vector2(STAGE.x - SIDE_GUTTER - 18.0 - ARROW_RIGHT_GAP, ARROW_POS_Y), ARROW_SIZE)
 
 
-func _edge_arrow(node_name: String, glyph: String, direction: int) -> Button:
+func _edge_arrow(node_name: String, _glyph: String, direction: int) -> Button:
 	var button := Button.new()
 	button.name = node_name
-	button.text = glyph
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.add_theme_font_size_override("font_size", 30)
-	for state: String in ["normal", "hover", "pressed"]:
-		var fill: Color = Color.WHITE if state == "normal" else (Color("eafaf5") if state == "hover" else Color("c8eee2"))
-		button.add_theme_stylebox_override(state, LobbyTheme.style(fill, TEAL_DARK, 3, 12, 0, 0))
-	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	for key: String in ["font_color", "font_hover_color", "font_pressed_color"]:
-		button.add_theme_color_override(key, TEAL_DARK.darkened(0.2))
+	NAV_ART.button(button, &"page_next", direction < 0)
 	button.pressed.connect(step.bind(direction))
 	return button
 
@@ -2644,7 +2628,7 @@ func _ch_capture() -> Dictionary:
 			"summary": "내 말이 [b]남이 깐 함정[/b]에 걸렸을 때 써요. 내 차례에 걸려도 쓸 수 있어요.",
 			"rows": [["막는 방법", "카드마다 달라요: 함정을 부수고 더 전진 · 함정을 무효로 하고 설치자의 카드 빼앗기 · 그 함정 카드를 내 손패로"]],
 			"points": ["내가 깐 함정에 내 말이 걸린 건 막을 수 없어요"]},
-		{"title": "만능 방어", "texture": TextureCache.fetch("res://assets/cards/CNT_01.png"), "art": &"defense", "tone": Color("74c0fc"), "chips": ["무엇이든"],
+		{"title": "만능 방어", "texture": TextureCache.fetch(CardSkin.art_path(&"CNT_01")), "art": &"defense", "tone": Color("74c0fc"), "chips": ["무엇이든"],
 			"summary": "잡기·공격 카드·함정 [b]어떤 공격이든[/b] 막아요. 공격한 사람의 차례를 통째로 되감고 그 차례를 끝내요.",
 			"points": ["되감아도 손패는 돌아오지 않아요", "순위가 정해졌다면 순위도 그때로 돌아가요"]},
 		{"title": "함정 카드", "art": &"trap_card", "tone": Color("b197fc"), "chips": ["칸에 깔기", "한 칸에 하나"],
@@ -2818,7 +2802,7 @@ func _ch_cards() -> Dictionary:
 				tone = Color("2f9a85")
 				rows.append(["방법", "상단 코너에 중립 기물을 불러내요 · 라운드 끝마다 움직여요"])
 		var quote: String = GameData.text("cards", card_id, "parody_quote")
-		var data: Dictionary = {"title": card.display_name, "card": card_id, "texture": TextureCache.fetch("res://assets/cards/%s.png" % card_id), "icon": &"book", "tone": tone,
+		var data: Dictionary = {"title": card.display_name, "card": card_id, "texture": TextureCache.fetch(CardSkin.art_path(card_id)), "icon": &"book", "tone": tone,
 			"chips": [MainBoard.category_label(card), "%d장" % int(CardRegistry.DECK_COMPOSITION[card_id])],
 			"summary": MainBoard.card_summary(card_id).replace("\n", " "),
 			"rows": rows}
@@ -2925,19 +2909,15 @@ static func _join_tiles(tiles: Array) -> String:
 
 ## 흰 사진 시트 네 모서리의 사진 코너 장식 (UI-22).
 class PhotoCorners extends Control:
-	const FILL := Color("e8dcbc")
-	const EDGE := Color("c9b78c")
 	const SIDE := 30.0
 	const INSET := 6.0
 
 	func _draw() -> void:
 		for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
 			var origin := Vector2(INSET + corner.x * (size.x - INSET * 2.0), INSET + corner.y * (size.y - INSET * 2.0))
-			var along_x := Vector2(SIDE * (1.0 - corner.x * 2.0), 0)
-			var along_y := Vector2(0, SIDE * (1.0 - corner.y * 2.0))
-			var points := PackedVector2Array([origin, origin + along_x, origin + along_y])
-			draw_colored_polygon(points, FILL)
-			draw_polyline(PackedVector2Array([origin + along_x, origin + along_y]), EDGE, 1.5, true)
+			draw_set_transform(origin, 0.0, Vector2.ONE - corner * 2.0)
+			draw_texture_rect(Rulebook.NAV_ART.texture(&"photo_corner"), Rect2(Vector2.ZERO, Vector2.ONE * SIDE), false)
+		draw_set_transform(Vector2.ZERO)
 
 
 # ---------------------------------------------------------------------------

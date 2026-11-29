@@ -1,0 +1,36 @@
+{
+  "date": "2026-11-30",
+  "generator": "native image_gen",
+  "scope": "Rulebook only. Existing 72x72 back / 44x64 page-arrow hitboxes and photo-corner 30px placement unchanged.",
+  "assets": [
+    {
+      "name": "back",
+      "file": "back.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-7ccd1781-b730-4e69-a4ce-685410907c05.png",
+      "prompt": "Production game UI button sprite, a SINGLE perfectly circular lime-green back button with a centered broad ivory LEFT arrow. Use attached green blank button only for palette and cream rim styling. Exact front orthographic view, completely symmetric round disc, smooth continuous curved circumference, constant-width creamy ivory outer rim and a fine dark olive inner outline. Clean confident hand-painted game illustration with gentle soft lime shading, one restrained upper-left highlight, shallow warm shadow at lower edge. The chunky left arrow has round ends, dark olive outline, perfectly centered with generous space. Friendly cozy Korean chibi fantasy UI, polished and readable at 72 pixels. No faceted polygon circle, no wobbly or dented outline, no skew, no tilted perspective, no shiny plastic gloss, no bevel chunks, no letters or labels, no additional decorations. Whole button fully visible on transparent background, centered square canvas, 12 percent transparent margin on every side. Only one button.",
+      "sha256": "1f80bef6514500323466bbc90096649381e71647c5a16b3b69c762f6b8bd1c42"
+    },
+    {
+      "name": "page_next",
+      "file": "page_next.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-b0b3b2ab-e6b7-469a-807b-fdcf3d5444cb.png",
+      "prompt": "A single small painted game UI NEXT PAGE button on transparent background. Front-facing upright rounded rectangular ceramic-paper tab, width-to-height ratio EXACTLY 44:64. Warm ivory cream fill, softly shaded beige thin outer edge, dark muted teal thin smooth outline, gently rounded corners, one broad short RIGHT-pointing chevron centered, chevron drawn with thick dark teal rounded strokes and generous padding. Cozy storybook album UI with subtle hand-painted surface, not flat programmer geometry, restrained material shading only; extremely readable at 44x64 pixels. Straight vertical sides and symmetrical clean rounded corners, no warping, no tilted perspective, no glossy plastic, no bevelled metal, no letters, no text, no decorations, no arrow stem, no circle. One button only centered on square transparent canvas, fully visible with plenty of empty margin. Its silhouette must remain a tall compact rounded rectangle, not a square.",
+      "sha256": "78538604ba70afc65cd44f0aa603e1da14b1a5fd070e74fae6c095e0718b8a2c"
+    },
+    {
+      "name": "photo_corner",
+      "file": "photo_corner.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-0e75c9c9-08d2-424b-bd67-d330f855b4e1.png",
+      "prompt": "One tiny photo-album corner mount sprite on transparent background, TOP LEFT orientation. A simple warm ivory folded paper triangular corner, right angle at upper-left, short horizontal top edge and vertical left edge, diagonal opening edge running from lower-left to upper-right. Delicate beige fold seam and shallow soft shadow inside the diagonal lip make it clearly layered paper holding a photograph. Restrained cozy hand-painted game UI art, clean smooth cut edges, subtly soft paper grain. Nearly flat frontal view, no perspective tilt. Equally long horizontal and vertical legs, compact square footprint, fully visible with transparent padding. It will display at only 30x30 pixels so avoid tiny detail. No photograph, no frame, no sheet, no words, no icons, no gold metal, no thick black outlines, no isolated extra shapes. Single pale paper corner mount only.",
+      "sha256": "5ed597c9f62d1129cd5ec005699e6856e6f6dbae5ab2952c35cea69ac0059e3b"
+    }
+  ],
+  "runtime": {
+    "size_limit": 256,
+    "mipmaps": true,
+    "lossy_quality": 0.85
+  },
+  "implementation": "Complete button art uses KEEP_ASPECT_CENTERED rather than 9-slice. Crop coordinates in scenes/rulebook_navigation_art.gd measured from alpha row/column coverage; raw source pixels preserved. Photo corners reuse one flipped painted sheet corner.",
+  "runtime_bytes": 47238,
+  "validation": "ui_rulebook_scroll_test 2567 checks; GLOBAL_BUTTON_FEEDBACK_OK; native normal/hover/pressed and catalog/basic/detail captures reviewed"
+}
