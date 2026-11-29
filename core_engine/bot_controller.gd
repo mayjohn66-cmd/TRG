@@ -333,6 +333,14 @@ func _step_select() -> void:
 	if pawn_id == -1:
 		manager.force_timeout()
 		return
+	var excluded: int = manager.split_excluded_pawn(player_id)
+	if pawn_id == excluded:  # 그림자 분신술: 나머지는 다른 말로 (가장 앞선 다른 말)
+		var others: Array[PlayerPawn] = []
+		for other: PlayerPawn in manager.state.selectable_pawns(player_id, manager.move_queue[0]):
+			if other.entity_id != excluded:
+				others.append(other)
+		others.sort_custom(func(a: PlayerPawn, b: PlayerPawn) -> bool: return manager.state.pawn_progress_distance(a) < manager.state.pawn_progress_distance(b))
+		pawn_id = others[0].entity_id
 	var pick: Dictionary = {"pawn_id": pawn_id}
 	if manager.can_split_roll(player_id):
 		pick["split"] = maxi(1, int(manager.move_queue[0]) / 2)  # 그림자 분신술: 반씩 나눈다

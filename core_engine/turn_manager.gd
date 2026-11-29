@@ -550,6 +550,13 @@ func _handle_select_pawn(actor: int, params: Dictionary) -> void:
 	_execute_move(pawn)
 
 
+## 그림자 분신술로 나눈 나머지를 지금 고르는 중이면 다시 고를 수 없는 첫 말 id (없거나 그 말밖에 없으면 -1).
+func split_excluded_pawn(player_id: int) -> int:
+	if state == null or not state.shadow_first.has(player_id) or state.selectable_pawns(player_id, _queued_dice()).size() <= 1:
+		return -1
+	return int(state.shadow_first[player_id])
+
+
 ## 그림자 분신술로 지금 눈금을 나눌 수 있는가: 카드 효과가 걸려 있고 눈금이 2칸 이상이며 움직일 수 있는 말이 2개 이상 (아니면 일반 이동).
 func can_split_roll(player_id: int) -> bool:
 	return state != null and bool(state.shadow_clone.get(player_id, false)) and current_state == State.PHASE_SELECT_PAWN \
@@ -1946,7 +1953,10 @@ func _auto_select_pawn() -> void:
 			return
 	var best: PlayerPawn = null
 	var best_distance: int = 1 << 30
+	var excluded: int = split_excluded_pawn(current_player_id())
 	for pawn: PlayerPawn in state.selectable_pawns(current_player_id(), _queued_dice()):
+		if pawn.entity_id == excluded:
+			continue  # 그림자 분신술: 나머지는 다른 말로
 		var distance: int = state.pawn_progress_distance(pawn)
 		if distance < best_distance:
 			best_distance = distance

@@ -249,9 +249,9 @@ func test_card_registry_has_thirty_two_cards_and_the_default_deck() -> void:
 		check(card != null and card.card_id == card_id, "카드 %s 등록" % card_id)
 		var key: String = "corner" if card.corner_only else str(card.category)
 		counts[key] = int(counts.get(key, 0)) + 1
-	check_eq(CardRegistry.DECK_COMPOSITION.size(), 53, "카드 53종 (1.4.0 계획대로 포함, v1.1 + TRPG 확장 6종 + 1.3 신규 7종: 성게·이프리트·피라 대출·회유책·수은 가드·민트초코·긴급수리)")
-	check_eq([counts.get(str(GameEnums.CardCategory.COUNTER)), counts.get(str(GameEnums.CardCategory.INSTANT)), counts.get(str(GameEnums.CardCategory.TRAP)), counts.get("corner"), counts.get(str(GameEnums.CardCategory.SUMMON))], [12, 24, 8, 5, 4], "방어 12 · 즉발 24 · 함정 8 · 코너 함정 5 · 소환 4")
-	check_eq(CardRegistry.default_deck().size(), 90, "기본 덱 90장 (1.4.0 계획대로 1 포함, 80 + 1.3 신규: 성게 2 · 이프리트 1 · 피라 대출 1 · 회유책 1 · 수은 가드 2 · 민트초코 1 · 긴급수리 1)")
+	check_eq(CardRegistry.DECK_COMPOSITION.size(), 58, "카드 58종 (1.4.0 신규 6종: 계획대로·역주행 표지판·서버 롤백·핵폭탄·변신!·그림자 분신술, v1.1 + TRPG 확장 6종 + 1.3 신규 7종: 성게·이프리트·피라 대출·회유책·수은 가드·민트초코·긴급수리)")
+	check_eq([counts.get(str(GameEnums.CardCategory.COUNTER)), counts.get(str(GameEnums.CardCategory.INSTANT)), counts.get(str(GameEnums.CardCategory.TRAP)), counts.get("corner"), counts.get(str(GameEnums.CardCategory.SUMMON))], [12, 28, 9, 5, 4], "방어 12 · 즉발 28 · 함정 9 · 코너 함정 5 · 소환 4")
+	check_eq(CardRegistry.default_deck().size(), 100, "기본 덱 100장 (1.4.0 신규 11장 = 2·2·2·2·1·2, D5; 80 + 1.3 신규: 성게 2 · 이프리트 1 · 피라 대출 1 · 회유책 1 · 수은 가드 2 · 민트초코 1 · 긴급수리 1)")
 
 
 func test_act_06_objection_resets_one_victory_record() -> void:

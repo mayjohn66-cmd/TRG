@@ -3715,3 +3715,17 @@ TRPG,TRPG,TRPG
 기타 방어: 막지 않고 그대로 맞는 대신 보상,Misc Guard: take the hit as is and get a reward,その他ガード：防がずにそのまま受ける代わりに報酬
 그대로 맞고 카드 3장,"Take the hit, draw 3",そのまま受けてカード3枚
 [기타 방어] 공격·잡기·함정을 막지 않고 그대로 받는 대신 카드 3장 획득,"[Misc Guard] Take the attack, capture or trap as is, and draw 3 cards instead.",[その他ガード] 攻撃・捕獲・罠を防がずにそのまま受ける代わりにカードを3枚獲得
+나누지 않고 %d칸 모두,"All %d spaces, no split",分けずに%dマス全部
+그림자 분신술! 이 말이 먼저 갈 칸 수,Shadow Clone! Spaces for this pawn first,影分身の術！この駒が先に進むマス数
+%d칸 + %d칸,%d + %d spaces,%dマス + %dマス
+주의: 내 말·손패도 피해를 입을 수 있음,Caution: Your own pawns and hand can be hit too,注意：自分の駒・手札も被害を受ける可能性あり
+내 말·손패도 피해를 입을 수 있음,Your own pawns and hand can be hit too,自分の駒・手札も被害を受ける可能性あり
+전원 공용 손패! %d번째 라운드 증강전이 끝날 때까지 모두의 손패가 공용 손패 하나로 합쳐집니다,"Shared Hand for All! Until the augment draft of round %d ends, everyone's hands are one shared hand",全員共用手札！%dラウンド目の増強戦が終わるまで全員の手札が1つの共用手札にまとまります
+핑거 스냅! 모두의 손패 절반이 재가 되어 흩어졌습니다,Finger Snap! Half of everyone's hand crumbles to dust,フィンガースナップ！全員の手札の半分が塵になって散りました
+전원 공용 손패,Shared Hand for All,全員共用手札
+핑거 스냅,Finger Snap,フィンガースナップ
+"◆ 다음 증강전까지 모두의 손패가 중앙 공용 손패(최대 10장)로 합쳐진다
+◆ 자기 차례에 누구나 먼저 꺼내 쓴다 · 방어 카드는 맞은 사람이 꺼내 쓴다","◆ Until the next augment draft, everyone's hands merge into one central shared hand (max 10)
+◆ Anyone may grab and play from it on their own turn · a defense card is taken by the player who was hit","◆ 次の増強戦まで全員の手札が中央の共用手札（最大10枚）にまとまる
+◆ 自分の番に誰でも先に取って使える・防御カードは攻撃された人が取って使う"
+◆ 모든 플레이어(나 포함) 손패의 절반(내림)을 무작위로 소각 (덱 맨 밑으로),◆ Every player (you too) burns half of their hand (rounded down) at random (to the bottom of the deck),◆ 全プレイヤー（自分も含む）の手札の半分（切り捨て）をランダムに焼却（山札の一番下へ）
