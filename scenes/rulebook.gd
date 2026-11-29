@@ -1873,9 +1873,12 @@ func _board_map(board_id: StringName) -> Control:
 		var pair := HBoxContainer.new()
 		pair.add_theme_constant_override("separation", 4)
 		pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var swatch := ColorRect.new()
-		swatch.color = item[0]
-		swatch.custom_minimum_size = Vector2(12, 12)
+		var swatch := TextureRect.new()
+		swatch.texture = VISUALS.texture(item[2])
+		swatch.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		swatch.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		swatch.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		swatch.custom_minimum_size = Vector2(18, 18)
 		swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pair.add_child(swatch)
@@ -2215,13 +2218,28 @@ func _chip(text: String, tone: Color) -> Control:
 	chip.text = text
 	chip.add_theme_font_size_override("font_size", 15)
 	chip.add_theme_color_override("font_color", Color.WHITE)
-	chip.add_theme_stylebox_override("normal", _box(tone.darkened(0.12), tone.darkened(0.3), 0, 9, 0, 0))
+	chip.add_theme_stylebox_override("normal", _smooth_box(tone.darkened(0.12), tone.darkened(0.3), 1, 12))
+	chip.add_theme_color_override("font_outline_color", tone.darkened(0.55))
+	chip.add_theme_constant_override("outline_size", 1)
 	chip.get_theme_stylebox("normal").content_margin_left = 10
 	chip.get_theme_stylebox("normal").content_margin_right = 10
 	chip.get_theme_stylebox("normal").content_margin_top = 2
 	chip.get_theme_stylebox("normal").content_margin_bottom = 2
 	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return chip
+
+
+## Small live UI shapes avoid resampling a low-resolution nine-slice border.
+static func _smooth_box(fill: Color, edge: Color, width: int, radius: int) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = fill
+	box.border_color = edge
+	box.set_border_width_all(width)
+	box.set_corner_radius_all(radius)
+	box.corner_detail = 16
+	box.anti_aliasing = true
+	box.anti_aliasing_size = 1.0
+	return box
 
 
 ## 두 칸 표: 왼쪽은 색 꼬리표(조건·이름), 오른쪽은 결과. 행 하나는 [왼쪽, 오른쪽] 또는 [그림, 왼쪽, 오른쪽].
@@ -2944,12 +2962,35 @@ class MiniBoard extends Control:
 	## true면 도감 상세의 고대비 칸 지도 (UI-23).
 	var contrast: bool = false
 
-	## 칸 지도 아래 한두 줄 범례: [색, 이름].
+	func _init() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+	## Use the same approved special-tile pictures as the rest of the rulebook.
+	func tile_art(index: int, layout: Dictionary) -> StringName:
+		var def := BoardCatalog.def_of(board_id if board_id != &"" else BoardSpec.board_id)
+		for slot: String in ["shop", "portal"]:
+			var kind := BoardCatalog.tile_kind(def[slot])
+			if (layout.get(str(kind.get("tiles_key", "bakery_tiles")), []) as Array).has(index):
+				return (kind.get("rulebook", {}) as Dictionary).get("art", &"")
+		return &"boost" if (layout["dash_tiles"] as Array).has(index) else &""
+
+	static func warp_links(layout: Dictionary) -> Array:
+		var links: Array = []
+		var seen: Dictionary = {}
+		for from_tile: int in (layout.get("portal_warp_targets", {}) as Dictionary):
+			var to_tile := int(layout["portal_warp_targets"][from_tile])
+			var key := Vector2i(mini(from_tile,to_tile),maxi(from_tile,to_tile))
+			if seen.has(key):continue
+			seen[key]=true
+			links.append(Vector2i(from_tile,to_tile))
+		return links
+
+	## 칸 지도 아래 한두 줄 범례: [색, 이름, 공용 그림 키].
 	static func contrast_legend(id: StringName) -> Array:
 		var def: Dictionary = BoardCatalog.def_of(id)
 		var layout: Dictionary = BoardCatalog.layout_of(id)
 		var shop: Dictionary = BoardCatalog.tile_kind(def["shop"])
-		var items: Array = [[HC_START, L10n.t("출발")], [HC_SHOP, L10n.t(str(shop["name"]))]]
+		var items: Array = [[HC_START, L10n.t("출발"), &"corner"], [HC_SHOP, L10n.t(str(shop["name"])), shop["rulebook"]["art"]]]
 		if def["portal"] != def["shop"]:
 			var portal: Dictionary = BoardCatalog.PORTAL_KINDS.get(def["portal"], BoardCatalog.tile_kind(def["portal"]))
 			var label: String = L10n.t(str(portal["name"]))
@@ -2960,8 +3001,8 @@ class MiniBoard extends Control:
 					if not parts.has("%d↔%d" % [int(warps[from_tile]), from_tile]):  # 양방향 옷장은 한 번만
 						parts.append("%d↔%d" % [from_tile, int(warps[from_tile])])
 				label = "%s (%s)" % [label, ", ".join(parts)]
-			items.append([HC_DEVICE, label])
-		return items + [[HC_BOOST, L10n.t("부스터")], [HC_HALFWAY, L10n.t("반환점")], [HC_CORNER, L10n.t("코너")]]
+			items.append([HC_DEVICE, label, portal["rulebook"]["art"]])
+		return items + [[HC_BOOST, L10n.t("부스터"), &"boost"], [HC_HALFWAY, L10n.t("반환점"), &"halfway"], [HC_CORNER, L10n.t("코너"), &"corner"]]
 
 	## 고대비 칸 색과 칸 위 글 (일반 칸은 빈 칸, 글 없음).
 	func _contrast_of(index: int, layout: Dictionary) -> Array:
@@ -3022,21 +3063,20 @@ class MiniBoard extends Control:
 
 	func _draw() -> void:
 		var layout: Dictionary = _layout()
-		draw_style_box(Rulebook.VISUALS.panel(Color("e8f5c8"), 22), Rect2(Vector2.ZERO, size))
+		draw_style_box(Rulebook._smooth_box(Color("e8f5c8"), Color("afbd94"), 2, 22), Rect2(Vector2.ZERO, size))
 		var font: Font = get_theme_default_font()
 		var unit: float = size.x / 440.0
-		var warps: Dictionary = layout.get("portal_warp_targets", {})
-		for from_tile: int in warps.keys():
-			_dashed(from_tile, int(warps[from_tile]), unit)
+		for link: Vector2i in warp_links(layout):
+			_dashed(link.x, link.y, unit)
 		if contrast:
 			_draw_contrast(layout, font, unit)
 			return
 		for index: int in BoardSpec.tile_count:
-			var center: Vector2 = _tile_pos(index)
+			var center: Vector2 = _tile_pos(index).round()
 			var corner: bool = (layout["corner_tiles"] as Array).has(index)
 			var side: float = (44.0 if corner else 34.0) * unit
 			var fill: Color = _fill_of(index, layout)
-			draw_style_box(Rulebook.VISUALS.panel(fill, 9 if not corner else 12), Rect2(center - Vector2(side, side) / 2.0, Vector2(side, side)))
+			draw_style_box(Rulebook._smooth_box(fill, fill.darkened(0.25), 1, 9 if not corner else 12), Rect2(center - Vector2(side, side) / 2.0, Vector2(side, side)))
 			var label: String = L10n.t("출발") if index == 0 else str(index)
 			var px: int = int(round((15.0 if corner else 13.0) * unit))
 			var width: float = font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
@@ -3045,9 +3085,9 @@ class MiniBoard extends Control:
 	func _draw_contrast(layout: Dictionary, font: Font, unit: float) -> void:
 		var px: int = maxi(12, roundi(15.0 * unit))
 		for index: int in BoardSpec.tile_count:
-			var center: Vector2 = _tile_pos(index)
+			var center: Vector2 = _tile_pos(index).round()
 			var corner: bool = (layout["corner_tiles"] as Array).has(index)
-			var side: float = (48.0 if corner else 36.0) * unit
+			var side: float = roundf((48.0 if corner else 36.0) * unit)
 			var look: Array = _contrast_of(index, layout)
 			var rect := Rect2(center - Vector2(side, side) / 2.0, Vector2(side, side))
 			var box := StyleBoxFlat.new()
@@ -3056,7 +3096,15 @@ class MiniBoard extends Control:
 			box.border_color = Color("c9b78c") if str(look[1]) == "" else (look[0] as Color).darkened(0.3)
 			box.set_border_width_all(1 if str(look[1]) == "" else 2)
 			box.anti_aliasing = true
+			box.corner_detail = 16
 			draw_style_box(box, rect)
+			var role := tile_art(index,layout)
+			if role != &"" and Rulebook.VISUALS.has(role):
+				var texture := Rulebook.VISUALS.texture(role)
+				var scale_factor := side * 0.80 / maxf(texture.get_width(),texture.get_height())
+				var extent := texture.get_size() * scale_factor
+				draw_texture_rect(texture,Rect2(center-extent*0.5,extent),false)
+				continue
 			var label: String = str(look[1])
 			if label == "":
 				continue
@@ -3069,8 +3117,13 @@ class MiniBoard extends Control:
 	func _dashed(from_tile: int, to_tile: int, unit: float) -> void:
 		var a: Vector2 = _tile_pos(from_tile)
 		var b: Vector2 = _tile_pos(to_tile)
-		draw_dashed_line(a, b, WARP_LINE, 3.5 * unit, 9.0 * unit, true)
 		var dir: Vector2 = (b - a).normalized()
 		var side: Vector2 = Vector2(-dir.y, dir.x)
-		var tip: Vector2 = b - dir * 20.0 * unit
-		draw_colored_polygon(PackedVector2Array([tip, tip - dir * 12.0 * unit + side * 7.0 * unit, tip - dir * 12.0 * unit - side * 7.0 * unit]), WARP_LINE)
+		var start := a + dir * 25.0 * unit
+		var finish := b - dir * 25.0 * unit
+		draw_dashed_line(start, finish, WARP_LINE, maxf(2.0,2.8*unit), 10.0*unit, true, true)
+		for endpoint: int in 2:
+			var tip := finish if endpoint==0 else start
+			var inward := -dir if endpoint==0 else dir
+			var points := PackedVector2Array([tip+inward*9.0*unit+side*5.0*unit,tip,tip+inward*9.0*unit-side*5.0*unit])
+			draw_polyline(points,WARP_LINE,maxf(2.0,2.8*unit),true)

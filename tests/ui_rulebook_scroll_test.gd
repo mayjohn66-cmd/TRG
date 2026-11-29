@@ -80,6 +80,29 @@ func run() -> void:
 	# Approved icon family once existed only in an uncommitted art checkout.
 	# Exercise the actual rulebook renderer, not merely file presence.
 	var art_book := Rulebook.new()
+	var smooth_chip := art_book._chip("32칸",Color("65b9d7"))
+	var chip_style := smooth_chip.get_theme_stylebox("normal") as StyleBoxFlat
+	check(chip_style!=null and chip_style.anti_aliasing and chip_style.corner_detail>=16,"Small chips use smooth live borders without raster nine-slice shrinkage")
+	smooth_chip.free()
+	for id: StringName in [&"classic",&"monatium",&"belatien",&"spirit_mountain"]:
+		var mini := Rulebook.MiniBoard.new()
+		mini.board_id=id
+		var layout := BoardCatalog.layout_of(id)
+		var definition := BoardCatalog.def_of(id)
+		for slot: String in ["shop","portal"]:
+			var kind := BoardCatalog.tile_kind(definition[slot])
+			for index: int in layout.get(str(kind.get("tiles_key","bakery_tiles")),[]):
+				check(mini.tile_art(index,layout)==kind["rulebook"]["art"],"Special map tile shares its catalog artwork: %s/%s/%d" % [id,slot,index])
+		for index: int in layout["dash_tiles"]:
+			check(mini.tile_art(index,layout)==&"boost","Map boosters use the approved booster icon")
+		check(mini.tile_art(1,layout)==&"","Ordinary map tile stays blank")
+		var links := Rulebook.MiniBoard.warp_links(layout)
+		check(links.size()==(1 if id==&"classic" else 0),"Wardrobe link is drawn once; non-warp boards have none")
+		for link: Vector2i in links:
+			check(layout["portal_warp_targets"][link.x]==link.y,"Displayed warp follows the authoritative board layout")
+		for item: Array in Rulebook.MiniBoard.contrast_legend(id):
+			check(item.size()==3 and Rulebook.VISUALS.has(item[2]),"Every map legend uses an existing approved picture")
+		mini.free()
 	for role: StringName in [&"board", &"capture", &"hidden_trap", &"pawn_ability", &"corner", &"halfway", &"bread", &"wardrobe", &"store", &"vending", &"witch_shop", &"cauldron", &"spirit", &"boost", &"pawn_basics"]:
 		var image := Rulebook._art(role, Vector2(40, 40))
 		var atlas := image.texture as AtlasTexture
