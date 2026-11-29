@@ -3729,3 +3729,13 @@ TRPG,TRPG,TRPG
 ◆ Anyone may grab and play from it on their own turn · a defense card is taken by the player who was hit","◆ 次の増強戦まで全員の手札が中央の共用手札（最大10枚）にまとまる
 ◆ 自分の番に誰でも先に取って使える・防御カードは攻撃された人が取って使う"
 ◆ 모든 플레이어(나 포함) 손패의 절반(내림)을 무작위로 소각 (덱 맨 밑으로),◆ Every player (you too) burns half of their hand (rounded down) at random (to the bottom of the deck),◆ 全プレイヤー（自分も含む）の手札の半分（切り捨て）をランダムに焼却（山札の一番下へ）
+[핵폭탄] %s의 핵폭탄이 %d번 칸에서 터졌습니다! 말 %d개 사출,[Nuke] %s's nuke went off on tile %d! %d pawn(s) launched,[核] %sの核がマス%dで爆発！駒%d個を射出
+핵폭탄이 %d번 칸에서 터졌습니다!,The nuke went off on tile %d!,核がマス%dで爆発しました！
+[그림자 분신술] %d칸 + %d칸으로 나눠 움직입니다. 나머지는 다른 말을 고르세요,[Shadow Clone] Split into %d + %d. Pick another pawn for the rest,[影分身の術] %dマス + %dマスに分けて動きます。残りは別の駒を選んでください
+[전원 공용 손패] 공용 손패를 꼴찌부터 1장씩 나눠 가졌습니다,[Shared Hand] The shared hand was dealt out one by one from last place,[全員共用手札] 共用手札を最下位から1枚ずつ分け合いました
+공용 손패를 꼴찌부터 나눠 가졌습니다,The shared hand was dealt out from last place,共用手札を最下位から分け合いました
+[서버 롤백] %s의 %s이(가) 덱 맨 밑으로 되돌아갔습니다,[Server Rollback] %s's %s was sent back to the bottom of the deck,[サーバーロールバック] %sの%sが山札の一番下へ戻されました
+카드 1장,1 card,カード1枚
+[핑거 스냅] 딱! 손패 %d장이 재가 되어 흩어졌습니다,[Finger Snap] Snap! %d card(s) crumbled to dust,[フィンガースナップ] パチン！手札%d枚が塵になって散りました
+핑거 스냅! 손패 %d장이 사라졌습니다,Finger Snap! %d card(s) vanished,フィンガースナップ！手札%d枚が消えました
+[전원 공용 손패] 모두의 손패가 공용 손패 %d장으로 합쳐졌습니다 (최대 %d장),[Shared Hand] Everyone's hands merged into a %d-card shared hand (max %d),[全員共用手札] 全員の手札が共用手札%d枚にまとまりました（最大%d枚）

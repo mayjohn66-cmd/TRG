@@ -1541,6 +1541,26 @@ func _bind_state() -> void:
 			_record(guarded.owner_id, "%s 공격 카드를 막았다! (%s)" % [_bq("수은 가드"), _bq("%d번 말" % guarded.slot)], "", true)
 		_refresh_pawn_protection(pawn_id, true)
 		_note_defense_success([pawn_id]))
+	# 1.4.0: 서버 롤백 · 핑거 스냅 · 전원 공용 손패
+	state.card_rolled_back.connect(func(attacker: int, victim: int, card_id: StringName) -> void:
+		var seen: bool = attacker == local_player_id or manager.hotseat_mode
+		var shown: String = "[%s]" % CardRegistry.get_card(card_id).display_name if seen else "카드 1장"
+		_log_line("[서버 롤백] %s의 %s이(가) 덱 맨 밑으로 되돌아갔습니다" % [_player_name(victim), shown], Color("66d9e8"))
+		if _fx_on():
+			Sfx.play(&"warp", -4.0))
+	state.finger_snapped.connect(func(burned: Dictionary) -> void:
+		var total: int = 0
+		for owner: Variant in burned.keys():
+			total += (burned[owner] as Array).size()
+		_log_line("[핑거 스냅] 딱! 손패 %d장이 재가 되어 흩어졌습니다" % total, Color("ffa94d"))
+		_record(-1, "핑거 스냅! 손패 %d장이 사라졌습니다" % total, "", true)
+		if _fx_on():
+			Sfx.play(&"slam")
+			screen_shake(8.0, 0.2))
+	state.shared_hand_merged.connect(func(_counts: Dictionary, pool_size: int) -> void:
+		_log_line("[전원 공용 손패] 모두의 손패가 공용 손패 %d장으로 합쳐졌습니다 (최대 %d장)" % [pool_size, SharedHand.POOL_LIMIT], Color("ffd43b"))
+		if _fx_on():
+			Sfx.play(&"ticket_join"))
 	state.card_burned.connect(func(player_id: int, card_id: StringName, tile: int) -> void:
 		var burned_card: BaseCard = CardRegistry.get_card(card_id)
 		var burned_name: String = burned_card.display_name if burned_card != null else String(card_id)
@@ -3282,6 +3302,52 @@ func _refresh_structures() -> void:
 		# Plant beside the pawn's feet, so Cuee cannot hide her own cucumber.
 		var offset := Vector2(13, -3) if model.kind == &"cucumber" else Vector2(0, -4)
 		model.position = _tile_center(index) + offset * _depth_scale(tile_norm(index).y)
+	_refresh_nuke_marks()
+
+
+## 핵폭탄 예고 (ACT_36, 1.4.0): 예고 칸 바닥의 빨간 레이저 점 + 맥동 경고 링. 설치물이 아니라 따로 그린다.
+var _nuke_marks: Dictionary = {}
+
+
+func _refresh_nuke_marks() -> void:
+	var wanted: Dictionary = {}
+	for nuke: Dictionary in state.nukes:
+		wanted[int(nuke["tile"])] = int(nuke["owner"])
+	for tile: int in _nuke_marks.keys():
+		if not wanted.has(tile) or not is_instance_valid(_nuke_marks[tile]):
+			if is_instance_valid(_nuke_marks[tile]):
+				(_nuke_marks[tile] as Node).queue_free()
+			_nuke_marks.erase(tile)
+	for tile: int in wanted.keys():
+		if _nuke_marks.has(tile):
+			continue
+		var mark := NukeMark.new()
+		mark.name = "NukeMark_%d" % tile
+		mark.color = PLAYER_COLORS.get(int(wanted[tile]), Color("ff6b6b"))
+		_pawn_layer.add_child(mark)
+		_pawn_layer.move_child(mark, 0)
+		mark.position = _tile_center(tile)
+		_nuke_marks[tile] = mark
+		if _fx_on():
+			Sfx.play(&"bounty_mark", -2.0)
+
+
+## 핵폭탄 예고 표시: 바닥의 빨간 점과 퍼지는 경고 링 (그림 파일 없음).
+class NukeMark extends Node2D:
+	var color: Color = Color("ff6b6b")
+
+	func _process(_delta: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		var t: float = fmod(Time.get_ticks_msec() / 1000.0, 1.0)
+		for ring: int in 2:
+			var k: float = fmod(t + ring * 0.5, 1.0)
+			var radius: float = 6.0 + 20.0 * k
+			draw_arc(Vector2.ZERO, radius, 0.0, TAU, 28, Color(1.0, 0.2, 0.2, 0.9 * (1.0 - k)), 2.5, true)
+		draw_arc(Vector2.ZERO, 14.0, 0.0, TAU, 28, color, 1.5, true)
+		draw_circle(Vector2.ZERO, 4.0, Color(1.0, 0.05, 0.05))
+		draw_circle(Vector2.ZERO, 1.6, Color(1, 0.8, 0.8))
 
 
 ## 함정이 깔린 발판의 보라색 깜빡임.
@@ -13185,6 +13251,19 @@ func _on_event(kind: StringName, data: Dictionary) -> void:
 					_log_line("[중립 기물] %s" % result_text, Color("fa5252"))
 					if not caught.is_empty():
 						_record(-1, "%s" % result_text), not caught.is_empty())  # 잡은 말은 처치 컷인·사출로 보인다 (따로 [말을 잡았습니다!] 카드는 띄우지 않는다)
+		&"nuke_detonated":  # 핵폭탄이 감지되었습니다 (1.4.0): 예고 칸과 앞뒤 1칸이 터졌다
+			var victims: Array = data.get("victims", [])
+			_log_line("[핵폭탄] %s의 핵폭탄이 %d번 칸에서 터졌습니다! 말 %d개 사출" % [_player_name(int(data["owner"])), int(data["tile"]), victims.size()], Color("ff6b6b"))
+			_record(int(data["owner"]), "핵폭탄이 %d번 칸에서 터졌습니다!" % int(data["tile"]), "", true)
+			if _fx_on():
+				Sfx.play(&"hero_impact")
+				screen_shake(14.0, 0.22)
+			_refresh_structures()
+		&"shadow_split":  # 그림자 분신술 (1.4.0)
+			_log_line("[그림자 분신술] %d칸 + %d칸으로 나눠 움직입니다. 나머지는 다른 말을 고르세요" % [int(data["first"]), int(data["rest"])], Color("ffd43b"))
+		&"shared_hand_dissolved":  # 전원 공용 손패가 풀렸다 (1.4.0)
+			_log_line("[전원 공용 손패] 공용 손패를 꼴찌부터 1장씩 나눠 가졌습니다", Color("ffd43b"))
+			_record(-1, "공용 손패를 꼴찌부터 나눠 가졌습니다", "", true)
 		&"spiky_hid":  # 유령 늪: 쉬던 스피키가 호박밭 어딘가에 다시 숨었다 (어디인지는 비밀)
 			_log_line("[유령 늪] 스피키가 호박밭 어딘가에 다시 숨었습니다!", Color("ff922b"))
 			_record(-1, "스피키가 호박밭 어딘가에 다시 숨었습니다!", "", true)
