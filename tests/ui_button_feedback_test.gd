@@ -103,6 +103,24 @@ func run() -> void:
 	await settle()
 	var pressed_style:=cell.get_theme_stylebox("pressed")
 	expect(pressed_style.get("radius")==14,"Near-square flat toggle keeps its own corner radius (%s)" % str(pressed_style.get("radius")))
+	# 1.3.1 허브 언어 버튼 제보: 마우스를 올리면 안쪽 여백이 0이 되어 아이콘·글자가 왼쪽으로 쏠렸다
+	var padded:=Button.new()
+	padded.text="Padded"
+	padded.size=Vector2(160,56)
+	padded.position=Vector2(400,450)
+	var padded_box:=StyleBoxFlat.new()
+	padded_box.content_margin_left=16
+	padded_box.content_margin_right=32
+	padded_box.content_margin_top=8
+	padded_box.content_margin_bottom=8
+	for state: String in ["normal","hover","pressed"]:
+		padded.add_theme_stylebox_override(state,padded_box)
+	page.add_child(padded)
+	await settle()
+	var hover_style:=padded.get_theme_stylebox("hover")
+	var down_style:=padded.get_theme_stylebox("pressed")
+	expect(hover_style.get("shade")!=null and hover_style.get_margin(SIDE_LEFT)==16.0 and hover_style.get_margin(SIDE_RIGHT)==32.0 and hover_style.get_margin(SIDE_TOP)==8.0,"Hover keeps the skin's content margins (L%.0f R%.0f)" % [hover_style.get_margin(SIDE_LEFT),hover_style.get_margin(SIDE_RIGHT)])
+	expect(down_style.get_margin(SIDE_LEFT)==16.0 and down_style.get_margin(SIDE_TOP)==10.0 and down_style.get_margin(SIDE_BOTTOM)==6.0,"Pressed keeps side margins and sinks 2px")
 	page.queue_free()
 	await settle()
 	print("GLOBAL_BUTTON_FEEDBACK_OK" if not failed else "GLOBAL_BUTTON_FEEDBACK_FAILED")

@@ -75,6 +75,13 @@ class Driver extends Node:
 			wrapper.normal=normal
 			wrapper.radius=radius
 			wrapper.pressed=state!="hover"
+			# 원래 스킨의 안쪽 여백을 그대로 옮긴다: 가상 _get_style_margin만으로는 get_margin이 0을 돌려줘
+			# 마우스를 올리면 글자·아이콘이 왼쪽으로 쏠렸다 (1.3.1 허브 언어 버튼 제보). 눌림은 위로 2px 내려앉는다.
+			var shift:=minf(2.0,base.get_margin(SIDE_BOTTOM)) if wrapper.pressed else 0.0
+			wrapper.content_margin_left=base.get_margin(SIDE_LEFT)
+			wrapper.content_margin_right=base.get_margin(SIDE_RIGHT)
+			wrapper.content_margin_top=base.get_margin(SIDE_TOP)+shift
+			wrapper.content_margin_bottom=base.get_margin(SIDE_BOTTOM)-shift
 			wrapper.shade=StyleBoxFlat.new()
 			wrapper.shade.set_corner_radius_all(maxi(0,radius-1))
 			wrapper.shade.bg_color=Color(0,0,0,.075) if wrapper.pressed else Color(1,.94,.73,.12)
