@@ -8,7 +8,8 @@ static func mesh(vertices: PackedVector3Array, indices: PackedInt32Array) -> Arr
 	for i:int in range(0,indices.size(),3):
 		var a:=vertices[indices[i]];var b:=vertices[indices[i+1]];var c:=vertices[indices[i+2]]
 		var normal:Vector3=(b-a).cross(c-a).normalized()
-		for v:Vector3 in [a,b,c]:surface.set_normal(normal);surface.add_vertex(v)
+		## Godot front faces are clockwise; retain the outward normal while reversing vertex winding.
+		for v:Vector3 in [a,c,b]:surface.set_normal(normal);surface.add_vertex(v)
 	return surface.commit()
 
 static func prism(outline: PackedVector2Array,height:float) -> ArrayMesh:
@@ -74,3 +75,41 @@ static func wedge(radius:float,from:int,count:int,sides:int) -> ArrayMesh:
 		vertices.append(Vector3(cos(angle)*radius,sin(angle)*radius,0))
 	for i:int in count:indices.append_array([0,i+1,i+2])
 	return mesh(vertices,indices)
+
+## Smooth revolved shell with a continuous print UV; no decal geometry sits above it.
+static func lathe_uv(profile:PackedVector2Array,sides:int) -> ArrayMesh:
+	var vertices:=PackedVector3Array();var normals:=PackedVector3Array();var uv:=PackedVector2Array();var indices:=PackedInt32Array()
+	var height:float=profile[-1].y-profile[0].y
+	for row:int in profile.size():
+		var p:Vector2=profile[row]
+		var tangent:Vector2=profile[mini(row+1,profile.size()-1)]-profile[maxi(row-1,0)]
+		for i:int in sides+1:
+			var a:=TAU*i/sides
+			vertices.append(Vector3(cos(a)*p.x,p.y,sin(a)*p.x))
+			normals.append(Vector3(cos(a)*tangent.y,-tangent.x,sin(a)*tangent.y).normalized())
+			uv.append(Vector2(0.5-float(i)/sides,1.0-(p.y-profile[0].y)/height))
+	for row:int in profile.size()-1:
+		for i:int in sides:
+			var a:=row*(sides+1)+i;var b:=a+1;var c:=a+sides+1;var d:=c+1
+			indices.append_array([a,b,c,b,d,c])
+	var arrays:Array=[];arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=vertices;arrays[Mesh.ARRAY_NORMAL]=normals;arrays[Mesh.ARRAY_TEX_UV]=uv;arrays[Mesh.ARRAY_INDEX]=indices
+	var result:=ArrayMesh.new();result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	return result
+
+## Closed metal plate/tube with a real offset opening instead of a black disc over solid metal.
+static func annulus(outer:float,center:Vector2,radii:Vector2,height:float,sides:int) -> ArrayMesh:
+	var v:=PackedVector3Array();var ix:=PackedInt32Array()
+	for y:float in [-height/2,height/2]:
+		for inner:bool in [false,true]:
+			for i:int in sides:
+				var a:=TAU*i/sides
+				var p:=center+Vector2(cos(a)*radii.x,sin(a)*radii.y) if inner else Vector2(cos(a),sin(a))*outer
+				v.append(Vector3(p.x,y,p.y))
+	for i:int in sides:
+		var j: int=(i+1)%sides;var n:=sides
+		ix.append_array([2*n+i,3*n+i,2*n+j,2*n+j,3*n+i,3*n+j])
+		ix.append_array([i,j,n+i,j,n+j,n+i])
+		ix.append_array([i,2*n+i,j,j,2*n+i,2*n+j])
+		ix.append_array([n+i,n+j,3*n+i,n+j,3*n+j,3*n+i])
+	return mesh(v,ix)

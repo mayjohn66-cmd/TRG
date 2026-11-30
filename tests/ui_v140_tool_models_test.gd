@@ -23,6 +23,21 @@ func run() -> void:
 		var count:=triangles(view._root)
 		check(count<=limits[kind],"Triangle budget: %s %d/%d" % [kind,count,limits[kind]])
 		print("V140_MESH ",kind," triangles=",count," limit=",limits[kind])
+		for node:MeshInstance3D in view._root.find_children("*","MeshInstance3D",true,false):
+			if not node.mesh is ArrayMesh:continue
+			var arrays:Array=node.mesh.surface_get_arrays(0)
+			var vertices:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+			var normals:PackedVector3Array=arrays[Mesh.ARRAY_NORMAL]
+			var ids:PackedInt32Array=arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX]!=null else PackedInt32Array()
+			var length:int=ids.size() if not ids.is_empty() else vertices.size()
+			var correct:=true
+			for k:int in range(0,length,3):
+				var a:int=ids[k] if not ids.is_empty() else k
+				var b:int=ids[k+1] if not ids.is_empty() else k+1
+				var c:int=ids[k+2] if not ids.is_empty() else k+2
+				var cross:Vector3=(vertices[b]-vertices[a]).cross(vertices[c]-vertices[a])
+				if cross.length_squared()>0.00000001 and cross.dot(normals[a]+normals[b]+normals[c])>0.00001:correct=false
+			check(correct,"Custom mesh uses Godot clockwise front faces with outward normals: %s/%s" % [kind,node.name])
 		view.apply_time(1.10)
 		var states:Array=[]
 		for child:Node in view._root.find_children("*","Node3D",true,false):states.append((child as Node3D).transform)
@@ -60,6 +75,11 @@ func run() -> void:
 				var angle:float=view._parts.drum.rotation.z
 				check(angle<=previous+0.0001,"Crank never unwinds during deceleration");previous=angle
 			check(is_equal_approx(previous,-TAU*2.5),"Crank completes exactly 2.5 turns")
+			var tube:MeshInstance3D=view._parts.outlet_tube
+			var tray:MeshInstance3D=view._parts.tray_floor
+			check(not (tube.global_transform*tube.get_aabb()).intersects(tray.global_transform*tray.get_aabb()),"Outlet tube stays behind tray without cutting through its floor")
+			check(tube.position.y+tube.get_aabb().size.z*0.5<1.58-0.89,"Fixed outlet stays below the rotating drum")
+
 			view.apply_time(V140ToolView.BALL_OUT_AT-0.001);check(not view._parts.ball.visible,"Ball stays inside before outlet time")
 			view.apply_time(V140ToolView.BALL_OUT_AT);check(view._parts.ball.position.is_equal_approx(view._parts.outlet),"Ball first appears inside the fixed outlet")
 			view.apply_time(V140ToolView.BALL_OUT_AT+0.35);check(view._parts.ball.position.is_equal_approx(view._parts.tray),"Ball rolls into the tray center")
@@ -69,8 +89,27 @@ func run() -> void:
 			check(is_equal_approx(view._parts.can.scale.x,1.14),"Four shakes swell can to 1.14")
 			view.begin(kind,{"steps":8,"details":{"shakes":2}})
 			view.apply_time(V140ToolView.POP_AT+0.20)
-			check(view._parts.tab.rotation.x< -1.0 and is_equal_approx(view._parts.lid.position.y,1.80),"Opening tilts pull tab without detaching lid")
+			check(view._parts.tab.rotation.x>1.0 and is_equal_approx(view._parts.lid.position.y,1.80),"Opening tilts pull tab without detaching lid")
 			check(view._parts.jet.visible,"Opening creates foam from the lid outlet")
+			var shell:MeshInstance3D=view._parts.can_shell
+			check((shell.material_override as StandardMaterial3D).albedo_texture!=null and view._root.find_child("CitrusBadge",true,false)==null,"Can label is surface print, not a stack of attached shapes")
+			var lid_faces:PackedVector3Array=view._parts.lid_plate.mesh.get_faces()
+			var open_center:Vector3=Vector3(0,1,V140ToolView.SODA_OPENING_CENTER.y)
+			var clear_hole:=true
+			for k:int in range(0,lid_faces.size(),3):
+				if Geometry3D.ray_intersects_triangle(open_center,Vector3.DOWN,lid_faces[k],lid_faces[k+1],lid_faces[k+2])!=null:clear_hole=false
+			check(clear_hole,"Drink opening is a real hole through the lid, not a black disc")
+			var hole:=PackedVector2Array()
+			for k:int in 12:hole.append(V140ToolView.SODA_OPENING_CENTER+Vector2(cos(TAU*k/12)*V140ToolView.SODA_OPENING_RADII.x,sin(TAU*k/12)*V140ToolView.SODA_OPENING_RADII.y))
+			var free_tab:=true
+			for frame:int in 21:
+				view.apply_time(V140ToolView.POP_AT-0.08+frame*0.01)
+				for mesh:MeshInstance3D in view._parts.tab.find_children("*","MeshInstance3D",true,false):
+					for vertex:Vector3 in mesh.mesh.get_faces():
+						var p:Vector3=view._parts.lid.global_transform.affine_inverse()*(mesh.global_transform*vertex)
+						if p.y<0.0175 and not Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),hole):free_tab=false
+			check(free_tab,"Pull ring lifts upwards; any depressed front tab stays inside the scored opening")
+
 			check(view._parts.jet.get_parent()==view._parts.can and view._parts.jet.global_position.distance_to(view._parts.opening.global_position)<0.03,"Foam column originates at the actual can opening after pressure swell")
 		else:
 			view.apply_time(1.21)
