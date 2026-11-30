@@ -36,9 +36,13 @@ var _drag_angle := 0.0
 var _release_angle := 0.0
 var _cashout := false
 var _return_clock := -1.0
+var _shakes := 0
+var _prop_button: Button
+var _tab_button: Button
 
-func setup(id: StringName, pressed: Array = [], accumulated: int = 0) -> void:
+func setup(id: StringName, pressed: Array = [], accumulated: int = 0, stage_state: Dictionary = {}) -> void:
 	tool_id = id
+	_shakes = int(stage_state.get("shakes", 0))
 	_pressed = pressed.duplicate()
 	set_meta("accumulated", accumulated)
 
@@ -53,7 +57,7 @@ func _ready() -> void:
 	add_child(_panel)
 	view = V140ToolView.new()
 	_panel.add_child(view)
-	view.begin(tool_id, {"details": {"teeth": _pressed}, "steps": 0})
+	view.begin(tool_id, {"details": {"teeth": _pressed, "shakes": _shakes}, "steps": 0, "can_continue": true})
 	_camera = view._stage.get_camera_3d()
 	_wide = _camera.transform
 	if tool_id == &"DICE_CROC":
@@ -63,14 +67,25 @@ func _ready() -> void:
 		view._parts["jaw"].rotation.x = -1.0
 		# Preview must not animate the last previously pressed tooth a second time.
 		if not _pressed.is_empty(): view._parts["teeth"][_pressed.back()].position.y -= .22
-	else:
+	elif tool_id == &"DICE_FUKUBIKI":
 		_camera.position = Vector3(0, 2.2, 7)
 		_camera.look_at(Vector3(0, 1.58, .65))
 		_input_size = 2.3
+	else:
+		_input_size = 4.2
+		if tool_id == &"DICE_SODA":
+			_camera.look_at(Vector3(0, 1.1, 0))
+			_input_size = 3.4
+		elif tool_id == &"DICE_KARAOKE":
+			_camera.position = Vector3(.7, 2.6, 7)
+			_camera.look_at(Vector3(.3, 1.3, 0))
+			_input_size = 3.8
+			_wide = _camera.transform
+		_show_idle()
 	_input_pose = _camera.transform
 	_camera.size = _input_size
 	_title = _label(24)
-	_title.text = L10n.t("악어 룰렛" if tool_id == &"DICE_CROC" else "후쿠비키 추첨기")
+	_title.text = L10n.t({&"DICE_CROC":"악어 룰렛", &"DICE_FUKUBIKI":"후쿠비키 추첨기", &"DICE_SODA":"탄산캔 흔들어 따기", &"DICE_KARAOKE":"노래방 점수판"}.get(tool_id, ""))
 	_caption = _label(18)
 	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_caption.minimum_size_changed.connect(_layout.call_deferred)
@@ -78,6 +93,11 @@ func _ready() -> void:
 		if not committed: canceled.emit())
 	_stop = _button("멈추고 이동 확정", func() -> void: _commit(&"stop", {}))
 	_turn = _button("손잡이 돌리기", func() -> void: _commit(&"roll", {}))
+	if tool_id in [&"DICE_SODA", &"DICE_KARAOKE"]:
+		_turn.text = L10n.t("흔들기" if tool_id == &"DICE_SODA" else "노래 부르기")
+		_prop_button = _hit_button(_turn.text, func() -> void: _commit(&"roll", {}))
+		if tool_id == &"DICE_SODA":
+			_tab_button = _hit_button(L10n.t("따기"), func() -> void: _commit(&"stop", {}))
 	if tool_id == &"DICE_CROC":
 		for i: int in ToolCrocRoulette.TEETH:
 			var button := Button.new()
@@ -130,11 +150,17 @@ func _layout() -> void:
 	var x := _panel.size.x - controls_width - 16
 	_caption.position = Vector2(x, 64)
 	_caption.size = Vector2(controls_width, maxf(72, _panel.size.y - 248))
-	_stop.position = Vector2(x, _panel.size.y - 164)
-	_turn.position = _stop.position
-	_cancel.position = Vector2(x, _panel.size.y - 88)
+	_turn.position = Vector2(x, _panel.size.y - 164)
+	_stop.position = _turn.position
+	if tool_id == &"DICE_SODA":
+		_caption.size.y = maxf(48, _panel.size.y - 288)
+		_turn.position.y = _panel.size.y - 204
+		_stop.position.y = _panel.size.y - 140
+	_cancel.position = Vector2(x, _panel.size.y - (76 if tool_id == &"DICE_SODA" else 88))
+	if revealing: _caption.size.y = _panel.size.y - 84
 	for button: Button in [_stop, _turn, _cancel]: button.size = Vector2(controls_width, 52)
 	_place_teeth()
+	_place_prop_buttons()
 
 func project(point: Vector3) -> Vector2:
 	return view.position + _camera.unproject_position(point) / Vector2(view._stage.size) * V140ToolView.SIZE * view.scale
@@ -151,9 +177,40 @@ func _place_teeth() -> void:
 		teeth[i].size = Vector2.ONE * half * 2
 		teeth[i].position = centers[i] - teeth[i].size / 2
 
+func _hit_button(tip: String, callback: Callable) -> Button:
+	var button := Button.new()
+	button.tooltip_text = tip
+	button.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	button.add_theme_stylebox_override("disabled", StyleBoxEmpty.new())
+	var ring := UiSkin.surface(Color(1,1,1,.10), JudgmentTableStyle.EDGE, 2, 10)
+	for style: String in ["hover", "pressed", "focus"]: button.add_theme_stylebox_override(style, ring)
+	button.pressed.connect(callback)
+	_panel.add_child(button)
+	return button
+
+func _place_prop_buttons() -> void:
+	if _prop_button == null: return
+	var center: Vector3 = view._parts["can"].to_global(Vector3(0,.72,0)) if tool_id == &"DICE_SODA" else view._parts["mic"].to_global(Vector3(0,.72,0))
+	_prop_button.size = Vector2(72, 100) * maxf(.7, view.scale.x)
+	_prop_button.position = project(center) - _prop_button.size / 2
+	if _tab_button != null:
+		_tab_button.size = Vector2(52,52)
+		_tab_button.position = project(view._parts["tab_grip"].global_position) - _tab_button.size / 2
+
+func _show_idle() -> void:
+	if tool_id == &"DICE_SODA": view.apply_time(.45)
+	elif tool_id == &"DICE_KARAOKE":
+		view.apply_time(0)
+		for wave: Node3D in view._parts["waves"]: wave.visible = false
+
 func _commit(action: StringName, params: Dictionary) -> void:
 	if committed or revealing: return
-	if action == &"stop" and (tool_id != &"DICE_CROC" or _pressed.is_empty()): return
+	if action == &"stop":
+		if tool_id == &"DICE_SODA":
+			if _shakes == 0:
+				action = &"roll"
+				params = {"open": true}
+		elif tool_id != &"DICE_CROC" or _pressed.is_empty(): return
 	if params.has("tooth") and _pressed.has(int(params.tooth)): return
 	committed = true
 	_dragging = false
@@ -166,20 +223,36 @@ func _lock() -> void:
 	_stop.disabled = true
 	_turn.disabled = true
 	for button: Button in teeth: button.disabled = true
+	if _prop_button != null: _prop_button.disabled = true
+	if _tab_button != null: _tab_button.disabled = true
+	if revealing:
+		for button: Button in [_turn, _stop, _cancel]: button.hide()
+		_layout()
 
 func _unlock() -> void:
 	committed = false
 	revealing = false
 	_return_clock = -1
 	_cancel.disabled = false
-	_stop.visible = tool_id == &"DICE_CROC"
+	_cancel.show()
+	_stop.visible = tool_id in [&"DICE_CROC", &"DICE_SODA"]
 	_stop.disabled = _pressed.is_empty()
-	_turn.visible = tool_id == &"DICE_FUKUBIKI"
+	_turn.visible = tool_id != &"DICE_CROC"
 	_turn.disabled = false
+	if _prop_button != null: _prop_button.disabled = false
+	if _tab_button != null: _tab_button.disabled = false
+	if tool_id == &"DICE_SODA":
+		_stop.disabled = false
+		_stop.text = L10n.tf("따기 (%d칸)", [ToolSodaShake.BASE_STEPS + ToolSodaShake.STEPS_PER_SHAKE * _shakes])
 	for i: int in teeth.size():
 		teeth[i].disabled = _pressed.has(i)
 		teeth[i].visible = not _pressed.has(i)
-	_caption.text = L10n.tf("이빨을 누르세요. 누적 %d칸", [int(get_meta("accumulated", 0))]) if tool_id == &"DICE_CROC" else L10n.t("손잡이를 누르거나 시계 방향으로 돌리세요.")
+	match tool_id:
+		&"DICE_CROC": _caption.text = L10n.tf("이빨을 누르세요. 누적 %d칸", [int(get_meta("accumulated", 0))])
+		&"DICE_FUKUBIKI": _caption.text = L10n.t("손잡이를 누르거나 시계 방향으로 돌리세요.")
+		&"DICE_SODA": _caption.text = L10n.tf("%d회 흔듦 · 누적 %d칸", [_shakes, ToolSodaShake.BASE_STEPS + ToolSodaShake.STEPS_PER_SHAKE * _shakes])
+		&"DICE_KARAOKE": _caption.text = L10n.t("마이크를 누르거나 노래 부르기를 선택하세요.")
+
 
 func start_result(result: Dictionary, pace: float = 1.0) -> void:
 	committed = true
@@ -188,8 +261,9 @@ func start_result(result: Dictionary, pace: float = 1.0) -> void:
 	_result = result.duplicate(true)
 	_clock = 0
 	_pace = 1.0 / maxf(pace, .1)
-	_cashout = bool(result.get("details", {}).get("voluntary", false))
+	_cashout = tool_id == &"DICE_CROC" and bool(result.get("details", {}).get("voluntary", false))
 	_duration = .85 if _cashout else float(V140ToolView.TOTAL[tool_id]) + .35
+	if tool_id == &"DICE_SODA" and bool(result.get("can_continue", false)): _duration = 1.3
 	_lock()
 	_caption.text = ""
 	if not _cashout: view.begin(tool_id, result)
@@ -202,6 +276,7 @@ func start_result(result: Dictionary, pace: float = 1.0) -> void:
 func resume_choice() -> void:
 	_pressed = _result.get("details", {}).get("teeth", []).duplicate()
 	set_meta("accumulated", int(_result.get("steps", 0)))
+	_shakes = int(_result.get("details", {}).get("shakes", _shakes))
 	_return_clock = 0
 
 func _process(delta: float) -> void:
@@ -211,14 +286,14 @@ func _process(delta: float) -> void:
 		var p := smoothstep(0, .24, _return_clock)
 		_camera.transform = _wide.interpolate_with(_input_pose, p)
 		_camera.size = lerpf(4.2, _input_size, p)
-		view._parts["jaw"].rotation.x = lerpf(-.4, -1, p)
+		if tool_id == &"DICE_CROC": view._parts["jaw"].rotation.x = lerpf(-.4, -1, p)
 		if p >= 1: _unlock()
 	elif revealing and not result_done:
 		_clock += delta * _pace
 		if not _cashout: view.apply_time(_clock)
 		var p := smoothstep(0, .25 if tool_id == &"DICE_CROC" else .8, _clock)
 		_camera.transform = _input_pose.interpolate_with(_wide, p)
-		_camera.size = lerpf(_input_size, 4.2, p)
+		_camera.size = lerpf(_input_size, _input_size if tool_id == &"DICE_KARAOKE" else 4.2, p)
 		if tool_id == &"DICE_CROC" and not _cashout:
 			view._parts["jaw"].rotation.x = lerpf(-1, view._parts["jaw"].rotation.x, p)
 		elif tool_id == &"DICE_FUKUBIKI":
@@ -228,6 +303,7 @@ func _process(delta: float) -> void:
 		_audio.advance(_clock)
 		result_done = _clock >= _duration
 	_place_teeth()
+	_place_prop_buttons()
 
 func _input(event: InputEvent) -> void:
 	if committed or revealing: return
@@ -236,7 +312,7 @@ func _input(event: InputEvent) -> void:
 		if event.keycode == KEY_ESCAPE:
 			get_viewport().set_input_as_handled()
 			canceled.emit()
-		elif tool_id == &"DICE_FUKUBIKI" and event.keycode == KEY_SPACE:
+		elif tool_id != &"DICE_CROC" and event.keycode == KEY_SPACE:
 			get_viewport().set_input_as_handled()
 			_commit(&"roll", {})
 	if tool_id != &"DICE_FUKUBIKI": return

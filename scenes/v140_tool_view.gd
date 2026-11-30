@@ -43,8 +43,14 @@ func _init() -> void:
 static func caption(tool_id: StringName, details: Dictionary, steps: int, can_continue: bool = false) -> String:
 	match tool_id:
 		&"DICE_CROC": return ToolCrocRoulette.caption(details, steps, can_continue)
-		&"DICE_SODA": return ToolSodaShake.caption(details, steps, can_continue)
-		&"DICE_KARAOKE": return ToolKaraoke.caption(details, steps)
+		&"DICE_SODA":
+			if bool(details.get("burst", false)): return L10n.tf("펑! 캔이 터졌다! 누적 %d칸 사라짐, 턴 종료", [int(details.get("lost", 0))])
+			if bool(details.get("full", false)): return L10n.tf("4번 흔들어도 무사! %d칸 확정", [steps])
+			if can_continue: return L10n.tf("흔들흔들! %d번 · 누적 %d칸", [int(details.get("shakes", 0)), steps])
+			return L10n.tf("치익! %d칸 이동 확정", [steps])
+		&"DICE_KARAOKE":
+			if bool(details.get("perfect", false)): return L10n.tf("★100점! 서비스 연장 %d칸 + 한 번 더!", [steps])
+			return L10n.tf("%d점 → %d칸", [int(details.get("score", 0)), steps])
 		&"DICE_FUKUBIKI": return ToolFukubiki.caption(details, steps)
 	return ""
 
@@ -59,8 +65,8 @@ static func sound_cues(tool_id: StringName, result: Dictionary) -> Array:
 			return [[PRESS_AT, &"toy_click", -6.0]] + ([[0.55, &"good", -6.0]] if not bool(result.get("can_continue", false)) else [])
 		&"DICE_SODA":
 			var cues: Array = []
-			for k: int in maxi(1, int(details.get("shakes", 1))):
-				cues.append([0.08 + 0.16 * (k % 4), &"yut_clack", -12.0])
+			if not bool(details.get("voluntary", false)):
+				cues.append([0.08, &"yut_clack", -12.0])
 			if bool(details.get("burst", false)):
 				cues.append([POP_AT, &"bad", -3.0])
 			elif not bool(result.get("can_continue", false)):
@@ -365,8 +371,10 @@ func _apply_soda(t: float) -> void:
 	var can:Node3D=_parts["can"]
 	var burst:bool=bool(_details.get("burst",false))
 	var opened:=not burst and not _continues
-	var shake:=1.0-smoothstep(0.28,0.40,t)
-	var pressure:=1.0+0.035*clampf(float(_details.get("shakes",0)),0.0,4.0)
+	var voluntary:bool=bool(_details.get("voluntary",false))
+	var shake:=0.0 if voluntary else 1.0-smoothstep(0.28,0.40,t)
+	var count:=clampf(float(_details.get("shakes",0)),0.0,4.0)
+	var pressure:=1.0+0.035*lerpf(count if voluntary else maxf(0,count-1),count,smoothstep(0,0.28,t))
 	can.scale=Vector3(pressure,1,pressure)
 	can.position=Vector3(0,sin(t*42.0)*0.10*shake,0)
 	can.rotation=Vector3(0,-0.12,sin(t*42.0)*0.10*shake)

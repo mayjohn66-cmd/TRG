@@ -8724,7 +8724,7 @@ func _on_roll_pressed(power_override: float = -1.0) -> void:
 	if tool is ToolCrocRoulette:
 		_open_v140_control(tool)
 		return
-	if tool.tool_id == &"DICE_FUKUBIKI" and not instant_roll_for_test:
+	if tool.tool_id in [&"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE"] and not instant_roll_for_test:
 		_open_v140_control(tool)
 		return
 	# Yut, Mahjong, cards, roulette, slots and the toy gun emit their own
@@ -8766,6 +8766,10 @@ func _on_stop_pressed() -> void:
 	if _stop_button.disabled or _roll_pad.active or _is_bot_turn() or manager.is_game_over or manager.current_player_id() != _dock_owner():
 		return  # 리볼버가 철컥하는 연출 중(버튼 모양은 그대로 둔다)에는 정지를 받지 않는다
 	var tool: BaseJudgmentTool = state.tools[manager.current_player_id()]
+	if tool is ToolSodaShake and not instant_roll_for_test:
+		_open_v140_control(tool)
+		if _choice_overlay is V140DirectControl: (_choice_overlay as V140DirectControl)._commit(&"stop", {})
+		return
 	if tool is ToolSodaShake and not tool.has_pending_state():
 		if manager.current_state == TurnManager.State.PHASE_TURN_BEGIN:
 			_act(&"proceed")
@@ -11281,7 +11285,7 @@ func _open_v140_control(tool: BaseJudgmentTool) -> void:
 	var modal := V140DirectControl.new()
 	modal.name = "TargetChoiceOverlay"
 	modal.turn_key = _v140_control_key()
-	modal.setup(tool.tool_id, tool.pressed if tool is ToolCrocRoulette else [], tool.accumulated if tool is ToolCrocRoulette else 0)
+	modal.setup(tool.tool_id, tool.pressed if tool is ToolCrocRoulette else [], tool.accumulated if tool is ToolCrocRoulette else 0, {"shakes": tool.shakes} if tool is ToolSodaShake else {})
 	modal.canceled.connect(_close_choice)
 	modal.action_requested.connect(func(action: StringName, params: Dictionary) -> void:
 		if _choice_overlay != modal or modal.turn_key != _v140_control_key() or _ui_busy():

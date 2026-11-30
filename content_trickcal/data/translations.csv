@@ -3834,3 +3834,8 @@ handle","ハンドルを
 손잡이 돌리기,Turn handle,ハンドルを回す
 손잡이를 누르거나 시계 방향으로 돌리세요.,Press the handle or turn it clockwise.,ハンドルを押すか時計回りに回してください。
 이빨을 누르세요. 누적 %d칸,Press a tooth. Banked: %d spaces,歯を押してください。累計%dマス
+따기,Open,開ける
+노래 부르기,Sing,歌う
+따기 (%d칸),Open (%d spaces),開ける（%dマス）
+%d회 흔듦 · 누적 %d칸,%d shakes · %d spaces banked,%d回振った・累計%dマス
+마이크를 누르거나 노래 부르기를 선택하세요.,Tap the microphone or select Sing.,マイクを押すか「歌う」を選んでください。
