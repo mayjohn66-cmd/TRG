@@ -1,0 +1,45 @@
+{
+  "print": {
+    "quality": 0.85,
+    "source_bytes": 17931,
+    "path": "assets/models/v140/labels/soda_wrap_v04.png",
+    "mipmaps": true,
+    "font": "assets/fonts/result/bangers.ttf",
+    "recipe": "tools/art/build_v140_soda_wrap.gd",
+    "size": [
+      512,
+      256
+    ],
+    "runtime_bytes": 17680
+  },
+  "source": [
+    "scenes/v140_tool_view.gd",
+    "scenes/v140_tool_geometry.gd",
+    "scenes/v140_toy_eye.gdshader",
+    "scenes/v140_croc_shell.gdshader"
+  ],
+  "user_reference": {
+    "name": "codex-clipboard-9cdc4f6d-fc70-414c-9cb9-7a04ad51add4.png",
+    "sha256": "9C849FE3BAD4C8C92E279ECDB2750EF24DFDD24D75FDD7D5EFBF94FCE307FAAE"
+  },
+  "references": [
+    "assets/models/vending/can_soda_v02.tscn",
+    "assets/models/optimized/v4/vending/can_soda_v02.scn"
+  ],
+  "checks": [
+    "CW front winding and outward normals",
+    "true drink opening through lid",
+    "pull tab sweep clearance",
+    "raffle outlet/drum/tray separation",
+    "printed UV label without raised decal shapes",
+    "shared presenter and queued timing preserved"
+  ],
+  "scope": "Soda can rebuild and new-tool part clearance",
+  "triangles": {
+    "DICE_SODA": 1380,
+    "DICE_KARAOKE": 1584,
+    "DICE_CROC": 2452,
+    "DICE_FUKUBIKI": 1044
+  },
+  "version": 4
+}

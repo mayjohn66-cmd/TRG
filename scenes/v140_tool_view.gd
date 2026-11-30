@@ -16,6 +16,8 @@ const SNAP_AT := 0.46
 const POP_AT := 0.80
 ## 후쿠비키: 구슬이 나오는 시각
 const BALL_OUT_AT := 0.95
+const SODA_OPENING_CENTER := Vector2(0,0.20)
+const SODA_OPENING_RADII := Vector2(0.13,0.19)
 const BALL_COLORS: Dictionary = {&"white": Color("f8f9fa"), &"blue": Color("339af0"), &"red": Color("f03e3e"), &"gold": Color("fcc419"), &"rainbow": Color("cc5de8")}
 
 var kind: StringName = &"DICE_CROC"
@@ -214,23 +216,18 @@ func _build_croc() -> void:
 	_part(body,GEO.round_box(Vector3(1.55,0.40,0.04),0.10),Color("721c2d"),Vector3(0,0.73,-0.64))
 	var jaw:=Node3D.new();jaw.position=Vector3(0,1.00,-1.00);body.add_child(jaw)
 	_parts["jaw_shell"]=_part(jaw,GEO.loft(outline,PackedVector2Array([Vector2(0.94,0.025),Vector2(1.0,0.13),Vector2(0.98,0.36),Vector2(0.86,0.55)])),Color("70c743"),Vector3(0,0,1.00))
+	var shell_ink:=ShaderMaterial.new();shell_ink.shader=preload("res://scenes/v140_croc_shell.gdshader")
+	(_parts["jaw_shell"] as MeshInstance3D).material_override=shell_ink
 	_part(jaw,GEO.prism(outline,0.035),Color("a62434"),Vector3(0,0.015,1.00)).scale=Vector3(0.86,1,0.84)
 	var crown:=_part(jaw,_ball(0.70,10,5),Color("61b53d"),Vector3(0,0.49,0.34));crown.scale=Vector3(1.30,0.58,1.05)
 	var tail:=_part(body,_cyl(0.35,0.035,1.25,8),Color("389c3c"),Vector3(0,0.24,-1.65),Vector3(PI/2,0,0))
 	tail.name="CrocTail"
 	for z:float in [-0.80,-1.15,-1.55,-1.90]:
 		_part(body,_cyl(0.0,0.14,0.20,4),Color("267a32"),Vector3(0,0.49 if z> -1.2 else 0.36,z))
-	for z:float in [1.45,1.78,2.10]:
-		_part(jaw,GEO.round_box(Vector3(1.65,0.055,0.10),0.035),Color("7acd48"),Vector3(0,0.54,z))
 	for side:int in [-1,1]:
 		var brow:=_part(jaw,_ball(0.40,8,4),Color("61b53d"),Vector3(side*0.61,0.68,0.32));brow.scale=Vector3(0.95,0.68,1.12)
 		var eye:=_part(jaw,_ball(0.22),Color("f5f9dc"),Vector3(side*0.61,0.80,0.59));eye.scale=Vector3(0.95,0.85,0.65);eye.name="CrocEye%d" % side
-		_part(jaw,_ball(0.10),Color("183c29"),Vector3(side*0.61,0.76,0.73))
-		_part(jaw,_cyl(0.035,0.035,0.015,8),Color("ffffff"),Vector3(side*0.64,0.80,0.81),Vector3(PI/2,0,0))
-		# Eyelid follows the eye crown, giving the reference toy its cheeky brow.
-		var lid:=_part(jaw,_cyl(0.21,0.21,0.06,8),Color("419e35"),Vector3(side*0.61,0.94,0.75),Vector3(PI/2,0,side*0.20));lid.scale.z=0.20
-		var nostril:=_part(jaw,_ball(0.12),Color("1d462e"),Vector3(side*0.43,0.35,2.50));nostril.scale=Vector3(1.30,0.65,0.35)
-		var nose:=_part(jaw,GEO.round_box(Vector3(0.61,0.16,0.18),0.08),Color("85d447"),Vector3(side*0.43,0.51,2.35));nose.rotation.z=side*0.04
+		var eye_ink:=ShaderMaterial.new();eye_ink.shader=preload("res://scenes/v140_toy_eye.gdshader");eye.material_override=eye_ink
 		var cheek:=_part(body,_ball(0.45,8,4),Color("3aaa44"),Vector3(side*0.98,0.72,-0.99));cheek.scale=Vector3(0.35,0.85,0.55)
 		_part(body,_cyl(0.16,0.16,0.18,10),Color("4c9b34"),Vector3(side*1.05,1.00,-1.00),Vector3(0,0,PI/2))
 		var foot:=_part(body,GEO.round_box(Vector3(0.48,0.22,0.66),0.15),Color("389e3a"),Vector3(side*1.12,0.17,-0.92));foot.rotation.y=-side*0.20
@@ -266,7 +263,7 @@ func _apply_croc(t: float) -> void:
 
 
 func _build_fukubiki() -> void:
-	_part(_root,GEO.round_box(Vector3(2.8,0.18,1.8),0.14),Color("754930"),Vector3(0,0.09,0.12))
+	_part(_root,GEO.round_box(Vector3(2.8,0.18,2.6),0.14),Color("754930"),Vector3(0,0.09,0.45))
 	for side:int in [-1,1]:
 		for front:int in [-1,1]:
 			_part(_root,GEO.round_box(Vector3(0.16,1.64,0.20),0.06),Color("e9e1c9"),Vector3(side*1.06,0.87,front*0.30-0.15),Vector3(-front*0.38,0,0))
@@ -283,14 +280,14 @@ func _build_fukubiki() -> void:
 	_part(drum,GEO.round_box(Vector3(0.70,0.16,0.14),0.05),Color("2d3334"),Vector3(0.31,0,0.71))
 	_part(drum,_cyl(0.14,0.14,0.38,12),Color("272c2d"),Vector3(0.62,0,0.88),Vector3(PI/2,0,0))
 	_parts["drum"]=drum
-	var outlet:=Vector3(0.0,0.85,0.38)
-	_part(_root,GEO.round_box(Vector3(0.48,0.43,0.38),0.08),Color("806039"),outlet-Vector3(0,0,0.06))
-	_part(_root,_cyl(0.17,0.17,0.04,12),Color("262420"),outlet+Vector3(0,0,0.15),Vector3(PI/2,0,0))
-	var tray_center:=Vector3(0.0,0.25,1.0)
-	_part(_root,GEO.round_box(Vector3(1.35,0.08,1.15),0.10),Color("9c302c"),tray_center)
+	var outlet:=Vector3(0.0,0.46,0.58)
+	_parts["outlet_tube"]=_part(_root,GEO.annulus(0.225,Vector2.ZERO,Vector2(0.175,0.175),0.25,12),Color("806039"),outlet,Vector3(PI/2,0,0))
+	_part(_root,_box(Vector3(0.24,0.055,0.20)),Color("806039"),Vector3(0,0.2075,0.48))
+	var tray_center:=Vector3(0.0,0.22,1.25)
+	_parts["tray_floor"]=_part(_root,GEO.round_box(Vector3(1.35,0.08,0.95),0.10),Color("9c302c"),tray_center)
 	for side:int in [-1,1]:
-		_part(_root,_box(Vector3(0.07,0.20,1.15)),Color("30383b"),tray_center+Vector3(side*0.65,0.10,0))
-	_part(_root,_box(Vector3(1.35,0.20,0.07)),Color("30383b"),tray_center+Vector3(0,0.10,0.54))
+		_part(_root,_box(Vector3(0.07,0.20,0.95)),Color("30383b"),tray_center+Vector3(side*0.65,0.10,0))
+	_part(_root,_box(Vector3(1.35,0.20,0.07)),Color("30383b"),tray_center+Vector3(0,0.10,0.44))
 	var ball_id:=StringName(_details.get("ball",&"white"))
 	var ball:=_part(_root,_ball(0.15),BALL_COLORS.get(ball_id,Color.WHITE),outlet)
 	_parts["ball"]=ball;_parts["rainbow"]=ball_id==&"rainbow"
@@ -312,31 +309,30 @@ func _apply_fukubiki(t: float) -> void:
 
 func _build_soda() -> void:
 	var can:=Node3D.new();_root.add_child(can)
-	var profile:=PackedVector2Array([Vector2(0.44,0.03),Vector2(0.51,0.09),Vector2(0.55,0.20),Vector2(0.55,1.57),Vector2(0.50,1.75),Vector2(0.47,1.80)])
-	_part(can,GEO.lathe(profile,12),Color("1289aa"),Vector3.ZERO)
+	var profile:=PackedVector2Array([Vector2(0.44,0.03),Vector2(0.50,0.08),Vector2(0.55,0.18),Vector2(0.55,1.53),Vector2(0.52,1.66),Vector2(0.47,1.74),Vector2(0.46,1.79)])
+	var shell:=_part(can,GEO.lathe_uv(profile,16),Color.WHITE,Vector3.ZERO)
+	var coating:=shell.material_override as StandardMaterial3D
+	coating.albedo_texture=load("res://assets/models/v140/labels/soda_wrap_v04.png")
+	coating.metallic=0.30;coating.roughness=0.28
+	_parts["can_shell"]=shell
 	_part(can,_cyl(0.44,0.44,0.03,12),Color("adb5bd"),Vector3(0,0.03,0))
 	_part(can,GEO.ring(0.46,0.035,12,4),Color("ced4da"),Vector3(0,0.06,0))
 	var lid:=Node3D.new();lid.position.y=1.80;can.add_child(lid)
-	_part(lid,_cyl(0.47,0.47,0.035,12),Color("adb5bd"),Vector3.ZERO)
+	_parts["lid_plate"]=_part(lid,GEO.annulus(0.47,SODA_OPENING_CENTER,SODA_OPENING_RADII,0.035,12),Color("adb5bd"),Vector3.ZERO)
 	_part(lid,GEO.ring(0.47,0.027,12,4),Color("ced4da"),Vector3(0,0.02,0))
-	var hole:=_part(lid,_cyl(0.10,0.10,0.012,12),Color("293c40"),Vector3(0,0.027,0.22));hole.scale.z=1.45
-	_parts["opening"]=hole
-	var tab:=Node3D.new();tab.position=Vector3(0,0.045,-0.03);lid.add_child(tab)
+	var opening:=Node3D.new();opening.position=Vector3(0,0.018,SODA_OPENING_CENTER.y);lid.add_child(opening);_parts["opening"]=opening
+	var tab:=Node3D.new();tab.position=Vector3(0,0.075,0.06);lid.add_child(tab)
 	var pull:=_part(tab,GEO.ring(0.105,0.034,12,4),Color("ced4da"),Vector3(0,0,-0.06));pull.scale.z=1.55
-	_part(tab,_box(Vector3(0.12,0.035,0.13)),Color("ced4da"),Vector3(0,0,0.055))
+	_parts["tab_grip"]=pull
+	_part(tab,_box(Vector3(0.10,0.035,0.22)),Color("ced4da"),Vector3(0,0,0.11))
+	_part(lid,_cyl(0.035,0.035,0.05,8),Color("ced4da"),Vector3(0,0.055,0.06))
 	_parts["can"]=can;_parts["tab"]=tab;_parts["lid"]=lid
-	# Painted diagonal band and a simple citrus badge, without a raster texture.
-	for i:int in 2:
-		_part(can,_box(Vector3(0.86,0.14,0.018)),Color("e1f4d5"),Vector3(0,0.72+i*0.53,0.55),Vector3(0,0,-0.22))
-	var badge:=_part(can,_cyl(0.23,0.23,0.035,12),Color("ffdb66"),Vector3(0,1.02,0.55),Vector3(PI/2,0,0))
-	badge.name="CitrusBadge"
 	var foam_profile:=PackedVector2Array([Vector2(0.11,0.0),Vector2(0.16,0.16),Vector2(0.13,0.35),Vector2(0.25,0.56),Vector2(0.20,0.78),Vector2(0.27,0.98),Vector2(0.14,1.12)])
-	var jet:=_part(can,GEO.lathe(foam_profile,8),Color("f5ddac"),Vector3(0,1.84,0.22))
+	var jet:=_part(can,GEO.lathe(foam_profile,8),Color("f5ddac"),Vector3(0,1.84,SODA_OPENING_CENTER.y))
 	_parts["jet"]=jet
 	for i:int in 4:
 		var puff:=SphereMesh.new();puff.radius=0.15+0.025*(i%3);puff.height=puff.radius*2;puff.radial_segments=6;puff.rings=2
 		_part(jet,puff,Color("fff0cd"),Vector3(sin(i*2.4)*0.12,0.28+i*0.25,cos(i*2.4)*0.12))
-	var core:=_part(jet,GEO.lathe(PackedVector2Array([Vector2(0.07,0),Vector2(0.10,0.35),Vector2(0.06,0.72),Vector2(0.09,1.02)]),6),Color("c68d45"),Vector3(0,0,0.045));core.name="AmberCore"
 	var count:=12 if bool(_details.get("burst",false)) else 9
 	for i:int in count:
 		var bubble:=SphereMesh.new();bubble.radius=0.07+0.025*(i%3);bubble.height=bubble.radius*2; bubble.radial_segments=6;bubble.rings=2
@@ -356,7 +352,7 @@ func _apply_soda(t: float) -> void:
 	can.position=Vector3(0,sin(t*42.0)*0.10*shake,0)
 	can.rotation=Vector3(0,-0.12,sin(t*42.0)*0.10*shake)
 	var tab:Node3D=_parts["tab"]
-	tab.rotation.x=-1.15*smoothstep(POP_AT-0.08,POP_AT+0.12,t) if opened else 0.0
+	tab.rotation.x=1.15*smoothstep(POP_AT-0.08,POP_AT+0.12,t) if opened else 0.0
 	var lid:Node3D=_parts["lid"]
 	var fly:=clampf((t-POP_AT)/0.60,0.0,1.0)
 	lid.position=Vector3(0,1.80+2.1*sin(fly*PI*0.7),0.4*fly) if burst else Vector3(0,1.80,0)
@@ -365,7 +361,7 @@ func _apply_soda(t: float) -> void:
 	var jet:MeshInstance3D=_parts["jet"]
 	jet.visible=(opened or burst) and t>=POP_AT and t<POP_AT+0.45
 	jet.scale.y=sin(clampf((t-POP_AT)/0.45,0,1)*PI)
-	jet.position=Vector3(0,1.84,0.22)
+	jet.position=Vector3(0,1.84,SODA_OPENING_CENTER.y)
 	for i:int in _sprays.size():
 		var drop:MeshInstance3D=_sprays[i]
 		drop.visible=(opened or burst) and t>=POP_AT+i*0.012 and t<POP_AT+0.65+i*0.012
@@ -373,7 +369,7 @@ func _apply_soda(t: float) -> void:
 		var k:=clampf((t-POP_AT-i*0.012)/0.55,0.0,1.0)
 		var a:=i*TAU/_sprays.size()
 		var spread:float=(1.5 if burst else 0.35)*k
-		drop.position=can.transform*Vector3(cos(a)*spread,1.84+(2.0 if burst else 1.2)*sin(k*PI*0.8)-0.4*k*k,0.22+sin(a)*spread*0.6)
+		drop.position=can.transform*Vector3(cos(a)*spread,1.84+(2.0 if burst else 1.2)*sin(k*PI*0.8)-0.4*k*k,SODA_OPENING_CENTER.y+sin(a)*spread*0.6)
 		drop.scale=Vector3.ONE*(1.0-0.6*k)
 
 
@@ -434,7 +430,7 @@ func _apply_karaoke(t: float) -> void:
 		var phase:=fposmod(t*2.0+i*0.27,1.0)
 		wave.visible=t<0.55
 		wave.scale=Vector3.ONE*(1+phase*1.8)
-		wave.position.z=0.9+phase*0.5
+		wave.position=(_parts["mic"] as Node3D).transform*Vector3(0,1.18,0.25+phase*0.5)
 	for i:int in 6:
 		var ray:MeshInstance3D=_parts["rays"][i]
 		ray.visible=perfect and t>=1.5 and t<2.2
