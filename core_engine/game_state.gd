@@ -659,6 +659,8 @@ func spawn_npc(tile: int, behavior: GameEnums.NpcBehavior, summoner_id: int, dis
 	npc.display_id = display_id
 	if display_id == NpcSweep.BEAM_ID:
 		npc.rounds_left = NpcSweep.BEAM_ROUNDS
+	elif display_id == NpcSweep.TRUCK_ID:
+		npc.rounds_left = NpcSweep.TRUCK_ROUNDS
 	npcs.append(npc)
 	npc_spawned.emit(npc.entity_id, tile)
 	return npc

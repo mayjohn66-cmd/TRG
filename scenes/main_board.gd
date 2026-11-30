@@ -187,6 +187,7 @@ const CARD_SHORT: Dictionary = {
 	&"ACT_23": "대상 한 턴 자동 진행",
 	&"TRP_09": "밟은 모두 강제 정지",
 	&"SUM_04": "가까운 적 쫓는 팽이",
+	&"SUM_05": "3칸 질주·사출+카드",
 	&"CNT_05": "함정 파괴 +3칸",
 	&"CNT_06": "함정 무효+강탈",
 	&"CNT_07": "함정 카드 획득",
@@ -250,6 +251,7 @@ const CARD_SUMMARIES: Dictionary = {
 	&"ACT_23": "[공격 발동] 대상의 다음 한 턴이 자동 진행 (무작위 말 이동 · 카드·필살기 사용 불가)",
 	&"TRP_09": "[3턴] 밟은 모든 말(내 말도) 그 칸에서 강제 정지 · 한 번 걸려도 사라지지 않음",
 	&"SUM_04": "[상단 코너] 팽이 소환 · 라운드마다 가장 가까운 적 말 쪽으로 1칸 · 부딪힌 칸의 모든 말을 출발선으로 사출하고 소멸",
+	&"SUM_05": "[상단 코너] 트럭 소환 · 라운드마다 정방향 3칸 질주 · 부딪힌 적 말을 출발선으로 사출하고 그 상대에게 카드 1장 · 2번 부딪히면 퇴장",
 	&"ACT_02": "[공격 발동] 상대 선두 말을 출발선으로 장외 사출",
 	&"ACT_03": "[공격 발동] 다음 플레이어의 선두 말을 출발선으로 사출 + 내 선두 말 +4칸 전진",
 	&"ACT_04": "[버프 발동] 이번 굴림 +4칸",
@@ -1731,6 +1733,10 @@ func _bind_state() -> void:
 		var spawned: NeutralNPC = state.get_npc(npc_id)
 		if spawned != null and spawned.is_beam():
 			_log_line("롤링 양성자빔이 %d번 타일에 내려앉았습니다. 3라운드 동안 라운드가 끝날 때마다 무작위 방향으로 3~5칸 미끄러지며 지나는 칸의 말과 함정을 전부 태웁니다." % tile, Color("da77f2"))
+		elif spawned != null and spawned.is_truck():
+			_log_line("이세계 트럭이 %d번 타일에 나타났습니다! 라운드가 끝날 때마다 3칸 질주하며 부딪힌 적 말을 출발선으로 보내고, 그 상대에게 카드 1장을 줍니다." % tile, Color("74c0fc"))
+			if _fx_on():
+				Sfx.play(&"train_whistle", -4.0)
 		elif spawned != null and spawned.is_top():
 			_log_line("황금장방형 팽이가 %d번 타일에 소환되었습니다." % tile, Color("ffd36b"))
 			var at: Vector2 = _tile_center(tile) + _pawn_layer.position
@@ -4522,6 +4528,7 @@ func _shown_turn_player() -> int:
 func _npc_runner_name(display_id: StringName) -> String:
 	if display_id==NpcSweep.BEAM_ID:return "롤링 양성자빔"
 	if display_id==NpcSweep.TOP_ID:return "황금장방형 팽이"
+	if display_id==NpcSweep.TRUCK_ID:return "이세계 트럭"
 	if display_id == &"TRAIN":
 		return "폭주 기관차"
 	if display_id == NpcSweep.BEAM_ID:

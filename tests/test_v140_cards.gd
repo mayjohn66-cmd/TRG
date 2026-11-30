@@ -236,3 +236,27 @@ func test_duel_cards_split_into_six_fixed_games() -> void:
 	check_eq(games, [DuelRules.Game.CURLING], "카드에 적힌 종목을 바로 시작 (병뚜껑 절벽 컬링)")
 	tree.root.remove_child(manager)
 	manager.free()
+
+
+func test_isekai_truck_launches_enemies_and_gives_a_perk_card() -> void:
+	var state := make_state(3, 3)
+	check(exec(state, SweepCommand.new(1, BoardSpec.halfway_tile, &"SUM_05")), "상단 코너에 트럭 소환")
+	var truck: NeutralNPC = state.npcs[0]
+	check(truck.is_truck() and truck.rounds_left == 2, "2라운드 달린다")
+	var start: int = BoardSpec.halfway_tile
+	place(state, 11, start + 1, [start])
+	place(state, 21, start + 2, [start + 1])
+	(state.hands[2] as Array).clear()
+	var run: Dictionary = truck.run_ai(state)
+	check_eq((run["path"] as Array).size(), 3, "정방향 3칸")
+	check(state.get_pawn(11).has_left_start, "소환자 말은 안전 (I4)")
+	check(not state.get_pawn(21).has_left_start, "적 말은 출발선으로")
+	check_eq((state.hands[2] as Array).size(), 1, "사출된 상대에게 전생 특전 카드 1장")
+	check(truck.hits == 1 and not bool(run["vanished"]), "1번 부딪힘, 아직 남는다")
+	var at: int = truck.current_tile_idx
+	var shielded: PlayerPawn = place(state, 31, at + 1, [at])
+	shielded.ward = true
+	var hand_before: int = (state.hands[3] as Array).size()
+	run = truck.run_ai(state)
+	check(shielded.has_left_start and (state.hands[3] as Array).size() == hand_before, "막으면 카드도 없다 (I5)")
+	check(bool(run["vanished"]) and truck.hits == 2, "2번째 충돌(막혀도 센다)에 퇴장")

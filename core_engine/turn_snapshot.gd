@@ -63,6 +63,7 @@ static func capture(state: GameState) -> TurnSnapshot:
 			"behavior": npc.behavior,
 			"display_id": npc.display_id,
 			"rounds_left": npc.rounds_left,
+			"hits": npc.hits,
 		})
 	var attachment_data: Dictionary = {}
 	for tile: TileNode in state.board.tiles:
@@ -190,6 +191,7 @@ func restore(state: GameState, restore_meta: bool = false) -> void:
 		npc.behavior = entry["behavior"]
 		npc.display_id = entry["display_id"]
 		npc.rounds_left = int(entry.get("rounds_left", 0))
+		npc.hits = int(entry.get("hits", 0))
 		state.npcs.append(npc)
 
 	for tile: TileNode in state.board.tiles:
