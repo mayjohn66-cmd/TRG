@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "scope": "next / 1.4 tool presentation mesh polish, no gameplay change",
+  "source": ["scenes/v140_tool_view.gd", "scenes/v140_tool_geometry.gd"],
+  "method": "deterministic procedural low-poly meshes, no new textures or GLB",
+  "budget_includes": "all mesh instances including hidden effect meshes in the worst-case result",
+  "triangles": {"DICE_CROC": 2468, "DICE_FUKUBIKI": 1008, "DICE_SODA": 1044, "DICE_KARAOKE": 1584},
+  "limits": {"DICE_CROC": 3500, "DICE_FUKUBIKI": 5500, "DICE_SODA": 1500, "DICE_KARAOKE": 3200},
+  "validation": "tests/ui_v140_tool_models_test.gd",
+  "preserved": ["ReleaseGate", "result probability and state", "RollPresenter FIFO", "existing choice UI", "existing queued sound cues"],
+  "remaining": ["directly clicking 3D teeth or crank instead of the existing choice UI", "dedicated SFX assets", "final 2D catalog icons"]
+}
