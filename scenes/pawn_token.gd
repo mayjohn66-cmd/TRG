@@ -75,6 +75,7 @@ func configure(value: PlayerPawn, color: Color, images: bool = true) -> void:
 		art = PawnArt.load_sprite([PawnArt.BASIC_PATH]) if blind else PawnArt.sprite(pawn)
 	var key: String = "%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s" % [pawn.kind, pawn.unit_no, pawn.slot, pawn.promoted, pawn.carried.size(), pawn.skill_used, pawn.is_finished, color, pawn.revenge_boost, (art.get("texture") as Texture2D).resource_path if not art.is_empty() else "shape", pawn.shield, pawn.ward or pawn.mercury, pawn.turn_guard, pawn.melon_size, pawn.ward_box, pawn.trpg_level if pawn.is_trpg() else 0, blind, agitation_mark, peace_mark]
 	key += ":mercury=%s" % pawn.mercury
+	key += ":snack=%s:%s:%s" % [pawn.sugar_coat and pawn.has_left_start, pawn.pudding_awake, pawn.pudding_round]  # 1.4.0 간식 표시
 	if key == _signature:
 		return
 	# 괴상한 멜론 (v1.1): 함정을 먹을 때마다 한 단계씩 커진다 (최대 3단계 = 1.6배)
@@ -308,6 +309,8 @@ func _draw() -> void:
 	_ellipse(Vector2(0, 3), Vector2(15, 6), color.darkened(0.48), INK)
 	_ellipse(Vector2.ZERO, Vector2(15, 6), color, color.lightened(0.5), 1.5)
 	_ellipse(Vector2.ZERO, Vector2(11, 3.5), color.darkened(0.3))
+	if not blind:
+		_draw_snack_base()
 	var show_necklace: bool = not blind and (necklace_equipped or necklace_warning > 0.0)
 	if show_necklace:
 		_draw_necklace_part(false)
@@ -352,6 +355,34 @@ func _draw() -> void:
 
 
 ## The rear of the collar sits behind the pawn, with the lock over its chest.
+## 간식 기물 (1.4.0, V1_4 9.3): 도넛 설탕 코팅 = 받침 둘레의 하얀 설탕 결정 링, 푸딩 = 숙성 링(분홍) / 각성(금빛).
+func _draw_snack_base() -> void:
+	if pawn.is_finished:
+		return
+	match pawn.sub_type():
+		GameEnums.PawnSubType.SNACK_DONUT:
+			if pawn.sugar_coat and pawn.has_left_start:
+				for k: int in 10:
+					var angle: float = k * TAU / 10.0
+					var at := Vector2(cos(angle) * 17.5, sin(angle) * 7.0)
+					draw_circle(at, 1.7, Color(1, 1, 1, 0.95))
+					draw_circle(at, 0.8, Color("ffd6e7"))
+		GameEnums.PawnSubType.SNACK_PUDDING:
+			if pawn.pudding_awake:
+				_ring(Color("fcc419"), 1.0, 2.6)
+			elif pawn.pudding_round > 0:
+				_ring(Color("f783ac"), 0.5, 2.0)  # 숙성 중 (반 바퀴)
+
+
+func _ring(color: Color, portion: float, width: float) -> void:
+	var points := PackedVector2Array()
+	var steps: int = int(24 * portion) + 1
+	for k: int in steps + 1:
+		var angle: float = PI * 0.5 + k * TAU * portion / float(steps)
+		points.append(Vector2(cos(angle) * 17.5, sin(angle) * 7.0))
+	draw_polyline(points, color, width, true)
+
+
 func _draw_necklace_part(front: bool) -> void:
 	var art_rect := artwork_rect()
 	var center := Vector2(0.0, art_rect.position.y * 0.72 + necklace_offset)
