@@ -16,6 +16,7 @@ const SET_NAMES: Dictionary = {
 	GameEnums.PawnKind.TRPG: "TRPG",
 	GameEnums.PawnKind.COLLECTIBLE: "수집품",
 	GameEnums.PawnKind.SNACK: "간식",
+	GameEnums.PawnKind.TOY: "미니 장난감",
 }
 const EVOLVABLE_SETS: Array[GameEnums.PawnKind] = [
 	GameEnums.PawnKind.YUT,
@@ -28,6 +29,7 @@ const EVOLVABLE_SETS: Array[GameEnums.PawnKind] = [
 	GameEnums.PawnKind.TRPG,
 	GameEnums.PawnKind.COLLECTIBLE,
 	GameEnums.PawnKind.SNACK,  # 1.4.0 (ReleaseGate.PAWN_KIND_SINCE)
+	GameEnums.PawnKind.TOY,  # 1.4.0 M5
 ]
 const SubType := GameEnums.PawnSubType
 ## 세트별 1~4호기(체스는 5번째 = 승진한 퀸)의 세부 기물.
@@ -42,6 +44,7 @@ const SUB_TYPES: Dictionary = {
 	GameEnums.PawnKind.TRPG: [SubType.TRPG_WARRIOR, SubType.TRPG_MAGE, SubType.TRPG_ARCHER, SubType.TRPG_ROGUE],
 	GameEnums.PawnKind.COLLECTIBLE: [SubType.COLLECT_COROTTO, SubType.COLLECT_CHIBI],
 	GameEnums.PawnKind.SNACK: [SubType.SNACK_JELLY_BEAR, SubType.SNACK_DONUT, SubType.SNACK_PUDDING, SubType.SNACK_MACARON],
+	GameEnums.PawnKind.TOY: [SubType.TOY_DOMINO, SubType.TOY_BALL, SubType.TOY_SPINNER, SubType.TOY_LEGO],
 }
 ## 세부 기물 이름 / 보드 위 한 글자 라벨 / 한 줄 능력 설명.
 const SUB_NAMES: Dictionary = {
@@ -56,6 +59,7 @@ const SUB_NAMES: Dictionary = {
 	SubType.TRPG_WARRIOR: "TRPG:전사", SubType.TRPG_MAGE: "TRPG:마법사", SubType.TRPG_ARCHER: "TRPG:궁수", SubType.TRPG_ROGUE: "TRPG:도적",
 	SubType.COLLECT_COROTTO: "수집품:코롯토", SubType.COLLECT_CHIBI: "수집품:치비구루미",
 	SubType.SNACK_JELLY_BEAR: "간식:젤리 곰", SubType.SNACK_DONUT: "간식:미니 도넛", SubType.SNACK_PUDDING: "간식:미니 푸딩", SubType.SNACK_MACARON: "간식:마카롱",
+	SubType.TOY_DOMINO: "미니 장난감:도미노 블록", SubType.TOY_BALL: "미니 장난감:탱탱볼", SubType.TOY_SPINNER: "미니 장난감:피젯 스피너", SubType.TOY_LEGO: "미니 장난감:레고 브릭",
 }
 ## 나리(成り) 승급 뒤 이름 / 한 글자 라벨 (보병 -> 토금, 비차 -> 용왕, 각행 -> 용마, 계마 -> 성계).
 const PROMOTED_NAMES: Dictionary = {
@@ -76,6 +80,7 @@ const SUB_LETTERS: Dictionary = {
 	SubType.TRPG_WARRIOR: "전", SubType.TRPG_MAGE: "마", SubType.TRPG_ARCHER: "궁", SubType.TRPG_ROGUE: "도",
 	SubType.COLLECT_COROTTO: "코", SubType.COLLECT_CHIBI: "치",
 	SubType.SNACK_JELLY_BEAR: "곰", SubType.SNACK_DONUT: "넛", SubType.SNACK_PUDDING: "푸", SubType.SNACK_MACARON: "롱",
+	SubType.TOY_DOMINO: "도", SubType.TOY_BALL: "볼", SubType.TOY_SPINNER: "스", SubType.TOY_LEGO: "레",
 }
 ## 영어 화면의 보드판 라벨 (한두 글자).
 const PROMOTED_LETTERS_EN: Dictionary = {
@@ -93,6 +98,7 @@ const SUB_LETTERS_EN: Dictionary = {
 	SubType.TRPG_WARRIOR: "Wr", SubType.TRPG_MAGE: "Mg", SubType.TRPG_ARCHER: "Ar", SubType.TRPG_ROGUE: "Rg",
 	SubType.COLLECT_COROTTO: "Co", SubType.COLLECT_CHIBI: "Cg",
 	SubType.SNACK_JELLY_BEAR: "Jb", SubType.SNACK_DONUT: "Dn", SubType.SNACK_PUDDING: "Pd", SubType.SNACK_MACARON: "Mc",
+	SubType.TOY_DOMINO: "Dm", SubType.TOY_BALL: "Bb", SubType.TOY_SPINNER: "Fs", SubType.TOY_LEGO: "Lg",
 }
 ## 일본어 화면의 보드판 라벨 (한 글자, 한자·가나).
 const PROMOTED_LETTERS_JA: Dictionary = {
@@ -110,6 +116,7 @@ const SUB_LETTERS_JA: Dictionary = {
 	SubType.TRPG_WARRIOR: "戦", SubType.TRPG_MAGE: "魔", SubType.TRPG_ARCHER: "弓", SubType.TRPG_ROGUE: "盗",
 	SubType.COLLECT_COROTTO: "コ", SubType.COLLECT_CHIBI: "チ",
 	SubType.SNACK_JELLY_BEAR: "熊", SubType.SNACK_DONUT: "輪", SubType.SNACK_PUDDING: "プ", SubType.SNACK_MACARON: "マ",
+	SubType.TOY_DOMINO: "ド", SubType.TOY_BALL: "ボ", SubType.TOY_SPINNER: "ス", SubType.TOY_LEGO: "レ",
 }
 ## 언어별 보드판 라벨 표 (한국어는 SUB_LETTERS·PROMOTED_LETTERS).
 const LETTERS_BY_LANG: Dictionary = {"en": [SUB_LETTERS_EN, PROMOTED_LETTERS_EN], "ja": [SUB_LETTERS_JA, PROMOTED_LETTERS_JA]}
@@ -152,6 +159,10 @@ const SUB_ABILITIES: Dictionary = {
 	SubType.SNACK_DONUT: "출격할 때마다 설탕 코팅(잡기·함정·스피키 1회 방어) · 깨지면 그 칸에 끈적 함정",
 	SubType.SNACK_PUDDING: "출격 후 2라운드 숙성(이동 -1칸) → 3라운드째 각성해 영구 이동 +2칸",
 	SubType.SNACK_MACARON: "지나가거나 멈춘 칸의 아군 말을 +2칸 밀어 준다 (차례당 1회)",
+	SubType.TOY_DOMINO: "적 말을 잡으면 앞 1~2칸의 가장 가까운 적 1개도 연쇄 사출",
+	SubType.TOY_BALL: "코너를 지나가거나 멈추면 +2칸 바운스 (이동당 1회)",
+	SubType.TOY_SPINNER: "같은 차례 2번째 굴림 이동 +1칸 · 3번째부터 +2칸",
+	SubType.TOY_LEGO: "다른 내 말이 굴림 이동을 마치면 +1칸 따라온다 (라운드당 2번, 31번 칸까지)",
 }
 ## 1회용 필살기: 세부 기물 -> 스킬 ID / 이름 / 설명. 필살기가 없으면 스킬 ID가 빈 값이다.
 const SKILL_IDS: Dictionary = {
@@ -181,6 +192,10 @@ const SKILL_IDS: Dictionary = {
 	SubType.SNACK_DONUT: &"sugar_recoat",
 	SubType.SNACK_PUDDING: &"pudding_rush",
 	SubType.SNACK_MACARON: &"macaron_call",
+	SubType.TOY_DOMINO: &"domino_push",
+	SubType.TOY_BALL: &"wall_bounce",
+	SubType.TOY_SPINNER: &"full_spin",
+	SubType.TOY_LEGO: &"brick_join",
 }
 ## 나리 승급해야 쓸 수 있는 필살기 (용왕·용마).
 const PROMOTED_SKILLS: Array[StringName] = [&"slash", &"horse"]
@@ -211,6 +226,10 @@ const SKILL_NAMES: Dictionary = {
 	&"sugar_recoat": "설탕 재코팅",
 	&"pudding_rush": "즉시 완성",
 	&"macaron_call": "마카롱 합류",
+	&"domino_push": "도미노 밀기",
+	&"wall_bounce": "벽 튕기기",
+	&"full_spin": "풀 스핀",
+	&"brick_join": "브릭 결합",
 }
 const SKILL_TEXTS: Dictionary = {
 	&"shoot": "조준 발사 → 적 전원 출발선, 근처 안착",
@@ -239,6 +258,10 @@ const SKILL_TEXTS: Dictionary = {
 	&"sugar_recoat": "설탕 코팅을 즉시 다시 입힌다",
 	&"pudding_rush": "숙성을 건너뛰고 바로 각성 (영구 이동 +2칸)",
 	&"macaron_call": "대기 말 1개를 이 말 바로 뒤 칸으로 즉시 출격",
+	&"domino_push": "앞 1칸의 말(아군·적군) 덩어리를 3칸 앞으로 밀어낸다",
+	&"wall_bounce": "앞 4칸 중 말이 없는 가장 먼 칸으로 점프 (중간 함정 무시)",
+	&"full_spin": "이번 차례 다음 굴림 +2칸 · 그 굴림이 한 번 더면 카드 1장",
+	&"brick_join": "가장 앞선 내 다른 말의 바로 뒤 칸으로 즉시 이동",
 }
 
 

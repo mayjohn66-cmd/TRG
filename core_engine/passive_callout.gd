@@ -53,6 +53,11 @@ const TEXTS: Dictionary = {
 	&"pudding_aging": "[미니 푸딩] 숙성 중 -1칸",
 	&"pudding_awake": "[미니 푸딩] 각성! 이동 +2칸!",
 	&"macaron_push": "[마카롱] 아군 +2칸 밀어주기!",
+	&"domino_chain": "[도미노 블록] 연쇄 사출!",
+	&"ball_bounce": "[탱탱볼] 코너 바운스 +2칸!",
+	&"spinner_boost": "[피젯 스피너] 가속!",
+	&"spin_card": "[피젯 스피너] 풀 스핀 카드+1!",
+	&"lego_follow": "[레고 브릭] 딸깍! +1칸",
 }
 ## 뱃지 테두리 색: 이동 보너스(노랑) / 방어·면역(하늘) / 처치(빨강) / 카드(초록) / 승급·워프(보라).
 const COLORS: Dictionary = {

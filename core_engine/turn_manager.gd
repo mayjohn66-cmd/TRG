@@ -766,6 +766,8 @@ func _handle_use_skill(actor: int, params: Dictionary) -> void:
 			_broadcast_state()
 		&"jelly_snack", &"sugar_recoat", &"pudding_rush", &"macaron_call":
 			_skill_snack(actor, pawn, skill, params)
+		&"domino_push", &"wall_bounce", &"full_spin", &"brick_join":
+			_skill_toy(actor, pawn, skill)
 		&"keima_jump":
 			var jump: Array[int] = PawnSkills.keima_path(state, pawn)
 			if jump.is_empty():
@@ -823,6 +825,21 @@ func _skill_effect(actor: int, pawn: PlayerPawn, skill: StringName) -> void:
 	if _check_victory(null):
 		return
 	if _open_counter_offer(&"turn_begin"):
+		return
+	_broadcast_state()
+
+
+## 미니 장난감 필살기 (1.4.0 M5): 굴림은 그대로 남는다.
+func _skill_toy(actor: int, pawn: PlayerPawn, skill: StringName) -> void:
+	var from_tile: int = pawn.current_tile_idx
+	var command := ToySkillCommand.new(actor, pawn.entity_id, skill)
+	if not command_stack.execute_command(command, _make_ctx(actor)):
+		action_rejected.emit(actor, &"use_skill", &"invalid_skill")
+		return
+	_emit_skill_event(actor, pawn, skill, {"from": from_tile, "tile": command.landing_tile, "target": command.target_id})
+	if command.report != null:
+		_emit_event(&"move_resolved", command.report.to_dict())
+	if _check_victory(command.report):
 		return
 	_broadcast_state()
 
@@ -1886,6 +1903,12 @@ func _apply_roll_result(result: RollResult) -> void:
 			boosted += tempo
 		move_queue.append(boosted)
 	_roll_chain += 1
+	# 피젯 스피너 풀 스핀 (1.4.0 M5, G8): 쓴 뒤 첫 굴림이 한 번 더(추가 굴림)면 카드 1장
+	for spinner: PlayerPawn in state.pawns_of(current_player_id()):
+		if spinner.spin_card_turn == state.turn_serial:
+			spinner.spin_card_turn = -1
+			if result.reroll and state.draw_card_from_pawn(spinner.owner_id, spinner.entity_id) != &"":
+				state.passive_triggered.emit(spinner.entity_id, &"spin_card")
 	SpecialVictory.note_session(state, current_player_id(), VictoryLaw.BEST_CHAIN, _roll_chain)  # 🏆 초전도체 무한 동력
 	if _roll_chain >= 2 and state.rulebook.has_law("LAW_07"):
 		_emit_event(&"law_chain_combo", {"player_id": current_player_id(), "chain": _roll_chain, "goal": SpecialVictory.goal_of(state, "LAW_07")})  # 1.01 콤보 배너

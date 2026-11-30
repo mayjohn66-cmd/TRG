@@ -66,6 +66,9 @@ var spirit_tile: int = -1
 var spiky_tile: int = -1
 ## 역주행 표지판으로 뒤로 걸은 칸 수 (-1이면 발동 안 함, 1.4.0).
 var reversed_steps: int = -1
+## 미니 장난감 (1.4.0 M5): 도미노 연쇄로 사출한 말 id들 · 따라온 레고 말 id들.
+var domino_chained: Array[int] = []
+var lego_followed: Array[int] = []
 ## 마카롱이 밀어 준 아군 말 id (-1이면 없음, 1.4.0).
 var macaron_pushed: int = -1
 var spiky_blocked: bool = false
@@ -112,6 +115,8 @@ func merge(other: MoveReport) -> void:
 		cauldron_potion = other.cauldron_potion
 	if reversed_steps == -1:
 		reversed_steps = other.reversed_steps
+	domino_chained.append_array(other.domino_chained)
+	lego_followed.append_array(other.lego_followed)
 	if macaron_pushed == -1:
 		macaron_pushed = other.macaron_pushed
 	if spiky_tile == -1:
@@ -184,6 +189,8 @@ func to_dict() -> Dictionary:
 		"spirit_tile": spirit_tile,
 		"spiky_tile": spiky_tile,
 		"macaron_pushed": macaron_pushed,
+		"domino_chained": domino_chained,
+		"lego_followed": lego_followed,
 		"reversed_steps": reversed_steps,
 		"spiky_blocked": spiky_blocked,
 		"spiky_ejected": spiky_ejected,

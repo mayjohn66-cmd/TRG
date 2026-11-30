@@ -30,7 +30,8 @@ const AUGMENT_SINCE: Dictionary = {
 
 ## 기물 계열별 공개 버전 (그 계열의 진화 증강 전부).
 const PAWN_KIND_SINCE: Dictionary = {
-	GameEnums.PawnKind.SNACK: "1.4.0",  # 간식 세트 (: 젤리 곰·미니 도넛·미니 푸딩·마카롱)
+	GameEnums.PawnKind.SNACK: "1.4.0",
+	GameEnums.PawnKind.TOY: "1.4.0",  # 미니 장난감 세트 (M5: 도미노 블록·탱탱볼·피젯 스피너·레고 브릭)  # 간식 세트 (: 젤리 곰·미니 도넛·미니 푸딩·마카롱)
 }
 
 

@@ -3765,3 +3765,32 @@ handle","ハンドルを
 노래방,Karaoke,カラオケ
 %d번 이빨,Tooth %d,%d番の歯
 악어 이빨을 누르세요! (누적 %d칸),Press a croc tooth! (%d stacked),ワニの歯を押そう！（累積%dマス）
+미니 장난감,Mini Toys,ミニおもちゃ
+미니 장난감:도미노 블록,Mini Toys: Domino Block,ミニおもちゃ:ドミノブロック
+미니 장난감:탱탱볼,Mini Toys: Bouncy Ball,ミニおもちゃ:スーパーボール
+미니 장난감:피젯 스피너,Mini Toys: Fidget Spinner,ミニおもちゃ:ハンドスピナー
+미니 장난감:레고 브릭,Mini Toys: Brick,ミニおもちゃ:ブロック
+볼,Bb,ボ
+스,Fs,ス
+레,Lg,レ
+적 말을 잡으면 앞 1~2칸의 가장 가까운 적 1개도 연쇄 사출,"When it captures, the nearest enemy 1–2 tiles ahead is launched too",敵を捕獲すると前方1〜2マスの最も近い敵1つも連鎖射出
+코너를 지나가거나 멈추면 +2칸 바운스 (이동당 1회),Passing or stopping on a corner bounces +2 (once per move),コーナーを通過・停止すると+2マスバウンド（移動ごとに1回）
+같은 차례 2번째 굴림 이동 +1칸 · 3번째부터 +2칸,2nd rolled move in a turn +1 · 3rd onward +2,同じ手番の2回目の移動+1マス・3回目から+2マス
+"다른 내 말이 굴림 이동을 마치면 +1칸 따라온다 (라운드당 2번, 31번 칸까지)","Follows +1 when another of your pawns finishes a rolled move (2 per round, up to tile 31)",他の自分の駒が移動を終えると+1マスついてくる（ラウンドごとに2回、31番マスまで）
+도미노 밀기,Domino Push,ドミノ押し
+벽 튕기기,Wall Bounce,壁バウンド
+풀 스핀,Full Spin,フルスピン
+브릭 결합,Brick Join,ブロック合体
+앞 1칸의 말(아군·적군) 덩어리를 3칸 앞으로 밀어낸다,Push the stack on the tile ahead (ally or enemy) 3 spaces forward,1マス前の駒（味方・敵）の塊を3マス前へ押し出す
+앞 4칸 중 말이 없는 가장 먼 칸으로 점프 (중간 함정 무시),Jump to the farthest pawn-free tile within 4 ahead (skips traps in between),前方4マスのうち駒のいない最も遠いマスへジャンプ（途中の罠は無視）
+이번 차례 다음 굴림 +2칸 · 그 굴림이 한 번 더면 카드 1장,Next roll this turn +2 · draw 1 if that roll grants an extra roll,この手番の次の出目+2マス・その出目がもう1回ならカード1枚
+가장 앞선 내 다른 말의 바로 뒤 칸으로 즉시 이동,Move right behind your leading other pawn,最も先頭の自分の別の駒のすぐ後ろへ即移動
+[도미노 블록] 연쇄 사출!,[Domino Block] Chain launch!,[ドミノブロック] 連鎖射出！
+[탱탱볼] 코너 바운스 +2칸!,[Bouncy Ball] Corner bounce +2!,[スーパーボール] コーナーバウンド +2マス！
+[피젯 스피너] 가속!,[Fidget Spinner] Speed up!,[ハンドスピナー] 加速！
+[피젯 스피너] 풀 스핀 카드+1!,[Fidget Spinner] Full Spin card +1!,[ハンドスピナー] フルスピン カード+1！
+[레고 브릭] 딸깍! +1칸,[Brick] Click! +1,[ブロック] カチッ！+1マス
+피젯 스피너 가속 +%d칸,Fidget Spinner boost +%d,ハンドスピナー加速 +%dマス
+탱탱볼 바운스 +%d칸,Bouncy Ball bounce +%d,スーパーボールバウンド +%dマス
+같은 차례 2번째 굴림 이동 +1칸,2nd rolled move in a turn +1,同じ手番の2回目の移動+1マス
+3번째부터 +2칸,+2 from the 3rd onward,3回目から+2マス

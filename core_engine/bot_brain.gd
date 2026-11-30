@@ -782,6 +782,17 @@ static func skill_option(state: GameState, pawn: PlayerPawn) -> Dictionary:
 			return {"params": {}, "value": SKILL_USE_THRESHOLD + 1.0} if room >= 2 else {}
 		&"sugar_recoat", &"pudding_rush":
 			return {"params": {}, "value": SKILL_USE_THRESHOLD + 1.0}
+		&"domino_push":  # 미니 장난감 (1.4.0 M5): 앞 칸의 적을 밀 때만 (아군은 그대로 둔다)
+			var pushed: PlayerPawn = ToyPawns.push_target(state, pawn)
+			return {"params": {}, "value": SKILL_USE_THRESHOLD + 1.0} if pushed != null and pushed.owner_id == pawn.owner_id else {}
+		&"wall_bounce":
+			var landing: int = ToyPawns.bounce_tile(state, pawn)
+			return {"params": {}, "value": SKILL_USE_THRESHOLD + 1.0} if landing != -1 and not state.board.get_tile(landing).has_trap() else {}
+		&"full_spin":
+			return {"params": {}, "value": SKILL_USE_THRESHOLD + 2.0} if ToySkillCommand.available(state, pawn, &"full_spin") else {}
+		&"brick_join":
+			var leader: PlayerPawn = ToyPawns.join_leader(state, pawn)
+			return {"params": {}, "value": SKILL_USE_THRESHOLD + 1.0} if leader != null and state.pawn_progress_distance(leader) + 3 < state.pawn_progress_distance(pawn) else {}
 		&"macaron_call":
 			var waiting: Array[PlayerPawn] = PawnSkills.drop_partners(state, pawn)
 			if waiting.is_empty():

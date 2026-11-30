@@ -89,6 +89,13 @@ static func plan_path(state: GameState, mover: PlayerPawn, ctx: RuleContext, rep
 			report.ability_notes.append(("푸딩 각성 +%d칸" % (aged - steps)) if aged > steps else "푸딩 숙성 -1칸")
 			report.passives.append(&"pudding_awake" if aged > steps else &"pudding_aging")
 			steps = aged
+	# 피젯 스피너 (1.4.0 M5, G7·G8): 같은 차례 자기 굴림 이동 2번째 +1칸, 3번째부터 +2칸. 풀 스핀 예약이면 이번 굴림 +2칸
+	if sub == GameEnums.PawnSubType.TOY_SPINNER and ctx.charge_depth == 0 and not bool(ctx.metadata.get("forced", false)):
+		var spun: int = ToyPawns.spinner_bonus(state, mover, not ctx.is_preview)
+		if spun > 0:
+			steps += spun
+			report.ability_notes.append("피젯 스피너 가속 +%d칸" % spun)
+			report.passives.append(&"spinner_boost")
 	# 스타 카트: 발판·돌진 같은 추가 이동은 모두 +2칸.
 	if sub == GameEnums.PawnSubType.KART_STAR and ctx.charge_depth > 0:
 		steps += KART_FOLLOW_UP_BONUS
@@ -168,6 +175,12 @@ static func plan_path(state: GameState, mover: PlayerPawn, ctx: RuleContext, rep
 		if leap > 0:
 			report.leapfrog_pending = leap
 			report.ability_notes.append("점프 부스트! (+%d칸)" % leap)
+	# 탱탱볼 (1.4.0 M5, G5): 이번 이동이 코너(0번 제외)를 지나가거나 멈추면 +2칸 (이동당 1회)
+	if sub == GameEnums.PawnSubType.TOY_BALL and not path.is_empty() and dice_segment(path, lead).any(func(tile: int) -> bool: return BoardSpec.bonus_corner_tiles.has(tile)):
+		steps += ToyPawns.BALL_BOUNCE
+		path = state.board.calculate_path(mover, steps, ctx)
+		report.ability_notes.append("탱탱볼 바운스 +%d칸" % ToyPawns.BALL_BOUNCE)
+		report.passives.append(&"ball_bounce")
 	# 젤리 곰 쫀득 탄력 (1.4.0, C1): 홀수 라운드, 도착할 칸 바로 다음 칸이 비어 있으면 +2칸 (차례당 1회)
 	if ctx.charge_depth == 0 and not path.is_empty() and path.back() != GameEnums.GOAL_TILE and SnackPawns.jelly_leap_ready(state, mover) \
 			and not _tile_has_other_pawn(state, mover, posmod(path.back() + 1, BoardSpec.tile_count)):
@@ -238,6 +251,7 @@ static func forced_advance(state: GameState, pawn: PlayerPawn, steps: int) -> Mo
 	ctx.dice_value = steps
 	ctx.raw_roll = steps
 	ctx.direction = 1
+	ctx.metadata["forced"] = true  # 굴림 이동이 아니다 (피젯 스피너 가속·레고 따라오기에 세지 않는다)
 	return execute(state, pawn, ctx)
 
 
@@ -490,6 +504,9 @@ static func finalize(state: GameState, mover: PlayerPawn, ctx: RuleContext, repo
 	if outcome == StepOutcome.CONTINUE or outcome == StepOutcome.HALTED:
 		_resolve_landing(state, mover, ctx, report)
 		_grant_corner_buff(state, mover, report)
+	# 레고 브릭 (1.4.0 M5, G9·G10): 다른 내 말의 굴림 이동이 끝나면 +1칸 따라온다 (카드·밀기 같은 강제 이동 뒤에는 따라오지 않는다)
+	if ctx.charge_depth == 0 and not ctx.is_preview and not bool(ctx.metadata.get("forced", false)) and not is_leap_follow_up(ctx):
+		ToyPawns.lego_follow(state, mover, report)
 
 
 ## 점프 부스트(Step 4): 눈금 이동이 끝난 칸은 경유지다. 그 칸의 적만 먼저 처치 판정하고(Step 3), 그 자리에서 점프 부스트 칸수만큼 더 간다.
@@ -944,6 +961,8 @@ static func _apply_capture_effects(state: GameState, mover: PlayerPawn, victims:
 			report.captured_pawn_ids.append(member.entity_id)
 		state.pawn_captured.emit(mover.entity_id, victim.entity_id)
 		state.send_to_start(victim, mover.owner_id)
+	if mover.sub_type() == GameEnums.PawnSubType.TOY_DOMINO and not victims.is_empty():
+		ToyPawns.domino_chain(state, mover, report)  # 도미노 블록 (1.4.0 M5, G1~G3): 앞 1~2칸의 가장 가까운 적 1개도 잡기로 연쇄 사출
 
 
 ## 이 말이 상대를 잡았을 때 추가 굴림 기회를 얻는가: 윷놀이 기물만 얻는다.
