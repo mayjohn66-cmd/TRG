@@ -270,31 +270,43 @@ func _apply_croc(t: float) -> void:
 
 
 func _build_fukubiki() -> void:
-	_part(_root,GEO.round_box(Vector3(2.8,0.18,2.6),0.14),Color("754930"),Vector3(0,0.09,0.45))
-	for side:int in [-1,1]:
-		for front:int in [-1,1]:
-			_part(_root,GEO.round_box(Vector3(0.16,1.64,0.20),0.06),Color("e9e1c9"),Vector3(side*1.06,0.87,front*0.30-0.15),Vector3(-front*0.38,0,0))
-		_part(_root,_cyl(0.15,0.15,0.20,12),Color("aaa99b"),Vector3(side*1.06,1.64,-0.15),Vector3(0,0,PI/2))
+	var wood:=ShaderMaterial.new();wood.shader=preload("res://scenes/v140_raffle_wood.gdshader")
+	var base:=_part(_root,GEO.molded_shell(GEO.rounded_outline(Vector2(2.8,2.9),0.12),PackedVector2Array([Vector2(0.96,0.01),Vector2(1.0,0.06),Vector2(1.0,0.15),Vector2(0.97,0.18)])),Color("754930"),Vector3(0,0,0.35));base.material_override=wood
+	var fixed:=Node3D.new();fixed.name="RaffleFrame";_root.add_child(fixed)
+	for depth:float in [-0.85,0.65]:
+		for side:int in [-1,1]:
+			var top:=Vector3(side*0.10,1.46,depth)
+			var foot:=Vector3(side*0.75,0.18,depth)
+			var delta:=top-foot
+			var leg:=_part(fixed,GEO.molded_shell(GEO.rounded_outline(Vector2(0.14,0.20),0.045),PackedVector2Array([Vector2(0.85,-delta.length()/2),Vector2(1.0,-delta.length()/2+0.05),Vector2(1.0,delta.length()/2-0.05),Vector2(0.85,delta.length()/2)])),Color("e9e3d4"),(top+foot)/2,Vector3(0,0,-atan2(delta.x,delta.y)))
+			leg.name="AFrameLeg"
+		var bearing:=_part(fixed,GEO.annulus(0.16,Vector2.ZERO,Vector2(0.09,0.09),0.16,16),Color("b6bcb6"),Vector3(0,1.58,depth),Vector3(PI/2,0,0))
+		(bearing.material_override as StandardMaterial3D).metallic=0.55
+	_parts["raffle_frame"]=fixed
 	var drum:=Node3D.new();drum.position=Vector3(0,1.58,-0.15);_root.add_child(drum)
-	_part(drum,_cyl(0.86,0.86,0.88,8),Color("ae743b"),Vector3.ZERO,Vector3(PI/2,0,0))
-	for z:float in [-0.46,0.46]:
-		_part(drum,_cyl(0.89,0.89,0.08,8),Color("533c2b"),Vector3(0,0,z),Vector3(PI/2,0,0))
-		_part(drum,_cyl(0.78,0.78,0.09,8),Color("d0a05b"),Vector3(0,0,z+0.015),Vector3(PI/2,0,0))
-	for quarter:int in 4:
-		var panel:=_part(drum,GEO.wedge(0.775,quarter*2,2,8),Color("c83230") if quarter%2==0 else Color("efe8d6"),Vector3(0,0,0.555))
-		(panel.material_override as StandardMaterial3D).cull_mode=BaseMaterial3D.CULL_DISABLED
-	_part(drum,_cyl(0.12,0.12,0.18,12),Color("343a3e"),Vector3(0,0,0.60),Vector3(PI/2,0,0))
-	_part(drum,GEO.round_box(Vector3(0.70,0.16,0.14),0.05),Color("2d3334"),Vector3(0.31,0,0.71))
-	_part(drum,_cyl(0.14,0.14,0.38,12),Color("272c2d"),Vector3(0.62,0,0.88),Vector3(PI/2,0,0))
+	var octagon:=PackedVector2Array()
+	for i:int in 8:octagon.append(Vector2(cos(TAU*i/8+PI/8),sin(TAU*i/8+PI/8))*0.89)
+	var shell:=_part(drum,GEO.loft(octagon,PackedVector2Array([Vector2(0.86,-0.48),Vector2(0.97,-0.42),Vector2(1.0,-0.32),Vector2(1.0,0.32),Vector2(0.97,0.42),Vector2(0.86,0.48)])),Color("ae743b"),Vector3.ZERO,Vector3(PI/2,0,0))
+	var face:=ShaderMaterial.new();face.shader=preload("res://scenes/v140_raffle_wood.gdshader");face.set_shader_parameter("paint_face",true);shell.material_override=face
+	_parts["drum_shell"]=shell
+	_part(drum,_cyl(0.075,0.075,0.70,16),Color("9da5a5"),Vector3(0,0,0.82),Vector3(PI/2,0,0))
+	_part(drum,_cyl(0.075,0.075,0.40,16),Color("9da5a5"),Vector3(0,0,-0.65),Vector3(PI/2,0,0))
+	_part(drum,_cyl(0.12,0.12,0.12,16),Color("343a3e"),Vector3(0,0,1.14),Vector3(PI/2,0,0))
+	var arm:=_part(drum,GEO.molded_shell(GEO.rounded_outline(Vector2(0.76,0.15),0.06),PackedVector2Array([Vector2(0.88,-0.05),Vector2(1.0,-0.02),Vector2(1.0,0.02),Vector2(0.88,0.05)])),Color("343b3e"),Vector3(0.31,0,1.23),Vector3(PI/2,0,0))
+	(arm.material_override as StandardMaterial3D).metallic=0.35
+	var grip_profile:=PackedVector2Array([Vector2(0.07,-0.21),Vector2(0.11,-0.18),Vector2(0.135,-0.10),Vector2(0.14,0.08),Vector2(0.11,0.18),Vector2(0.07,0.21)])
+	var grip:=_part(drum,GEO.lathe_uv(grip_profile,12),Color("292f31"),Vector3(0.62,0,1.48),Vector3(PI/2,0,0));grip.name="CrankGrip";_parts["crank_grip"]=grip
 	_parts["drum"]=drum
 	var outlet:=Vector3(0.0,0.46,0.58)
-	_parts["outlet_tube"]=_part(_root,GEO.annulus(0.225,Vector2.ZERO,Vector2(0.175,0.175),0.25,12),Color("806039"),outlet,Vector3(PI/2,0,0))
-	_part(_root,_box(Vector3(0.24,0.055,0.20)),Color("806039"),Vector3(0,0.2075,0.48))
+	var spout_profile:=PackedVector2Array([Vector2(0.19,-0.125),Vector2(0.205,-0.10),Vector2(0.205,0.06),Vector2(0.225,0.105),Vector2(0.215,0.125),Vector2(0.175,0.125),Vector2(0.175,-0.125),Vector2(0.19,-0.125)])
+	var spout:=_part(_root,GEO.lathe_uv(spout_profile,16),Color("afb7af"),outlet,Vector3(PI/2,0,0));_parts["outlet_tube"]=spout
+	(spout.material_override as StandardMaterial3D).metallic=0.60
+	var saddle:=_part(_root,GEO.molded_shell(GEO.rounded_outline(Vector2(0.46,0.55),0.07),PackedVector2Array([Vector2(0.97,0.18),Vector2(1.0,0.21),Vector2(0.80,0.27)])),Color("806039"),Vector3(0,0,0.43));saddle.material_override=wood
 	var tray_center:=Vector3(0.0,0.22,1.25)
-	_parts["tray_floor"]=_part(_root,GEO.round_box(Vector3(1.35,0.08,0.95),0.10),Color("9c302c"),tray_center)
-	for side:int in [-1,1]:
-		_part(_root,_box(Vector3(0.07,0.20,0.95)),Color("30383b"),tray_center+Vector3(side*0.65,0.10,0))
-	_part(_root,_box(Vector3(1.35,0.20,0.07)),Color("30383b"),tray_center+Vector3(0,0.10,0.44))
+	var liner:=_part(_root,GEO.molded_shell(GEO.rounded_outline(Vector2(1.35,0.95),0.08),PackedVector2Array([Vector2(0.96,-0.04),Vector2(1.0,-0.02),Vector2(1.0,0.03),Vector2(0.98,0.04)])),Color("9c302c"),tray_center)
+	(liner.material_override as StandardMaterial3D).roughness=0.85
+	_parts["tray_floor"]=liner
+	_parts["tray_rim"]=_part(_root,GEO.raffle_tray_rim(),Color("30383b"),tray_center)
 	var ball_id:=StringName(_details.get("ball",&"white"))
 	var ball:=_part(_root,_ball(0.15),BALL_COLORS.get(ball_id,Color.WHITE),outlet)
 	_parts["ball"]=ball;_parts["rainbow"]=ball_id==&"rainbow"

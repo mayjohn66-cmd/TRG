@@ -75,6 +75,13 @@ func run() -> void:
 				var angle:float=view._parts.drum.rotation.z
 				check(angle<=previous+0.0001,"Crank never unwinds during deceleration");previous=angle
 			check(is_equal_approx(previous,-TAU*2.5),"Crank completes exactly 2.5 turns")
+			var fixed_before:Array=[]
+			for part:Node3D in view._parts.raffle_frame.get_children():fixed_before.append(part.transform)
+			for moment:float in [0.0,0.2,0.4,0.6,0.8]:
+				view.apply_time(moment)
+				for part_index:int in fixed_before.size():check(fixed_before[part_index].is_equal_approx(view._parts.raffle_frame.get_child(part_index).transform),"A-frame and bearings stay fixed while the drum/crank turn")
+			check(view._parts.crank_grip.get_parent()==view._parts.drum,"Crank grip stays attached to the same rotor as the drum")
+
 			var tube:MeshInstance3D=view._parts.outlet_tube
 			var tray:MeshInstance3D=view._parts.tray_floor
 			check(not (tube.global_transform*tube.get_aabb()).intersects(tray.global_transform*tray.get_aabb()),"Outlet tube stays behind tray without cutting through its floor")
@@ -83,6 +90,12 @@ func run() -> void:
 			view.apply_time(V140ToolView.BALL_OUT_AT-0.001);check(not view._parts.ball.visible,"Ball stays inside before outlet time")
 			view.apply_time(V140ToolView.BALL_OUT_AT);check(view._parts.ball.position.is_equal_approx(view._parts.outlet),"Ball first appears inside the fixed outlet")
 			view.apply_time(V140ToolView.BALL_OUT_AT+0.35);check(view._parts.ball.position.is_equal_approx(view._parts.tray),"Ball rolls into the tray center")
+			var safe_path:=true
+			for step:int in 21:
+				view.apply_time(V140ToolView.BALL_OUT_AT+step*0.35/20)
+				if view._parts.ball.position.y-0.15<tray.position.y+tray.get_aabb().end.y-0.00001:safe_path=false
+			check(safe_path,"Ball remains above receiving tray floor throughout its roll")
+
 		elif kind==&"DICE_SODA":
 			view.apply_time(V140ToolView.POP_AT-0.001);check(not view._sprays[0].visible,"No foam before opening/burst")
 			view.apply_time(V140ToolView.POP_AT+0.20);check(view._parts.lid.position.y>1.80,"Burst lifts lid off the can")

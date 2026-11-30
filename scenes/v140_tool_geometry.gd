@@ -79,7 +79,9 @@ static func wedge(radius:float,from:int,count:int,sides:int) -> ArrayMesh:
 ## Smooth revolved shell with a continuous print UV; no decal geometry sits above it.
 static func lathe_uv(profile:PackedVector2Array,sides:int) -> ArrayMesh:
 	var vertices:=PackedVector3Array();var normals:=PackedVector3Array();var uv:=PackedVector2Array();var indices:=PackedInt32Array()
-	var height:float=profile[-1].y-profile[0].y
+	var low:float=profile[0].y;var high:float=profile[0].y
+	for p:Vector2 in profile:low=minf(low,p.y);high=maxf(high,p.y)
+	var height:float=maxf(0.001,high-low)
 	for row:int in profile.size():
 		var p:Vector2=profile[row]
 		var tangent:Vector2=profile[mini(row+1,profile.size()-1)]-profile[maxi(row-1,0)]
@@ -87,7 +89,7 @@ static func lathe_uv(profile:PackedVector2Array,sides:int) -> ArrayMesh:
 			var a:=TAU*i/sides
 			vertices.append(Vector3(cos(a)*p.x,p.y,sin(a)*p.x))
 			normals.append(Vector3(cos(a)*tangent.y,-tangent.x,sin(a)*tangent.y).normalized())
-			uv.append(Vector2(0.5-float(i)/sides,1.0-(p.y-profile[0].y)/height))
+			uv.append(Vector2(0.5-float(i)/sides,1.0-(p.y-low)/height))
 	for row:int in profile.size()-1:
 		for i:int in sides:
 			var a:=row*(sides+1)+i;var b:=a+1;var c:=a+sides+1;var d:=c+1
@@ -191,3 +193,34 @@ static func monitor_bezel() -> ArrayMesh:
 			var j:int=(i+1)%n;var a:=row*n+i;var b:=next_row*n+i;var c:=row*n+j;var d:=next_row*n+j
 			indices.append_array([a,b,c,c,b,d])
 	return mesh(vertices,indices)
+
+## One continuous U-rim, with the rear entry left open for the rolling ball.
+static func raffle_tray_rim() -> ArrayMesh:
+	var polygon:=PackedVector2Array([Vector2(-0.72,-0.50),Vector2(-0.72,0.42)])
+	for i:int in range(1,5):
+		var a:=PI-float(i)*PI/8
+		polygon.append(Vector2(-0.62,0.42)+Vector2(cos(a),sin(a))*0.10)
+	polygon.append(Vector2(0.62,0.52))
+	for i:int in range(1,5):
+		var a:=PI/2-float(i)*PI/8
+		polygon.append(Vector2(0.62,0.42)+Vector2(cos(a),sin(a))*0.10)
+	polygon.append_array([Vector2(0.72,-0.50),Vector2(0.64,-0.50),Vector2(0.64,0.39)])
+	for i:int in range(1,5):
+		var a:=float(i)*PI/8
+		polygon.append(Vector2(0.59,0.39)+Vector2(cos(a),sin(a))*0.05)
+	polygon.append(Vector2(-0.59,0.44))
+	for i:int in range(1,5):
+		var a:=PI/2+float(i)*PI/8
+		polygon.append(Vector2(-0.59,0.39)+Vector2(cos(a),sin(a))*0.05)
+	polygon.append(Vector2(-0.64,-0.50))
+	if Geometry2D.is_polygon_clockwise(polygon):polygon.reverse()
+	var caps:=Geometry2D.triangulate_polygon(polygon)
+	var v:=PackedVector3Array();var ix:=PackedInt32Array();var n:=polygon.size()
+	for y:float in [0.0,0.20]:
+		for p:Vector2 in polygon:v.append(Vector3(p.x,y,p.y))
+	for k:int in range(0,caps.size(),3):
+		ix.append_array([caps[k],caps[k+1],caps[k+2],n+caps[k],n+caps[k+2],n+caps[k+1]])
+	for i:int in n:
+		var j:int=(i+1)%n
+		ix.append_array([i,n+i,j,j,n+i,n+j])
+	return mesh(v,ix)

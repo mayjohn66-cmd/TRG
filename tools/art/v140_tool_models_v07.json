@@ -1,0 +1,30 @@
+{
+  "triangles": {
+    "DICE_CROC": 3336,
+    "DICE_KARAOKE": 2302,
+    "DICE_FUKUBIKI": 2480,
+    "DICE_SODA": 1380
+  },
+  "changes": [
+    "Single bevel-edged octagonal wooden shell with surface-painted quarters",
+    "Coaxial front/rear A-frames and hollow bearings",
+    "Connected rotor shafts, beveled crank arm and shaped grip",
+    "Flared hollow outlet with molded saddle",
+    "One continuous U-rim and felt receiving tray"
+  ],
+  "preserved": [
+    "2.5 turns and result timing",
+    "Ball colors and result probabilities",
+    "Outlet-to-tray path",
+    "All other tools"
+  ],
+  "scope": "Fukubiki modeling only",
+  "validation": "487 model checks; 156 tool UI; 169 web budget; 42 lowpoly models",
+  "new_runtime_textures": 0,
+  "source": [
+    "scenes/v140_tool_view.gd",
+    "scenes/v140_tool_geometry.gd",
+    "scenes/v140_raffle_wood.gdshader"
+  ],
+  "version": 7
+}
