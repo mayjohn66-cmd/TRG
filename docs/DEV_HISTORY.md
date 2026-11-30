@@ -2255,6 +2255,14 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - 간식 표시: 도넛 설탕 코팅 = 받침 둘레 설탕 결정, 푸딩 = 숙성 반 링(분홍) / 각성 금빛 링 (`PawnToken._draw_snack_base`).
 - 남은 일: 카드·초증강 전용 컷인 연출(지금은 공용 카드 연출 + 기록 줄), 서버 롤백 손패 공개 창(지금은 컴퓨터 규칙대로 방어 카드부터 자동 선택), 정식 2D 그림.
 
+### 7.155 1.4.0 M5 격주 확장 (HANDOFF-029 27건 기본값 확정 · `next`)
+- 미니 장난감 `EVO_11` (`core_engine/toy_pawns.gd`, `commands/toy_skill_command.gd`): 스피너 가속·레고 따라오기는 굴림 이동만 센다 — `MoveExecutor.forced_advance`가 `ctx.metadata.forced`를 달아 카드·밀기 이동을 구분한다. 도미노 연쇄는 평소 잡기와 같은 순서(1회 보호막 먼저, 상시 면역이면 넘어감)로 판정 (처음엔 보호막 있는 말을 건너뛰어 시험이 잡았다).
+- 일기토 6종: `CardDuel(id)` 하나로 7장을 다 만들고 `DuelCommand`가 종목을 `state.duel_game_request`로 넘긴다. 무작위 종목 난수는 그대로 뽑고 버려 온라인 난수 순서가 같다. 옛 `ACT_09`는 `ReleaseGate.CARD_UNTIL`(새로 만든 "물러나는 버전")로 숨긴다.
+- 이세계 트럭: `NpcSweep.truck_run` · `NeutralNPC.hits`(스냅샷 포함). 막혀도 충돌로 센다 (I6·I7).
+- 5중 나생문: `GameState.note_block`(1회성 방어·기억상실빔) + `CounterCommand`(방어 카드, `[기타 방어]` 제외), 같은 공격 serial은 한 번만 (`_counted_blocks`). 짧은 기록 코드는 9번째 이후 법전 비트 3칸이 남아 있어 그대로 들어간다.
+- 랜덤 도구 스타트: `MatchRules.random_start_tools` — 덱을 섞은 다음에 뽑아 규칙을 끄면 난수 순서가 예전과 같다. 놀이터는 `GameSession.match_rules`가 이 키를 넣지 않아 자연히 꺼진다 (J1).
+- 시험: `tests/test_toy_pawns.gd` + `test_v140_cards.gd` 확장 (시험 판은 24칸이라 코너 6·12·18 — 처음 32칸 기준으로 써서 칸 번호를 고쳤다). 컴퓨터 대전 16판 + 규칙 감사 24판 통과.
+
 ## 부록 B. 초기 예외 규칙 해석 (v1~v3.2, `EDGE_CASE_SPEC.md`에서 옮김)
 
 > 이 부록의 규칙은 당시 기준이다. 24칸 순환 트랙, 세트 효과, 후퇴 눈금, 옛 법전 교칙 등은 이후 개편으로 바뀌었다.
