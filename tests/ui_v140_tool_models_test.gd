@@ -44,6 +44,10 @@ func run() -> void:
 			var lower_face:float=(shell.global_transform*shell.get_aabb().position).y
 			for tooth:MeshInstance3D in teeth:
 				check(tooth.global_position.y+tooth.get_aabb().size.y*0.5<lower_face,"Closed jaw shell never cuts through lower teeth")
+			for upper:MeshInstance3D in view._parts.jaw.find_children("UpperTooth*","MeshInstance3D",false,false):
+				var lowest:float=upper.global_position.y-upper.get_aabb().size.y*0.5
+				for tooth:MeshInstance3D in teeth:
+					check(lowest>tooth.global_position.y+tooth.get_aabb().size.y*0.5,"Upper and lower toy teeth remain separated at full closure")
 		elif kind==&"DICE_FUKUBIKI":
 			var previous:=0.0
 			for k:int in 81:
@@ -62,6 +66,7 @@ func run() -> void:
 			view.apply_time(V140ToolView.POP_AT+0.20)
 			check(view._parts.tab.rotation.x< -1.0 and is_equal_approx(view._parts.lid.position.y,1.80),"Opening tilts pull tab without detaching lid")
 			check(view._parts.jet.visible,"Opening creates foam from the lid outlet")
+			check(view._parts.jet.get_parent()==view._parts.can and view._parts.jet.global_position.distance_to(view._parts.opening.global_position)<0.03,"Foam column originates at the actual can opening after pressure swell")
 		else:
 			view.apply_time(1.21)
 			var expected:Array=[0x06,0x3f,0x3f]

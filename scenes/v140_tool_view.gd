@@ -199,42 +199,46 @@ static func _recoil(t: float, start: float, end: float, strength: float) -> floa
 # --- 악어 룰렛: 아래턱에 이빨 8개, 누른 이빨이 내려가고 함정이면 위턱이 콰직 ---------------------------------------
 
 func _build_croc() -> void:
-	var body := Node3D.new()
-	_root.add_child(body)
-	var outline := PackedVector2Array([Vector2(-1.05,-0.88),Vector2(1.05,-0.88),Vector2(1.36,-0.42),Vector2(1.3,0.8),Vector2(0.92,1.12),Vector2(-0.92,1.12),Vector2(-1.3,0.8),Vector2(-1.36,-0.42)])
-	_part(body,GEO.prism(outline,0.34),Color("258447"),Vector3(0,0.25,0))
-	_part(body,GEO.prism(outline,0.10),Color("80c947"),Vector3(0,0.47,0)).scale=Vector3(0.96,1,0.96)
-	_part(body,GEO.prism(outline,0.06),Color("b94054"),Vector3(0,0.54,0)).scale=Vector3(0.83,1,0.85)
-	var tongue := _part(body,_ball(0.55),Color("f58c91"),Vector3(0,0.59,0.22))
-	tongue.scale=Vector3(1.1,0.10,0.86)
-	var jaw := Node3D.new()
-	jaw.position=Vector3(0,0.85,-0.83)
-	body.add_child(jaw)
-	_parts["jaw_shell"]=_part(jaw,GEO.prism(outline,0.35),Color("54ad43"),Vector3(0,0.20,0.83))
-	_part(jaw,GEO.prism(outline,0.04),Color("ab4055"),Vector3(0,0.015,0.83)).scale=Vector3(0.84,1,0.86)
+	var body:=Node3D.new();_root.add_child(body)
+	var outline:=PackedVector2Array()
+	# Broad snout with a molded round nose and tapered rear hinge.
+	for i:int in 16:
+		var a:=TAU*i/16.0
+		var p:=Vector2(cos(a)*1.34,sin(a)*1.10)
+		if p.y<0:p.x*=0.87
+		outline.append(p)
+	_part(body,GEO.loft(outline,PackedVector2Array([Vector2(0.80,0.06),Vector2(0.97,0.16),Vector2(1.0,0.37),Vector2(0.94,0.51)])),Color("3aaa44"),Vector3.ZERO)
+	_part(body,GEO.prism(outline,0.075),Color("a62434"),Vector3(0,0.53,0)).scale=Vector3(0.88,1,0.86)
+	var tongue:=_part(body,_ball(0.48),Color("ec6c73"),Vector3(0,0.58,0.05));tongue.scale=Vector3(1.1,0.10,1.25)
+	_part(body,GEO.round_box(Vector3(2.05,0.65,0.45),0.12),Color("3aaa44"),Vector3(0,0.72,-0.78))
+	var jaw:=Node3D.new();jaw.position=Vector3(0,1.00,-0.84);body.add_child(jaw)
+	_parts["jaw_shell"]=_part(jaw,GEO.loft(outline,PackedVector2Array([Vector2(0.94,0.025),Vector2(1.0,0.13),Vector2(0.98,0.36),Vector2(0.86,0.55)])),Color("70c743"),Vector3(0,0,0.84))
+	_part(jaw,GEO.prism(outline,0.035),Color("a62434"),Vector3(0,0.015,0.84)).scale=Vector3(0.86,1,0.84)
 	for side:int in [-1,1]:
-		var brow:=_part(jaw,_ball(0.33),Color("54ad43"),Vector3(side*0.72,0.72,1.50))
-		brow.scale=Vector3(0.95,0.95,0.85)
-		_part(jaw,_ball(0.22),Color("fff8df"),Vector3(side*0.72,0.84,1.64))
-		_part(jaw,_ball(0.105),Color("243129"),Vector3(side*0.72,0.73,1.82))
-		_part(jaw,_ball(0.065),Color("fffdf4"),Vector3(side*0.75,0.77,1.89))
-		var nostril:=_part(jaw,_ball(0.075),Color("24693a"),Vector3(side*0.48,0.40,1.58))
-		nostril.scale=Vector3(1.2,0.3,1.7)
-		_part(body,_cyl(0.13,0.13,0.12,8),Color("eac256"),Vector3(side*1.30,0.54,-0.70),Vector3(0,0,PI/2))
+		var brow:=_part(jaw,_ball(0.46),Color("70c743"),Vector3(side*0.68,0.76,0.87));brow.scale=Vector3(0.90,1.10,1.10)
+		var eye:=_part(jaw,_ball(0.26),Color("f5f9dc"),Vector3(side*0.68,1.06,1.08));eye.scale=Vector3(0.90,1.12,0.75)
+		_part(jaw,_ball(0.125),Color("183c29"),Vector3(side*0.68,0.99,1.25))
+		_part(jaw,_ball(0.048),Color("ffffff"),Vector3(side*0.72,1.04,1.33))
+		# Eyelid follows the eye crown, giving the reference toy its cheeky brow.
+		var lid:=_part(jaw,GEO.round_box(Vector3(0.46,0.10,0.14),0.05),Color("419e35"),Vector3(side*0.68,1.24,1.12));lid.rotation.z=side*0.20
+		var nostril:=_part(jaw,_ball(0.12),Color("1d462e"),Vector3(side*0.52,0.37,1.79));nostril.scale=Vector3(1.30,0.65,0.35)
+		var nose:=_part(jaw,GEO.round_box(Vector3(0.61,0.16,0.18),0.08),Color("85d447"),Vector3(side*0.47,0.52,1.65));nose.rotation.z=side*0.04
+		_part(body,GEO.round_box(Vector3(0.25,0.70,0.42),0.08),Color("3aaa44"),Vector3(side*1.06,0.72,-0.70))
+		_part(body,_cyl(0.16,0.16,0.18,10),Color("4c9b34"),Vector3(side*1.15,1.00,-0.84),Vector3(0,0,PI/2))
+		var foot:=_part(body,GEO.round_box(Vector3(0.48,0.22,0.66),0.15),Color("389e3a"),Vector3(side*1.34,0.17,-0.62));foot.rotation.y=-side*0.20
 	_parts["jaw"]=jaw
-	var pressed:Array=_details.get("teeth",[])
-	var teeth:Array[MeshInstance3D]=[]
-	var rest:Array[Vector3]=[]
+	var pressed:Array=_details.get("teeth",[]);var teeth:Array[MeshInstance3D]=[];var rest:Array[Vector3]=[]
+	var tooth_profile:=PackedVector2Array([Vector2(0.11,-0.13),Vector2(0.11,0.025),Vector2(0.08,0.10),Vector2(0.025,0.13)])
 	for index:int in ToolCrocRoulette.TEETH:
 		var angle:=lerpf(-PI*0.90,-PI*0.10,float(index)/7.0)
 		var at:=Vector3(cos(angle)*1.04,0.72,-sin(angle)*0.90-0.10)
-		var color:=Color("fff6d8")
-		if pressed.has(index) and index!=int(pressed.back()):at.y-=0.22;color=Color("a5d88b")
-		var tooth:=_part(body,_cyl(0.085,0.11,0.26,8),color,at)
-		teeth.append(tooth);rest.append(at)
+		var color:=Color("fff7df")
+		if pressed.has(index) and index!=int(pressed.back()):at.y-=0.22;color=Color("bfdba3")
+		teeth.append(_part(body,GEO.lathe(tooth_profile,8),color,at));rest.append(at)
+		var upper:=_part(jaw,_cyl(0.115,0.025,0.12,6),Color("fff7df"),Vector3(at.x,-0.025,at.z+0.84))
+		upper.name="UpperTooth%d" % index
 	_parts["teeth"]=teeth;_parts["tooth_rest"]=rest
-	_parts["last"]=int(pressed.back()) if not pressed.is_empty() else -1
-	_parts["body"]=body
+	_parts["last"]=int(pressed.back()) if not pressed.is_empty() else -1;_parts["body"]=body
 
 
 func _apply_croc(t: float) -> void:
@@ -245,7 +249,7 @@ func _apply_croc(t: float) -> void:
 	if last>=0:
 		var tooth:MeshInstance3D=_parts["teeth"][last]
 		tooth.position=_parts["tooth_rest"][last]-Vector3(0,0.22*smoothstep(PRESS_AT-0.18,PRESS_AT,t),0)
-	var open:=0.90
+	var open:=0.55
 	if bitten:open=lerpf(open,0.0,smoothstep(SNAP_AT,SNAP_AT+0.12,t))
 	jaw.rotation.x=-open
 	body.rotation.y=-0.12
@@ -255,27 +259,29 @@ func _apply_croc(t: float) -> void:
 func _build_fukubiki() -> void:
 	_part(_root,GEO.round_box(Vector3(2.8,0.18,1.8),0.14),Color("754930"),Vector3(0,0.09,0.12))
 	for side:int in [-1,1]:
-		_part(_root,GEO.round_box(Vector3(0.18,1.55,0.50),0.05),Color("a97242"),Vector3(side*1.05,0.90,-0.15))
-		_part(_root,_cyl(0.14,0.14,0.14,12),Color("d5ac5b"),Vector3(side*1.05,1.65,-0.15),Vector3(PI/2,0,0))
+		for front:int in [-1,1]:
+			_part(_root,GEO.round_box(Vector3(0.16,1.64,0.20),0.06),Color("e9e1c9"),Vector3(side*1.06,0.87,front*0.30-0.15),Vector3(-front*0.38,0,0))
+		_part(_root,_cyl(0.15,0.15,0.20,12),Color("aaa99b"),Vector3(side*1.06,1.64,-0.15),Vector3(0,0,PI/2))
 	var drum:=Node3D.new();drum.position=Vector3(0,1.58,-0.15);_root.add_child(drum)
 	_part(drum,_cyl(0.86,0.86,0.88,8),Color("ae743b"),Vector3.ZERO,Vector3(PI/2,0,0))
 	for z:float in [-0.46,0.46]:
 		_part(drum,_cyl(0.89,0.89,0.08,8),Color("533c2b"),Vector3(0,0,z),Vector3(PI/2,0,0))
 		_part(drum,_cyl(0.78,0.78,0.09,8),Color("d0a05b"),Vector3(0,0,z+0.015),Vector3(PI/2,0,0))
-	for x:float in [-0.48,-0.24,0.24,0.48]:
-		_part(drum,_box(Vector3(0.018,1.10,0.018)),Color("a37340"),Vector3(x,0,0.52))
-	_part(drum,_cyl(0.12,0.12,0.17,12),Color("d9b66b"),Vector3(0,0,0.58),Vector3(PI/2,0,0))
-	_part(drum,GEO.round_box(Vector3(0.62,0.10,0.10),0.035),Color("b3b9b9"),Vector3(0.28,0,0.65))
-	_part(drum,_cyl(0.11,0.11,0.38,10),Color("9a3c2f"),Vector3(0.58,0,0.78),Vector3(PI/2,0,0))
+	for quarter:int in 4:
+		var panel:=_part(drum,GEO.wedge(0.775,quarter*2,2,8),Color("c83230") if quarter%2==0 else Color("efe8d6"),Vector3(0,0,0.555))
+		(panel.material_override as StandardMaterial3D).cull_mode=BaseMaterial3D.CULL_DISABLED
+	_part(drum,_cyl(0.12,0.12,0.18,12),Color("343a3e"),Vector3(0,0,0.60),Vector3(PI/2,0,0))
+	_part(drum,GEO.round_box(Vector3(0.70,0.16,0.14),0.05),Color("2d3334"),Vector3(0.31,0,0.71))
+	_part(drum,_cyl(0.14,0.14,0.38,12),Color("272c2d"),Vector3(0.62,0,0.88),Vector3(PI/2,0,0))
 	_parts["drum"]=drum
 	var outlet:=Vector3(0.0,0.85,0.38)
 	_part(_root,GEO.round_box(Vector3(0.48,0.43,0.38),0.08),Color("806039"),outlet-Vector3(0,0,0.06))
 	_part(_root,_cyl(0.17,0.17,0.04,12),Color("262420"),outlet+Vector3(0,0,0.15),Vector3(PI/2,0,0))
 	var tray_center:=Vector3(0.0,0.25,1.0)
-	_part(_root,GEO.round_box(Vector3(1.35,0.08,1.15),0.10),Color("d4c6a3"),tray_center)
+	_part(_root,GEO.round_box(Vector3(1.35,0.08,1.15),0.10),Color("9c302c"),tray_center)
 	for side:int in [-1,1]:
-		_part(_root,_box(Vector3(0.07,0.20,1.15)),Color("aa8b55"),tray_center+Vector3(side*0.65,0.10,0))
-	_part(_root,_box(Vector3(1.35,0.20,0.07)),Color("aa8b55"),tray_center+Vector3(0,0.10,0.54))
+		_part(_root,_box(Vector3(0.07,0.20,1.15)),Color("30383b"),tray_center+Vector3(side*0.65,0.10,0))
+	_part(_root,_box(Vector3(1.35,0.20,0.07)),Color("30383b"),tray_center+Vector3(0,0.10,0.54))
 	var ball_id:=StringName(_details.get("ball",&"white"))
 	var ball:=_part(_root,_ball(0.15),BALL_COLORS.get(ball_id,Color.WHITE),outlet)
 	_parts["ball"]=ball;_parts["rainbow"]=ball_id==&"rainbow"
@@ -298,13 +304,14 @@ func _apply_fukubiki(t: float) -> void:
 func _build_soda() -> void:
 	var can:=Node3D.new();_root.add_child(can)
 	var profile:=PackedVector2Array([Vector2(0.44,0.03),Vector2(0.51,0.09),Vector2(0.55,0.20),Vector2(0.55,1.57),Vector2(0.50,1.75),Vector2(0.47,1.80)])
-	_part(can,GEO.lathe(profile,16),Color("1289aa"),Vector3.ZERO)
-	_part(can,_cyl(0.44,0.44,0.03,16),Color("adb5bd"),Vector3(0,0.03,0))
-	_part(can,GEO.ring(0.46,0.035,16,4),Color("ced4da"),Vector3(0,0.06,0))
+	_part(can,GEO.lathe(profile,12),Color("1289aa"),Vector3.ZERO)
+	_part(can,_cyl(0.44,0.44,0.03,12),Color("adb5bd"),Vector3(0,0.03,0))
+	_part(can,GEO.ring(0.46,0.035,12,4),Color("ced4da"),Vector3(0,0.06,0))
 	var lid:=Node3D.new();lid.position.y=1.80;can.add_child(lid)
-	_part(lid,_cyl(0.47,0.47,0.035,16),Color("adb5bd"),Vector3.ZERO)
-	_part(lid,GEO.ring(0.47,0.027,16,4),Color("ced4da"),Vector3(0,0.02,0))
+	_part(lid,_cyl(0.47,0.47,0.035,12),Color("adb5bd"),Vector3.ZERO)
+	_part(lid,GEO.ring(0.47,0.027,12,4),Color("ced4da"),Vector3(0,0.02,0))
 	var hole:=_part(lid,_cyl(0.10,0.10,0.012,12),Color("293c40"),Vector3(0,0.027,0.22));hole.scale.z=1.45
+	_parts["opening"]=hole
 	var tab:=Node3D.new();tab.position=Vector3(0,0.045,-0.03);lid.add_child(tab)
 	var pull:=_part(tab,GEO.ring(0.105,0.034,12,4),Color("ced4da"),Vector3(0,0,-0.06));pull.scale.z=1.55
 	_part(tab,_box(Vector3(0.12,0.035,0.13)),Color("ced4da"),Vector3(0,0,0.055))
@@ -314,12 +321,20 @@ func _build_soda() -> void:
 		_part(can,_box(Vector3(0.86,0.14,0.018)),Color("e1f4d5"),Vector3(0,0.72+i*0.53,0.55),Vector3(0,0,-0.22))
 	var badge:=_part(can,_cyl(0.23,0.23,0.035,12),Color("ffdb66"),Vector3(0,1.02,0.55),Vector3(PI/2,0,0))
 	badge.name="CitrusBadge"
-	var jet:=_part(_root,_cyl(0.055,0.11,0.8,8),Color("f4fff6"),Vector3(0,2.25,0.20))
+	var foam_profile:=PackedVector2Array([Vector2(0.11,0.0),Vector2(0.16,0.16),Vector2(0.13,0.35),Vector2(0.25,0.56),Vector2(0.20,0.78),Vector2(0.27,0.98),Vector2(0.14,1.12)])
+	var jet:=_part(can,GEO.lathe(foam_profile,8),Color("f5ddac"),Vector3(0,1.84,0.22))
 	_parts["jet"]=jet
-	var count:=14 if bool(_details.get("burst",false)) else 9
+	for i:int in 4:
+		var puff:=SphereMesh.new();puff.radius=0.15+0.025*(i%3);puff.height=puff.radius*2;puff.radial_segments=6;puff.rings=2
+		_part(jet,puff,Color("fff0cd"),Vector3(sin(i*2.4)*0.12,0.28+i*0.25,cos(i*2.4)*0.12))
+	var core:=_part(jet,GEO.lathe(PackedVector2Array([Vector2(0.07,0),Vector2(0.10,0.35),Vector2(0.06,0.72),Vector2(0.09,1.02)]),6),Color("c68d45"),Vector3(0,0,0.045));core.name="AmberCore"
+	var count:=12 if bool(_details.get("burst",false)) else 9
 	for i:int in count:
-		var drop:=_part(_root,GEO.octahedron(0.08+0.025*(i%3)),Color("f4fff6"),Vector3(0,1.85,0.20))
+		var bubble:=SphereMesh.new();bubble.radius=0.07+0.025*(i%3);bubble.height=bubble.radius*2; bubble.radial_segments=6;bubble.rings=2
+		var drop:=_part(_root,bubble,Color("fff0ce") if i%3!=0 else Color("cf9855"),Vector3(0,1.85,0.20))
+		(drop.material_override as StandardMaterial3D).roughness=0.25
 		_sprays.append(drop)
+
 
 
 func _apply_soda(t: float) -> void:
@@ -341,15 +356,15 @@ func _apply_soda(t: float) -> void:
 	var jet:MeshInstance3D=_parts["jet"]
 	jet.visible=(opened or burst) and t>=POP_AT and t<POP_AT+0.45
 	jet.scale.y=sin(clampf((t-POP_AT)/0.45,0,1)*PI)
-	jet.position.y=1.85+0.4*jet.scale.y
+	jet.position=Vector3(0,1.84,0.22)
 	for i:int in _sprays.size():
 		var drop:MeshInstance3D=_sprays[i]
-		drop.visible=(opened or burst) and t>=POP_AT
+		drop.visible=(opened or burst) and t>=POP_AT+i*0.012 and t<POP_AT+0.65+i*0.012
 		if not drop.visible:continue
 		var k:=clampf((t-POP_AT-i*0.012)/0.55,0.0,1.0)
 		var a:=i*TAU/_sprays.size()
 		var spread:float=(1.5 if burst else 0.35)*k
-		drop.position=Vector3(cos(a)*spread,1.85+(2.0 if burst else 1.2)*sin(k*PI*0.8)-0.4*k*k,0.20+sin(a)*spread*0.6)
+		drop.position=can.transform*Vector3(cos(a)*spread,1.84+(2.0 if burst else 1.2)*sin(k*PI*0.8)-0.4*k*k,0.22+sin(a)*spread*0.6)
 		drop.scale=Vector3.ONE*(1.0-0.6*k)
 
 
