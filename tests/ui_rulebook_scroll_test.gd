@@ -382,7 +382,7 @@ func run() -> void:
 			check(badge_label.text=="초증강","Super list badge is just 초증강")
 			check(badge_label.get_combined_minimum_size().x<=tile.size.x*0.5,"List badge stays well inside the card")
 			if tile.find_child("SelfRiskBadge",true,false)!=null: risky += 1
-		check(risky==SuperAugments.SELF_RISK.size(),"Self-risk supers carry the warning badge (%d)" % risky)
+		check(risky==SuperAugments.SELF_RISK.filter(func(id: StringName) -> bool: return ReleaseGate.is_open(str(ReleaseGate.AUGMENT_SINCE.get(id, "")))).size(),"Self-risk supers carry the warning badge (%d)" % risky)
 		# UI-23: 보드판 [3D 전경 | 칸 지도]
 		book.show_spread(Rulebook.BOARD_SPREAD, 0)
 		await frames()

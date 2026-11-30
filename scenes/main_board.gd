@@ -8831,8 +8831,29 @@ func _on_card_pressed(player_id: int, card_id: StringName) -> void:
 			if targets.is_empty():
 				return
 			_show_choice("[%s] 대상을 고르세요" % card.display_name, targets, _play_card_with.bind(player_id, card_id, "target_player"), 3)
+		&"ACT_31":  # 서버 롤백 (1.4.0, D1): 상대를 고르면 그 손패가 내 화면에만 펼쳐지고, 태울 1장을 고른다
+			var victims: Array[Dictionary] = []
+			for target: int in CardRollback.targets(state, player_id):
+				victims.append({"label": "%s (%d장)" % [_player_name(target), (state.hands[target] as Array).size()], "portrait": _choice_portrait(target), "value": target})
+			if victims.is_empty():
+				_log_line("[%s] 손패가 있는 상대가 없습니다." % card.display_name, Color("868e96"))
+				return
+			_show_choice("[%s] 손패를 볼 상대를 고르세요" % card.display_name, victims, _on_rollback_target_picked.bind(player_id, card_id), 3)
 		_:
 			_act(&"play_card", {"player_id": player_id, "card_id": card_id})
+
+
+## 서버 롤백: 고른 상대의 손패를 보여 주고 태울 카드를 고른다.
+func _on_rollback_target_picked(value: Variant, player_id: int, card_id: StringName) -> void:
+	var target: int = int(value)
+	var cards: Array[Dictionary] = []
+	var hand: Array = state.hands.get(target, [])
+	for index: int in hand.size():
+		var held: BaseCard = CardRegistry.get_card(hand[index])
+		cards.append({"label": "[%s] %s" % [held.display_name, card_summary(held.card_id)], "value": {"target_player": target, "card_index": index}})
+	if cards.is_empty():
+		return
+	_show_choice("[서버 롤백] %s의 손패 · 덱 맨 밑으로 보낼 1장" % _player_name(target), cards, _play_card_with_dict.bind(player_id, card_id))
 
 
 ## 펭짱 8호: 고른 말에서 알까기 조준 모드를 연다 (놓으면 각도·세기로 카드 사용).

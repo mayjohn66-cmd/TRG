@@ -268,7 +268,7 @@ func _run() -> void:
 	var general_count: int = AugmentRegistry.all().filter(func(d: AugmentDef) -> bool: return package_kinds.has(d.category)).size()
 	_expect(book._notebook_title.text == "보급 증강 분류" and book.entry_count() == general_count and general_count > 0 and book._list_buttons[Rulebook.LAW_SPREAD + 1].visible, "보급 장: 카드 패키지·범용 보급 %d종" % general_count)
 	book.show_spread(Rulebook.LAW_SPREAD + 2)
-	_expect(book._notebook_title.text == "하이리스크 하이리턴" and book.entry_count() == SuperAugments.ALL_IDS.size() and book._list_buttons[Rulebook.LAW_SPREAD + 2].visible and book._list_buttons[Rulebook.BOARD_SPREAD].visible, "초증강 장: 하이리스크 하이리턴 설명 + 초증강 %d종 (도감 묶음)" % SuperAugments.ALL_IDS.size())
+	_expect(book._notebook_title.text == "하이리스크 하이리턴" and book.entry_count() == SuperAugments.ALL_IDS.filter(func(id: StringName) -> bool: return ReleaseGate.is_open(str(ReleaseGate.AUGMENT_SINCE.get(id, "")))).size() and book._list_buttons[Rulebook.LAW_SPREAD + 2].visible and book._list_buttons[Rulebook.BOARD_SPREAD].visible, "초증강 장: 하이리스크 하이리턴 설명 + 초증강 %d종 (도감 묶음)" % SuperAugments.ALL_IDS.size())
 	book.show_spread(Rulebook.BOARD_SPREAD + 1)
 	var swappable: int = AugmentRegistry.all().filter(func(d: AugmentDef) -> bool: return d.category == GameEnums.AugmentCategory.TOOL_SWAP).size()
 	_expect(book.entry == -1 and book._notebook_title.text == "굴리는 도구" and book._tiles.size() == book.entry_count() and book.entry_count() == swappable, "도구 장: 처음엔 전체 설명, 오른쪽엔 증강 카드 %d장 (전체 설명 타일 없음)" % swappable)

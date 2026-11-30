@@ -3739,3 +3739,7 @@ TRPG,TRPG,TRPG
 [핑거 스냅] 딱! 손패 %d장이 재가 되어 흩어졌습니다,[Finger Snap] Snap! %d card(s) crumbled to dust,[フィンガースナップ] パチン！手札%d枚が塵になって散りました
 핑거 스냅! 손패 %d장이 사라졌습니다,Finger Snap! %d card(s) vanished,フィンガースナップ！手札%d枚が消えました
 [전원 공용 손패] 모두의 손패가 공용 손패 %d장으로 합쳐졌습니다 (최대 %d장),[Shared Hand] Everyone's hands merged into a %d-card shared hand (max %d),[全員共用手札] 全員の手札が共用手札%d枚にまとまりました（最大%d枚）
+[%s] 손패가 있는 상대가 없습니다.,[%s] No opponent has any cards.,[%s] 手札を持つ相手がいません。
+[%s] 손패를 볼 상대를 고르세요,[%s] Pick an opponent whose hand to look at,[%s] 手札を見る相手を選んでください
+[서버 롤백] %s의 손패 · 덱 맨 밑으로 보낼 1장,[Server Rollback] %s's hand · pick 1 to send to the bottom of the deck,[サーバーロールバック] %sの手札・山札の一番下へ送る1枚
+%s (%d장),%s (%d cards),%s（%d枚）
