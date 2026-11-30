@@ -1561,15 +1561,11 @@ func _bind_state() -> void:
 		for owner: Variant in burned.keys():
 			total += (burned[owner] as Array).size()
 		_log_line("[핑거 스냅] 딱! 손패 %d장이 재가 되어 흩어졌습니다" % total, Color("ffa94d"))
-		_record(-1, "핑거 스냅! 손패 %d장이 사라졌습니다" % total, "", true)
-		if _fx_on():
-			Sfx.play(&"slam")
-			screen_shake(8.0, 0.2)
-			_flash_screen(Color.WHITE, 0.3))
+		_fx_when_announced(_play_v140_cutin.bind(&"snap", L10n.tf("손패 %d장 소각", [total])))
+		_record(-1, "핑거 스냅! 손패 %d장이 사라졌습니다" % total, "", true))  # 섬광·소리는 컷인(V140Cutin snap)이 낸다
 	state.shared_hand_merged.connect(func(_counts: Dictionary, pool_size: int) -> void:
 		_log_line("[전원 공용 손패] 모두의 손패가 공용 손패 %d장으로 합쳐졌습니다 (최대 %d장)" % [pool_size, SharedHand.POOL_LIMIT], Color("ffd43b"))
-		if _fx_on():
-			Sfx.play(&"ticket_join"))
+		_fx_when_announced(_play_v140_cutin.bind(&"shared", L10n.tf("공용 손패 %d/%d", [pool_size, SharedHand.POOL_LIMIT]))))
 	state.card_burned.connect(func(player_id: int, card_id: StringName, tile: int) -> void:
 		var burned_card: BaseCard = CardRegistry.get_card(card_id)
 		var burned_name: String = burned_card.display_name if burned_card != null else String(card_id)
@@ -1676,6 +1672,8 @@ func _bind_state() -> void:
 			var trap_pos: Vector2 = _tile_center(tile)
 			# 순서: 함정이 터진다(충격) -> 잠깐 뒤 프로필 반응 -> 그 뒤 말이 날아간다 (_fx_hint_bonus)
 			_fx_hint_bonus = maxf(_fx_hint_bonus, 0.4)
+			if id == "TRP_11":
+				_fx_when_announced(_play_v140_cutin.bind(&"reverse", L10n.t("남은 이동이 거꾸로!")))
 			_fx_when_announced(func() -> void:
 				if id != "TRP_09":
 					Sfx.play(&"trap")
@@ -3535,6 +3533,21 @@ func _play_rations_fx(pawn_id: int, player: int) -> void:
 	if pawn != null and pawn.has_left_start and not pawn.is_finished:
 		at = _pawn_position(pawn) + _pawn_layer.position + Vector2(0, -55)
 	await _play_expansion_card_fx(&"rations", at, at)
+
+
+## 1.4.0 카드·초증강 전용 컷인 (V140Cutin): 연출 큐 한 단계로 재생하고 끝날 때까지 기다린다.
+func _play_v140_cutin(kind: StringName, text: String = "") -> void:
+	if not _fx_on():
+		return
+	var generation: int = _fx_generation
+	var cutin := V140Cutin.new()
+	add_child(cutin)
+	cutin.play(kind, text, _motion_pace())
+	while generation == _fx_generation and is_instance_valid(cutin) and not cutin.complete:
+		await get_tree().process_frame
+	if is_instance_valid(cutin):
+		cutin.cancel()
+		cutin.queue_free()
 
 
 func _play_expansion_card_fx(kind: StringName, start: Vector2, end: Vector2, contacts: PackedVector2Array = PackedVector2Array(), extent: Vector2 = Vector2.ZERO) -> void:
@@ -13324,8 +13337,17 @@ func _on_event(kind: StringName, data: Dictionary) -> void:
 						enqueue_step(_play_cucumber_eat.bind(player, true), -1, false)
 					if card_id == &"CNT_11" and _fx_on():
 						enqueue_step(_play_emergency_repair.bind(player), -1, false)
+					if card_id == &"CNT_16" and _fx_on():  # 1.4.0 계획대로 [기타 방어]: 맞은 연출 뒤에 안경 번쩍 + 카드 3장
+						enqueue_step(_play_v140_cutin.bind(&"planned", L10n.t("그대로 맞고 카드 3장")), -1, false)
 				elif card_id == &"ACT_24":
 					_fx_when_announced(_play_pira_loan.bind(player))
+				elif card_id == &"ACT_28":  # 1.4.0 변신!: 따라 한 카드 이름을 함께
+					var copied: StringName = StringName(data.get("mimic_of", &""))
+					_fx_when_announced(_play_v140_cutin.bind(&"mimic", L10n.tf("[%s] 따라 하기", [_card_name(copied)]) if copied != &"" else L10n.t("따라 할 카드가 없어 카드 2장")))
+				elif card_id == &"ACT_31":
+					_fx_when_announced(_play_v140_cutin.bind(&"rollback", ""))
+				elif card_id == &"ACT_32":
+					_fx_when_announced(_play_v140_cutin.bind(&"shadow", L10n.t("이번 굴림을 말 2개에 나눠요")))
 				elif card_id == &"ACT_25":
 					_play_appease_release(player)
 				elif card_id == &"ACT_23":

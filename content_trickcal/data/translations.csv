@@ -3817,3 +3817,16 @@ handle","ハンドルを
 모두 기본 주사위로 시작해요.,Everyone starts with the basic dice.,全員基本のサイコロで始めます。
 플레이어마다 무작위 판정 도구를 하나씩 들고 시작해요 (가능하면 서로 다르게).,Each player starts with a random judgment tool (different ones when possible).,プレイヤーごとにランダムな判定ツールを1つ持って始めます（できるだけ別々に）。
 [랜덤 도구 스타트] %s: %s,[Random Starting Tool] %s: %s,[ランダムツールスタート] %s: %s
+변신!,Transform!,へんしん！
+롤백 중…,Rolling back…,ロールバック中…
+그림자 분신술!,Shadow Clone Jutsu!,影分身の術！
+계획대로…,Just as planned…,計画通り…
+띠용!,Boing!,びよーん！
+공용 손패!,Shared hand!,共用手札！
+딱!,Snap!,パチン！
+[%s] 따라 하기,Copying [%s],[%s]をまねる
+따라 할 카드가 없어 카드 2장,Nothing to copy: draw 2,まねるカードがないのでカード2枚
+이번 굴림을 말 2개에 나눠요,Split this roll between 2 pawns,今回の出目を駒2つに分ける
+남은 이동이 거꾸로!,The rest of the move reverses!,残りの移動が逆向きに！
+손패 %d장 소각,%d cards burned,手札%d枚焼却
+공용 손패 %d/%d,Shared hand %d/%d,共用手札 %d/%d
