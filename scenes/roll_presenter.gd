@@ -9,7 +9,7 @@ extends PanelContainer
 ## 연출이 끝났다 (취소 포함). play()는 이 시그널을 await 한다.
 signal finished
 
-const SUPPORTED: Array[StringName] = [&"D6", &"CHINCHIRO", &"YUT", &"LIFE_ROULETTE", &"SLOT_777", &"HOLDEM", &"DICE_HWATU", &"DICE_MAHJONG", &"DICE_TAROT", &"REVOLVER", &"DICE_STOCK", &"DICE_DARTS", &"DICE_OMIKUJI", &"DICE_ICECREAM", &"DICE_COOKIE", &"DICE_CAPSULE", &"DICE_PIRATE", &"DICE_SCRATCH"]
+const SUPPORTED: Array[StringName] = [&"D6", &"CHINCHIRO", &"YUT", &"LIFE_ROULETTE", &"SLOT_777", &"HOLDEM", &"DICE_HWATU", &"DICE_MAHJONG", &"DICE_TAROT", &"REVOLVER", &"DICE_STOCK", &"DICE_DARTS", &"DICE_OMIKUJI", &"DICE_ICECREAM", &"DICE_COOKIE", &"DICE_CAPSULE", &"DICE_PIRATE", &"DICE_SCRATCH", &"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE"]
 const YUT_NAMES: Dictionary = {0: "낙", 1: "도", 2: "개", 3: "걸", 4: "윷", 5: "모"}
 const SLOT_SYMBOLS: Array[String] = ["체리", "레몬", "종", "BAR", "다이아", "7"]
 const SUITS: Array[String] = ["♣", "◆", "♥", "♠"]
@@ -167,6 +167,8 @@ var _dart_view: DartBoardView = null
 var _omikuji_view: OmikujiView = null
 var _icecream_view: IceCreamView = null
 var _cookie_view: FortuneCookieView = null
+## 1.4.0 판정 도구 4종 (악어·후쿠비키·탄산캔·노래방) 결과 무대 하나를 돌려 쓴다.
+var _v140_view: V140ToolView = null
 var _capsule_view: CapsuleGachaView = null
 var _pirate_view: PirateBarrelView = null
 var _scratch_view: ScratchTicketView = null
@@ -282,7 +284,7 @@ func play(tool_id: StringName, result: Dictionary, power: float = 0.5, continues
 	# 이어서 당길 리볼버는 다음 시도까지 그림을 남긴다. 해적 룰렛은 1.3.1부터 보드 위 대기 통(MainBoard._pirate_idle)이 칼을 꽂은 채 이어 받는다
 	# (예전에는 이 그림을 남겨 둔 동안 [칼 꽂기] 버튼이 숨어 스페이스로만 꽂을 수 있었다 - 제보)
 	_hold_after = tool_id == &"REVOLVER" and bool(result.get("can_continue", false))
-	if tool_id in [&"HOLDEM", &"DICE_HWATU", &"DICE_TAROT", &"DICE_MAHJONG", &"YUT", &"LIFE_ROULETTE", &"SLOT_777", &"REVOLVER", &"DICE_OMIKUJI", &"DICE_ICECREAM", &"DICE_COOKIE", &"DICE_CAPSULE", &"DICE_PIRATE", &"DICE_SCRATCH"]:
+	if tool_id in [&"HOLDEM", &"DICE_HWATU", &"DICE_TAROT", &"DICE_MAHJONG", &"YUT", &"LIFE_ROULETTE", &"SLOT_777", &"REVOLVER", &"DICE_OMIKUJI", &"DICE_ICECREAM", &"DICE_COOKIE", &"DICE_CAPSULE", &"DICE_PIRATE", &"DICE_SCRATCH", &"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE"]:
 		last_display = ""
 	_mode = tool_id
 	_t = 0.0
@@ -366,6 +368,9 @@ func play(tool_id: StringName, result: Dictionary, power: float = 0.5, continues
 				cues.append(PresentationAudio.cue(ScratchTicketView.SCRATCH_START + cell * ScratchTicketView.SCRATCH_EACH + stroke * 0.14, &"ticket_rustle", -12.0))
 		var scratch_details: Dictionary = _result.get("details", {})
 		cues.append(PresentationAudio.cue(ScratchTicketView.REVEAL_AT, &"good" if int(scratch_details.get("matches", 0)) >= 2 or bool(scratch_details.get("golden", false)) else (&"bad" if int(scratch_details.get("matches", 0)) == 0 else &"card_pick"), -6.0))
+	elif V140ToolView.KINDS.has(tool_id):
+		for cue: Array in V140ToolView.sound_cues(tool_id, _result):
+			cues.append(PresentationAudio.cue(float(cue[0]), cue[1], float(cue[2])))
 	elif tool_id == &"DICE_COOKIE":
 		cues.append(PresentationAudio.cue(0.18, &"toy_click", -9.0))
 		for at: float in [0.55, 0.72, 0.88]:
@@ -969,12 +974,13 @@ func release_views() -> void:
 	_pirate_view = null
 	_cookie_view = null
 	_scratch_view = null
+	_v140_view = null
 
 
 ## 다시 쓰는 소품 연출 화면 (만들어 둔 것만).
 func _reused_views() -> Array:
 	var views: Array = []
-	for view: Variant in [_dart_view, _capsule_view, _pirate_view, _scratch_view, _cookie_view]:
+	for view: Variant in [_dart_view, _capsule_view, _pirate_view, _scratch_view, _cookie_view, _v140_view]:
 		if view != null and is_instance_valid(view):
 			views.append(view)
 	return views
@@ -1249,6 +1255,14 @@ func _build(tool_id: StringName) -> void:
 			_scratch_view.manual = interactive
 			_scratch_view.begin(_result.get("details", {}))
 			_make_card_result(ScratchTicketView.caption(_result.get("details", {}), int(_result.get("steps", 0))))
+		&"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE":
+			_title.text = {&"DICE_CROC": "악어 룰렛", &"DICE_FUKUBIKI": "후쿠비키", &"DICE_SODA": "탄산캔", &"DICE_KARAOKE": "노래방"}[tool_id]
+			if _v140_view == null or not is_instance_valid(_v140_view):
+				_v140_view = V140ToolView.new()
+			_stage_view(_v140_view)
+			_v140_view.begin(tool_id, _result)
+			_total = _v140_view.total_time
+			_make_card_result(V140ToolView.caption(tool_id, _result.get("details", {}), int(_result.get("steps", 0)), bool(_result.get("can_continue", false))))
 		&"DICE_COOKIE":
 			_title.text = "포츈쿠키"
 			_total = FortuneCookieView.TOTAL_TIME
@@ -1481,6 +1495,7 @@ func _update(t: float) -> void:
 		&"DICE_OMIKUJI": _update_2d(_omikuji_view, t)
 		&"DICE_ICECREAM": _update_2d(_icecream_view, t)
 		&"DICE_COOKIE": _update_2d(_cookie_view, t)
+		&"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE": _update_2d(_v140_view, t)
 		&"DICE_CAPSULE": _update_2d(_capsule_view, t)
 		&"DICE_PIRATE": _update_2d(_pirate_view, t)
 		&"DICE_SCRATCH": _update_2d(_scratch_view, t)
@@ -1670,6 +1685,7 @@ func _final_text(tool_id: StringName, result: Dictionary) -> String:
 		&"DICE_OMIKUJI": return OmikujiView.caption(details, int(result.get("steps", 0)))
 		&"DICE_ICECREAM": return IceCreamView.caption(details, int(result.get("steps", 0)))
 		&"DICE_COOKIE": return FortuneCookieView.caption(details, int(result.get("steps", 0)))
+		&"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE": return V140ToolView.caption(tool_id, details, int(result.get("steps", 0)), bool(result.get("can_continue", false)))
 		&"DICE_CAPSULE": return CapsuleGachaView.caption(details, int(result.get("steps", 0)))
 		&"DICE_PIRATE": return PirateBarrelView.caption(details, int(result.get("steps", 0)), bool(result.get("can_continue", false)))
 		&"DICE_SCRATCH": return ScratchTicketView.caption(details, int(result.get("steps", 0)))

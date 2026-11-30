@@ -3743,3 +3743,25 @@ TRPG,TRPG,TRPG
 [%s] 손패를 볼 상대를 고르세요,[%s] Pick an opponent whose hand to look at,[%s] 手札を見る相手を選んでください
 [서버 롤백] %s의 손패 · 덱 맨 밑으로 보낼 1장,[Server Rollback] %s's hand · pick 1 to send to the bottom of the deck,[サーバーロールバック] %sの手札・山札の一番下へ送る1枚
 %s (%d장),%s (%d cards),%s（%d枚）
+"이빨
+누르기","Press
+tooth","歯を
+押す"
+"캔
+흔들기","Shake
+can","缶を
+振る"
+"손잡이
+돌리기","Turn
+handle","ハンドルを
+回す"
+"노래
+부르기",Sing,歌う
+따기 +%d칸,Open +%d,開ける +%dマス
+바로 따기 %d칸,Open now %d,すぐ開ける %dマス
+악어 룰렛,Croc Roulette,ワニルーレット
+후쿠비키,Fukubiki,福引き
+탄산캔,Soda Can,炭酸缶
+노래방,Karaoke,カラオケ
+%d번 이빨,Tooth %d,%d番の歯
+악어 이빨을 누르세요! (누적 %d칸),Press a croc tooth! (%d stacked),ワニの歯を押そう！（累積%dマス）

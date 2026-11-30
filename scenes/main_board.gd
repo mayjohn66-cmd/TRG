@@ -7963,8 +7963,15 @@ func _refresh_controls() -> void:
 		var my_stop: bool = not _is_bot_turn() and player_id == _dock_owner()
 		_stop_button.visible = can_stop and my_stop and not _is_stage_tool(tool.tool_id) and not (tool is ToolHoldem)  # 야추·블랙잭은 스테이지에, 홀덤은 교환 창에 자기 확정 버튼이 있다
 		# 1.3.1 정리: 오른쪽 버튼 줄 대신 굴리기(칼 꽂기) 버튼 바로 옆에, 누적 칸을 붙여서 ("멈추기 +6칸")
-		var total: int = int(tool.get("accumulated")) if tool.get("accumulated") != null else 0
+		var total: int = int(tool.get("accumulated")) if tool.get("accumulated") is int else 0
 		_stop_button.text = L10n.tf("멈추기 +%d칸", [total]) if total > 0 else L10n.t("멈추고 이동 확정")
+		if tool is ToolSodaShake:
+			# 탄산캔 (1.4.0, B4): 흔들기 전에도 [바로 따기 2칸], 흔든 뒤에는 [따기 +N칸]
+			var soda: ToolSodaShake = tool as ToolSodaShake
+			var fresh: bool = not soda.has_pending_state() and not over and my_stop and not _roll_button.disabled \
+					and (current_phase == TurnManager.State.PHASE_ROLL_WAIT or current_phase == TurnManager.State.PHASE_TURN_BEGIN)
+			_stop_button.visible = (can_stop and my_stop) or fresh
+			_stop_button.text = L10n.tf("따기 +%d칸", [soda.accumulated()]) if soda.has_pending_state() else L10n.tf("바로 따기 %d칸", [ToolSodaShake.BASE_STEPS])
 		_place_stop_beside_roll(_stop_button.visible)
 		_stop_button.disabled = not my_stop
 		_stop_button.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -8330,6 +8337,11 @@ func _roll_button_label(tool: BaseJudgmentTool) -> String:
 		return "다트\n던지기"
 	if tool is ToolPirateRoulette:
 		return "칼\n꽂기"
+	match tool.tool_id:  # 1.4.0 판정 도구
+		&"DICE_CROC": return "이빨\n누르기"
+		&"DICE_SODA": return "캔\n흔들기"
+		&"DICE_FUKUBIKI": return "손잡이\n돌리기"
+		&"DICE_KARAOKE": return "노래\n부르기"
 	return tr_ui("btn.roll")
 
 
@@ -8641,6 +8653,18 @@ func _on_roll_pressed(power_override: float = -1.0) -> void:
 	if _needs_take_out(tool):
 		_take_out(tool)  # 꺼내기만 한다: 과녁·해적 통·룰렛·리볼버를 판 위에 꺼내 놓는다
 		return
+	if tool is ToolCrocRoulette:
+		# 악어 룰렛 (1.4.0, B1): 누를 이빨을 직접 고른다 (함정 이빨은 이미 정해져 있다)
+		var croc: ToolCrocRoulette = tool as ToolCrocRoulette
+		var teeth: Array[Dictionary] = []
+		for tooth: int in ToolCrocRoulette.TEETH:
+			if not croc.pressed.has(tooth):
+				teeth.append({"label": L10n.tf("%d번 이빨", [tooth + 1]), "value": tooth})
+		_show_choice(L10n.tf("악어 이빨을 누르세요! (누적 %d칸)", [croc.accumulated]), teeth, func(tooth: Variant) -> void:
+			if manager.current_state == TurnManager.State.PHASE_TURN_BEGIN:
+				_act(&"proceed")
+			_act(&"roll", {"tooth": int(tooth)}), 4)
+		return
 	# Yut, Mahjong, cards, roulette, slots and the toy gun emit their own
 	if tool is ToolPinball and _pinball_ready_key!=_pinball_key():
 		if manager.current_state==TurnManager.State.PHASE_TURN_BEGIN:_act(&"proceed")
@@ -8679,6 +8703,12 @@ func _roll_by_key() -> void:
 func _on_stop_pressed() -> void:
 	if _stop_button.disabled or _roll_pad.active or _is_bot_turn() or manager.is_game_over or manager.current_player_id() != _dock_owner():
 		return  # 리볼버가 철컥하는 연출 중(버튼 모양은 그대로 둔다)에는 정지를 받지 않는다
+	var tool: BaseJudgmentTool = state.tools[manager.current_player_id()]
+	if tool is ToolSodaShake and not tool.has_pending_state():
+		if manager.current_state == TurnManager.State.PHASE_TURN_BEGIN:
+			_act(&"proceed")
+		_act(&"roll", {"open": true})  # 탄산캔: 흔들지 않고 바로 따기
+		return
 	_act(&"stop")
 
 
