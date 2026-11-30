@@ -1556,7 +1556,8 @@ func _bind_state() -> void:
 		_record(-1, "핑거 스냅! 손패 %d장이 사라졌습니다" % total, "", true)
 		if _fx_on():
 			Sfx.play(&"slam")
-			screen_shake(8.0, 0.2))
+			screen_shake(8.0, 0.2)
+			_flash_screen(Color.WHITE, 0.3))
 	state.shared_hand_merged.connect(func(_counts: Dictionary, pool_size: int) -> void:
 		_log_line("[전원 공용 손패] 모두의 손패가 공용 손패 %d장으로 합쳐졌습니다 (최대 %d장)" % [pool_size, SharedHand.POOL_LIMIT], Color("ffd43b"))
 		if _fx_on():
@@ -3330,6 +3331,41 @@ func _refresh_nuke_marks() -> void:
 		_nuke_marks[tile] = mark
 		if _fx_on():
 			Sfx.play(&"bounty_mark", -2.0)
+
+
+## 화면 전체를 잠깐 번쩍인다 (핵폭탄·핑거 스냅).
+func _flash_screen(color: Color, seconds: float) -> void:
+	var flash := ColorRect.new()
+	flash.color = Color(color, 0.0)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash.z_index = 90
+	add_child(flash)
+	var tween := flash.create_tween()
+	tween.tween_property(flash, "color:a", 0.7, seconds * 0.25)
+	tween.tween_property(flash, "color:a", 0.0, seconds * 0.75)
+	tween.tween_callback(flash.queue_free)
+
+
+## 핵폭탄 폭발 (1.4.0): 하늘에서 섬광 기둥 → 버섯구름 링이 퍼진다.
+class NukeBlast extends Node2D:
+	var big: bool = false
+	var progress: float = 0.0:
+		set(value):
+			progress = value
+			queue_redraw()
+
+	func _draw() -> void:
+		var t: float = clampf(progress, 0.0, 1.0)
+		var column: float = 1.0 - smoothstep(0.0, 0.4, t)
+		if big and column > 0.0:
+			draw_rect(Rect2(-6.0, -260.0, 12.0, 260.0), Color(1.0, 0.95, 0.7, column))
+		var ring: float = smoothstep(0.1, 1.0, t)
+		var size: float = (46.0 if big else 30.0) * ring
+		draw_circle(Vector2.ZERO, size * 0.6, Color(1.0, 0.55, 0.15, 0.7 * (1.0 - ring)))
+		draw_arc(Vector2.ZERO, size, 0.0, TAU, 32, Color(1.0, 0.3, 0.1, 1.0 - ring), 5.0, true)
+		if big:
+			draw_circle(Vector2(0, -size * 0.9), size * 0.55, Color(0.5, 0.45, 0.42, 0.6 * (1.0 - ring)))
 
 
 ## 핵폭탄 예고 표시: 바닥의 빨간 점과 퍼지는 경고 링 (그림 파일 없음).
@@ -13309,6 +13345,14 @@ func _on_event(kind: StringName, data: Dictionary) -> void:
 			if _fx_on():
 				Sfx.play(&"hero_impact")
 				screen_shake(14.0, 0.22)
+				for blast_tile: Variant in data.get("tiles", []):
+					var blast := NukeBlast.new()
+					blast.big = int(blast_tile) == int(data["tile"])
+					_pawn_layer.add_child(blast)
+					blast.position = _tile_center(int(blast_tile))
+					blast.create_tween().tween_property(blast, "progress", 1.0, 0.75)
+					blast.get_tree().create_timer(0.8).timeout.connect(blast.queue_free)
+				_flash_screen(Color(1.0, 0.85, 0.6), 0.35)
 			_refresh_structures()
 		&"shadow_split":  # 그림자 분신술 (1.4.0)
 			_log_line("[그림자 분신술] %d칸 + %d칸으로 나눠 움직입니다. 나머지는 다른 말을 고르세요" % [int(data["first"]), int(data["rest"])], Color("ffd43b"))
