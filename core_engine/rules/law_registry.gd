@@ -6,7 +6,7 @@ extends RefCounted
 
 ## 중앙 법전에 오르는 특수 승리 교칙.
 const ALL_IDS: Array[String] = [
-	"LAW_01", "LAW_02", "LAW_03", "LAW_04", "LAW_05", "LAW_06", "LAW_07", "LAW_08", "LAW_09",
+	"LAW_01", "LAW_02", "LAW_03", "LAW_04", "LAW_05", "LAW_06", "LAW_07", "LAW_08", "LAW_09", "LAW_10",
 ]
 ## 초증강으로 얻는 개인 영구 패시브 (그 플레이어에게만 작동한다).
 const PERSONAL_IDS: Array[String] = ["SUPER_10"]

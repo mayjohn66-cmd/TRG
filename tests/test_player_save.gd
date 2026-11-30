@@ -131,7 +131,7 @@ func test_short_code_is_ten_characters_and_round_trips() -> void:
 	check_eq(PlayerSave.share_query(), "?s=4BGC-A51F&n=%s" % "에르핀".uri_encode(), "이어하기 링크 쿼리")
 	check_eq(PlayerSave.parse_short(" 에르핀#4bgc-a51f "), {"player_tag": "4BGC", "laws": 0xA5, "buldak": 0x1F, "nickname": "에르핀"}, "닉네임#코드, 소문자도 읽는다")
 	check(PlayerSave.parse_short("4BG0-A51F").is_empty(), "태그에 없는 글자(0)는 거절")
-	check(PlayerSave.parse_short("4BGC-A540").is_empty(), "없는 10번째 법전 비트는 거절")
+	check(PlayerSave.parse_short("4BGC-A580").is_empty(), "없는 11번째 법전 비트는 거절 (1.4.0: 10번째 = 5중 나생문)")
 	check_eq(PlayerSave.parse_short("4BGC-A520"), {"player_tag": "4BGC", "laws": 0x1A5, "buldak": 0, "nickname": ""}, "불닭 바이트 상위 비트 = 9번째 법전 (LAW_09)")
 	check(PlayerSave.parse_short("4BGC-A5").is_empty(), "길이가 다르면 거절")
 	# 다른 기기: 기록이 적은 브라우저에서 짧은 코드를 넣는다 -> 더 높은 기록으로 합쳐진다

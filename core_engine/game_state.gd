@@ -1037,6 +1037,7 @@ func exempt_existing_attachments() -> void:
 func break_shield(pawn: PlayerPawn, cause: StringName = &"") -> bool:
 	if pawn != null and amnesia_active():
 		amnesia_blocked.emit(pawn.entity_id, pawn.current_tile_idx)  # 기억상실빔: 잡기·함정 사출을 막는다 (닳지 않는다)
+		note_block(pawn.owner_id)
 		return true
 	if pawn != null and SuperStatus.pawn_protected(self, pawn):
 		guard_blocked.emit(pawn.entity_id, pawn.current_tile_idx)  # 평화주의자·사출 목걸이: 잡기·사출을 막는다 (닳지 않는다)
@@ -1048,6 +1049,7 @@ func break_shield(pawn: PlayerPawn, cause: StringName = &"") -> bool:
 		pawn.ward = false
 		pawn.ward_box = false
 		shield_broken.emit(pawn.entity_id, pawn.current_tile_idx)
+		note_block(pawn.owner_id)
 		return true
 	var source_kind: StringName = cause if cause != &"" else StringName(attack_source.get("kind", &""))
 	# 젤리 곰 (1.4.0, C1): 짝수 라운드마다 잡기를 한 번 막는다 (말랑 쿠션)
@@ -1055,19 +1057,47 @@ func break_shield(pawn: PlayerPawn, cause: StringName = &"") -> bool:
 			and round_number % 2 == 0 and pawn.jelly_guard_round != round_number:
 		pawn.jelly_guard_round = round_number
 		passive_triggered.emit(pawn.entity_id, &"jelly_cushion")
+		note_block(pawn.owner_id)
 		return true
 	# 미니 도넛 (1.4.0, C3·C4): 설탕 코팅이 잡기·함정·스피키를 한 번 막는다 (공격 카드는 못 막는다). 깨지면 그 칸에 끈적 함정을 남긴다
 	if pawn != null and pawn.sugar_coat and (source_kind == &"capture" or source_kind == &"trap" or source_kind == &""):
 		pawn.sugar_coat = false
 		passive_triggered.emit(pawn.entity_id, &"sugar_coat")
 		SnackPawns.drop_syrup(self, pawn)
+		note_block(pawn.owner_id)
 		return true
 	if pawn == null or not pawn.shield or pawn.sub_type() != GameEnums.PawnSubType.BADUK_WHITE:
 		return false
 	pawn.shield = false
 	pawn.shield_broken_hit = false
 	shield_broken.emit(pawn.entity_id, pawn.current_tile_idx)
+	note_block(pawn.owner_id)
 	return true
+
+
+## 5중 나생문 (LAW_10, 1.4.0 M5 · 10.7 H1~H4): 1회성 방어(방어 카드·보호막·젤리 쿠션·설탕 코팅·백돌·수은)와 기억상실빔으로 막을 때마다 막은 사람에게 +1.
+## 한 공격(같은 출처 serial)에서 여러 말을 막아도 1번만 센다. 상시 면역(기사의 맹세·평화주의자·사출 목걸이)은 부르지 않는다.
+var _counted_blocks: Dictionary = {}
+
+
+## 이 공격(serial)에서 이 사람의 막기를 이미 셌는가 (방어 카드가 보호막과 겹쳐 두 번 세지 않게). 세지 않았으면 센 것으로 적는다.
+func stat_counted_block(player_id: int, serial: int) -> bool:
+	var key: String = "%d:%d" % [player_id, serial]
+	if _counted_blocks.has(key):
+		return true
+	_counted_blocks[key] = true
+	return false
+
+
+func note_block(player_id: int) -> void:
+	if player_id < 1:
+		return
+	if not attack_source.is_empty():
+		var key: String = "%d:%d" % [player_id, int(attack_source.get("serial", -1))]
+		if _counted_blocks.has(key):
+			return
+		_counted_blocks[key] = true
+	add_stat(player_id, VictoryLaw.BLOCKS)
 
 
 ## 수은 가드(ACT_26): 지금 피해가 공격 카드(출처 kind &"card")에서 왔고 이 말에 수은 보호막이 있으면 깨뜨리고 true.
@@ -1077,6 +1107,7 @@ func break_mercury(pawn: PlayerPawn) -> bool:
 		return false
 	pawn.mercury = false
 	mercury_blocked.emit(pawn.entity_id, pawn.current_tile_idx)
+	note_block(pawn.owner_id)
 	return true
 
 

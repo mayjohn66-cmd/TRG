@@ -260,3 +260,33 @@ func test_isekai_truck_launches_enemies_and_gives_a_perk_card() -> void:
 	run = truck.run_ai(state)
 	check(shielded.has_left_start and (state.hands[3] as Array).size() == hand_before, "막으면 카드도 없다 (I5)")
 	check(bool(run["vanished"]) and truck.hits == 2, "2번째 충돌(막혀도 센다)에 퇴장")
+
+
+func test_fivefold_rashomon_counts_one_time_blocks() -> void:
+	var state := make_state(2, 3)
+	var law := VictoryLaw.new("LAW_10")
+	check_eq(law.goal(), 5, "5회")
+	var pawn: PlayerPawn = place(state, 11, 6, [5])
+	pawn.ward = true
+	place(state, 21, 4, [3])
+	move(state, 21, 2)
+	check_eq(state.stat(1, VictoryLaw.BLOCKS), 1, "보호막으로 잡기를 막으면 +1")
+	pawn.turn_guard = true
+	place(state, 22, 4, [3])
+	move(state, 22, 2)
+	check_eq(state.stat(1, VictoryLaw.BLOCKS), 1, "기사의 맹세 같은 상시 면역은 세지 않는다 (H1)")
+	pawn.turn_guard = false
+	(state.hands[1] as Array).assign([&"CNT_10", &"CNT_16"])
+	state.begin_attack({"kind": &"card", "card_id": &"ACT_23", "attacker": 2})
+	state.record_effect(1, "hack", 0)
+	state.hacked_turns[1] = 1
+	state.end_attack()
+	var attacks: Array[Dictionary] = CardCounter.open_attacks(state, 1, &"CNT_16")
+	exec(state, CounterCommand.new(1, &"CNT_16", int(attacks[0]["id"])))
+	check_eq(state.stat(1, VictoryLaw.BLOCKS), 1, "[기타 방어]는 세지 않는다")
+	state.begin_attack({"kind": &"card", "card_id": &"ACT_23", "attacker": 2})
+	state.record_effect(1, "hack", 0)
+	state.end_attack()
+	attacks = CardCounter.open_attacks(state, 1, &"CNT_10")
+	exec(state, CounterCommand.new(1, &"CNT_10", int(attacks[0]["id"])))
+	check_eq(state.stat(1, VictoryLaw.BLOCKS), 2, "방어 카드로 막으면 +1")

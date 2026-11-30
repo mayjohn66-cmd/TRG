@@ -13,6 +13,7 @@ const EJECTED: StringName = &"ejected"
 const BEST_CHAIN: StringName = &"best_chain"
 const UNDERDOG: StringName = &"underdog"
 const HAUNT: StringName = &"haunt"
+const BLOCKS: StringName = &"blocks"
 ## 사도 포위망: 말 사이에 필요한 최소 간격.
 const SPREAD_GAP: int = 4
 
@@ -27,6 +28,7 @@ const DEFS: Dictionary = {
 	"LAW_07": ["다이스 소울", "한 턴에 주사위 {p1}연속 굴림", 3, BEST_CHAIN, "연속"],
 	"LAW_08": ["구축해 주겠어!", "완주 0개인 채로 선두의 말을 {p1}회 처치", 3, UNDERDOG, "처치"],
 	"LAW_09": ["방해령 허리케인 포스!!", "방해령 {p1}종(베루·사리·메죵)을 모두 손패에 모은 채 내 차례 종료", 3, HAUNT, "종"],
+	"LAW_10": ["5중 나생문", "공격·잡기·함정·스피키를 {p1}회 막아내기 (방어 카드·보호막·사출 면역)", 5, BLOCKS, "회"],  # 1.4.0 M5
 }
 ## 보드마다 같은 자리(같은 기록·같은 목표)를 바꿔 쓰는 판은 BoardCatalog.BOARDS의 law_variants에 있다 (규칙·저장·도장은 원래 교칙과 같다).
 ## 판 항목 키: name·condition(교칙 이름·조건 문구) / card_title{ko,en,ja}(선택 카드 제목) / win_reason·result_phrase(결과 문구)
@@ -67,7 +69,7 @@ static func condition_template(id: String) -> String:
 ## 법전에 있는 동안만 세는 순간 기록 (교칙이 제정되면 모두 0부터 다시 센다). 누적 기록(처치·빵집·사출·꼴찌 처치)도 제정 시점에 0부터 다시 센다 (SpecialVictory.on_law_enacted).
 const SESSION_KEYS: Array[StringName] = [BEST_MOVE, BEST_CHAIN]
 ## ACT_06 이의 있음으로 0으로 되돌릴 수 있는 기록 (지금 보드 상태로 정해지는 설치물·포위망은 제외).
-const RESETTABLE_KEYS: Array[StringName] = [KILLS, BAKERY, BEST_MOVE, EJECTED, BEST_CHAIN, UNDERDOG]
+const RESETTABLE_KEYS: Array[StringName] = [KILLS, BAKERY, BEST_MOVE, EJECTED, BEST_CHAIN, UNDERDOG, BLOCKS]
 
 var stat_key: StringName = &""
 

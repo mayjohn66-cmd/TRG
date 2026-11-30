@@ -32,6 +32,8 @@ func _run() -> void:
 	if entry["kind"] == CardCounter.TRAP:
 		_remove_trap(entry)
 	state.undo_attack(entry)
+	if not state.stat_counted_block(sender_id, int(entry.get("serial", -1))):
+		state.add_stat(sender_id, VictoryLaw.BLOCKS)  # 5중 나생문: 방어 카드로 막았다 ([기타 방어]는 위에서 빠졌다)
 	match card_id:
 		&"CNT_08":
 			pass  # 이쪽을 봐라!: 잡기 피해만 복원하며 공격자에게 되갚지 않는다.

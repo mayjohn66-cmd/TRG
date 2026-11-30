@@ -32,6 +32,7 @@ const CARD_UNTIL: Dictionary = {
 ## 증강별 공개 버전 (드래프트 풀·도감). 기물 진화는 계열 단위로 PAWN_KIND_SINCE를 본다.
 const AUGMENT_SINCE: Dictionary = {
 	&"SUPER_20": "1.4.0", &"SUPER_21": "1.4.0",
+	&"AUG_LAW_10": "1.4.0",  # 5중 나생문 (M5)
 }
 
 ## 기물 계열별 공개 버전 (그 계열의 진화 증강 전부).

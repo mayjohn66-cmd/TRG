@@ -3806,3 +3806,7 @@ handle","ハンドルを
 3칸 질주·사출+카드,3-space dash · launch + card,3マス爆走・射出+カード
 [상단 코너] 트럭 소환 · 라운드마다 정방향 3칸 질주 · 부딪힌 적 말을 출발선으로 사출하고 그 상대에게 카드 1장 · 2번 부딪히면 퇴장,[Top Corner] Summon a truck · speeds 3 spaces forward each round · launches enemy pawns it hits and gives their owner 1 card · leaves after 2 hits,[上部コーナー] トラック召喚・ラウンドごとに正方向へ3マス爆走・ぶつかった敵駒を射出しその相手にカード1枚・2回ぶつかると退場
 "이세계 트럭이 %d번 타일에 나타났습니다! 라운드가 끝날 때마다 3칸 질주하며 부딪힌 적 말을 출발선으로 보내고, 그 상대에게 카드 1장을 줍니다.","The Isekai Truck appeared on tile %d! At each round's end it speeds 3 spaces, launching enemy pawns it hits and giving their owner 1 card.",異世界トラックがマス%dに現れました！ラウンド終了ごとに3マス爆走し、ぶつかった敵駒をスタートへ送り、その相手にカードを1枚渡します。
+5중 나생문,Fivefold Rashomon,五重羅生門
+공격·잡기·함정·스피키를 {p1}회 막아내기 (방어 카드·보호막·사출 면역),"Block attacks, captures, traps or Spiky {p1} times (defense cards, shields, ejection immunity)",攻撃・捕獲・罠・スパイキーを{p1}回防ぐ（防御カード・バリア・射出無効）
+공격·잡기·함정·스피키를 5회 막아내기 (방어 카드·보호막·사출 면역),"Block attacks, captures, traps or Spiky 5 times (defense cards, shields, ejection immunity)",攻撃・捕獲・罠・スパイキーを5回防ぐ（防御カード・バリア・射出無効）
+공격을 %d번 막아 낸 5겹 철문 · 5중 나생문 완성!,Five iron gates that blocked %d attacks · Fivefold Rashomon complete!,攻撃を%d回防いだ5重の鉄門・五重羅生門完成！

@@ -5794,6 +5794,7 @@ static func law_win_reason(law_id: String, value: int) -> String:
 		"LAW_07": return "한 턴에 %d연속 굴림 · 다이스 소울 완성!" % value
 		"LAW_08": return "완주 0개로 선두의 말을 %d회 처치!" % value
 		"LAW_09": return "베루·사리·메죵 3종 손패 집결 · 대폭풍으로 보드 초토화!"
+		"LAW_10": return "공격을 %d번 막아 낸 5겹 철문 · 5중 나생문 완성!" % value
 	return ""
 
 

@@ -11,12 +11,14 @@ const THEMES: Dictionary = {
 	"LAW_07":{"font":"bungee","headline":"ENDLESS DICE","lines":"ENDLESS\nDICE","ink":"152641","accent":"23bdcb","tilt":-0.055},
 	"LAW_08":{"font":"bebasneue","headline":"Attack on Meeple","lines":"Attack on Meeple","ink":"161b23","accent":"bd3035","tilt":-0.04},
 	"LAW_09":{"font":"orbitron","headline":"HURRICANE FORCE","lines":"HURRICANE\nFORCE","ink":"241b35","accent":"9767b8","tilt":-0.045,"preview_only":true},
+	"LAW_10":{"font":"bungee","headline":"FIVEFOLD RASHOMON","lines":"FIVEFOLD\nRASHOMON!","ink":"181214","accent":"c92a2a","tilt":-0.05},
 	"FINISH":{"font":"goldman","headline":"RACE OVER","lines":"RACE\nOVER","ink":"17131d","accent":"e33230","tilt":-0.075},
 }
 const PAPERS: Dictionary = {
 	"LAW_01":"eee9df","LAW_02":"fff0cd","LAW_03":"f1e7f5","LAW_04":"0b493b",
 	"LAW_05":"eee7f7","LAW_06":"e6dedc","LAW_07":"e6f4e9","LAW_08":"e8e1d4","FINISH":"eee9dd",
 	"LAW_09":"f0eaf5",
+	"LAW_10":"f2e8dc",
 }
 ## One headline palette per outcome: bright face, white second line, colored block depth.
 const COMIC_TITLES: Dictionary = {
@@ -30,6 +32,7 @@ const COMIC_TITLES: Dictionary = {
 	"LAW_07":{"upper":"a1f7ff","lower":"ffffff","shadow":"2367af"},
 	"LAW_08":{"upper":"ffe06a","lower":"ffffff","shadow":"b62332"},
 	"LAW_09":{"upper":"bdffda","lower":"ffffff","shadow":"a93a7d"},
+	"LAW_10":{"upper":"ffd8a8","lower":"ffffff","shadow":"c92a2a"},
 }
 ## 보드마다 바꿔 쓰는 특수 승리의 무대(제목·색·종이)는 BoardCatalog law_variants의 theme·paper·comic_title·geometry_key에 있다.
 static var _fonts: Dictionary = {}
