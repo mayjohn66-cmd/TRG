@@ -113,3 +113,53 @@ static func annulus(outer:float,center:Vector2,radii:Vector2,height:float,sides:
 		ix.append_array([i,2*n+i,j,j,2*n+i,2*n+j])
 		ix.append_array([n+i,n+j,3*n+i,n+j,3*n+j,3*n+i])
 	return mesh(v,ix)
+
+## Welded molded shell. Smooth outward normals keep low-poly geometry from reading as stacked plates.
+static func molded_shell(outline:PackedVector2Array,profile:PackedVector2Array,head:bool=false) -> ArrayMesh:
+	var vertices:=PackedVector3Array();var indices:=PackedInt32Array();var n:=outline.size()
+	for level:Vector2 in profile:
+		for p:Vector2 in outline:
+			var point:=Vector3(p.x*level.x,level.y,p.y*level.x)
+			if head:
+				var crown:=0.60*exp(-pow((point.z+0.65)/0.62,2.0))*exp(-pow(point.x/1.0,4.0))
+				var brow:=0.13*exp(-pow((absf(point.x)-0.61)/0.28,2.0)-pow((point.z+0.40)/0.34,2.0))
+				point.y+=(crown+brow)*smoothstep(0.13,0.50,level.y)
+			vertices.append(point)
+	for row:int in profile.size()-1:
+		for i:int in n:
+			var a:=row*n+i;var b:=row*n+(i+1)%n
+			indices.append_array([a,a+n,b,b,a+n,b+n])
+	var last:int=(profile.size()-1)*n
+	var bottom_center:=vertices.size();vertices.append(Vector3(0,profile[0].y,0))
+	var top_center:=vertices.size()
+	var top_y:float=profile[-1].y+(0.60*exp(-pow(0.65/0.62,2.0)) if head else 0.0)
+	vertices.append(Vector3(0,top_y,0))
+	for i:int in n:
+		var j:int=(i+1)%n
+		indices.append_array([bottom_center,i,j,top_center,last+j,last+i])
+	var normals:=PackedVector3Array();normals.resize(vertices.size())
+	var clockwise:=PackedInt32Array()
+	for k:int in range(0,indices.size(),3):
+		var a:=indices[k];var b:=indices[k+1];var c:=indices[k+2]
+		var normal:Vector3=(vertices[b]-vertices[a]).cross(vertices[c]-vertices[a])
+		normals[a]+=normal;normals[b]+=normal;normals[c]+=normal
+		clockwise.append_array([a,c,b])
+	for i:int in normals.size():normals[i]=normals[i].normalized()
+	var arrays:Array=[];arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=vertices;arrays[Mesh.ARRAY_NORMAL]=normals;arrays[Mesh.ARRAY_INDEX]=clockwise
+	var result:=ArrayMesh.new();result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	return result
+
+static func mouth_cavity() -> ArrayMesh:
+	var vertices:=PackedVector3Array();var indices:=PackedInt32Array()
+	for row:int in 5:
+		var y:=lerpf(0.54,0.90,float(row)/4)
+		for col:int in 9:
+			var x:=lerpf(-0.85,0.85,float(col)/8)
+			var depression:=0.22*(1.0-pow(x/0.85,2.0))*(1.0-pow((y-0.72)/0.18,2.0))
+			vertices.append(Vector3(x,y,-0.88-depression))
+	for row:int in 4:
+		for col:int in 8:
+			var a:=row*9+col
+			indices.append_array([a,a+1,a+9,a+1,a+10,a+9])
+	return mesh(vertices,indices)

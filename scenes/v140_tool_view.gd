@@ -204,47 +204,54 @@ func _build_croc() -> void:
 	var body:=Node3D.new();_root.add_child(body)
 	var outline:=PackedVector2Array()
 	# Long, rounded rectangular jaws: muzzle projects well beyond the low rear eyes.
-	for i:int in 16:
-		var a:=TAU*i/16.0
+	for i:int in 32:
+		var a:=TAU*i/32.0
 		var p:=Vector2(signf(cos(a))*pow(absf(cos(a)),0.55)*1.08,signf(sin(a))*pow(absf(sin(a)),0.65)*1.40+0.22)
 		if p.y<0:p.x*=0.91
 		outline.append(p)
-	_part(body,GEO.loft(outline,PackedVector2Array([Vector2(0.80,0.06),Vector2(0.97,0.16),Vector2(1.0,0.37),Vector2(0.94,0.51)])),Color("3aaa44"),Vector3.ZERO)
+	_part(body,GEO.molded_shell(outline,PackedVector2Array([Vector2(0.80,0.06),Vector2(0.97,0.16),Vector2(1.0,0.37),Vector2(0.94,0.51)])),Color("3aaa44"),Vector3.ZERO)
 	_part(body,GEO.prism(outline,0.075),Color("a62434"),Vector3(0,0.53,0)).scale=Vector3(0.88,1,0.86)
 	var tongue:=_part(body,_ball(0.48),Color("ec6c73"),Vector3(0,0.58,0.42));tongue.scale=Vector3(1.1,0.10,1.7)
-	var rear:=_part(body,_ball(0.75,8,4),Color("3aaa44"),Vector3(0,0.72,-0.99));rear.scale=Vector3(1.22,0.43,0.42)
-	_part(body,GEO.round_box(Vector3(1.55,0.40,0.04),0.10),Color("721c2d"),Vector3(0,0.73,-0.64))
+	var throat:=_part(body,GEO.mouth_cavity(),Color("701e2a"),Vector3.ZERO);throat.name="MouthThroat"
 	var jaw:=Node3D.new();jaw.position=Vector3(0,1.00,-1.00);body.add_child(jaw)
-	_parts["jaw_shell"]=_part(jaw,GEO.loft(outline,PackedVector2Array([Vector2(0.94,0.025),Vector2(1.0,0.13),Vector2(0.98,0.36),Vector2(0.86,0.55)])),Color("70c743"),Vector3(0,0,1.00))
+	_parts["jaw_shell"]=_part(jaw,GEO.molded_shell(outline,PackedVector2Array([Vector2(0.94,0.025),Vector2(1.0,0.13),Vector2(0.98,0.36),Vector2(0.86,0.50),Vector2(0.60,0.55),Vector2(0.32,0.56),Vector2(0.12,0.56)]),true),Color("70c743"),Vector3(0,0,1.00))
 	var shell_ink:=ShaderMaterial.new();shell_ink.shader=preload("res://scenes/v140_croc_shell.gdshader")
 	(_parts["jaw_shell"] as MeshInstance3D).material_override=shell_ink
 	_part(jaw,GEO.prism(outline,0.035),Color("a62434"),Vector3(0,0.015,1.00)).scale=Vector3(0.86,1,0.84)
-	var crown:=_part(jaw,_ball(0.70,10,5),Color("61b53d"),Vector3(0,0.49,0.34));crown.scale=Vector3(1.30,0.58,1.05)
 	var tail:=_part(body,_cyl(0.35,0.035,1.25,8),Color("389c3c"),Vector3(0,0.24,-1.65),Vector3(PI/2,0,0))
 	tail.name="CrocTail"
 	for z:float in [-0.80,-1.15,-1.55,-1.90]:
 		_part(body,_cyl(0.0,0.14,0.20,4),Color("267a32"),Vector3(0,0.49 if z> -1.2 else 0.36,z))
 	for side:int in [-1,1]:
-		var brow:=_part(jaw,_ball(0.40,8,4),Color("61b53d"),Vector3(side*0.61,0.68,0.32));brow.scale=Vector3(0.95,0.68,1.12)
-		var eye:=_part(jaw,_ball(0.22),Color("f5f9dc"),Vector3(side*0.61,0.80,0.59));eye.scale=Vector3(0.95,0.85,0.65);eye.name="CrocEye%d" % side
+		var eye:=_part(jaw,_ball(0.22),Color("f5f9dc"),Vector3(side*0.61,1.01,0.64));eye.scale=Vector3(0.95,0.85,0.65);eye.name="CrocEye%d" % side
 		var eye_ink:=ShaderMaterial.new();eye_ink.shader=preload("res://scenes/v140_toy_eye.gdshader");eye.material_override=eye_ink
 		var cheek:=_part(body,_ball(0.45,8,4),Color("3aaa44"),Vector3(side*0.98,0.72,-0.99));cheek.scale=Vector3(0.35,0.85,0.55)
 		_part(body,_cyl(0.16,0.16,0.18,10),Color("4c9b34"),Vector3(side*1.05,1.00,-1.00),Vector3(0,0,PI/2))
-		var foot:=_part(body,GEO.round_box(Vector3(0.48,0.22,0.66),0.15),Color("389e3a"),Vector3(side*1.12,0.17,-0.92));foot.rotation.y=-side*0.20
-		var front_foot:=_part(body,GEO.round_box(Vector3(0.36,0.20,0.45),0.12),Color("389e3a"),Vector3(side*1.16,0.15,0.50));front_foot.rotation.y=-side*0.35
+		var foot:=_part(body,_croc_paw(0.24,0.33),Color("389e3a"),Vector3(side*1.12,0.17,-0.92));foot.rotation.y=-side*0.20
+		var front_foot:=_part(body,_croc_paw(0.18,0.23),Color("389e3a"),Vector3(side*1.16,0.15,0.50));front_foot.rotation.y=-side*0.35
 	_parts["jaw"]=jaw
 	var pressed:Array=_details.get("teeth",[]);var teeth:Array[MeshInstance3D]=[];var rest:Array[Vector3]=[]
-	var tooth_profile:=PackedVector2Array([Vector2(0.11,-0.13),Vector2(0.11,0.025),Vector2(0.08,0.10),Vector2(0.025,0.13)])
+	var tooth_profile:=PackedVector2Array([Vector2(0.11,-0.13),Vector2(0.11,0.025),Vector2(0.08,0.10),Vector2(0.025,0.13),Vector2(0.0,0.135)])
 	for index:int in ToolCrocRoulette.TEETH:
 		var angle:=lerpf(-PI*0.90,-PI*0.10,float(index)/7.0)
 		var at:=Vector3(cos(angle)*0.91,0.72,-sin(angle)*1.35+0.05)
 		var color:=Color("fff7df")
 		if pressed.has(index) and index!=int(pressed.back()):at.y-=0.22;color=Color("bfdba3")
-		teeth.append(_part(body,GEO.lathe(tooth_profile,8),color,at));rest.append(at)
-		var upper:=_part(jaw,_cyl(0.115,0.025,0.12,6),Color("fff7df"),Vector3(at.x,-0.025,at.z+1.00))
+		teeth.append(_part(body,GEO.lathe_uv(tooth_profile,10),color,at));rest.append(at)
+		var upper:=_part(jaw,_cyl(0.115,0.025,0.12,8),Color("fff7df"),Vector3(at.x,-0.025,at.z+1.00))
 		upper.name="UpperTooth%d" % index
 	_parts["teeth"]=teeth;_parts["tooth_rest"]=rest
 	_parts["last"]=int(pressed.back()) if not pressed.is_empty() else -1;_parts["body"]=body
+
+
+	for mesh:MeshInstance3D in body.find_children("*","MeshInstance3D",true,false):
+		if mesh.material_override is StandardMaterial3D:(mesh.material_override as StandardMaterial3D).roughness=0.82 if mesh.name=="MouthThroat" else 0.32
+
+
+static func _croc_paw(width:float,length:float) -> ArrayMesh:
+	var outline:=PackedVector2Array()
+	for i:int in 12:outline.append(Vector2(cos(TAU*i/12)*width,sin(TAU*i/12)*length))
+	return GEO.molded_shell(outline,PackedVector2Array([Vector2(0.70,-0.10),Vector2(1.0,-0.03),Vector2(0.98,0.04),Vector2(0.72,0.11)]))
 
 
 func _apply_croc(t: float) -> void:

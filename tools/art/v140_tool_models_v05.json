@@ -1,0 +1,22 @@
+{
+  "changes": [
+    "One continuous molded muzzle/forehead roof instead of stacked spheres",
+    "Welded smooth normals and 32-point jaw contours",
+    "Rounded paws and smooth domed teeth",
+    "Concave matte mouth cavity instead of raised flat panel or convex insert"
+  ],
+  "triangles": {
+    "DICE_KARAOKE": 1584,
+    "DICE_FUKUBIKI": 1044,
+    "DICE_CROC": 3336,
+    "DICE_SODA": 1380
+  },
+  "scope": "Crocodile still-frame finish",
+  "version": 5,
+  "validation": "431 model checks plus presenter UI and shared budget checks",
+  "no_gameplay_change": true,
+  "source": [
+    "scenes/v140_tool_view.gd",
+    "scenes/v140_tool_geometry.gd"
+  ]
+}
