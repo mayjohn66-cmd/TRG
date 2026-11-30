@@ -163,3 +163,31 @@ static func mouth_cavity() -> ArrayMesh:
 			var a:=row*9+col
 			indices.append_array([a,a+1,a+9,a+1,a+10,a+9])
 	return mesh(vertices,indices)
+
+static func rounded_outline(size:Vector2,radius:float,steps:int=4) -> PackedVector2Array:
+	var points:=PackedVector2Array();var half:=size/2
+	var centers:Array[Vector2]=[Vector2(half.x-radius,half.y-radius),Vector2(-half.x+radius,half.y-radius),Vector2(-half.x+radius,-half.y+radius),Vector2(half.x-radius,-half.y+radius)]
+	for corner:int in 4:
+		for step:int in steps+1:
+			var angle:=corner*PI/2.0+float(step)*PI/(2.0*steps)
+			points.append(centers[corner]+Vector2(cos(angle),sin(angle))*radius)
+	return points
+
+## A closed, beveled monitor bezel with a real recessed display opening.
+static func monitor_bezel() -> ArrayMesh:
+	var outlines:Array[PackedVector2Array]=[
+		rounded_outline(Vector2(2.78,1.50),0.07),
+		rounded_outline(Vector2(3.10,1.85),0.14),
+		rounded_outline(Vector2(3.14,1.89),0.16),
+		rounded_outline(Vector2(3.04,1.79),0.14),
+		rounded_outline(Vector2(2.78,1.50),0.07)]
+	var depths:Array[float]=[0.08,0.08,0.015,-0.10,-0.10]
+	var vertices:=PackedVector3Array();var indices:=PackedInt32Array();var n:int=outlines[0].size()
+	for row:int in outlines.size():
+		for p:Vector2 in outlines[row]:vertices.append(Vector3(p.x,p.y,depths[row]))
+	for row:int in outlines.size():
+		var next_row:int=(row+1)%outlines.size()
+		for i:int in n:
+			var j:int=(i+1)%n;var a:=row*n+i;var b:=next_row*n+i;var c:=row*n+j;var d:=next_row*n+j
+			indices.append_array([a,b,c,c,b,d])
+	return mesh(vertices,indices)

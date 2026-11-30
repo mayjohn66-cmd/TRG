@@ -119,6 +119,21 @@ func run() -> void:
 					var material:StandardMaterial3D=view._parts.digits[digit][segment].material_override
 					check(material.emission_enabled==((expected[digit]&(1<<segment))!=0),"100 is unambiguously drawn by seven LED segments")
 			check(view._root.find_children("*","Label3D",true,false).is_empty(),"LED score uses geometry, not an enlarged font texture")
+			var bezel:MeshInstance3D=view._parts.monitor_bezel
+			var glass:MeshInstance3D=view._parts.monitor_glass
+			var faces:PackedVector3Array=bezel.mesh.get_faces()
+			var clear_center:=true
+			for k:int in range(0,faces.size(),3):
+				if Geometry3D.ray_intersects_triangle(Vector3(0,0,1),Vector3.FORWARD,faces[k],faces[k+1],faces[k+2])!=null:clear_center=false
+			check(clear_center,"Monitor bezel leaves the display opening clear")
+			for digit:Array in view._parts.digits:
+				for segment:MeshInstance3D in digit:
+					check(segment.position.z+segment.get_aabb().size.z*0.5<glass.position.z and glass.position.z<bezel.get_aabb().end.z,"LEDs stay under the glass and recessed inside the bezel")
+			var base:MeshInstance3D=view._parts.monitor_base
+			var neck:MeshInstance3D=view._parts.monitor_neck
+			check(neck.position.y+neck.get_aabb().position.y<=base.position.y+base.get_aabb().end.y,"Monitor neck meets base without a floating gap")
+			check(absf(neck.position.x)<0.001 and absf(view._parts.monitor_hinge.position.x)<0.001,"Neck and hinge remain centered under the monitor")
+
 		view.queue_free();await process_frame
 	for failure:String in failures:printerr("V140_MODEL_FAIL ",failure)
 	print("V140_MODELS_OK: ",checks," checks" if failures.is_empty() else " failures="+str(failures.size()))

@@ -381,19 +381,33 @@ func _apply_soda(t: float) -> void:
 
 
 func _build_karaoke() -> void:
-	_part(_root,GEO.round_box(Vector3(2.8,0.16,1.2),0.12),Color("1f333c"),Vector3(0,0.12,-0.18))
-	_part(_root,GEO.round_box(Vector3(0.25,0.55,0.34),0.07),Color("3d5461"),Vector3(0,0.48,-0.27))
-	_part(_root,GEO.round_box(Vector3(3.1,1.85,0.42),0.14),Color("20303d"),Vector3(0,1.58,-0.22))
-	var screen:=_part(_root,_box(Vector3(2.83,1.53,0.04)),Color("071e24"),Vector3(0,1.58,0.015))
+	# Monitor only: one shallow rear shell, a real bezel opening, recessed glass and a connected stand.
+	var base_outline:=GEO.rounded_outline(Vector2(2.25,0.98),0.25)
+	_parts["monitor_base"]=_part(_root,GEO.molded_shell(base_outline,PackedVector2Array([Vector2(0.92,0.04),Vector2(1.0,0.08),Vector2(1.0,0.14),Vector2(0.90,0.18)])),Color("273c46"),Vector3(0,0,-0.18))
+	var neck_outline:=GEO.rounded_outline(Vector2(0.34,0.32),0.07)
+	_parts["monitor_neck"]=_part(_root,GEO.molded_shell(neck_outline,PackedVector2Array([Vector2(1.30,0.17),Vector2(0.90,0.34),Vector2(0.78,0.78),Vector2(0.90,0.87)])),Color("405761"),Vector3(0,0,-0.32))
+	_parts["monitor_hinge"]=_part(_root,_cyl(0.11,0.11,0.58,12),Color("52646a"),Vector3(0,0.82,-0.35),Vector3(0,0,PI/2))
+	var rear_outline:=GEO.rounded_outline(Vector2(3.08,1.83),0.18)
+	_parts["monitor_rear"]=_part(_root,GEO.molded_shell(rear_outline,PackedVector2Array([Vector2(0.86,-0.22),Vector2(0.97,-0.18),Vector2(1.0,-0.07),Vector2(0.98,-0.015)])),Color("273c46"),Vector3(0,1.58,-0.085),Vector3(PI/2,0,0))
+	_parts["monitor_bezel"]=_part(_root,GEO.monitor_bezel(),Color("263942"),Vector3(0,1.58,0))
+	var screen:=_part(_root,_box(Vector3(2.80,1.52,0.015)),Color("06171c"),Vector3(0,1.58,-0.005))
 	_parts["screen"]=screen
+	var glass_mesh:=QuadMesh.new();glass_mesh.size=Vector2(2.80,1.52)
+	var glass:=_part(_root,glass_mesh,Color(0.12,0.24,0.28,0.07),Vector3(0,1.58,0.068))
+	var glass_material:=glass.material_override as StandardMaterial3D
+	glass_material.roughness=0.10;glass_material.render_priority=1
+	_parts["monitor_glass"]=glass
+	var power:=_part(_root,_cyl(0.016,0.016,0.008,8),Color("8fdfae"),Vector3(1.27,0.735,0.085),Vector3(PI/2,0,0))
+	(power.material_override as StandardMaterial3D).emission_enabled=true
+	(power.material_override as StandardMaterial3D).emission=Color("366c48")
 	var digits:Array=[]
 	var bars:Array=[Vector3(0,0.40,0),Vector3(0.24,0.20,0),Vector3(0.24,-0.20,0),Vector3(0,-0.40,0),Vector3(-0.24,-0.20,0),Vector3(-0.24,0.20,0),Vector3.ZERO]
 	for digit:int in 3:
 		var segments:Array=[]
 		for segment:int in 7:
 			var horizontal:bool=segment in [0,3,6]
-			var shape:=Vector3(0.39,0.07,0.035) if horizontal else Vector3(0.07,0.29,0.035)
-			segments.append(_part(_root,GEO.round_box(shape,0.02),Color("163f3a"),Vector3((digit-1)*0.75,1.65,0.065)+bars[segment]))
+			var shape:=Vector3(0.39,0.07,0.008) if horizontal else Vector3(0.07,0.29,0.008)
+			segments.append(_part(_root,GEO.round_box(shape,0.02),Color("163f3a"),Vector3((digit-1)*0.75,1.65,0.042)+bars[segment]))
 		digits.append(segments)
 	_parts["digits"]=digits
 	var mic:=Node3D.new();mic.position=Vector3(1.45,0.14,0.85);mic.rotation.z=-0.28;_root.add_child(mic)

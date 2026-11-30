@@ -1,0 +1,29 @@
+{
+  "changes": [
+    "Closed rounded/beveled bezel with real recessed screen opening",
+    "Shallow curved rear shell",
+    "Connected tapered neck, hinge and molded base",
+    "Thin LED meshes underneath glass, below bezel"
+  ],
+  "source": [
+    "scenes/v140_tool_view.gd",
+    "scenes/v140_tool_geometry.gd"
+  ],
+  "validation": "460 model checks, 156 presentation/UI, 169 web budget, 42 lowpoly models",
+  "version": 6,
+  "new_runtime_textures": 0,
+  "triangles": {
+    "DICE_CROC": 3336,
+    "DICE_KARAOKE": 2302,
+    "DICE_SODA": 1380,
+    "DICE_FUKUBIKI": 1044
+  },
+  "preserved": [
+    "Microphone geometry/materials/transforms",
+    "Microphone waves",
+    "Score counting and segment masks",
+    "Settle times and audio cues",
+    "All other tool models"
+  ],
+  "scope": "Karaoke monitor only"
+}
