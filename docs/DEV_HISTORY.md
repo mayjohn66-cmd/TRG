@@ -2263,6 +2263,11 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - 랜덤 도구 스타트: `MatchRules.random_start_tools` — 덱을 섞은 다음에 뽑아 규칙을 끄면 난수 순서가 예전과 같다. 놀이터는 `GameSession.match_rules`가 이 키를 넣지 않아 자연히 꺼진다 (J1).
 - 시험: `tests/test_toy_pawns.gd` + `test_v140_cards.gd` 확장 (시험 판은 24칸이라 코너 6·12·18 — 처음 32칸 기준으로 써서 칸 번호를 고쳤다). 컴퓨터 대전 16판 + 규칙 감사 24판 통과.
 
+### 7.156 1.4.0 전용 컷인 (사용자 요청 "남은 전용 컷인 연출도 진행")
+- `V140Cutin`(화면 가운데 색 띠 + 종류별 상징 + 도장 제목·부가 글, 결정론 seek, 0.95~1.25초)을 연출 큐 한 단계로 재생 (`MainBoard._play_v140_cutin`). 카드는 `card_played`, 계획대로는 방어 카드 연출 뒤, 역주행은 함정 발동, 초증강 2종은 상태 신호에서 부른다. 핑거 스냅·공용 손패의 예전 섬광·소리는 컷인이 맡는다.
+- 처음 쓴 `PackedVector2Array * float`가 파스 오류여서 보드 장면 전체가 안 열렸다 (캡처가 멈춰 알았다) — `--check-only`로 확인 후 고쳤다.
+- 시험: `tests/ui_v140_cutin_test.gd` (7종 재생·자동 종료·효과음 시각) + 배포 CI 등록.
+
 ## 부록 B. 초기 예외 규칙 해석 (v1~v3.2, `EDGE_CASE_SPEC.md`에서 옮김)
 
 > 이 부록의 규칙은 당시 기준이다. 24칸 순환 트랙, 세트 효과, 후퇴 눈금, 옛 법전 교칙 등은 이후 개편으로 바뀌었다.
