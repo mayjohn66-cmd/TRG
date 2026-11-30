@@ -1,0 +1,28 @@
+{
+  "source": [
+    "scenes/v140_tool_view.gd"
+  ],
+  "reference": {
+    "sha256": "4D2BD788552F83D43358271B60B6F070C9EEC12DBF50B7552734FD74C4886851",
+    "name": "codex-clipboard-e100b244-7e21-425f-8850-264c9df83221.png"
+  },
+  "preserved": [
+    "8 selectable teeth",
+    "bite/press timing",
+    "no tooth or jaw penetration",
+    "other tools"
+  ],
+  "version": 3,
+  "changes": [
+    "Long rounded rectangular snout",
+    "Low rear-set eyes and connected crown",
+    "Four feet, dorsal ridges and correctly tapered tail"
+  ],
+  "scope": "Crocodile silhouette correction",
+  "triangles": {
+    "DICE_CROC": 3456,
+    "DICE_KARAOKE": 1584,
+    "DICE_SODA": 1440,
+    "DICE_FUKUBIKI": 1036
+  }
+}

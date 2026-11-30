@@ -41,6 +41,11 @@ func run() -> void:
 			view.apply_time(V140ToolView.SNAP_AT+0.12)
 			check(is_zero_approx(view._parts.jaw.rotation.x),"Bite closes around the rear hinge")
 			var shell:MeshInstance3D=view._parts.jaw_shell
+			var jaw_bounds: AABB=shell.get_aabb()
+			check(jaw_bounds.size.z>jaw_bounds.size.x*1.25,"Croc muzzle stays longer than its width instead of becoming a round frog face")
+			for eye:MeshInstance3D in view._parts.jaw.find_children("CrocEye*","MeshInstance3D",false,false):
+				check(eye.position.z<jaw_bounds.get_center().z,"Eyes stay on rear crown behind the long muzzle")
+				check(eye.position.y<jaw_bounds.end.y+eye.get_aabb().size.y,"Eyes remain low and attached to the head")
 			var lower_face:float=(shell.global_transform*shell.get_aabb().position).y
 			for tooth:MeshInstance3D in teeth:
 				check(tooth.global_position.y+tooth.get_aabb().size.y*0.5<lower_face,"Closed jaw shell never cuts through lower teeth")

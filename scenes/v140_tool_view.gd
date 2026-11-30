@@ -182,12 +182,12 @@ static func _cyl(top: float, bottom: float, height: float, sides: int = 12) -> C
 	return mesh
 
 
-static func _ball(radius: float) -> SphereMesh:
+static func _ball(radius: float, sides: int = 12, rings: int = 6) -> SphereMesh:
 	var mesh := SphereMesh.new()
 	mesh.radius = radius
 	mesh.height = radius * 2.0
-	mesh.radial_segments = 12
-	mesh.rings = 6
+	mesh.radial_segments = sides
+	mesh.rings = rings
 	return mesh
 
 
@@ -201,41 +201,50 @@ static func _recoil(t: float, start: float, end: float, strength: float) -> floa
 func _build_croc() -> void:
 	var body:=Node3D.new();_root.add_child(body)
 	var outline:=PackedVector2Array()
-	# Broad snout with a molded round nose and tapered rear hinge.
+	# Long, rounded rectangular jaws: muzzle projects well beyond the low rear eyes.
 	for i:int in 16:
 		var a:=TAU*i/16.0
-		var p:=Vector2(cos(a)*1.34,sin(a)*1.10)
-		if p.y<0:p.x*=0.87
+		var p:=Vector2(signf(cos(a))*pow(absf(cos(a)),0.55)*1.08,signf(sin(a))*pow(absf(sin(a)),0.65)*1.40+0.22)
+		if p.y<0:p.x*=0.91
 		outline.append(p)
 	_part(body,GEO.loft(outline,PackedVector2Array([Vector2(0.80,0.06),Vector2(0.97,0.16),Vector2(1.0,0.37),Vector2(0.94,0.51)])),Color("3aaa44"),Vector3.ZERO)
 	_part(body,GEO.prism(outline,0.075),Color("a62434"),Vector3(0,0.53,0)).scale=Vector3(0.88,1,0.86)
-	var tongue:=_part(body,_ball(0.48),Color("ec6c73"),Vector3(0,0.58,0.05));tongue.scale=Vector3(1.1,0.10,1.25)
-	_part(body,GEO.round_box(Vector3(2.05,0.65,0.45),0.12),Color("3aaa44"),Vector3(0,0.72,-0.78))
-	var jaw:=Node3D.new();jaw.position=Vector3(0,1.00,-0.84);body.add_child(jaw)
-	_parts["jaw_shell"]=_part(jaw,GEO.loft(outline,PackedVector2Array([Vector2(0.94,0.025),Vector2(1.0,0.13),Vector2(0.98,0.36),Vector2(0.86,0.55)])),Color("70c743"),Vector3(0,0,0.84))
-	_part(jaw,GEO.prism(outline,0.035),Color("a62434"),Vector3(0,0.015,0.84)).scale=Vector3(0.86,1,0.84)
+	var tongue:=_part(body,_ball(0.48),Color("ec6c73"),Vector3(0,0.58,0.42));tongue.scale=Vector3(1.1,0.10,1.7)
+	var rear:=_part(body,_ball(0.75,8,4),Color("3aaa44"),Vector3(0,0.72,-0.99));rear.scale=Vector3(1.22,0.43,0.42)
+	_part(body,GEO.round_box(Vector3(1.55,0.40,0.04),0.10),Color("721c2d"),Vector3(0,0.73,-0.64))
+	var jaw:=Node3D.new();jaw.position=Vector3(0,1.00,-1.00);body.add_child(jaw)
+	_parts["jaw_shell"]=_part(jaw,GEO.loft(outline,PackedVector2Array([Vector2(0.94,0.025),Vector2(1.0,0.13),Vector2(0.98,0.36),Vector2(0.86,0.55)])),Color("70c743"),Vector3(0,0,1.00))
+	_part(jaw,GEO.prism(outline,0.035),Color("a62434"),Vector3(0,0.015,1.00)).scale=Vector3(0.86,1,0.84)
+	var crown:=_part(jaw,_ball(0.70,10,5),Color("61b53d"),Vector3(0,0.49,0.34));crown.scale=Vector3(1.30,0.58,1.05)
+	var tail:=_part(body,_cyl(0.35,0.035,1.25,8),Color("389c3c"),Vector3(0,0.24,-1.65),Vector3(PI/2,0,0))
+	tail.name="CrocTail"
+	for z:float in [-0.80,-1.15,-1.55,-1.90]:
+		_part(body,_cyl(0.0,0.14,0.20,4),Color("267a32"),Vector3(0,0.49 if z> -1.2 else 0.36,z))
+	for z:float in [1.45,1.78,2.10]:
+		_part(jaw,GEO.round_box(Vector3(1.65,0.055,0.10),0.035),Color("7acd48"),Vector3(0,0.54,z))
 	for side:int in [-1,1]:
-		var brow:=_part(jaw,_ball(0.46),Color("70c743"),Vector3(side*0.68,0.76,0.87));brow.scale=Vector3(0.90,1.10,1.10)
-		var eye:=_part(jaw,_ball(0.26),Color("f5f9dc"),Vector3(side*0.68,1.06,1.08));eye.scale=Vector3(0.90,1.12,0.75)
-		_part(jaw,_ball(0.125),Color("183c29"),Vector3(side*0.68,0.99,1.25))
-		_part(jaw,_ball(0.048),Color("ffffff"),Vector3(side*0.72,1.04,1.33))
+		var brow:=_part(jaw,_ball(0.40,8,4),Color("61b53d"),Vector3(side*0.61,0.68,0.32));brow.scale=Vector3(0.95,0.68,1.12)
+		var eye:=_part(jaw,_ball(0.22),Color("f5f9dc"),Vector3(side*0.61,0.80,0.59));eye.scale=Vector3(0.95,0.85,0.65);eye.name="CrocEye%d" % side
+		_part(jaw,_ball(0.10),Color("183c29"),Vector3(side*0.61,0.76,0.73))
+		_part(jaw,_cyl(0.035,0.035,0.015,8),Color("ffffff"),Vector3(side*0.64,0.80,0.81),Vector3(PI/2,0,0))
 		# Eyelid follows the eye crown, giving the reference toy its cheeky brow.
-		var lid:=_part(jaw,GEO.round_box(Vector3(0.46,0.10,0.14),0.05),Color("419e35"),Vector3(side*0.68,1.24,1.12));lid.rotation.z=side*0.20
-		var nostril:=_part(jaw,_ball(0.12),Color("1d462e"),Vector3(side*0.52,0.37,1.79));nostril.scale=Vector3(1.30,0.65,0.35)
-		var nose:=_part(jaw,GEO.round_box(Vector3(0.61,0.16,0.18),0.08),Color("85d447"),Vector3(side*0.47,0.52,1.65));nose.rotation.z=side*0.04
-		_part(body,GEO.round_box(Vector3(0.25,0.70,0.42),0.08),Color("3aaa44"),Vector3(side*1.06,0.72,-0.70))
-		_part(body,_cyl(0.16,0.16,0.18,10),Color("4c9b34"),Vector3(side*1.15,1.00,-0.84),Vector3(0,0,PI/2))
-		var foot:=_part(body,GEO.round_box(Vector3(0.48,0.22,0.66),0.15),Color("389e3a"),Vector3(side*1.34,0.17,-0.62));foot.rotation.y=-side*0.20
+		var lid:=_part(jaw,_cyl(0.21,0.21,0.06,8),Color("419e35"),Vector3(side*0.61,0.94,0.75),Vector3(PI/2,0,side*0.20));lid.scale.z=0.20
+		var nostril:=_part(jaw,_ball(0.12),Color("1d462e"),Vector3(side*0.43,0.35,2.50));nostril.scale=Vector3(1.30,0.65,0.35)
+		var nose:=_part(jaw,GEO.round_box(Vector3(0.61,0.16,0.18),0.08),Color("85d447"),Vector3(side*0.43,0.51,2.35));nose.rotation.z=side*0.04
+		var cheek:=_part(body,_ball(0.45,8,4),Color("3aaa44"),Vector3(side*0.98,0.72,-0.99));cheek.scale=Vector3(0.35,0.85,0.55)
+		_part(body,_cyl(0.16,0.16,0.18,10),Color("4c9b34"),Vector3(side*1.05,1.00,-1.00),Vector3(0,0,PI/2))
+		var foot:=_part(body,GEO.round_box(Vector3(0.48,0.22,0.66),0.15),Color("389e3a"),Vector3(side*1.12,0.17,-0.92));foot.rotation.y=-side*0.20
+		var front_foot:=_part(body,GEO.round_box(Vector3(0.36,0.20,0.45),0.12),Color("389e3a"),Vector3(side*1.16,0.15,0.50));front_foot.rotation.y=-side*0.35
 	_parts["jaw"]=jaw
 	var pressed:Array=_details.get("teeth",[]);var teeth:Array[MeshInstance3D]=[];var rest:Array[Vector3]=[]
 	var tooth_profile:=PackedVector2Array([Vector2(0.11,-0.13),Vector2(0.11,0.025),Vector2(0.08,0.10),Vector2(0.025,0.13)])
 	for index:int in ToolCrocRoulette.TEETH:
 		var angle:=lerpf(-PI*0.90,-PI*0.10,float(index)/7.0)
-		var at:=Vector3(cos(angle)*1.04,0.72,-sin(angle)*0.90-0.10)
+		var at:=Vector3(cos(angle)*0.91,0.72,-sin(angle)*1.35+0.05)
 		var color:=Color("fff7df")
 		if pressed.has(index) and index!=int(pressed.back()):at.y-=0.22;color=Color("bfdba3")
 		teeth.append(_part(body,GEO.lathe(tooth_profile,8),color,at));rest.append(at)
-		var upper:=_part(jaw,_cyl(0.115,0.025,0.12,6),Color("fff7df"),Vector3(at.x,-0.025,at.z+0.84))
+		var upper:=_part(jaw,_cyl(0.115,0.025,0.12,6),Color("fff7df"),Vector3(at.x,-0.025,at.z+1.00))
 		upper.name="UpperTooth%d" % index
 	_parts["teeth"]=teeth;_parts["tooth_rest"]=rest
 	_parts["last"]=int(pressed.back()) if not pressed.is_empty() else -1;_parts["body"]=body
@@ -249,7 +258,7 @@ func _apply_croc(t: float) -> void:
 	if last>=0:
 		var tooth:MeshInstance3D=_parts["teeth"][last]
 		tooth.position=_parts["tooth_rest"][last]-Vector3(0,0.22*smoothstep(PRESS_AT-0.18,PRESS_AT,t),0)
-	var open:=0.55
+	var open:=0.40
 	if bitten:open=lerpf(open,0.0,smoothstep(SNAP_AT,SNAP_AT+0.12,t))
 	jaw.rotation.x=-open
 	body.rotation.y=-0.12
