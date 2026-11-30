@@ -14,7 +14,10 @@ const BAD_CARROT = preload("res://scenes/bad_carrot_stage.gd")
 ## 보드별 특수 승리 판의 도입 무대 (BoardCatalog law_variants의 stage 키 -> 무대 스크립트). 새 무대는 여기에 한 줄 더한다.
 const SPIRIT_BOMB = preload("res://scenes/spirit_bomb_stage.gd")
 const JACK_O_LANTERN = preload("res://scenes/jack_o_lantern_stage.gd")
-const STAGES: Dictionary = {&"monatium_cash": MONATIUM_CASH, &"bad_carrot": BAD_CARROT, &"spirit_bomb": SPIRIT_BOMB, &"jack_o_lantern": JACK_O_LANTERN}
+const RASHOMON = preload("res://scenes/rashomon_stage.gd")
+const STAGES: Dictionary = {&"monatium_cash": MONATIUM_CASH, &"bad_carrot": BAD_CARROT, &"spirit_bomb": SPIRIT_BOMB, &"jack_o_lantern": JACK_O_LANTERN, &"rashomon": RASHOMON}
+## 보드와 상관없이 자기 무대를 쓰는 공용 특수 승리 (1.4.0 M5: 5중 나생문).
+const LAW_STAGES: Dictionary = {"LAW_10": &"rashomon"}
 const TRAP = preload("res://scenes/infinite_trap_stage.gd")
 const RACE = preload("res://scenes/race_finish_stage.gd")
 const HURRICANE = preload("res://scenes/hurricane_force_stage.gd")
@@ -40,6 +43,8 @@ var _backdrop_mix:=-1.0
 
 ## 이 교칙의 지금 보드 판이 쓰는 도입 무대 스크립트 (없으면 null = 원래 교칙의 무대).
 static func board_stage(id: String) -> GDScript:
+	if LAW_STAGES.has(id):
+		return STAGES[LAW_STAGES[id]]
 	return STAGES.get(StringName(str(VictoryLaw.variant(id).get("stage", ""))), null)
 
 

@@ -51,7 +51,7 @@ const EASY_LAWS: Array[String] = ["LAW_01", "LAW_02"]
 
 
 static func defaults() -> Dictionary:
-	return {"trap_reveal": true, "super_freq": 1, "laws": true, "speed": SPEED_NORMAL, "draft_easy": false, "law_pool": [], "pacing": 0, "bot_level": BotTemper.DEFAULT_LEVEL, "board": String(BoardCatalog.DEFAULT_ID), "card_bans": [], "augment_bans": []}
+	return {"trap_reveal": true, "super_freq": 1, "laws": true, "speed": SPEED_NORMAL, "draft_easy": false, "law_pool": [], "pacing": 0, "bot_level": BotTemper.DEFAULT_LEVEL, "board": String(BoardCatalog.DEFAULT_ID), "card_bans": [], "augment_bans": [], "random_start_tool": false}
 
 
 ## 싱글 불닭 난이도의 기본 규칙: Lv.1~3 함정 공개, Lv.4~5 비공개. Lv.1은 입문 드래프트 + 법전 끄기 (말 4개 완주로만 승부).
@@ -78,6 +78,7 @@ static func sanitize(value: Variant) -> Dictionary:
 	rules["laws"] = bool(raw.get("laws", true))
 	rules["speed"] = SPEED_FAST if str(raw.get("speed", "")) == String(SPEED_FAST) else SPEED_NORMAL
 	rules["draft_easy"] = bool(raw.get("draft_easy", false))
+	rules["random_start_tool"] = bool(raw.get("random_start_tool", false)) and ReleaseGate.is_open("1.4.0")  # 1.4.0 M5 (친선 방·핫시트 전용)
 	rules["law_pool"] = []
 	var raw_pool: Variant = raw.get("law_pool", [])
 	if raw_pool is Array:
@@ -259,6 +260,8 @@ static func describe(rules: Dictionary) -> String:
 	if StringName(rules.get("speed", SPEED_NORMAL)) == SPEED_FAST:
 		parts.append(L10n.t("스피드전"))
 	parts.append(L10n.t(BoardCatalog.name_of(rules.get("board", BoardCatalog.DEFAULT_ID))))
+	if bool(rules.get("random_start_tool", false)):
+		parts.append(L10n.t("랜덤 도구 스타트"))
 	parts.append(L10n.tf("빈자리 컴퓨터 %s", [BotTemper.label(int(rules.get("bot_level", BotTemper.DEFAULT_LEVEL)))]))
 	for entry: Array in [["card_bans", "카드 밴 %d개"], ["augment_bans", "증강 밴 %d개"]]:
 		var count: int = (rules.get(entry[0], []) as Array).size()
@@ -270,3 +273,24 @@ static func describe(rules: Dictionary) -> String:
 ## 이 규칙의 템포 업 라운드.
 static func stage_rounds(rules: Dictionary) -> Array[int]:
 	return SPEED_STAGE_ROUNDS.duplicate() if StringName(rules.get("speed", SPEED_NORMAL)) == SPEED_FAST else TempoUp.STAGE_ROUNDS.duplicate()
+
+
+## 랜덤 도구 스타트 (1.4.0 M5, V1_4 9.6 · 10.7 J1~J3): 플레이어마다 시작 판정 도구를 무작위로 (가능하면 서로 다르게).
+## 후보 = 기본 D6을 뺀 공개된 도구 중 방 증강 밴(TOOL_*)에 걸리지 않은 것. 락스텝 RNG(state.rng)로 정해 모든 화면이 같다. 반환 {player: 도구 id}.
+static func random_start_tools(state: GameState) -> Dictionary:
+	var bans: Array = of(state).get("augment_bans", [])
+	var pool: Array[StringName] = []
+	for tool_id: StringName in ToolRegistry.ALL_IDS:
+		if tool_id != &"D6" and ReleaseGate.tool_open(tool_id) and not bans.has("TOOL_%s" % tool_id):
+			pool.append(tool_id)
+	var picks: Dictionary = {}
+	if pool.is_empty():
+		return picks
+	var bag: Array[StringName] = []
+	for player_id: int in state.player_ids:
+		if bag.is_empty():
+			bag = pool.duplicate()  # 후보보다 사람이 많으면 다시 채운다 (그때부터만 겹친다)
+		var index: int = state.rng.randi_range(0, bag.size() - 1)
+		picks[player_id] = bag[index]
+		bag.remove_at(index)
+	return picks

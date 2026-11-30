@@ -120,7 +120,7 @@ const STEP_LINGER_MIN_MSEC: int = 60
 ## 처치 확정 대기의 최대 시간(초): 방어 결정이 이보다 오래 걸리면(연결 끊김 등) 연출을 계속한다.
 const COUNTER_GATE_LIMIT: float = 30.0
 ## 상대를 해치는 공격 카드: 카드를 공개하기 전에 [공격 카드 발동!] 경보를 먼저 띄운다.
-const ATTACK_CARDS: Array[StringName] = [&"ACT_02", &"ACT_03", &"ACT_07", &"ACT_08", &"ACT_09", &"ACT_10", &"ACT_21", &"ACT_23", &"ACT_31", &"ACT_36"]  # 1.4.0 서버 롤백 / 1.3.1: 이의 있음·밴·스킵은 너프 발동으로
+const ATTACK_CARDS: Array[StringName] = [&"ACT_02", &"ACT_03", &"ACT_07", &"ACT_08", &"ACT_09", &"ACT_09A", &"ACT_09B", &"ACT_09C", &"ACT_09D", &"ACT_09E", &"ACT_09F", &"ACT_10", &"ACT_21", &"ACT_23", &"ACT_31", &"ACT_36"]  # 1.4.0 서버 롤백 / 1.3.1: 이의 있음·밴·스킵은 너프 발동으로
 const ATTACK_TAG: String = "공격"
 const HAND_RAISED_Y: float = -92.0
 ## 우측 하단 기물 독에서 기물 슬롯이 놓이는 기준 y (필살기 버튼 줄 아래).
@@ -187,6 +187,7 @@ const CARD_SHORT: Dictionary = {
 	&"ACT_23": "대상 한 턴 자동 진행",
 	&"TRP_09": "밟은 모두 강제 정지",
 	&"SUM_04": "가까운 적 쫓는 팽이",
+	&"SUM_05": "3칸 질주·사출+카드",
 	&"CNT_05": "함정 파괴 +3칸",
 	&"CNT_06": "함정 무효+강탈",
 	&"CNT_07": "함정 카드 획득",
@@ -197,6 +198,12 @@ const CARD_SHORT: Dictionary = {
 	&"ACT_07": "한 변 설치물 파괴",
 	&"ACT_08": "꼴찌 ↔ 선두 교환",
 	&"ACT_09": "승자 +3칸·패자 사출",
+	&"ACT_09A": "승자 +3칸·패자 사출",
+	&"ACT_09B": "승자 +3칸·패자 사출",
+	&"ACT_09C": "승자 +3칸·패자 사출",
+	&"ACT_09D": "승자 +3칸·패자 사출",
+	&"ACT_09E": "승자 +3칸·패자 사출",
+	&"ACT_09F": "승자 +3칸·패자 사출",
 	&"ACT_10": "앞 3칸 적 사출",
 	&"ACT_11": "굴림 결과 지정",
 	&"ACT_12": "한 턴 더",
@@ -244,6 +251,7 @@ const CARD_SUMMARIES: Dictionary = {
 	&"ACT_23": "[공격 발동] 대상의 다음 한 턴이 자동 진행 (무작위 말 이동 · 카드·필살기 사용 불가)",
 	&"TRP_09": "[3턴] 밟은 모든 말(내 말도) 그 칸에서 강제 정지 · 한 번 걸려도 사라지지 않음",
 	&"SUM_04": "[상단 코너] 팽이 소환 · 라운드마다 가장 가까운 적 말 쪽으로 1칸 · 부딪힌 칸의 모든 말을 출발선으로 사출하고 소멸",
+	&"SUM_05": "[상단 코너] 트럭 소환 · 라운드마다 정방향 3칸 질주 · 부딪힌 적 말을 출발선으로 사출하고 그 상대에게 카드 1장 · 2번 부딪히면 퇴장",
 	&"ACT_02": "[공격 발동] 상대 선두 말을 출발선으로 장외 사출",
 	&"ACT_03": "[공격 발동] 다음 플레이어의 선두 말을 출발선으로 사출 + 내 선두 말 +4칸 전진",
 	&"ACT_04": "[버프 발동] 이번 굴림 +4칸",
@@ -1721,10 +1729,16 @@ func _bind_state() -> void:
 	state.card_stolen.connect(func(player_id: int, card_id: StringName) -> void:
 		_steal_from = player_id  # 바로 뒤의 카드 획득은 이 사람 프로필에서 날아온다
 		_log_line("P%d의 카드 [%s]를 도적이 빼앗았습니다" % [player_id, _card_name(card_id)], Color("ff6b6b")))
+	for starter: Variant in state.start_tools:  # 랜덤 도구 스타트 (1.4.0 M5): 판 시작에 각자 받은 도구를 알린다
+		_log_line(L10n.tf("[랜덤 도구 스타트] %s: %s", [_player_name(int(starter)), L10n.t((state.tools[int(starter)] as BaseJudgmentTool).display_name)]), Color("ffd43b"))
 	state.npc_spawned.connect(func(npc_id: int, tile: int) -> void:
 		var spawned: NeutralNPC = state.get_npc(npc_id)
 		if spawned != null and spawned.is_beam():
 			_log_line("롤링 양성자빔이 %d번 타일에 내려앉았습니다. 3라운드 동안 라운드가 끝날 때마다 무작위 방향으로 3~5칸 미끄러지며 지나는 칸의 말과 함정을 전부 태웁니다." % tile, Color("da77f2"))
+		elif spawned != null and spawned.is_truck():
+			_log_line("이세계 트럭이 %d번 타일에 나타났습니다! 라운드가 끝날 때마다 3칸 질주하며 부딪힌 적 말을 출발선으로 보내고, 그 상대에게 카드 1장을 줍니다." % tile, Color("74c0fc"))
+			if _fx_on():
+				Sfx.play(&"train_whistle", -4.0)
 		elif spawned != null and spawned.is_top():
 			_log_line("황금장방형 팽이가 %d번 타일에 소환되었습니다." % tile, Color("ffd36b"))
 			var at: Vector2 = _tile_center(tile) + _pawn_layer.position
@@ -4516,6 +4530,7 @@ func _shown_turn_player() -> int:
 func _npc_runner_name(display_id: StringName) -> String:
 	if display_id==NpcSweep.BEAM_ID:return "롤링 양성자빔"
 	if display_id==NpcSweep.TOP_ID:return "황금장방형 팽이"
+	if display_id==NpcSweep.TRUCK_ID:return "이세계 트럭"
 	if display_id == &"TRAIN":
 		return "폭주 기관차"
 	if display_id == NpcSweep.BEAM_ID:
@@ -5781,6 +5796,7 @@ static func law_win_reason(law_id: String, value: int) -> String:
 		"LAW_07": return "한 턴에 %d연속 굴림 · 다이스 소울 완성!" % value
 		"LAW_08": return "완주 0개로 선두의 말을 %d회 처치!" % value
 		"LAW_09": return "베루·사리·메죵 3종 손패 집결 · 대폭풍으로 보드 초토화!"
+		"LAW_10": return "공격을 %d번 막아 낸 5겹 철문 · 5중 나생문 완성!" % value
 	return ""
 
 
@@ -6578,7 +6594,7 @@ func _drag_begin() -> void:
 		_drop_label.text = "[방어 카드는 공격받을 때 팝업에서 발동합니다]"
 	if card.needs_tile():
 		_drop_label.text = "[보드판에 놓으면 설치할 타일을 고릅니다]" if usable else "[지금은 쓸 수 없는 카드입니다]"
-	if card.card_id == &"ACT_09" and usable:
+	if CardDuel.is_duel(card.card_id) and usable:
 		_drop_label.text = "[상대 프로필이나 말 위에 놓으면 결투 신청! (보드판에 놓으면 가장 앞선 상대)]"
 	_drop_zone.visible = true
 
@@ -6604,7 +6620,7 @@ func _drag_drop(pointer: Vector2, press: Dictionary) -> void:
 	var card_id: StringName = press["card"]
 	var card: BaseCard = CardRegistry.get_card(card_id)
 	var reason: String = ""
-	var duel_target: int = _duel_target_at(pointer, player_id) if card_id == &"ACT_09" else -1
+	var duel_target: int = _duel_target_at(pointer, player_id) if CardDuel.is_duel(card_id) else -1
 	if card.category == GameEnums.CardCategory.COUNTER:
 		reason = "방어 카드 [%s]는 내가 공격받을 때 뜨는 팝업에서 발동합니다." % card.display_name
 	elif not _card_usable_now(player_id, card):
@@ -6612,7 +6628,7 @@ func _drag_drop(pointer: Vector2, press: Dictionary) -> void:
 	elif duel_target != -1 and not DuelRules.targets(state, player_id).has(duel_target):
 		reason = "%s는 보드 위에 나온 말이 없어 결투할 수 없습니다." % _player_name(duel_target)
 	elif not _board_rect().has_point(pointer) and duel_target == -1:
-		reason = "카드를 보드판 위에 놓아야 발동합니다." if card_id != &"ACT_09" else "결투할 상대의 말이나 프로필, 또는 보드판 위에 놓으세요."
+		reason = "카드를 보드판 위에 놓아야 발동합니다." if not CardDuel.is_duel(card_id) else "결투할 상대의 말이나 프로필, 또는 보드판 위에 놓으세요."
 	if reason != "":
 		_log_line(reason, Color("ff8787"))
 		_return_ghost(press["home"])
@@ -8829,7 +8845,7 @@ func _on_card_pressed(player_id: int, card_id: StringName) -> void:
 	match card_id:
 		&"ACT_02":
 			_begin_snipe_pick(player_id, card_id)
-		&"ACT_09":
+		&"ACT_09", &"ACT_09A", &"ACT_09B", &"ACT_09C", &"ACT_09D", &"ACT_09E", &"ACT_09F":
 			if DuelRules.targets(state, player_id).is_empty():
 				_log_line("[%s] 보드 위에 나와 있는 상대 말이 없습니다." % card.display_name, Color("868e96"))
 				return

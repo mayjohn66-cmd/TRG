@@ -21,16 +21,24 @@ const TOOL_SINCE: Dictionary = {
 const CARD_SINCE: Dictionary = {
 	&"ACT_28": "1.4.0", &"ACT_31": "1.4.0", &"ACT_32": "1.4.0", &"ACT_36": "1.4.0",
 	&"CNT_16": "1.4.0", &"TRP_11": "1.4.0",
+	&"ACT_09A": "1.4.0", &"ACT_09B": "1.4.0", &"ACT_09C": "1.4.0", &"ACT_09D": "1.4.0", &"ACT_09E": "1.4.0", &"ACT_09F": "1.4.0",
+	&"SUM_05": "1.4.0",
+}
+## 그 버전부터 덱·카드 패키지·도감에서 빠지는 카드 (1.4.0: 일기토 데스매치 → 종목별 일기토 6종으로 교체, V1_4 6.4-b).
+const CARD_UNTIL: Dictionary = {
+	&"ACT_09": "1.4.0",
 }
 
 ## 증강별 공개 버전 (드래프트 풀·도감). 기물 진화는 계열 단위로 PAWN_KIND_SINCE를 본다.
 const AUGMENT_SINCE: Dictionary = {
 	&"SUPER_20": "1.4.0", &"SUPER_21": "1.4.0",
+	&"AUG_LAW_10": "1.4.0",  # 5중 나생문 (M5)
 }
 
 ## 기물 계열별 공개 버전 (그 계열의 진화 증강 전부).
 const PAWN_KIND_SINCE: Dictionary = {
-	GameEnums.PawnKind.SNACK: "1.4.0",  # 간식 세트 (: 젤리 곰·미니 도넛·미니 푸딩·마카롱)
+	GameEnums.PawnKind.SNACK: "1.4.0",
+	GameEnums.PawnKind.TOY: "1.4.0",  # 미니 장난감 세트 (M5: 도미노 블록·탱탱볼·피젯 스피너·레고 브릭)
 }
 
 
@@ -51,6 +59,8 @@ static func tool_open(tool_id: StringName) -> bool:
 
 
 static func card_open(card_id: StringName) -> bool:
+	if CARD_UNTIL.has(card_id) and is_open(str(CARD_UNTIL[card_id])):
+		return false  # 새 카드로 교체되어 물러났다
 	return is_open(str(CARD_SINCE.get(card_id, "")))
 
 

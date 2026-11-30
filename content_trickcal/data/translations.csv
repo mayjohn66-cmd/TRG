@@ -3765,3 +3765,55 @@ handle","ハンドルを
 노래방,Karaoke,カラオケ
 %d번 이빨,Tooth %d,%d番の歯
 악어 이빨을 누르세요! (누적 %d칸),Press a croc tooth! (%d stacked),ワニの歯を押そう！（累積%dマス）
+미니 장난감,Mini Toys,ミニおもちゃ
+미니 장난감:도미노 블록,Mini Toys: Domino Block,ミニおもちゃ:ドミノブロック
+미니 장난감:탱탱볼,Mini Toys: Bouncy Ball,ミニおもちゃ:スーパーボール
+미니 장난감:피젯 스피너,Mini Toys: Fidget Spinner,ミニおもちゃ:ハンドスピナー
+미니 장난감:레고 브릭,Mini Toys: Brick,ミニおもちゃ:ブロック
+볼,Bb,ボ
+스,Fs,ス
+레,Lg,レ
+적 말을 잡으면 앞 1~2칸의 가장 가까운 적 1개도 연쇄 사출,"When it captures, the nearest enemy 1–2 tiles ahead is launched too",敵を捕獲すると前方1〜2マスの最も近い敵1つも連鎖射出
+코너를 지나가거나 멈추면 +2칸 바운스 (이동당 1회),Passing or stopping on a corner bounces +2 (once per move),コーナーを通過・停止すると+2マスバウンド（移動ごとに1回）
+같은 차례 2번째 굴림 이동 +1칸 · 3번째부터 +2칸,2nd rolled move in a turn +1 · 3rd onward +2,同じ手番の2回目の移動+1マス・3回目から+2マス
+"다른 내 말이 굴림 이동을 마치면 +1칸 따라온다 (라운드당 2번, 31번 칸까지)","Follows +1 when another of your pawns finishes a rolled move (2 per round, up to tile 31)",他の自分の駒が移動を終えると+1マスついてくる（ラウンドごとに2回、31番マスまで）
+도미노 밀기,Domino Push,ドミノ押し
+벽 튕기기,Wall Bounce,壁バウンド
+풀 스핀,Full Spin,フルスピン
+브릭 결합,Brick Join,ブロック合体
+앞 1칸의 말(아군·적군) 덩어리를 3칸 앞으로 밀어낸다,Push the stack on the tile ahead (ally or enemy) 3 spaces forward,1マス前の駒（味方・敵）の塊を3マス前へ押し出す
+앞 4칸 중 말이 없는 가장 먼 칸으로 점프 (중간 함정 무시),Jump to the farthest pawn-free tile within 4 ahead (skips traps in between),前方4マスのうち駒のいない最も遠いマスへジャンプ（途中の罠は無視）
+이번 차례 다음 굴림 +2칸 · 그 굴림이 한 번 더면 카드 1장,Next roll this turn +2 · draw 1 if that roll grants an extra roll,この手番の次の出目+2マス・その出目がもう1回ならカード1枚
+가장 앞선 내 다른 말의 바로 뒤 칸으로 즉시 이동,Move right behind your leading other pawn,最も先頭の自分の別の駒のすぐ後ろへ即移動
+[도미노 블록] 연쇄 사출!,[Domino Block] Chain launch!,[ドミノブロック] 連鎖射出！
+[탱탱볼] 코너 바운스 +2칸!,[Bouncy Ball] Corner bounce +2!,[スーパーボール] コーナーバウンド +2マス！
+[피젯 스피너] 가속!,[Fidget Spinner] Speed up!,[ハンドスピナー] 加速！
+[피젯 스피너] 풀 스핀 카드+1!,[Fidget Spinner] Full Spin card +1!,[ハンドスピナー] フルスピン カード+1！
+[레고 브릭] 딸깍! +1칸,[Brick] Click! +1,[ブロック] カチッ！+1マス
+피젯 스피너 가속 +%d칸,Fidget Spinner boost +%d,ハンドスピナー加速 +%dマス
+탱탱볼 바운스 +%d칸,Bouncy Ball bounce +%d,スーパーボールバウンド +%dマス
+같은 차례 2번째 굴림 이동 +1칸,2nd rolled move in a turn +1,同じ手番の2回目の移動+1マス
+3번째부터 +2칸,+2 from the 3rd onward,3回目から+2マス
+결투에서 지면 내 선두 말이 출발선으로 날아갑니다,Lose the duel and your lead pawn flies back to the start,対決に負けると先頭の駒がスタートへ飛ばされます
+일기토 : %s,Duel: %s,一騎討ち：%s
+일기토 : 묵찌빠 단두대,Duel: Rock-Paper-Guillotine,一騎討ち：あっち向いて断頭台
+일기토 : 석양의 무법자,Duel: Sunset Outlaw,一騎討ち：夕陽のガンマン
+일기토 : 병뚜껑 절벽 컬링,Duel: Bottle Cap Cliff Curling,一騎討ち：王冠崖っぷちカーリング
+일기토 : 엘리아스 E카드,Duel: Elias E-Card,一騎討ち：エリアスEカード
+일기토 : 할리갈리 디럭스,Duel: Halli Galli Deluxe,一騎討ち：ハリガリ・デラックス
+일기토 : 스피키 룰렛,Duel: Spiky Roulette,一騎討ち：スパイキールーレット
+이세계 트럭,Isekai Truck,異世界トラック
+3칸 질주·사출+카드,3-space dash · launch + card,3マス爆走・射出+カード
+[상단 코너] 트럭 소환 · 라운드마다 정방향 3칸 질주 · 부딪힌 적 말을 출발선으로 사출하고 그 상대에게 카드 1장 · 2번 부딪히면 퇴장,[Top Corner] Summon a truck · speeds 3 spaces forward each round · launches enemy pawns it hits and gives their owner 1 card · leaves after 2 hits,[上部コーナー] トラック召喚・ラウンドごとに正方向へ3マス爆走・ぶつかった敵駒を射出しその相手にカード1枚・2回ぶつかると退場
+"이세계 트럭이 %d번 타일에 나타났습니다! 라운드가 끝날 때마다 3칸 질주하며 부딪힌 적 말을 출발선으로 보내고, 그 상대에게 카드 1장을 줍니다.","The Isekai Truck appeared on tile %d! At each round's end it speeds 3 spaces, launching enemy pawns it hits and giving their owner 1 card.",異世界トラックがマス%dに現れました！ラウンド終了ごとに3マス爆走し、ぶつかった敵駒をスタートへ送り、その相手にカードを1枚渡します。
+5중 나생문,Fivefold Rashomon,五重羅生門
+공격·잡기·함정·스피키를 {p1}회 막아내기 (방어 카드·보호막·사출 면역),"Block attacks, captures, traps or Spiky {p1} times (defense cards, shields, ejection immunity)",攻撃・捕獲・罠・スパイキーを{p1}回防ぐ（防御カード・バリア・射出無効）
+공격·잡기·함정·스피키를 5회 막아내기 (방어 카드·보호막·사출 면역),"Block attacks, captures, traps or Spiky 5 times (defense cards, shields, ejection immunity)",攻撃・捕獲・罠・スパイキーを5回防ぐ（防御カード・バリア・射出無効）
+공격을 %d번 막아 낸 5겹 철문 · 5중 나생문 완성!,Five iron gates that blocked %d attacks · Fivefold Rashomon complete!,攻撃を%d回防いだ5重の鉄門・五重羅生門完成！
+랜덤 도구 스타트,Random Starting Tool,ランダムツールスタート
+시작 판정 도구,Starting Judgment Tool,開始判定ツール
+끄기 [기본],Off [Default],オフ [基本]
+켜기 [랜덤 시작],On [Random Start],オン [ランダム開始]
+모두 기본 주사위로 시작해요.,Everyone starts with the basic dice.,全員基本のサイコロで始めます。
+플레이어마다 무작위 판정 도구를 하나씩 들고 시작해요 (가능하면 서로 다르게).,Each player starts with a random judgment tool (different ones when possible).,プレイヤーごとにランダムな判定ツールを1つ持って始めます（できるだけ別々に）。
+[랜덤 도구 스타트] %s: %s,[Random Starting Tool] %s: %s,[ランダムツールスタート] %s: %s

@@ -7,7 +7,7 @@ class_name SuperStatus
 extends RefCounted
 
 ## 평화주의자가 쓸 수 없는 카드: 말을 출발선으로 보내는 카드 (뱅·UDO +4·운명의 수레바퀴·내 앞을 막지마·일기토·슈팡 특급 배송).
-const KILL_CARDS: Array[StringName] = [&"ACT_02", &"ACT_03", &"ACT_08", &"ACT_09", &"ACT_10", &"ACT_13"]
+const KILL_CARDS: Array[StringName] = [&"ACT_02", &"ACT_03", &"ACT_08", &"ACT_09", &"ACT_09A", &"ACT_09B", &"ACT_09C", &"ACT_09D", &"ACT_09E", &"ACT_09F", &"ACT_10", &"ACT_13"]
 ## 사출 목걸이: 이동 거리 배수.
 const NECKLACE_MOVE_MULTIPLIER: int = 2
 

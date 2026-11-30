@@ -43,6 +43,12 @@ static func capture(state: GameState) -> TurnSnapshot:
 			"jelly_guard_round": pawn.jelly_guard_round,
 			"jelly_leap_turn": pawn.jelly_leap_turn,
 			"macaron_push_turn": pawn.macaron_push_turn,
+			"spinner_turn": pawn.spinner_turn,
+			"spinner_moves": pawn.spinner_moves,
+			"full_spin_turn": pawn.full_spin_turn,
+			"spin_card_turn": pawn.spin_card_turn,
+			"lego_round": pawn.lego_round,
+			"lego_follows": pawn.lego_follows,
 			"shield_hit": pawn.shield_broken_hit,
 			"carrier": pawn.carrier.entity_id if pawn.carrier != null else -1,
 			"carried": carried_ids,
@@ -57,6 +63,7 @@ static func capture(state: GameState) -> TurnSnapshot:
 			"behavior": npc.behavior,
 			"display_id": npc.display_id,
 			"rounds_left": npc.rounds_left,
+			"hits": npc.hits,
 		})
 	var attachment_data: Dictionary = {}
 	for tile: TileNode in state.board.tiles:
@@ -155,6 +162,12 @@ func restore(state: GameState, restore_meta: bool = false) -> void:
 		pawn.jelly_guard_round = int(entry.get("jelly_guard_round", -1))
 		pawn.jelly_leap_turn = int(entry.get("jelly_leap_turn", -1))
 		pawn.macaron_push_turn = int(entry.get("macaron_push_turn", -1))
+		pawn.spinner_turn = int(entry.get("spinner_turn", -1))
+		pawn.spinner_moves = int(entry.get("spinner_moves", 0))
+		pawn.full_spin_turn = int(entry.get("full_spin_turn", -1))
+		pawn.spin_card_turn = int(entry.get("spin_card_turn", -1))
+		pawn.lego_round = int(entry.get("lego_round", -1))
+		pawn.lego_follows = int(entry.get("lego_follows", 0))
 		pawn.shield_broken_hit = bool(entry.get("shield_hit", false))
 		pawn.carrier = null
 		pawn.carried.clear()
@@ -178,6 +191,7 @@ func restore(state: GameState, restore_meta: bool = false) -> void:
 		npc.behavior = entry["behavior"]
 		npc.display_id = entry["display_id"]
 		npc.rounds_left = int(entry.get("rounds_left", 0))
+		npc.hits = int(entry.get("hits", 0))
 		state.npcs.append(npc)
 
 	for tile: TileNode in state.board.tiles:

@@ -7,6 +7,7 @@ const MONATIUM_CASH = preload("res://scenes/monatium_cash_stage.gd")
 const BAD_CARROT = preload("res://scenes/bad_carrot_stage.gd")
 const SPIRIT_BOMB = preload("res://scenes/spirit_bomb_stage.gd")
 const JACK_O_LANTERN = preload("res://scenes/jack_o_lantern_stage.gd")
+const RASHOMON = preload("res://scenes/rashomon_stage.gd")
 var _owner:WeakRef
 var _cues:Array[Dictionary]=[]
 var _seen:Dictionary={}
@@ -113,6 +114,10 @@ static func victory_plan(id:String,offset:float,finale:float,confirm:bool) -> Ar
 		"LAW_08":
 			for i:int in 3:cues.append(cue(offset+0.54+i*0.24,&"sword_cut"))
 			cues.append(cue(offset+1.95,&"hero_impact"))
+		"LAW_10":  # 5중 나생문 (1.4.0 M5, V1_4 9.6): 철문 5겹 강하마다 쿵 · 1.92초 광선 반사·파쇄
+			for index: int in RASHOMON.COUNT:
+				cues.append(cue(offset + RASHOMON.slam_at(index), &"slam", -7.0 + index * 0.8))
+			cues.append(cue(offset + RASHOMON.IMPACT_AT, &"hero_impact", -3.0))
 		"LAW_09":
 			cues.append(cue(offset+0.02,&"hurricane_wind",-2.0,offset+2.55))
 			cues.append(cue(offset+0.66,&"hero_impact",-2.0))

@@ -8,6 +8,8 @@ var behavior: GameEnums.NpcBehavior = GameEnums.NpcBehavior.CHASE_NEAREST
 var display_id: StringName = &"SUM_01"
 ## 롤링 양성자빔(SUM_03)처럼 수명이 있는 기물: 남은 이동 라운드 수 (0이면 수명 없음 - 잡으면 사라지는 사료스탕스·와구와구 유령).
 var rounds_left: int = 0
+## 이세계 트럭(SUM_05)이 부딪힌 횟수 (2번이면 퇴장).
+var hits: int = 0
 
 
 ## 라운드 종료 NPC 페이즈에서 호출된다. 정해진 방향(도적떼 정방향, 팩맨 역방향)으로 1~3칸(state.rng) 걷다가 적 말을 만나면 그 말 하나를 처치하고 사라진다.
@@ -18,6 +20,8 @@ func run_ai(state: GameState, steps: int = 0) -> Dictionary:
 		return _run_beam(state, steps)
 	if is_top():
 		return _run_top(state)
+	if is_truck():
+		return _run_truck(state)
 	if steps <= 0:
 		steps = state.rng.randi_range(NpcSweep.WANDER_MIN, NpcSweep.WANDER_MAX)
 	var run: Dictionary = NpcSweep.wander(state, self, steps)
@@ -57,6 +61,20 @@ func _run_top(state: GameState) -> Dictionary:
 	return {"npc_id": entity_id, "from": int((run["path"] as Array)[0]), "path": path, "caught": run["ejected"], "stolen_cards": [] as Array[StringName], "vanished": run["vanished"], "behavior": behavior, "direction": run["direction"]}
 
 
+## 이세계 트럭(SUM_05, 1.4.0 M5)인가: 라운드 끝마다 정방향 3칸 질주, 지나가거나 멈춘 칸의 적 말을 사출하고 그 상대에게 카드 1장. 2번 부딪히거나 2라운드 달리면 퇴장.
+func is_truck() -> bool:
+	return display_id == NpcSweep.TRUCK_ID
+
+
+func _run_truck(state: GameState) -> Dictionary:
+	var run: Dictionary = NpcSweep.truck_run(state, self)
+	rounds_left = maxi(rounds_left - 1, 0)
+	var path: Array[int] = []
+	path.assign((run["path"] as Array).slice(1))
+	return {"npc_id": entity_id, "from": int((run["path"] as Array)[0]), "path": path, "caught": run["ejected"], "stolen_cards": [] as Array[StringName],
+		"vanished": hits >= NpcSweep.TRUCK_HITS or rounds_left <= 0, "behavior": behavior, "gifted": run["gifted"], "hits": hits, "rounds_left": rounds_left}
+
+
 func direction() -> int:
 	return -1 if behavior == GameEnums.NpcBehavior.PATROL_REVERSE else 1
 
@@ -69,6 +87,8 @@ func danger_preview(state: GameState) -> Dictionary:
 		return _beam_preview(state)
 	if is_top():
 		return _top_preview(state)
+	if is_truck():
+		return _truck_preview(state)
 	var preview: Dictionary = {"tiles": [] as Array[int], "catch_tiles": [] as Array[int], "chance": 0.0, "direction": direction()}
 	var tiles: Array[int] = []
 	var tile: int = current_tile_idx
@@ -120,4 +140,17 @@ func _top_preview(state: GameState) -> Dictionary:
 	if next != GameEnums.GOAL_TILE and not NpcSweep.catchable_at(state, next).is_empty():
 		preview["catch_tiles"] = [next] as Array[int]
 		preview["chance"] = 1.0
+	return preview
+
+
+## 트럭 예고: 정방향 3칸이 모두 위험 칸, 적 말이 있으면 확실히 부딪힌다.
+func _truck_preview(state: GameState) -> Dictionary:
+	var preview: Dictionary = {"tiles": [] as Array[int], "catch_tiles": [] as Array[int], "chance": 0.0, "direction": 1}
+	var tile: int = current_tile_idx
+	for _i: int in NpcSweep.TRUCK_STEPS:
+		tile = posmod(tile + 1, BoardSpec.tile_count)
+		(preview["tiles"] as Array[int]).append(tile)
+		if NpcSweep.enemy_at(state, self, tile) != null:
+			(preview["catch_tiles"] as Array[int]).append(tile)
+			preview["chance"] = 1.0
 	return preview

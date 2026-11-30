@@ -57,6 +57,13 @@ var jelly_guard_round: int = -1
 var jelly_leap_turn: int = -1
 ## 마카롱: 아군 밀어주기를 쓴 차례 (GameState.turn_serial, 차례당 1회).
 var macaron_push_turn: int = -1
+## 미니 장난감 (1.4.0 M5): 피젯 스피너 이번 차례 굴림 이동 수 · 풀 스핀 예약(차례 번호) · 풀 스핀 카드 예약 · 탱탱볼 바운스(이동 번호) · 레고 따라오기 라운드·횟수
+var spinner_turn: int = -1
+var spinner_moves: int = 0
+var full_spin_turn: int = -1
+var spin_card_turn: int = -1
+var lego_round: int = -1
+var lego_follows: int = 0
 const MELON_MAX: int = 3
 
 
@@ -111,6 +118,12 @@ func evolve(new_kind: GameEnums.PawnKind, new_unit_no: int) -> void:
 	jelly_guard_round = -1
 	jelly_leap_turn = -1
 	macaron_push_turn = -1
+	spinner_turn = -1
+	spinner_moves = 0
+	full_spin_turn = -1
+	spin_card_turn = -1
+	lego_round = -1
+	lego_follows = 0
 
 
 func display_label() -> String:

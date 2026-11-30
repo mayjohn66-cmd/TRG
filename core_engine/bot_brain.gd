@@ -318,7 +318,7 @@ static func _plan_one_turn_card(state: GameState, player_id: int, card: BaseCard
 					if state.pawn_progress_distance(state.front_pawn_of(victim)) < state.pawn_progress_distance(state.front_pawn_of(best_player)):
 						best_player = victim
 				return {"card_id": card.card_id, "params": {"target_player": best_player}}
-		&"ACT_09":  # 일기토 데스매치: 상대가 있으면 55%, 가장 앞선 상대에게
+		&"ACT_09", &"ACT_09A", &"ACT_09B", &"ACT_09C", &"ACT_09D", &"ACT_09E", &"ACT_09F":  # 일기토: 상대가 있으면 55%, 가장 앞선 상대에게
 			var duel_target: int = DuelRules.default_target(state, player_id)
 			if duel_target != -1 and rng.randf() < 0.55:
 				return {"card_id": card.card_id, "params": {"target_player": duel_target}}
@@ -782,6 +782,17 @@ static func skill_option(state: GameState, pawn: PlayerPawn) -> Dictionary:
 			return {"params": {}, "value": SKILL_USE_THRESHOLD + 1.0} if room >= 2 else {}
 		&"sugar_recoat", &"pudding_rush":
 			return {"params": {}, "value": SKILL_USE_THRESHOLD + 1.0}
+		&"domino_push":  # 미니 장난감 (1.4.0 M5): 앞 칸의 적을 밀 때만 (아군은 그대로 둔다)
+			var pushed: PlayerPawn = ToyPawns.push_target(state, pawn)
+			return {"params": {}, "value": SKILL_USE_THRESHOLD + 1.0} if pushed != null and pushed.owner_id == pawn.owner_id else {}
+		&"wall_bounce":
+			var landing: int = ToyPawns.bounce_tile(state, pawn)
+			return {"params": {}, "value": SKILL_USE_THRESHOLD + 1.0} if landing != -1 and not state.board.get_tile(landing).has_trap() else {}
+		&"full_spin":
+			return {"params": {}, "value": SKILL_USE_THRESHOLD + 2.0} if ToySkillCommand.available(state, pawn, &"full_spin") else {}
+		&"brick_join":
+			var leader: PlayerPawn = ToyPawns.join_leader(state, pawn)
+			return {"params": {}, "value": SKILL_USE_THRESHOLD + 1.0} if leader != null and state.pawn_progress_distance(leader) + 3 < state.pawn_progress_distance(pawn) else {}
 		&"macaron_call":
 			var waiting: Array[PlayerPawn] = PawnSkills.drop_partners(state, pawn)
 			if waiting.is_empty():

@@ -29,6 +29,10 @@ const ROWS: Array = [
 		["normal", "기본 템포", "8·14·20라운드에 템포 업이 발동해요."],
 		["speed", "스피드전", "4·8·12라운드 템포 업 · 리벤지 부스터 +2칸"],
 	]],
+	["random_start_tool", "시작 판정 도구", [  # 1.4.0 M5 (ReleaseGate 1.4.0 전에는 숨긴다)
+		[false, "끄기 [기본]", "모두 기본 주사위로 시작해요."],
+		[true, "켜기 [랜덤 시작]", "플레이어마다 무작위 판정 도구를 하나씩 들고 시작해요 (가능하면 서로 다르게)."],
+	]],
 ]
 
 const PAPER := Color("fffdf4")
@@ -118,6 +122,8 @@ func _ready() -> void:
 	gutter.add_child(rows)
 	rows.add_child(_make_presets())
 	for row: Array in ROWS:
+		if row[0] == "random_start_tool" and not ReleaseGate.is_open("1.4.0"):
+			continue
 		rows.add_child(_make_row(row))
 	rows.add_child(_make_row(board_row()))
 	if room_mode:

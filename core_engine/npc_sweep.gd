@@ -117,6 +117,48 @@ static func top_step(state: GameState, npc: NeutralNPC) -> Dictionary:
 	return result
 
 
+## 이세계 트럭(SUM_05, 1.4.0 M5 · V1_4 6.4 · 10.7 I4~I7): 카드 ID · 라운드 끝 칸 수 · 퇴장까지 충돌 수 · 달리는 라운드 수.
+const TRUCK_ID: StringName = &"SUM_05"
+const TRUCK_STEPS: int = 3
+const TRUCK_HITS: int = 2
+const TRUCK_ROUNDS: int = 2
+
+
+## 트럭의 라운드 끝 질주: 정방향 3칸, 지나가거나 멈춘 칸마다 적 말(소환자 말은 안전)을 덩어리째 사출하고, 사출된 상대에게 무작위 카드 1장 (손패가 가득이면 없음).
+## 적 말이 있던 칸 하나 = 충돌 1번 (막혀도 센다). 2번째 충돌이면 그 자리에서 멈춘다. 출발선(결승) 칸은 지나가기만 한다.
+static func truck_run(state: GameState, npc: NeutralNPC) -> Dictionary:
+	var result: Dictionary = {"npc_id": npc.entity_id, "display_id": npc.display_id, "path": [npc.current_tile_idx] as Array[int], "ejected": [] as Array[int], "destroyed": 0, "gifted": {}}
+	npc.behavior = GameEnums.NpcBehavior.CHASE_NEAREST
+	for _i: int in TRUCK_STEPS:
+		var from_tile: int = npc.current_tile_idx
+		var tile: int = posmod(from_tile + 1, BoardSpec.tile_count)
+		npc.current_tile_idx = tile
+		npc.push_step(tile)
+		(result["path"] as Array[int]).append(tile)
+		state.npc_stepped.emit(npc.entity_id, from_tile, tile)
+		if tile == GameEnums.GOAL_TILE:
+			continue
+		var hit: bool = false
+		for victim: PlayerPawn in catchable_at(state, tile):
+			if victim.owner_id == npc.owner_id:
+				continue
+			hit = true
+			var members: Array[PlayerPawn] = victim.stack_members()
+			state.send_to_start(victim, npc.owner_id)
+			if victim.has_left_start:
+				continue  # 보호막·사출 면역이 막았다: 전생 특전 카드도 없다
+			for member: PlayerPawn in members:
+				(result["ejected"] as Array[int]).append(member.entity_id)
+			var gift: StringName = state.draw_card(victim.owner_id)  # 전생 특전!
+			if gift != &"":
+				(result["gifted"] as Dictionary)[victim.owner_id] = int((result["gifted"] as Dictionary).get(victim.owner_id, 0)) + 1
+		if hit:
+			npc.hits += 1
+			if npc.hits >= TRUCK_HITS:
+				break
+	return result
+
+
 ## 롤링 양성자빔(SUM_03): 카드 ID, 라운드 끝마다 미끄러지는 칸 수(BEAM_MIN~BEAM_MAX), 수명(라운드).
 const BEAM_ID: StringName = &"SUM_03"
 const BEAM_MIN: int = 3

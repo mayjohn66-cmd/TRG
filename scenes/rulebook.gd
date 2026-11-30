@@ -2846,6 +2846,9 @@ func _ch_cards() -> Dictionary:
 			# 일기토 데스매치: 6종 미니게임 중 하나가 무작위로 뽑힌다
 			for game: int in DuelRules.GAME_COUNT:
 				(data["rows"] as Array).append([DuelRules.game_title(game), DuelRules.GAME_RULES[game]])
+		elif CardDuel.game_of(card_id) >= 0:
+			var fixed: int = CardDuel.game_of(card_id)  # 종목별 일기토 (1.4.0): 그 종목의 규칙
+			(data["rows"] as Array).append([DuelRules.game_title(fixed), DuelRules.GAME_RULES[fixed]])
 		entries.append(data)
 	return {"title": "카드", "entries": entries, "wide": true}
 

@@ -5,12 +5,15 @@ class_name DuelCommand
 extends GameCommand
 
 var target_player: int = -1
+## 종목별 일기토 카드가 정한 종목 (-1 = 무작위)
+var game: int = -1
 
 
-func _init(acting_player: int = -1, defender: int = -1) -> void:
+func _init(acting_player: int = -1, defender: int = -1, fixed_game: int = -1) -> void:
 	super()
 	sender_id = acting_player
 	target_player = defender
+	game = fixed_game
 	command_name = "Duel"
 
 
@@ -19,4 +22,5 @@ func can_execute(_ctx: RuleContext) -> bool:
 
 
 func _run() -> void:
+	state.duel_game_request = game
 	state.duel_requested.emit(sender_id, target_player)

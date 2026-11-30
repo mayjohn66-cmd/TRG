@@ -578,6 +578,8 @@ func configure_npc(behavior: int, display_id: StringName = &"") -> void:
 	npc_behavior = behavior
 	_golden_top = display_id == NpcSweep.TOP_ID
 	var filename: String = "NPC_ROBBER.png" if behavior == GameEnums.NpcBehavior.CHASE_NEAREST else "NPC_GHOST.png"
+	if display_id == NpcSweep.TRUCK_ID:
+		filename = "NPC_TRUCK.png"  # 이세계 트럭 (1.4.0 M5 임시 그림)
 	if _golden_top:
 		artwork = {"texture":TOP_ART, "region":PaintedFx.region(TOP_ART)}
 	else:

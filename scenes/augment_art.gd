@@ -36,6 +36,7 @@ const PAWN_FILES: Dictionary = {
 	GameEnums.PawnKind.GO: "PAWN_BADUK",
 	GameEnums.PawnKind.SHOGI: "PAWN_SHOGI",
 	GameEnums.PawnKind.SNACK: "PAWN_SNACK",  # 1.4.0 임시 그림 (tools/art/build_snack_pawn_placeholders.py)
+	GameEnums.PawnKind.TOY: "PAWN_TOY",  # 1.4.0 M5 임시 그림 (tools/art/build_toy_pawn_placeholders.py)
 }
 const TOOL_FILES: Dictionary = {
 	&"D6": "DICE_D6", &"YUT": "DICE_YUT", &"LIFE_ROULETTE": "DICE_ROULETTE",

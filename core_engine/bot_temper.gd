@@ -57,7 +57,7 @@ const PROTECT_PENALTY: float = 45.0
 const TRAILING_RANK: int = 3
 const TRAILING_CARD_SPARE: float = 0.6
 ## 대상을 고르는 공격 카드.
-const TARGETED_ATTACKS: Array[StringName] = [&"ACT_02", &"ACT_09", &"ACT_14", &"ACT_15"]
+const TARGETED_ATTACKS: Array[StringName] = [&"ACT_02", &"ACT_09", &"ACT_09A", &"ACT_09B", &"ACT_09C", &"ACT_09D", &"ACT_09E", &"ACT_09F", &"ACT_14", &"ACT_15"]
 
 
 ## 저장값·옛 값(mild/normal/spicy)을 1~5로. 모르는 값은 기본 단계.

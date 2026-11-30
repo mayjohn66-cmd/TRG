@@ -210,3 +210,106 @@ func test_shared_hand_merges_plays_and_redistributes() -> void:
 	SharedHand.dissolve(state)
 	check(not SharedHand.active(state) and not is_same(state.hands[1], state.hands[2]), "증강전 뒤 풀린다")
 	check_eq([(state.hands[3] as Array).size(), (state.hands[2] as Array).size(), (state.hands[1] as Array).size()], [2, 2, 1], "꼴찌부터 1장씩 나눈다")
+
+
+func test_duel_cards_split_into_six_fixed_games() -> void:
+	check(not ReleaseGate.card_open(&"ACT_09") and CardRegistry.deck_copies(&"ACT_09") == 0, "1.4.0부터 일기토 데스매치는 덱에서 빠진다")
+	var names: Array[String] = []
+	for id: StringName in CardDuel.GAME_OF:
+		check_eq(CardRegistry.deck_copies(id), 1, "%s 1장" % id)
+		names.append(CardRegistry.get_card(id).display_name)
+	check_eq(names, ["일기토 : 묵찌빠 단두대", "일기토 : 석양의 무법자", "일기토 : 병뚜껑 절벽 컬링", "일기토 : 엘리아스 E카드", "일기토 : 할리갈리 디럭스", "일기토 : 스피키 룰렛"], "카드 이름 = 결투장 종목 이름 (I1·I2)")
+	var manager := TurnManager.new()
+	manager.boost_gimmicks = false
+	manager.hotseat_mode = true
+	manager.draft_enabled = false
+	tree.root.add_child(manager)
+	manager.start_game([1, 2] as Array[int], 777, {})
+	var games: Array = []
+	manager.event_received.connect(func(kind: StringName, data: Dictionary) -> void:
+		if kind == &"duel_started":
+			games.append(int(data["game"])))
+	place(manager.state, 21, 5, [4])
+	place(manager.state, 11, 3, [2])
+	(manager.state.hands[1] as Array).assign([&"ACT_09C"])
+	manager.act(&"play_card", {"player_id": 1, "card_id": &"ACT_09C", "target_player": 2})
+	check_eq(games, [DuelRules.Game.CURLING], "카드에 적힌 종목을 바로 시작 (병뚜껑 절벽 컬링)")
+	tree.root.remove_child(manager)
+	manager.free()
+
+
+func test_isekai_truck_launches_enemies_and_gives_a_perk_card() -> void:
+	var state := make_state(3, 3)
+	check(exec(state, SweepCommand.new(1, BoardSpec.halfway_tile, &"SUM_05")), "상단 코너에 트럭 소환")
+	var truck: NeutralNPC = state.npcs[0]
+	check(truck.is_truck() and truck.rounds_left == 2, "2라운드 달린다")
+	var start: int = BoardSpec.halfway_tile
+	place(state, 11, start + 1, [start])
+	place(state, 21, start + 2, [start + 1])
+	(state.hands[2] as Array).clear()
+	var run: Dictionary = truck.run_ai(state)
+	check_eq((run["path"] as Array).size(), 3, "정방향 3칸")
+	check(state.get_pawn(11).has_left_start, "소환자 말은 안전 (I4)")
+	check(not state.get_pawn(21).has_left_start, "적 말은 출발선으로")
+	check_eq((state.hands[2] as Array).size(), 1, "사출된 상대에게 전생 특전 카드 1장")
+	check(truck.hits == 1 and not bool(run["vanished"]), "1번 부딪힘, 아직 남는다")
+	var at: int = truck.current_tile_idx
+	var shielded: PlayerPawn = place(state, 31, at + 1, [at])
+	shielded.ward = true
+	var hand_before: int = (state.hands[3] as Array).size()
+	run = truck.run_ai(state)
+	check(shielded.has_left_start and (state.hands[3] as Array).size() == hand_before, "막으면 카드도 없다 (I5)")
+	check(bool(run["vanished"]) and truck.hits == 2, "2번째 충돌(막혀도 센다)에 퇴장")
+
+
+func test_fivefold_rashomon_counts_one_time_blocks() -> void:
+	var state := make_state(2, 3)
+	var law := VictoryLaw.new("LAW_10")
+	check_eq(law.goal(), 5, "5회")
+	var pawn: PlayerPawn = place(state, 11, 6, [5])
+	pawn.ward = true
+	place(state, 21, 4, [3])
+	move(state, 21, 2)
+	check_eq(state.stat(1, VictoryLaw.BLOCKS), 1, "보호막으로 잡기를 막으면 +1")
+	pawn.turn_guard = true
+	place(state, 22, 4, [3])
+	move(state, 22, 2)
+	check_eq(state.stat(1, VictoryLaw.BLOCKS), 1, "기사의 맹세 같은 상시 면역은 세지 않는다 (H1)")
+	pawn.turn_guard = false
+	(state.hands[1] as Array).assign([&"CNT_10", &"CNT_16"])
+	state.begin_attack({"kind": &"card", "card_id": &"ACT_23", "attacker": 2})
+	state.record_effect(1, "hack", 0)
+	state.hacked_turns[1] = 1
+	state.end_attack()
+	var attacks: Array[Dictionary] = CardCounter.open_attacks(state, 1, &"CNT_16")
+	exec(state, CounterCommand.new(1, &"CNT_16", int(attacks[0]["id"])))
+	check_eq(state.stat(1, VictoryLaw.BLOCKS), 1, "[기타 방어]는 세지 않는다")
+	state.begin_attack({"kind": &"card", "card_id": &"ACT_23", "attacker": 2})
+	state.record_effect(1, "hack", 0)
+	state.end_attack()
+	attacks = CardCounter.open_attacks(state, 1, &"CNT_10")
+	exec(state, CounterCommand.new(1, &"CNT_10", int(attacks[0]["id"])))
+	check_eq(state.stat(1, VictoryLaw.BLOCKS), 2, "방어 카드로 막으면 +1")
+
+
+func test_random_start_tool_rule() -> void:
+	check(not bool(MatchRules.defaults()["random_start_tool"]), "기본은 끄기")
+	var rules: Dictionary = MatchRules.sanitize({"random_start_tool": true, "augment_bans": ["TOOL_DICE_CROC"]})
+	check(bool(rules["random_start_tool"]), "켜기 저장")
+	var state := GameState.new()
+	state.boost_gimmicks = false
+	state.match_rules = rules
+	state.setup([1, 2, 3, 4] as Array[int], 41)
+	var seen: Dictionary = {}
+	for player_id: int in [1, 2, 3, 4]:
+		var tool_id: StringName = (state.tools[player_id] as BaseJudgmentTool).tool_id
+		check(tool_id != &"D6" and tool_id != &"DICE_CROC", "%d번: D6·밴 도구가 아닌 도구 (%s)" % [player_id, tool_id])
+		seen[tool_id] = true
+	check_eq(seen.size(), 4, "4명이 서로 다른 도구")
+	var again := GameState.new()
+	again.match_rules = rules
+	again.setup([1, 2, 3, 4] as Array[int], 41)
+	check_eq((again.tools[3] as BaseJudgmentTool).tool_id, (state.tools[3] as BaseJudgmentTool).tool_id, "같은 시드면 같은 배정 (온라인 락스텝)")
+	var off := GameState.new()
+	off.setup([1, 2] as Array[int], 41)
+	check(off.start_tools.is_empty() and (off.tools[1] as BaseJudgmentTool).tool_id == &"D6", "끄면 모두 D6")
