@@ -9883,6 +9883,41 @@ func _on_passive_triggered(pawn_id: int, passive: StringName) -> void:
 	if CARD_FROM_PAWN_PASSIVES.has(passive):
 		return  # 글 대신 그 말에서 카드가 튀어나와 손패로 날아간다 (_fly_card_from_pawn)
 	enqueue_step(_play_callout.bind(pawn_id, passive), pawn_id)
+	if V140_PASSIVE_FX.has(passive):
+		_play_v140_passive_fx(pawn_id, passive)
+
+
+## 1.4.0 간식·미니 장난감 패시브 (V1_4 9.3·9.3-b): 배지와 함께 말 자리에서 짧은 모양 효과 [색, 소리, 모양].
+const V140_PASSIVE_FX: Dictionary = {
+	&"jelly_leap": [Color("f783ac"), &"hop", &"squash"], &"jelly_cushion": [Color("f783ac"), &"cover_drop", &"ring"],
+	&"sugar_coat": [Color("ffffff"), &"card_impact", &"shards"], &"pudding_awake": [Color("fcc419"), &"good", &"burst"],
+	&"macaron_push": [Color("faa2c1"), &"dash", &"ring"], &"domino_chain": [Color("f1f3f5"), &"slam", &"shards"],
+	&"ball_bounce": [Color("69db7c"), &"hop", &"squash"], &"spinner_boost": [Color("cc5de8"), &"warp", &"ring"],
+	&"lego_follow": [Color("fa5252"), &"toy_click", &"ring"],
+}
+
+
+func _play_v140_passive_fx(pawn_id: int, passive: StringName) -> void:
+	var view: Node2D = _pawn_views.get(pawn_id)
+	if view == null or not is_instance_valid(view):
+		return
+	var spec: Array = V140_PASSIVE_FX[passive]
+	var at: Vector2 = view.position + (_pawn_layer.position if _pawn_layer != null else Vector2.ZERO)
+	Sfx.play(spec[1], -7.0)
+	match spec[2]:
+		&"ring":
+			_impact_ring(at, spec[0], 34.0)
+		&"shards":
+			_burst_shards(at + Vector2(0, -12), spec[0], 12)
+		&"burst":
+			_impact_ring(at, spec[0], 46.0)
+			_burst_shards(at + Vector2(0, -16), spec[0], 16)
+		&"squash":  # 말랑 찌그러졌다 튀어 오른다 (scale Y 0.72 → 1.25 → 1.0)
+			var base: Vector2 = view.scale
+			var tween := view.create_tween()
+			tween.tween_property(view, "scale", Vector2(base.x * 1.15, base.y * 0.72), 0.08)
+			tween.tween_property(view, "scale", Vector2(base.x * 0.9, base.y * 1.25), 0.12)
+			tween.tween_property(view, "scale", base, 0.12)
 
 
 const CALLOUT_SECONDS: float = 1.3  ## 2026-11 납득 보강: 0.8 -> 1.3 (원인 문구를 읽을 시간)
