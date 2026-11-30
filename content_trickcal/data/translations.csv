@@ -3794,3 +3794,11 @@ handle","ハンドルを
 탱탱볼 바운스 +%d칸,Bouncy Ball bounce +%d,スーパーボールバウンド +%dマス
 같은 차례 2번째 굴림 이동 +1칸,2nd rolled move in a turn +1,同じ手番の2回目の移動+1マス
 3번째부터 +2칸,+2 from the 3rd onward,3回目から+2マス
+결투에서 지면 내 선두 말이 출발선으로 날아갑니다,Lose the duel and your lead pawn flies back to the start,対決に負けると先頭の駒がスタートへ飛ばされます
+일기토 : %s,Duel: %s,一騎討ち：%s
+일기토 : 묵찌빠 단두대,Duel: Rock-Paper-Guillotine,一騎討ち：あっち向いて断頭台
+일기토 : 석양의 무법자,Duel: Sunset Outlaw,一騎討ち：夕陽のガンマン
+일기토 : 병뚜껑 절벽 컬링,Duel: Bottle Cap Cliff Curling,一騎討ち：王冠崖っぷちカーリング
+일기토 : 엘리아스 E카드,Duel: Elias E-Card,一騎討ち：エリアスEカード
+일기토 : 할리갈리 디럭스,Duel: Halli Galli Deluxe,一騎討ち：ハリガリ・デラックス
+일기토 : 스피키 룰렛,Duel: Spiky Roulette,一騎討ち：スパイキールーレット

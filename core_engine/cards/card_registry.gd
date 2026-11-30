@@ -9,7 +9,7 @@ static var _cache: Dictionary = {}
 ## v4.0 카드 32종: 방어 7 · 즉발 13 · 함정 6 · 코너 함정 4 · 소환 2. 값은 기본 덱 장수 (cards_table.csv param_2가 우선).
 const DECK_COMPOSITION: Dictionary = {
 	&"CNT_01": 1, &"CNT_02": 2, &"CNT_03": 2, &"CNT_04": 2, &"CNT_05": 1, &"CNT_06": 1, &"CNT_07": 1, &"CNT_08": 1, &"CNT_09": 1, &"CNT_10": 1, &"CNT_11": 1, &"CNT_16": 1,
-	&"ACT_02": 2, &"ACT_03": 2, &"ACT_04": 2, &"ACT_06": 2, &"ACT_07": 2, &"ACT_08": 2, &"ACT_09": 2,
+	&"ACT_02": 2, &"ACT_03": 2, &"ACT_04": 2, &"ACT_06": 2, &"ACT_07": 2, &"ACT_08": 2, &"ACT_09": 2, &"ACT_09A": 1, &"ACT_09B": 1, &"ACT_09C": 1, &"ACT_09D": 1, &"ACT_09E": 1, &"ACT_09F": 1,
 	&"ACT_10": 2, &"ACT_11": 1, &"ACT_12": 1, &"ACT_13": 2, &"ACT_14": 1, &"ACT_15": 2, &"ACT_16": 1, &"ACT_17": 2, &"ACT_18": 6, &"ACT_19": 6, &"ACT_20": 6, &"ACT_21": 1, &"ACT_22": 2, &"ACT_23": 1, &"ACT_24": 1, &"ACT_25": 1, &"ACT_26": 2, &"ACT_28": 2, &"ACT_31": 2, &"ACT_32": 2, &"ACT_36": 2,
 	&"TRP_02": 2, &"TRP_03": 2, &"TRP_05": 2, &"TRP_06": 2, &"TRP_07": 2, &"TRP_08": 1, &"TRP_09": 1, &"TRP_10": 2, &"TRP_11": 2,
 	&"TRP_C01": 1, &"TRP_C02": 1, &"TRP_C03": 1, &"TRP_C04": 1, &"TRP_C05": 1,
@@ -31,7 +31,7 @@ static func get_card(card_id: StringName) -> BaseCard:
 		&"ACT_06": card = CardObjection.new()
 		&"ACT_07": card = CardTower.new()
 		&"ACT_08": card = CardWheelOfFortune.new()
-		&"ACT_09": card = CardDuel.new()
+		&"ACT_09", &"ACT_09A", &"ACT_09B", &"ACT_09C", &"ACT_09D", &"ACT_09E", &"ACT_09F": card = CardDuel.new(card_id)
 		&"ACT_10": card = CardCrowbar.new()
 		&"ACT_11", &"ACT_12", &"ACT_14", &"ACT_15", &"ACT_16", &"ACT_17": card = CardStatus.new(card_id)
 		&"ACT_13": card = CardDoor.new()

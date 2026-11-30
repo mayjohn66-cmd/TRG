@@ -210,3 +210,29 @@ func test_shared_hand_merges_plays_and_redistributes() -> void:
 	SharedHand.dissolve(state)
 	check(not SharedHand.active(state) and not is_same(state.hands[1], state.hands[2]), "증강전 뒤 풀린다")
 	check_eq([(state.hands[3] as Array).size(), (state.hands[2] as Array).size(), (state.hands[1] as Array).size()], [2, 2, 1], "꼴찌부터 1장씩 나눈다")
+
+
+func test_duel_cards_split_into_six_fixed_games() -> void:
+	check(not ReleaseGate.card_open(&"ACT_09") and CardRegistry.deck_copies(&"ACT_09") == 0, "1.4.0부터 일기토 데스매치는 덱에서 빠진다")
+	var names: Array[String] = []
+	for id: StringName in CardDuel.GAME_OF:
+		check_eq(CardRegistry.deck_copies(id), 1, "%s 1장" % id)
+		names.append(CardRegistry.get_card(id).display_name)
+	check_eq(names, ["일기토 : 묵찌빠 단두대", "일기토 : 석양의 무법자", "일기토 : 병뚜껑 절벽 컬링", "일기토 : 엘리아스 E카드", "일기토 : 할리갈리 디럭스", "일기토 : 스피키 룰렛"], "카드 이름 = 결투장 종목 이름 (I1·I2)")
+	var manager := TurnManager.new()
+	manager.boost_gimmicks = false
+	manager.hotseat_mode = true
+	manager.draft_enabled = false
+	tree.root.add_child(manager)
+	manager.start_game([1, 2] as Array[int], 777, {})
+	var games: Array = []
+	manager.event_received.connect(func(kind: StringName, data: Dictionary) -> void:
+		if kind == &"duel_started":
+			games.append(int(data["game"])))
+	place(manager.state, 21, 5, [4])
+	place(manager.state, 11, 3, [2])
+	(manager.state.hands[1] as Array).assign([&"ACT_09C"])
+	manager.act(&"play_card", {"player_id": 1, "card_id": &"ACT_09C", "target_player": 2})
+	check_eq(games, [DuelRules.Game.CURLING], "카드에 적힌 종목을 바로 시작 (병뚜껑 절벽 컬링)")
+	tree.root.remove_child(manager)
+	manager.free()

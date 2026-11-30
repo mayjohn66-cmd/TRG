@@ -120,7 +120,7 @@ const STEP_LINGER_MIN_MSEC: int = 60
 ## 처치 확정 대기의 최대 시간(초): 방어 결정이 이보다 오래 걸리면(연결 끊김 등) 연출을 계속한다.
 const COUNTER_GATE_LIMIT: float = 30.0
 ## 상대를 해치는 공격 카드: 카드를 공개하기 전에 [공격 카드 발동!] 경보를 먼저 띄운다.
-const ATTACK_CARDS: Array[StringName] = [&"ACT_02", &"ACT_03", &"ACT_07", &"ACT_08", &"ACT_09", &"ACT_10", &"ACT_21", &"ACT_23", &"ACT_31", &"ACT_36"]  # 1.4.0 서버 롤백 / 1.3.1: 이의 있음·밴·스킵은 너프 발동으로
+const ATTACK_CARDS: Array[StringName] = [&"ACT_02", &"ACT_03", &"ACT_07", &"ACT_08", &"ACT_09", &"ACT_09A", &"ACT_09B", &"ACT_09C", &"ACT_09D", &"ACT_09E", &"ACT_09F", &"ACT_10", &"ACT_21", &"ACT_23", &"ACT_31", &"ACT_36"]  # 1.4.0 서버 롤백 / 1.3.1: 이의 있음·밴·스킵은 너프 발동으로
 const ATTACK_TAG: String = "공격"
 const HAND_RAISED_Y: float = -92.0
 ## 우측 하단 기물 독에서 기물 슬롯이 놓이는 기준 y (필살기 버튼 줄 아래).
@@ -197,6 +197,12 @@ const CARD_SHORT: Dictionary = {
 	&"ACT_07": "한 변 설치물 파괴",
 	&"ACT_08": "꼴찌 ↔ 선두 교환",
 	&"ACT_09": "승자 +3칸·패자 사출",
+	&"ACT_09A": "승자 +3칸·패자 사출",
+	&"ACT_09B": "승자 +3칸·패자 사출",
+	&"ACT_09C": "승자 +3칸·패자 사출",
+	&"ACT_09D": "승자 +3칸·패자 사출",
+	&"ACT_09E": "승자 +3칸·패자 사출",
+	&"ACT_09F": "승자 +3칸·패자 사출",
 	&"ACT_10": "앞 3칸 적 사출",
 	&"ACT_11": "굴림 결과 지정",
 	&"ACT_12": "한 턴 더",
@@ -6578,7 +6584,7 @@ func _drag_begin() -> void:
 		_drop_label.text = "[방어 카드는 공격받을 때 팝업에서 발동합니다]"
 	if card.needs_tile():
 		_drop_label.text = "[보드판에 놓으면 설치할 타일을 고릅니다]" if usable else "[지금은 쓸 수 없는 카드입니다]"
-	if card.card_id == &"ACT_09" and usable:
+	if CardDuel.is_duel(card.card_id) and usable:
 		_drop_label.text = "[상대 프로필이나 말 위에 놓으면 결투 신청! (보드판에 놓으면 가장 앞선 상대)]"
 	_drop_zone.visible = true
 
@@ -6604,7 +6610,7 @@ func _drag_drop(pointer: Vector2, press: Dictionary) -> void:
 	var card_id: StringName = press["card"]
 	var card: BaseCard = CardRegistry.get_card(card_id)
 	var reason: String = ""
-	var duel_target: int = _duel_target_at(pointer, player_id) if card_id == &"ACT_09" else -1
+	var duel_target: int = _duel_target_at(pointer, player_id) if CardDuel.is_duel(card_id) else -1
 	if card.category == GameEnums.CardCategory.COUNTER:
 		reason = "방어 카드 [%s]는 내가 공격받을 때 뜨는 팝업에서 발동합니다." % card.display_name
 	elif not _card_usable_now(player_id, card):
@@ -6612,7 +6618,7 @@ func _drag_drop(pointer: Vector2, press: Dictionary) -> void:
 	elif duel_target != -1 and not DuelRules.targets(state, player_id).has(duel_target):
 		reason = "%s는 보드 위에 나온 말이 없어 결투할 수 없습니다." % _player_name(duel_target)
 	elif not _board_rect().has_point(pointer) and duel_target == -1:
-		reason = "카드를 보드판 위에 놓아야 발동합니다." if card_id != &"ACT_09" else "결투할 상대의 말이나 프로필, 또는 보드판 위에 놓으세요."
+		reason = "카드를 보드판 위에 놓아야 발동합니다." if not CardDuel.is_duel(card_id) else "결투할 상대의 말이나 프로필, 또는 보드판 위에 놓으세요."
 	if reason != "":
 		_log_line(reason, Color("ff8787"))
 		_return_ghost(press["home"])
@@ -8829,7 +8835,7 @@ func _on_card_pressed(player_id: int, card_id: StringName) -> void:
 	match card_id:
 		&"ACT_02":
 			_begin_snipe_pick(player_id, card_id)
-		&"ACT_09":
+		&"ACT_09", &"ACT_09A", &"ACT_09B", &"ACT_09C", &"ACT_09D", &"ACT_09E", &"ACT_09F":
 			if DuelRules.targets(state, player_id).is_empty():
 				_log_line("[%s] 보드 위에 나와 있는 상대 말이 없습니다." % card.display_name, Color("868e96"))
 				return

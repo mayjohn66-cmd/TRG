@@ -81,6 +81,8 @@ signal npc_sweep_started(display_id: StringName, path: Array[int])
 signal wheel_turned(player_id: int, mine_id: int, enemy_id: int, outcome: StringName)
 ## ACT_09 일기토 데스매치 신청: challenger가 defender에게 결투를 걸었다 (진행은 TurnManager가 입력을 받아 한다).
 signal duel_requested(challenger: int, defender: int)
+## 다음 결투의 종목 (종목별 일기토 카드 ACT_09A~F, -1 = 무작위). TurnManager가 결투를 시작하며 비운다.
+var duel_game_request: int = -1
 signal snapshot_restored()
 signal victory_declared(player_id: int, reason: StringName)
 ## 강제 연대책임: 두 말이 묶였다 / 묶인 짝이 같이 골인(&"finish")·탈락(&"eject")했다.

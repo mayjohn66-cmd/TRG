@@ -1071,6 +1071,9 @@ func pending_duel() -> Dictionary:
 
 func _on_duel_requested(challenger: int, defender: int) -> void:
 	var game: int = duel_game_override if duel_game_override >= 0 else state.rng.randi_range(0, DuelRules.GAME_COUNT - 1)
+	if state.duel_game_request >= 0 and duel_game_override < 0:
+		game = state.duel_game_request  # 종목별 일기토: 카드에 적힌 종목 (위에서 뽑은 난수는 버린다: 난수 순서는 무작위 종목일 때와 같다)
+	state.duel_game_request = -1
 	var setup: Dictionary = DuelRules.setup_game(game, state.rng)
 	_duel = {"challenger": challenger, "defender": defender, "game": game, "setup": setup, "step": &"pick", "picks": {}, "draws": 0, "winner": -1, "loser": -1, "turn": challenger, "opened": []}
 	_duel_set_timer(DuelRules.time_limit(game))
