@@ -932,6 +932,7 @@ func _process(delta: float) -> void:
 	_update_danger_pulse(delta)
 	if manager == null or manager.state == null or state == null:
 		return
+	_sync_v140_control()
 	if not manager.is_game_over:
 		_phase_label.text = _phase_text()
 	_drop_stale_target_pick()
@@ -993,6 +994,8 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and MobileSupport.text_input_active(self):return
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 		Sfx.unlock()  # 웹 브라우저가 소리를 막아 두므로 첫 클릭에서 오디오를 깨운다
+	if _choice_overlay is V140DirectControl:
+		return  # Direct toy input belongs to its modal; do not open board tooltips underneath.
 	if _track_cheat_sequence(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -8719,16 +8722,10 @@ func _on_roll_pressed(power_override: float = -1.0) -> void:
 		_take_out(tool)  # 꺼내기만 한다: 과녁·해적 통·룰렛·리볼버를 판 위에 꺼내 놓는다
 		return
 	if tool is ToolCrocRoulette:
-		# 악어 룰렛 (1.4.0, B1): 누를 이빨을 직접 고른다 (함정 이빨은 이미 정해져 있다)
-		var croc: ToolCrocRoulette = tool as ToolCrocRoulette
-		var teeth: Array[Dictionary] = []
-		for tooth: int in ToolCrocRoulette.TEETH:
-			if not croc.pressed.has(tooth):
-				teeth.append({"label": L10n.tf("%d번 이빨", [tooth + 1]), "value": tooth})
-		_show_choice(L10n.tf("악어 이빨을 누르세요! (누적 %d칸)", [croc.accumulated]), teeth, func(tooth: Variant) -> void:
-			if manager.current_state == TurnManager.State.PHASE_TURN_BEGIN:
-				_act(&"proceed")
-			_act(&"roll", {"tooth": int(tooth)}), 4)
+		_open_v140_control(tool)
+		return
+	if tool.tool_id == &"DICE_FUKUBIKI" and not instant_roll_for_test:
+		_open_v140_control(tool)
 		return
 	# Yut, Mahjong, cards, roulette, slots and the toy gun emit their own
 	if tool is ToolPinball and _pinball_ready_key!=_pinball_key():
@@ -9660,6 +9657,7 @@ func _enqueue_batch(entries: Array[Dictionary]) -> void:
 
 ## 연출 큐를 비우고 재생 중인 러너를 멈춘다 (판 초기화·되감기·테스트 정리용). 이미 시작된 트윈은 건드리지 않는다.
 func _reset_presentation() -> void:
+	if _choice_overlay is V140DirectControl: _close_choice()
 	_close_tool_pick()
 	if _holdem_exchange!=null:
 		_holdem_exchange.queue_free()
@@ -11268,6 +11266,62 @@ func _new_overlay(alpha: float = 0.7) -> Control:
 
 
 ## Player/pawn/card choices share a centered square modal; direct tile picking stays on the board.
+## 1.4 direct toys: retain the same viewport from input through result.
+func _v140_control_key() -> String:
+	if manager == null or state == null or manager.is_game_over:
+		return ""
+	if manager.current_state not in [TurnManager.State.PHASE_TURN_BEGIN, TurnManager.State.PHASE_ROLL_WAIT]:
+		return ""
+	var player: int = manager.current_player_id()
+	return "%d:%d:%s" % [state.round_number, player, state.tools[player].tool_id]
+
+
+func _open_v140_control(tool: BaseJudgmentTool) -> void:
+	if _choice_overlay != null: return
+	var modal := V140DirectControl.new()
+	modal.name = "TargetChoiceOverlay"
+	modal.turn_key = _v140_control_key()
+	modal.setup(tool.tool_id, tool.pressed if tool is ToolCrocRoulette else [], tool.accumulated if tool is ToolCrocRoulette else 0)
+	modal.canceled.connect(_close_choice)
+	modal.action_requested.connect(func(action: StringName, params: Dictionary) -> void:
+		if _choice_overlay != modal or modal.turn_key != _v140_control_key() or _ui_busy():
+			_close_choice()
+			return
+		if manager.current_state == TurnManager.State.PHASE_TURN_BEGIN: _act(&"proceed")
+		_act(action, params))
+	_choice_overlay = modal
+	add_child(modal)
+	_priority_modal(modal)
+	_refresh_tool_stage()
+
+
+func _sync_v140_control() -> void:
+	if not _choice_overlay is V140DirectControl: return
+	var modal := _choice_overlay as V140DirectControl
+	if not modal.revealing and modal.turn_key != _v140_control_key(): _close_choice()
+
+
+func _play_v140_control(data: Dictionary) -> void:
+	var modal := _choice_overlay as V140DirectControl
+	var generation: int = _fx_generation
+	_fx_serial += 1
+	var serial: int = _fx_serial
+	_fx_busy = true
+	modal.start_result(data["result"], _pace())
+	_refresh_controls()
+	while is_instance_valid(modal) and not modal.result_done and generation == _fx_generation and serial == _fx_serial:
+		await get_tree().process_frame
+	if generation != _fx_generation or serial != _fx_serial: return
+	_fx_busy = false
+	data["_v140_direct"] = true
+	_reveal_roll(data)
+	if is_instance_valid(modal) and modal == _choice_overlay:
+		if bool(data["result"].get("can_continue", false)) and modal.turn_key == _v140_control_key():
+			modal.resume_choice()
+		else: _close_choice()
+	_refresh_all()
+
+
 func _show_choice(title: String, options: Array[Dictionary], on_pick: Callable, columns: int = 1) -> void:
 	_close_choice()
 	var modal := (preload("res://scenes/target_choice_modal.gd")).new()
@@ -12805,6 +12859,8 @@ func _close_augment_review() -> void:
 func _on_action_rejected(player_id: int, action: StringName, reason: StringName) -> void:
 	if net != null and (player_id != local_player_id or String(action).begins_with("__")):
 		return  # 온라인: 내 행동이 거부됐을 때만 알린다 (다른 사람의 거부나 늦은 타임아웃은 조용히 넘어간다)
+	if action in [&"roll", &"stop"] and _choice_overlay is V140DirectControl and not (_choice_overlay as V140DirectControl).revealing:
+		_close_choice()
 	_log_line("P%d %s 거부: %s" % [player_id, action, REJECT_REASONS.get(reason, str(reason))], Color("ff8787"))
 	if action == &"play_card" and (player_id == local_player_id or not (ai_mode or net != null)) and not _is_bot_turn():
 		_show_center_banner("카드를 쓸 수 없습니다: %s" % REJECT_REASONS.get(reason, str(reason)), Color("ff8787"))
@@ -14346,6 +14402,12 @@ func _handle_roll_event(data: Dictionary) -> void:
 			_rest_prop.visible = false
 	_rest_prop_seen = {}
 	var details: Dictionary = result["details"]
+	if _choice_overlay is V140DirectControl and (_choice_overlay as V140DirectControl).tool_id == tool_id and int(data["player_id"]) == _dock_owner():
+		if instant_roll_for_test:
+			_close_choice()
+			_reveal_roll(data)
+		else: await _play_v140_control(data)
+		return
 	if _is_stage_tool(tool_id):
 		_handle_stage_roll(data)
 		return
@@ -14527,6 +14589,9 @@ func _reveal_roll(data: Dictionary) -> void:
 		_profile_react(roller, false)
 	elif (roll_tool == &"SLOT_777" and roll_steps >= 20) or (roll_tool == &"DICE_MAHJONG" and roll_steps >= 12) or (roll_tool == &"HOLDEM" and roll_steps >= 15):
 		_profile_react(roller, true)
+	if bool(data.get("_v140_direct", false)):
+		if bool(data["result"].get("ends_turn", false)): _profile_react(roller, false)
+		return  # The same toy stage already displayed the complete result.
 	if _is_stage_tool(roll_tool):
 		# 진행 중인 굴림(야추 다시 굴리기·블랙잭 히트)은 스테이지가 보여 주므로 중앙 배너를 띄우지 않는다.
 		if bool((data["result"] as Dictionary).get("can_continue", false)):
@@ -15561,6 +15626,7 @@ func _close_tool_pick() -> void:
 
 ## 고르는 동안 차례·단계·도구가 바뀌면(시간 초과로 엔진이 자동으로 굴림 등) 창을 닫는다.
 func _sync_tool_pick() -> void:
+	_sync_v140_control()
 	_sync_card_view()
 	if _tool_pick!=null and _tool_pick.revealing and _fx_busy: return
 	if _tool_pick != null and (manager == null or manager.is_game_over or _tool_pick_key != _tool_pick_state_key()):

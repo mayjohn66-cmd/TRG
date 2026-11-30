@@ -113,7 +113,7 @@ func _build_stage() -> void:
 	stage.size = Vector2i(SIZE * 1.5)
 	stage.own_world_3d = true
 	stage.transparent_bg = true
-	stage.msaa_3d = Viewport.MSAA_4X
+	stage.msaa_3d = Viewport.MSAA_2X
 	stage.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	add_child(stage)
 	_stage = stage

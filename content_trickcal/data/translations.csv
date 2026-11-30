@@ -3830,3 +3830,7 @@ handle","ハンドルを
 남은 이동이 거꾸로!,The rest of the move reverses!,残りの移動が逆向きに！
 손패 %d장 소각,%d cards burned,手札%d枚焼却
 공용 손패 %d/%d,Shared hand %d/%d,共用手札 %d/%d
+
+손잡이 돌리기,Turn handle,ハンドルを回す
+손잡이를 누르거나 시계 방향으로 돌리세요.,Press the handle or turn it clockwise.,ハンドルを押すか時計回りに回してください。
+이빨을 누르세요. 누적 %d칸,Press a tooth. Banked: %d spaces,歯を押してください。累計%dマス
