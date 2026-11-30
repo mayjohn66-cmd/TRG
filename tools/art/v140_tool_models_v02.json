@@ -1,0 +1,30 @@
+{
+  "version": 2,
+  "triangles": {
+    "DICE_FUKUBIKI": 1036,
+    "DICE_SODA": 1440,
+    "DICE_CROC": 3260,
+    "DICE_KARAOKE": 1584
+  },
+  "method": "Procedural low-poly refinement from user references; no bitmap or GLB additions",
+  "references": [
+    {
+      "sha256": "7A8E632E7C327B0564BE3FD638F58A669AFCC040B830C829F089003EF1E4AF5A",
+      "name": "codex-clipboard-a6c82a6d-f3ac-4fee-be08-119d3fafa960.png"
+    },
+    {
+      "sha256": "4BBDD43DF2720BB13DBE0B97EE22C6190EA5582BCBB89C04B498FE0790472CFC",
+      "name": "codex-clipboard-423af907-beb5-4649-8c7a-becd30c04c9d.png"
+    },
+    {
+      "sha256": "C694CB4EF9C4E88AD34D40FE95730FA1DCE59B57C1CCB4F2938BE170C321ED47",
+      "name": "codex-clipboard-d03a4b31-31fa-4298-bfe2-3c2698505422.png"
+    }
+  ],
+  "validation": "tests/ui_v140_tool_models_test.gd: 364 checks",
+  "source": [
+    "scenes/v140_tool_view.gd",
+    "scenes/v140_tool_geometry.gd"
+  ],
+  "supersedes": "v140_tool_models_v01.json geometry counts"
+}

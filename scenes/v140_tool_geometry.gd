@@ -53,3 +53,24 @@ static func ring(radius:float,tube:float,sides:int,sections:int) -> ArrayMesh:
 
 static func octahedron(radius:float) -> ArrayMesh:
 	return mesh(PackedVector3Array([Vector3(0,radius,0),Vector3(radius,0,0),Vector3(0,0,radius),Vector3(-radius,0,0),Vector3(0,0,-radius),Vector3(0,-radius,0)]),PackedInt32Array([0,2,1,0,3,2,0,4,3,0,1,4,5,1,2,5,2,3,5,3,4,5,4,1]))
+
+## Ring-built, closed shell for molded plastic; bevel is geometry, not a round blob.
+static func loft(outline:PackedVector2Array,profile:PackedVector2Array) -> ArrayMesh:
+	var vertices:=PackedVector3Array();var indices:=PackedInt32Array();var n:=outline.size()
+	for level:Vector2 in profile:
+		for p:Vector2 in outline:vertices.append(Vector3(p.x*level.x,level.y,p.y*level.x))
+	for row:int in profile.size()-1:
+		for i:int in n:
+			var a:=row*n+i;var b:=row*n+(i+1)%n
+			indices.append_array([a,a+n,b,b,a+n,b+n])
+	var last: int=(profile.size()-1)*n
+	for i:int in range(1,n-1):indices.append_array([0,i,i+1,last,last+i+1,last+i])
+	return mesh(vertices,indices)
+
+static func wedge(radius:float,from:int,count:int,sides:int) -> ArrayMesh:
+	var vertices:=PackedVector3Array([Vector3.ZERO]);var indices:=PackedInt32Array()
+	for i:int in count+1:
+		var angle:=TAU*(from+i)/sides+PI/8
+		vertices.append(Vector3(cos(angle)*radius,sin(angle)*radius,0))
+	for i:int in count:indices.append_array([0,i+1,i+2])
+	return mesh(vertices,indices)
