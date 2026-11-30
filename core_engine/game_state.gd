@@ -83,6 +83,8 @@ signal wheel_turned(player_id: int, mine_id: int, enemy_id: int, outcome: String
 signal duel_requested(challenger: int, defender: int)
 ## 다음 결투의 종목 (종목별 일기토 카드 ACT_09A~F, -1 = 무작위). TurnManager가 결투를 시작하며 비운다.
 var duel_game_request: int = -1
+## 랜덤 도구 스타트로 정해진 시작 도구 {player: 도구 id} (규칙이 꺼져 있으면 빈 값).
+var start_tools: Dictionary = {}
 signal snapshot_restored()
 signal victory_declared(player_id: int, reason: StringName)
 ## 강제 연대책임: 두 말이 묶였다 / 묶인 짝이 같이 골인(&"finish")·탈락(&"eject")했다.
@@ -343,6 +345,12 @@ func setup(ids: Array[int], seed_value: int = 0, loadouts: Dictionary = {}) -> v
 	current_player = player_ids[0] if not player_ids.is_empty() else -1
 	card_deck = allowed_cards(CardRegistry.default_deck())
 	_shuffle(card_deck)
+	# 랜덤 도구 스타트 (방 규칙, 1.4.0 M5): 덱을 섞은 뒤에 뽑아 규칙이 꺼져 있으면 난수 순서가 예전과 같다
+	start_tools.clear()
+	if bool(MatchRules.of(self).get("random_start_tool", false)):
+		start_tools = MatchRules.random_start_tools(self)
+		for player_id: Variant in start_tools:
+			tools[int(player_id)] = ToolRegistry.create(StringName(start_tools[player_id]))
 
 
 func _shuffle(items: Array) -> void:

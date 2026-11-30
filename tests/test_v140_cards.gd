@@ -290,3 +290,26 @@ func test_fivefold_rashomon_counts_one_time_blocks() -> void:
 	attacks = CardCounter.open_attacks(state, 1, &"CNT_10")
 	exec(state, CounterCommand.new(1, &"CNT_10", int(attacks[0]["id"])))
 	check_eq(state.stat(1, VictoryLaw.BLOCKS), 2, "방어 카드로 막으면 +1")
+
+
+func test_random_start_tool_rule() -> void:
+	check(not bool(MatchRules.defaults()["random_start_tool"]), "기본은 끄기")
+	var rules: Dictionary = MatchRules.sanitize({"random_start_tool": true, "augment_bans": ["TOOL_DICE_CROC"]})
+	check(bool(rules["random_start_tool"]), "켜기 저장")
+	var state := GameState.new()
+	state.boost_gimmicks = false
+	state.match_rules = rules
+	state.setup([1, 2, 3, 4] as Array[int], 41)
+	var seen: Dictionary = {}
+	for player_id: int in [1, 2, 3, 4]:
+		var tool_id: StringName = (state.tools[player_id] as BaseJudgmentTool).tool_id
+		check(tool_id != &"D6" and tool_id != &"DICE_CROC", "%d번: D6·밴 도구가 아닌 도구 (%s)" % [player_id, tool_id])
+		seen[tool_id] = true
+	check_eq(seen.size(), 4, "4명이 서로 다른 도구")
+	var again := GameState.new()
+	again.match_rules = rules
+	again.setup([1, 2, 3, 4] as Array[int], 41)
+	check_eq((again.tools[3] as BaseJudgmentTool).tool_id, (state.tools[3] as BaseJudgmentTool).tool_id, "같은 시드면 같은 배정 (온라인 락스텝)")
+	var off := GameState.new()
+	off.setup([1, 2] as Array[int], 41)
+	check(off.start_tools.is_empty() and (off.tools[1] as BaseJudgmentTool).tool_id == &"D6", "끄면 모두 D6")

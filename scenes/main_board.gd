@@ -1729,6 +1729,8 @@ func _bind_state() -> void:
 	state.card_stolen.connect(func(player_id: int, card_id: StringName) -> void:
 		_steal_from = player_id  # 바로 뒤의 카드 획득은 이 사람 프로필에서 날아온다
 		_log_line("P%d의 카드 [%s]를 도적이 빼앗았습니다" % [player_id, _card_name(card_id)], Color("ff6b6b")))
+	for starter: Variant in state.start_tools:  # 랜덤 도구 스타트 (1.4.0 M5): 판 시작에 각자 받은 도구를 알린다
+		_log_line(L10n.tf("[랜덤 도구 스타트] %s: %s", [_player_name(int(starter)), L10n.t((state.tools[int(starter)] as BaseJudgmentTool).display_name)]), Color("ffd43b"))
 	state.npc_spawned.connect(func(npc_id: int, tile: int) -> void:
 		var spawned: NeutralNPC = state.get_npc(npc_id)
 		if spawned != null and spawned.is_beam():

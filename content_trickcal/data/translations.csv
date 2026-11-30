@@ -3810,3 +3810,10 @@ handle","ハンドルを
 공격·잡기·함정·스피키를 {p1}회 막아내기 (방어 카드·보호막·사출 면역),"Block attacks, captures, traps or Spiky {p1} times (defense cards, shields, ejection immunity)",攻撃・捕獲・罠・スパイキーを{p1}回防ぐ（防御カード・バリア・射出無効）
 공격·잡기·함정·스피키를 5회 막아내기 (방어 카드·보호막·사출 면역),"Block attacks, captures, traps or Spiky 5 times (defense cards, shields, ejection immunity)",攻撃・捕獲・罠・スパイキーを5回防ぐ（防御カード・バリア・射出無効）
 공격을 %d번 막아 낸 5겹 철문 · 5중 나생문 완성!,Five iron gates that blocked %d attacks · Fivefold Rashomon complete!,攻撃を%d回防いだ5重の鉄門・五重羅生門完成！
+랜덤 도구 스타트,Random Starting Tool,ランダムツールスタート
+시작 판정 도구,Starting Judgment Tool,開始判定ツール
+끄기 [기본],Off [Default],オフ [基本]
+켜기 [랜덤 시작],On [Random Start],オン [ランダム開始]
+모두 기본 주사위로 시작해요.,Everyone starts with the basic dice.,全員基本のサイコロで始めます。
+플레이어마다 무작위 판정 도구를 하나씩 들고 시작해요 (가능하면 서로 다르게).,Each player starts with a random judgment tool (different ones when possible).,プレイヤーごとにランダムな判定ツールを1つ持って始めます（できるだけ別々に）。
+[랜덤 도구 스타트] %s: %s,[Random Starting Tool] %s: %s,[ランダムツールスタート] %s: %s
