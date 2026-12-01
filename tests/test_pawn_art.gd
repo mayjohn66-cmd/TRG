@@ -21,6 +21,8 @@ func test_all_catalog_states_have_distinct_illustrations() -> void:
 			subtypes[subtype] = true
 			var key: String = GameEnums.PawnSubType.keys()[subtype]
 			var filename: String = {"MOB_KYUI": "MOB_KYUI_V01.png", "ODD_MELON": "ODD_MELON_V01.png"}.get(key, "YUT.png" if kind == GameEnums.PawnKind.YUT else key + ".png")
+			if kind in [GameEnums.PawnKind.SNACK, GameEnums.PawnKind.TOY]:
+				filename = key + "_V01.png"
 			if kind==GameEnums.PawnKind.TRPG:
 				filename=AugmentArt.ROOT+"augments/pawns/"+key+"_V02.png"
 			_check_art(PawnArt.sprite(pawn), filename, sources)
