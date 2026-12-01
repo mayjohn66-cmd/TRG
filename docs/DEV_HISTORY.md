@@ -2268,6 +2268,11 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - 처음 쓴 `PackedVector2Array * float`가 파스 오류여서 보드 장면 전체가 안 열렸다 (캡처가 멈춰 알았다) — `--check-only`로 확인 후 고쳤다.
 - 시험: `tests/ui_v140_cutin_test.gd` (7종 재생·자동 종료·효과음 시각) + 배포 CI 등록.
 
+### 7.157 1.4.0 도구 4종 [꺼내기] (사용자 요청 "신규 도구들 … 꺼내서 내려놓는 판정으로 안해놓은거 같은데")
+- 악어 룰렛·후쿠비키·탄산캔·노래방을 `GATED_TAKE_OUT`에 넣었다 (`MainBoard.V140_TAKE_OUT`). 꺼내기 전에는 가운데 [꺼내기]만, 탄산캔 [바로 따기]도 숨김.
+- [꺼내기]를 누르면 아트 AI의 직접 조작판(`V140DirectControl`)을 `on_board` 모드로 연다: 화면을 어둡게 가리는 창 없이 판 한가운데(`board_center`)에 소품이 쿵 떨어지고(`_drop_in`), 이빨·손잡이·캔·마이크를 그 자리에서 다룬다. 악어는 판 위에서 머리 전체가 보이게 카메라를 넓혔다. 조작판이 열려 있는 동안 보드의 [바로 따기]·[멈추기]는 숨기고, 넣어 두면(취소) 다시 보인다. 한 번 꺼낸 차례에는 다시 눌러도 떨어지지 않고 그 자리에서 이어서 다룬다.
+- 시험: `ui_v140_tools_test`에 꺼내기 4종 확인 추가. 로컬 CI 목록에 `ui_v140_direct_control_test`·`ui_v140_soda_karaoke_test`·`ui_v140_tool_models_test`를 넣었다.
+
 ## 부록 B. 초기 예외 규칙 해석 (v1~v3.2, `EDGE_CASE_SPEC.md`에서 옮김)
 
 > 이 부록의 규칙은 당시 기준이다. 24칸 순환 트랙, 세트 효과, 후퇴 눈금, 옛 법전 교칙 등은 이후 개편으로 바뀌었다.

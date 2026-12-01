@@ -43,6 +43,7 @@ func run() -> void:
 	presenter.queue_free()
 	await process_frame
 	await _board_checks()
+	await _take_out_checks()
 	for failure: String in failures:
 		printerr("V140_TOOLS_FAIL ", failure)
 	if failures.is_empty():
@@ -107,3 +108,44 @@ func _board_checks() -> void:
 	expect(rolls.size() == 1 and int(rolls[0]["result"]["steps"]) == 2 and not bool(rolls[0]["result"]["can_continue"]), "바로 따기: 2칸으로 굴림 확정 (%s)" % str(rolls))
 	board.queue_free()
 	await process_frame
+
+
+## [꺼내기]: 1.4.0 도구 4종도 먼저 판 위에 꺼내 놓고, 내려놓은 그 자리에서 이빨·손잡이·캔·마이크를 다룬다.
+func _take_out_checks() -> void:
+	root.size = Vector2i(1366, 768)
+	for tool_id: StringName in MainBoard.V140_TAKE_OUT:
+		var board: MainBoard = (load("res://scenes/main_board.tscn") as PackedScene).instantiate()
+		board.instant_roll_for_test = true
+		root.add_child(board)
+		for f: int in 3:
+			await process_frame
+		board._bot.set_enabled(false)
+		board.manager.set_process(false)
+		board.instant_roll_for_test = false
+		var player: int = board.manager.current_player_id()
+		var tool: BaseJudgmentTool = ToolRegistry.create(tool_id)
+		board.state.tools[player] = tool
+		board._refresh_all()
+		expect(MainBoard.GATED_TAKE_OUT.has(tool_id) and board._needs_take_out(tool), "%s: 꺼내기 전" % tool_id)
+		expect(board._roll_button.text == "꺼내기", "%s: 버튼은 [꺼내기] (%s)" % [tool_id, board._roll_button.text.replace("\n", " ")])
+		expect(board._choice_overlay == null, "%s: 꺼내기 전에는 아무것도 놓여 있지 않다" % tool_id)
+		if tool_id == &"DICE_SODA":
+			expect(not board._stop_button.visible, "탄산캔: 꺼내기 전에는 [바로 따기]도 없다")
+		board._on_roll_pressed()
+		await process_frame
+		var control := board._choice_overlay as V140DirectControl
+		expect(control != null and control.on_board and control.tool_id == tool_id, "%s: 꺼내면 판 위에 놓인다" % tool_id)
+		expect(not board._needs_take_out(tool), "%s: 한 번 꺼내면 다시 꺼내지 않는다" % tool_id)
+		if control != null:
+			expect(control.mouse_filter == Control.MOUSE_FILTER_IGNORE and not control.get_children().any(func(n: Node) -> bool: return n is ColorRect), "%s: 화면을 어둡게 가리지 않는다" % tool_id)
+			for f: int in 30:
+				await process_frame
+			var center: Vector2 = control._panel.position + control._panel.size * 0.5
+			expect(center.distance_to(board._board_center()) < 80.0, "%s: 판 한가운데에 내려놓는다 (%s / %s)" % [tool_id, center, board._board_center()])
+			board._close_choice()
+			await process_frame
+			board._on_roll_pressed()
+			await process_frame
+			expect(board._choice_overlay is V140DirectControl, "%s: 닫았다가 다시 누르면 그 자리에서 다시 다룬다" % tool_id)
+		board.queue_free()
+		await process_frame

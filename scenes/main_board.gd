@@ -8036,10 +8036,12 @@ func _refresh_controls() -> void:
 		if tool is ToolSodaShake:
 			# 탄산캔 (1.4.0, B4): 흔들기 전에도 [바로 따기 2칸], 흔든 뒤에는 [따기 +N칸]
 			var soda: ToolSodaShake = tool as ToolSodaShake
-			var fresh: bool = not soda.has_pending_state() and not over and my_stop and not _roll_button.disabled \
+			var fresh: bool = not soda.has_pending_state() and not over and my_stop and not _roll_button.disabled and not _needs_take_out(soda) \
 					and (current_phase == TurnManager.State.PHASE_ROLL_WAIT or current_phase == TurnManager.State.PHASE_TURN_BEGIN)
 			_stop_button.visible = (can_stop and my_stop) or fresh
 			_stop_button.text = L10n.tf("따기 +%d칸", [soda.accumulated()]) if soda.has_pending_state() else L10n.tf("바로 따기 %d칸", [ToolSodaShake.BASE_STEPS])
+		if _choice_overlay is V140DirectControl:
+			_stop_button.visible = false  # 꺼내 놓은 1.4.0 도구는 제 자리의 [따기]·[멈추고 이동 확정]을 쓴다
 		_place_stop_beside_roll(_stop_button.visible)
 		_stop_button.disabled = not my_stop
 		_stop_button.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -8418,7 +8420,9 @@ func _roll_button_label(tool: BaseJudgmentTool) -> String:
 const TAKE_OUT_TOOLS: Array[StringName] = [&"DICE_HWATU", &"HOLDEM", &"SLOT_777", &"DICE_MAHJONG", &"DICE_TAROT", &"DICE_STOCK", &"DICE_OMIKUJI", &"DICE_ICECREAM", &"DICE_COOKIE", &"DICE_CAPSULE", &"DICE_SCRATCH", &"DICE_DARTS"]
 ## 꺼내 놓고 그 위에서 다루는 도구 (1.3.1): [꺼내기]를 누르면 판 위에 과녁·해적 통·룰렛 원판·리볼버가 위에서 쿵 떨어지고,
 ## 그다음 과녁 누르기·구멍 누르기·원판 돌리기·[발사]로 굴린다. 꺼내기 전에는 아무것도 놓여 있지 않다.
-const GATED_TAKE_OUT: Array[StringName] = [&"DICE_DARTS", &"DICE_PIRATE", &"LIFE_ROULETTE", &"REVOLVER"]
+## 1.4.0 도구(악어 룰렛·후쿠비키·탄산캔·노래방)도 [꺼내기]로 판 위에 내려놓은 뒤 이빨·손잡이·캔·마이크를 직접 다룬다.
+const GATED_TAKE_OUT: Array[StringName] = [&"DICE_DARTS", &"DICE_PIRATE", &"LIFE_ROULETTE", &"REVOLVER", &"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE"]
+const V140_TAKE_OUT: Array[StringName] = [&"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE"]
 var _taken_out_key: String = ""
 
 
@@ -8441,6 +8445,11 @@ func _take_out(tool: BaseJudgmentTool) -> void:
 		_act(&"proceed")
 	_taken_out_key = _take_out_key()
 	_refresh_all()
+	if V140_TAKE_OUT.has(tool.tool_id):
+		_open_v140_control(tool, true)  # 판 위에 내려놓고 그 자리에서 다룬다
+		if _choice_overlay is V140DirectControl:
+			_drop_in((_choice_overlay as V140DirectControl)._panel)
+		return
 	var dropped: Array[CanvasItem] = []
 	match tool.tool_id:
 		&"DICE_DARTS": dropped = [_dart_idle]
@@ -8766,6 +8775,9 @@ func _on_stop_pressed() -> void:
 	if _stop_button.disabled or _roll_pad.active or _is_bot_turn() or manager.is_game_over or manager.current_player_id() != _dock_owner():
 		return  # 리볼버가 철컥하는 연출 중(버튼 모양은 그대로 둔다)에는 정지를 받지 않는다
 	var tool: BaseJudgmentTool = state.tools[manager.current_player_id()]
+	if _needs_take_out(tool):
+		_take_out(tool)  # 꺼내기 전이면 먼저 판 위에 꺼내 놓는다
+		return
 	if tool is ToolSodaShake and not instant_roll_for_test:
 		_open_v140_control(tool)
 		if _choice_overlay is V140DirectControl: (_choice_overlay as V140DirectControl)._commit(&"stop", {})
@@ -11280,13 +11292,17 @@ func _v140_control_key() -> String:
 	return "%d:%d:%s" % [state.round_number, player, state.tools[player].tool_id]
 
 
-func _open_v140_control(tool: BaseJudgmentTool) -> void:
+func _open_v140_control(tool: BaseJudgmentTool, on_board: bool = true) -> void:
 	if _choice_overlay != null: return
 	var modal := V140DirectControl.new()
 	modal.name = "TargetChoiceOverlay"
+	modal.on_board = on_board  # 꺼낸 도구는 판 한가운데에 놓인다
+	modal.board_center = _board_center()
 	modal.turn_key = _v140_control_key()
 	modal.setup(tool.tool_id, tool.pressed if tool is ToolCrocRoulette else [], tool.accumulated if tool is ToolCrocRoulette else 0, {"shakes": tool.shakes} if tool is ToolSodaShake else {})
-	modal.canceled.connect(_close_choice)
+	modal.canceled.connect(func() -> void:
+		_close_choice()
+		_refresh_controls())  # 넣어 두면 보드의 [바로 따기]·[멈추기]가 돌아온다
 	modal.action_requested.connect(func(action: StringName, params: Dictionary) -> void:
 		if _choice_overlay != modal or modal.turn_key != _v140_control_key() or _ui_busy():
 			_close_choice()
@@ -11297,6 +11313,7 @@ func _open_v140_control(tool: BaseJudgmentTool) -> void:
 	add_child(modal)
 	_priority_modal(modal)
 	_refresh_tool_stage()
+	_refresh_controls()
 
 
 func _sync_v140_control() -> void:

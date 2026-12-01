@@ -39,6 +39,9 @@ var _return_clock := -1.0
 var _shakes := 0
 var _prop_button: Button
 var _tab_button: Button
+## 꺼내기(1.4.0): 화면을 어둡게 가리지 않고 판 위(board_center)에 내려놓은 채로 다룬다.
+var on_board := false
+var board_center := Vector2(INF, INF)
 
 func setup(id: StringName, pressed: Array = [], accumulated: int = 0, stage_state: Dictionary = {}) -> void:
 	tool_id = id
@@ -48,12 +51,15 @@ func setup(id: StringName, pressed: Array = [], accumulated: int = 0, stage_stat
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var dim := ColorRect.new()
-	dim.color = JudgmentTableStyle.DIM
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
+	if on_board:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE  # 판 위에 놓인 도구 밖은 그대로 보인다
+	else:
+		var dim := ColorRect.new()
+		dim.color = JudgmentTableStyle.DIM
+		dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		add_child(dim)
 	_panel = Panel.new()
-	_panel.add_theme_stylebox_override("panel", JudgmentTableStyle.surface())
+	_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new() if on_board else JudgmentTableStyle.surface())  # 꺼낸 도구는 창 없이 판 위에 놓인다
 	add_child(_panel)
 	view = V140ToolView.new()
 	_panel.add_child(view)
@@ -137,11 +143,15 @@ func _layout() -> void:
 	if view == null: return
 	_panel.size = Vector2(minf(size.x - 24, 960), minf(size.y - 24, 580))
 	_panel.position = (size - _panel.size) / 2
+	if on_board:
+		_panel.size = Vector2(minf(size.x - 24, 720), minf(size.y - 24, 440))
+		if board_center.is_finite():
+			_panel.position = (board_center - _panel.size / 2).clamp(Vector2(12, 12), size - _panel.size - Vector2(12, 12))
 	var controls_width := 220.0
 	var area := Vector2(_panel.size.x - controls_width - 32, _panel.size.y - 74)
 	var factor := minf(area.x / V140ToolView.SIZE.x, area.y / V140ToolView.SIZE.y)
 	if tool_id == &"DICE_CROC" and not revealing:
-		_input_size = 2.15 if factor >= 1.3 else 1.4
+		_input_size = 3.8 if on_board else (2.15 if factor >= 1.3 else 1.4)  # 판 위에서는 악어 머리 전체가 보이게
 		_camera.size = _input_size
 	view.scale = Vector2.ONE * factor
 	view.position = Vector2(16, 58) + (area - V140ToolView.SIZE * factor) / 2
