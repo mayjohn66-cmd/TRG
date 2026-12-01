@@ -1,0 +1,173 @@
+{
+  "date": "2026-12-01",
+  "generator": "built-in image_gen.imagegen; one call per sprite",
+  "style_references": [
+    "content_trickcal/illustrations/pawns/PAWN_DEFAULT.png",
+    "content_trickcal/illustrations/augments/pawns/TRPG_WARRIOR_V02.png"
+  ],
+  "common_prompt": "One isolated production 2D game token, thick clean warm dark outlines, polished bright cel shading, upper-left broad highlights, three-quarter isometric view, transparent alpha, no scene/UI/text/logos or external cast shadows, readable at48px.",
+  "runtime_processing": "Godot Image: alpha-bounds crop, Lanczos fit424px, centred512x512 RGBA. Original generated images preserved in output/v140-pawns-v01/source.",
+  "subjects": {
+    "SNACK_JELLY_BEAR": "Pink seated fruit gummy bear with chunky arms and feet",
+    "SNACK_DONUT": "Pink frosted ring donut with cream white icing squiggles, transparent hole",
+    "SNACK_PUDDING": "Yellow custard pudding with caramel top in a clear short fluted cup",
+    "SNACK_MACARON": "Single lavender macaron with thick ivory cream",
+    "TOY_DOMINO": "Upright ivory3|4 domino with seven pips and side thickness",
+    "TOY_BALL": "Lime-green bouncy ball with turquoise and yellow wrapping stripes",
+    "TOY_SPINNER": "Three-lobed turquoise fidget spinner, gold bearing rims and center",
+    "TOY_LEGO": "Single red2x2 toy brick with exactly four cylindrical studs"
+  },
+  "assets": [
+    {
+      "name": "SNACK_JELLY_BEAR",
+      "generated_file": "exec-fffc54df-9a8e-4a25-8d06-07a7b336f3e6.png",
+      "source_sha256": "6efc580bebfeeb63b99c984180aca82d87b46a664a2b6235c410e9b627de298f",
+      "runtime": "content_trickcal/illustrations/pawns/SNACK_JELLY_BEAR_V01.png",
+      "runtime_sha256": "9ecdf6bd557b53ab81167aabe3e462678d817896b5c6ebea3912c2bd4a5a76c9",
+      "png_bytes": 164599,
+      "exported_ctex_bytes": 41108,
+      "dimensions": [
+        512,
+        512
+      ],
+      "transparent": true,
+      "source_dimensions": [
+        1254,
+        1254
+      ]
+    },
+    {
+      "name": "SNACK_DONUT",
+      "generated_file": "exec-90ec56f1-639c-4dbb-a5a0-97c554461e7d.png",
+      "source_sha256": "e69871dda6f7ac8738dbd7fd6df293c9b07770ec4def1bfc5d5d7ebc84dac737",
+      "runtime": "content_trickcal/illustrations/pawns/SNACK_DONUT_V01.png",
+      "runtime_sha256": "0adf7bf95975a1665603600791fdab55c66856fca7373cc2285c52083c22c8e9",
+      "png_bytes": 203611,
+      "exported_ctex_bytes": 56700,
+      "dimensions": [
+        512,
+        512
+      ],
+      "transparent": true,
+      "source_dimensions": [
+        1254,
+        1254
+      ]
+    },
+    {
+      "name": "SNACK_PUDDING",
+      "generated_file": "exec-45f60d74-f7a9-46ec-86f4-daad87bf01c6.png",
+      "source_sha256": "da289144317f846b2cbdc80213f15e65618083eb709b3fbad770c6bff3f09048",
+      "runtime": "content_trickcal/illustrations/pawns/SNACK_PUDDING_V01.png",
+      "runtime_sha256": "a743c4fef39de535cb98b961ce508f07af284c56b43ce63151e2adaee281b2f4",
+      "png_bytes": 219133,
+      "exported_ctex_bytes": 53048,
+      "dimensions": [
+        512,
+        512
+      ],
+      "transparent": true,
+      "source_dimensions": [
+        1254,
+        1254
+      ]
+    },
+    {
+      "name": "SNACK_MACARON",
+      "generated_file": "exec-5c00b010-9225-4e88-8ccd-fe4022fcccb1.png",
+      "source_sha256": "6ae766d3bed17423daa3b19be177004fc1d3ac2201516db1049c2eb50fc46124",
+      "runtime": "content_trickcal/illustrations/pawns/SNACK_MACARON_V01.png",
+      "runtime_sha256": "3ee96f41d6258f8474db20f12c973f6221688916dfa19d04c3822e8104b8f6bf",
+      "png_bytes": 208575,
+      "exported_ctex_bytes": 44188,
+      "dimensions": [
+        512,
+        512
+      ],
+      "transparent": true,
+      "source_dimensions": [
+        1254,
+        1254
+      ]
+    },
+    {
+      "name": "TOY_DOMINO",
+      "generated_file": "exec-63178eff-50c4-4d04-9cf2-490319e7168b.png",
+      "source_sha256": "f9eb58ca1bcb9f0a8bc2123745843d099a712bf48f8afa072c9a92d6fbaab6df",
+      "runtime": "content_trickcal/illustrations/pawns/TOY_DOMINO_V01.png",
+      "runtime_sha256": "3c19ae76e4b767957a3e3a7eb0b32cc049871993adce907b78bda186cf949df0",
+      "png_bytes": 129701,
+      "exported_ctex_bytes": 26294,
+      "dimensions": [
+        512,
+        512
+      ],
+      "transparent": true,
+      "source_dimensions": [
+        1254,
+        1254
+      ]
+    },
+    {
+      "name": "TOY_BALL",
+      "generated_file": "exec-1493c04b-19dc-420a-97ca-ca895cf4ee99.png",
+      "source_sha256": "31f00b34be627fbde0b6f7d0e35819517f9a7483d415530f8e13781763aa26f9",
+      "runtime": "content_trickcal/illustrations/pawns/TOY_BALL_V01.png",
+      "runtime_sha256": "788b652989f082873cbb9fdd75f63341ae3b7d8fca54f6fe1028cd6afbc8d219",
+      "png_bytes": 193332,
+      "exported_ctex_bytes": 46408,
+      "dimensions": [
+        512,
+        512
+      ],
+      "transparent": true,
+      "source_dimensions": [
+        1254,
+        1254
+      ]
+    },
+    {
+      "name": "TOY_SPINNER",
+      "generated_file": "exec-c86f1a69-8be0-42ac-87e6-8a9f46dffb72.png",
+      "source_sha256": "c33e811e6821f6ca4ca4f5594b73a5310d9aab51407ea9362448502d25dfaf4d",
+      "runtime": "content_trickcal/illustrations/pawns/TOY_SPINNER_V01.png",
+      "runtime_sha256": "18de11dc0d27359cbfa64191c8ecac81c257d047707dc87027dd2ec30a1edfad",
+      "png_bytes": 191961,
+      "exported_ctex_bytes": 64458,
+      "dimensions": [
+        512,
+        512
+      ],
+      "transparent": true,
+      "source_dimensions": [
+        1330,
+        1182
+      ]
+    },
+    {
+      "name": "TOY_LEGO",
+      "generated_file": "exec-b83bde1c-d334-4d64-9d99-d6bff4e79e21.png",
+      "source_sha256": "36dc454d37fba03586bebc91d0edc2f7ad827e9290d8bb763dbebe7c83887f3a",
+      "runtime": "content_trickcal/illustrations/pawns/TOY_LEGO_V01.png",
+      "runtime_sha256": "bbb6ed4cacd85d60dd94624c799767d2b1e4beb9b4af08cbeb330c4454629dc5",
+      "png_bytes": 183311,
+      "exported_ctex_bytes": 50596,
+      "dimensions": [
+        512,
+        512
+      ],
+      "transparent": true,
+      "source_dimensions": [
+        1254,
+        1254
+      ]
+    }
+  ],
+  "exported_ctex_bytes_total": 382800,
+  "import": {
+    "mode": "lossy",
+    "quality": 0.85,
+    "mipmaps": true,
+    "alpha_border_fix": true
+  }
+}

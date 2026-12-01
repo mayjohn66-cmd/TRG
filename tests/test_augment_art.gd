@@ -24,6 +24,8 @@ func test_all_draft_icons_resolve_to_the_described_target() -> void:
 					relative = "pawns/MOB_KYUI_V01.png"
 				if subtype == GameEnums.PawnSubType.ODD_MELON:
 					relative = "pawns/ODD_MELON_V01.png"
+				if definition.payload in [GameEnums.PawnKind.SNACK, GameEnums.PawnKind.TOY]:
+					relative = "pawns/%s_V01.png" % GameEnums.PawnSubType.keys()[subtype]
 				if definition.payload == GameEnums.PawnKind.YUT:
 					relative = "pawns/YUT.png"
 				if definition.payload in [GameEnums.PawnKind.TRPG, GameEnums.PawnKind.COLLECTIBLE]:

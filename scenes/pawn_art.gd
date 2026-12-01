@@ -11,6 +11,17 @@ const TRPG_SPRITES: Dictionary = {
 	"TRPG_ARCHER": "res://content_trickcal/illustrations/augments/pawns/TRPG_ARCHER_V02.png",
 	"TRPG_ROGUE": "res://content_trickcal/illustrations/augments/pawns/TRPG_ROGUE_V02.png",
 }
+## Native generated 1.4 2D tokens; keep the original placeholders as fallbacks.
+const V140_SPRITES: Dictionary = {
+	"SNACK_JELLY_BEAR": ROOT + "SNACK_JELLY_BEAR_V01.png",
+	"SNACK_DONUT": ROOT + "SNACK_DONUT_V01.png",
+	"SNACK_PUDDING": ROOT + "SNACK_PUDDING_V01.png",
+	"SNACK_MACARON": ROOT + "SNACK_MACARON_V01.png",
+	"TOY_DOMINO": ROOT + "TOY_DOMINO_V01.png",
+	"TOY_BALL": ROOT + "TOY_BALL_V01.png",
+	"TOY_SPINNER": ROOT + "TOY_SPINNER_V01.png",
+	"TOY_LEGO": ROOT + "TOY_LEGO_V01.png",
+}
 static var _regions: Dictionary = {}
 
 
@@ -19,6 +30,8 @@ static func candidates(pawn: PlayerPawn) -> Array[String]:
 	if pawn.kind == GameEnums.PawnKind.BASIC:
 		return [BASIC_PATH]
 	var subtype: String = GameEnums.PawnSubType.keys()[pawn.sub_type()]
+	if V140_SPRITES.has(subtype):
+		paths.append(V140_SPRITES[subtype])
 	if TRPG_SPRITES.has(subtype):
 		paths.append(TRPG_SPRITES[subtype])
 	if subtype == "MOB_KYUI":
