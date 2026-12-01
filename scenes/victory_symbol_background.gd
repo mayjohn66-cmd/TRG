@@ -9,7 +9,7 @@ const KEYS: Dictionary = {
 	"FINISH":[],"LAW_01":[],"LAW_02":[],
 	"LAW_03":[],"LAW_04":["jackpot"],"LAW_05":["alchemy"],
 	"LAW_06":[],"LAW_07":[],"LAW_08":[],
-	"LAW_09":[],
+	"LAW_09":[],"LAW_10":[],
 }
 var theme_id := ""
 var _pattern: Stage

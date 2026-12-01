@@ -3364,23 +3364,40 @@ func _flash_screen(color: Color, seconds: float) -> void:
 
 ## 핵폭탄 폭발 (1.4.0): 하늘에서 섬광 기둥 → 버섯구름 링이 퍼진다.
 class NukeBlast extends Node2D:
+	const SECONDS: float = 1.15
 	var big: bool = false
 	var progress: float = 0.0:
 		set(value):
 			progress = value
 			queue_redraw()
 
+	## 예고 칸(big): 하늘에서 내리꽂는 빛기둥 → 불덩이 → 버섯구름. 앞뒤 칸: 불꽃 고리와 흙먼지.
 	func _draw() -> void:
 		var t: float = clampf(progress, 0.0, 1.0)
-		var column: float = 1.0 - smoothstep(0.0, 0.4, t)
-		if big and column > 0.0:
-			draw_rect(Rect2(-6.0, -260.0, 12.0, 260.0), Color(1.0, 0.95, 0.7, column))
-		var ring: float = smoothstep(0.1, 1.0, t)
-		var size: float = (46.0 if big else 30.0) * ring
-		draw_circle(Vector2.ZERO, size * 0.6, Color(1.0, 0.55, 0.15, 0.7 * (1.0 - ring)))
-		draw_arc(Vector2.ZERO, size, 0.0, TAU, 32, Color(1.0, 0.3, 0.1, 1.0 - ring), 5.0, true)
+		var fade: float = 1.0 - smoothstep(0.55, 1.0, t)
+		var grow: float = 1.0 - pow(1.0 - smoothstep(0.0, 0.45, t), 3.0)
+		var reach: float = 92.0 if big else 54.0
 		if big:
-			draw_circle(Vector2(0, -size * 0.9), size * 0.55, Color(0.5, 0.45, 0.42, 0.6 * (1.0 - ring)))
+			var column: float = 1.0 - smoothstep(0.05, 0.3, t)
+			if column > 0.0:
+				draw_rect(Rect2(-14.0, -420.0, 28.0, 420.0), Color(1.0, 0.97, 0.78, column))
+				draw_rect(Rect2(-5.0, -420.0, 10.0, 420.0), Color(1.0, 1.0, 1.0, column))
+		# 바닥 충격파 (보드 원근에 맞춰 납작한 타원)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.55))
+		draw_arc(Vector2.ZERO, reach * 1.25 * grow, 0.0, TAU, 48, Color(1.0, 0.35, 0.1, 0.9 * fade), 7.0, true)
+		draw_circle(Vector2.ZERO, reach * 0.9 * grow, Color(1.0, 0.55, 0.15, 0.55 * fade))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		# 불덩이
+		draw_circle(Vector2(0, -reach * 0.25 * grow), reach * 0.55 * grow, Color(1.0, 0.78, 0.3, 0.9 * fade))
+		draw_circle(Vector2(0, -reach * 0.25 * grow), reach * 0.3 * grow, Color(1.0, 0.97, 0.8, 0.95 * fade))
+		if big:  # 버섯구름: 기둥 + 위로 피어오르는 갓
+			var rise: float = smoothstep(0.15, 0.9, t)
+			var smoke := Color(0.42, 0.36, 0.34, 0.85 * fade)
+			draw_rect(Rect2(-reach * 0.16, -reach * (0.3 + 1.1 * rise), reach * 0.32, reach * 1.1 * rise), smoke)
+			var cap := Vector2(0, -reach * (0.4 + 1.25 * rise))
+			for offset: float in [-0.45, 0.0, 0.45]:
+				draw_circle(cap + Vector2(reach * offset, reach * 0.08 * absf(offset)), reach * (0.38 + 0.2 * rise) * rise, smoke)
+			draw_circle(cap + Vector2(0, -reach * 0.12), reach * 0.3 * rise, Color(1.0, 0.6, 0.25, 0.6 * fade))
 
 
 ## 핵폭탄 예고 표시: 바닥의 빨간 점과 퍼지는 경고 링 (그림 파일 없음).
@@ -9903,35 +9920,46 @@ func _on_passive_triggered(pawn_id: int, passive: StringName) -> void:
 
 ## 1.4.0 간식·미니 장난감 패시브 (V1_4 9.3·9.3-b): 배지와 함께 말 자리에서 짧은 모양 효과 [색, 소리, 모양].
 const V140_PASSIVE_FX: Dictionary = {
-	&"jelly_leap": [Color("f783ac"), &"hop", &"squash"], &"jelly_cushion": [Color("f783ac"), &"cover_drop", &"ring"],
-	&"sugar_coat": [Color("ffffff"), &"card_impact", &"shards"], &"pudding_awake": [Color("fcc419"), &"good", &"burst"],
-	&"macaron_push": [Color("faa2c1"), &"dash", &"ring"], &"domino_chain": [Color("f1f3f5"), &"slam", &"shards"],
-	&"ball_bounce": [Color("69db7c"), &"hop", &"squash"], &"spinner_boost": [Color("cc5de8"), &"warp", &"ring"],
-	&"lego_follow": [Color("fa5252"), &"toy_click", &"ring"],
+	&"jelly_leap": [Color("e64980"), &"hop", &"squash"], &"jelly_cushion": [Color("e64980"), &"cover_drop", &"ring"],
+	&"sugar_coat": [Color("f06595"), &"card_impact", &"shards"], &"pudding_awake": [Color("f59f00"), &"good", &"burst"],
+	&"macaron_push": [Color("d6336c"), &"dash", &"ring"], &"domino_chain": [Color("343a40"), &"slam", &"shards"],
+	&"ball_bounce": [Color("2f9e44"), &"hop", &"squash"], &"spinner_boost": [Color("ae3ec9"), &"warp", &"ring"],
+	&"lego_follow": [Color("e03131"), &"toy_click", &"ring"],
 }
 
 
+## 1.4.0 간식·미니 장난감 패시브: 말 자리에서 짧은 효과. 크림색 판 위에서도 보이게 진한 색 고리 2겹 + 파편, 말랑 계열은 찌그러지며 콩 튄다.
 func _play_v140_passive_fx(pawn_id: int, passive: StringName) -> void:
 	var view: Node2D = _pawn_views.get(pawn_id)
 	if view == null or not is_instance_valid(view):
 		return
 	var spec: Array = V140_PASSIVE_FX[passive]
-	var at: Vector2 = view.position + (_pawn_layer.position if _pawn_layer != null else Vector2.ZERO)
+	var color: Color = spec[0]
+	var at: Vector2 = view.position  # 고리·파편은 말과 같은 _pawn_layer 안 좌표다
 	Sfx.play(spec[1], -7.0)
 	match spec[2]:
 		&"ring":
-			_impact_ring(at, spec[0], 34.0)
+			_impact_ring(at, color, 52.0)
+			get_tree().create_timer(0.12 * _motion_pace()).timeout.connect(_impact_ring.bind(at, color, 36.0))
+			_burst_shards(at + Vector2(0, -14), color, 10)
 		&"shards":
-			_burst_shards(at + Vector2(0, -12), spec[0], 12)
+			_impact_ring(at, color, 44.0)
+			_burst_shards(at + Vector2(0, -14), color, 22)
 		&"burst":
-			_impact_ring(at, spec[0], 46.0)
-			_burst_shards(at + Vector2(0, -16), spec[0], 16)
-		&"squash":  # 말랑 찌그러졌다 튀어 오른다 (scale Y 0.72 → 1.25 → 1.0)
+			_impact_ring(at, color, 64.0)
+			get_tree().create_timer(0.12 * _motion_pace()).timeout.connect(_impact_ring.bind(at, color, 44.0))
+			_burst_shards(at + Vector2(0, -18), color, 26)
+		&"squash":  # 말랑 찌그러졌다 콩 튀어 오른다 (scale Y 0.6 → 1.35 → 1.0, 위로 18px)
+			_impact_ring(at, color, 46.0)
 			var base: Vector2 = view.scale
+			var home: Vector2 = view.position
+			var pace: float = _motion_pace()
 			var tween := view.create_tween()
-			tween.tween_property(view, "scale", Vector2(base.x * 1.15, base.y * 0.72), 0.08)
-			tween.tween_property(view, "scale", Vector2(base.x * 0.9, base.y * 1.25), 0.12)
-			tween.tween_property(view, "scale", base, 0.12)
+			tween.tween_property(view, "scale", Vector2(base.x * 1.25, base.y * 0.6), 0.09 * pace)
+			tween.tween_property(view, "scale", Vector2(base.x * 0.85, base.y * 1.35), 0.14 * pace)
+			tween.parallel().tween_property(view, "position", home + Vector2(0, -18), 0.14 * pace).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+			tween.tween_property(view, "scale", base, 0.18 * pace).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tween.parallel().tween_property(view, "position", home, 0.18 * pace).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 
 
 const CALLOUT_SECONDS: float = 1.3  ## 2026-11 납득 보강: 0.8 -> 1.3 (원인 문구를 읽을 시간)
@@ -13500,8 +13528,9 @@ func _on_event(kind: StringName, data: Dictionary) -> void:
 					blast.big = int(blast_tile) == int(data["tile"])
 					_pawn_layer.add_child(blast)
 					blast.position = _tile_center(int(blast_tile))
-					blast.create_tween().tween_property(blast, "progress", 1.0, 0.75)
-					blast.get_tree().create_timer(0.8).timeout.connect(blast.queue_free)
+					blast.z_index = 20  # 말 위로 피어오른다
+					blast.create_tween().tween_property(blast, "progress", 1.0, NukeBlast.SECONDS * _motion_pace())
+					blast.get_tree().create_timer(NukeBlast.SECONDS * _motion_pace() + 0.05).timeout.connect(blast.queue_free)
 				_flash_screen(Color(1.0, 0.85, 0.6), 0.35)
 			_refresh_structures()
 		&"shadow_split":  # 그림자 분신술 (1.4.0)

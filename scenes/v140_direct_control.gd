@@ -148,7 +148,8 @@ func _layout() -> void:
 		if board_center.is_finite():
 			_panel.position = (board_center - _panel.size / 2).clamp(Vector2(12, 12), size - _panel.size - Vector2(12, 12))
 	var controls_width := 220.0
-	var area := Vector2(_panel.size.x - controls_width - 32, _panel.size.y - 74)
+	var centered := on_board and revealing  # 판 위 결과: 버튼 줄이 빠지니 소품과 문구를 가운데로 모은다
+	var area := Vector2(_panel.size.x - (32.0 if centered else controls_width + 32), _panel.size.y - (124.0 if centered else 74.0))
 	var factor := minf(area.x / V140ToolView.SIZE.x, area.y / V140ToolView.SIZE.y)
 	if tool_id == &"DICE_CROC" and not revealing:
 		_input_size = 3.8 if on_board else (2.15 if factor >= 1.3 else 1.4)  # 판 위에서는 악어 머리 전체가 보이게
@@ -168,6 +169,9 @@ func _layout() -> void:
 		_stop.position.y = _panel.size.y - 140
 	_cancel.position = Vector2(x, _panel.size.y - (76 if tool_id == &"DICE_SODA" else 88))
 	if revealing: _caption.size.y = _panel.size.y - 84
+	if centered:
+		_caption.position = Vector2(16, view.position.y + V140ToolView.SIZE.y * factor + 4)
+		_caption.size = Vector2(_panel.size.x - 32, 52)
 	for button: Button in [_stop, _turn, _cancel]: button.size = Vector2(controls_width, 52)
 	_place_teeth()
 	_place_prop_buttons()
@@ -262,6 +266,7 @@ func _unlock() -> void:
 		&"DICE_FUKUBIKI": _caption.text = L10n.t("손잡이를 누르거나 시계 방향으로 돌리세요.")
 		&"DICE_SODA": _caption.text = L10n.tf("%d회 흔듦 · 누적 %d칸", [_shakes, ToolSodaShake.BASE_STEPS + ToolSodaShake.STEPS_PER_SHAKE * _shakes])
 		&"DICE_KARAOKE": _caption.text = L10n.t("마이크를 누르거나 노래 부르기를 선택하세요.")
+	if on_board and _title != null: _layout()  # 판 위에서 이어 다룰 때는 소품이 다시 버튼 옆으로
 
 
 func start_result(result: Dictionary, pace: float = 1.0) -> void:

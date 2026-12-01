@@ -87,6 +87,13 @@ func test_every_law_variant_is_complete() -> void:
 			VictoryLaw.preview_board = &""
 
 
+## 승리 컷신 테마가 있는 교칙은 배경 판화(VictorySymbolBackground.KEYS)도 있어야 한다 (1.4.0: LAW_10 컷신이 KEYS 누락으로 깨졌다).
+func test_every_victory_theme_has_a_symbol_background() -> void:
+	var keys: Dictionary = preload("res://scenes/victory_symbol_background.gd").KEYS
+	for law_id: String in preload("res://scenes/law_victory_theme.gd").THEMES:
+		check(keys.has(law_id), "%s 승리 컷신 배경 판화 목록" % law_id)
+
+
 ## 보드 id·보드별 분기는 BoardCatalog에만: 다른 코드가 보드 이름으로 갈라지면 새 보드를 만들 때 그곳을 놓친다.
 func test_no_board_ids_are_hardcoded_outside_the_catalog() -> void:
 	var offenders: PackedStringArray = []

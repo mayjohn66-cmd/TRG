@@ -234,7 +234,7 @@ func set_law_context(id: String, board_center: Vector2, avatar: StringName, winn
 	poster_ink.set_shader_parameter("paper_tone",Color(str(THEME.paper(id))))
 	poster_ink.set_shader_parameter("ink_tone",Color(str(THEME.of(id)["ink"])))
 	poster_ink.set_shader_parameter("scene_blend",0.70 if id!="FINISH" else 0.0)
-	if id in ["LAW_01","LAW_02","LAW_03","LAW_06","LAW_07","LAW_08","LAW_09"]: move_child(_prelude,_poster.get_index()+1)
+	if id in ["LAW_01","LAW_02","LAW_03","LAW_06","LAW_07","LAW_08","LAW_09","LAW_10"]: move_child(_prelude,_poster.get_index()+1)
 	_prelude.hide()
 	if id=="LAW_03":
 		_caption_panel=CAPTION_PANEL.new();add_child(_caption_panel)
@@ -677,6 +677,12 @@ func _layout_themed() -> void:
 		_headline_tail.add_theme_font_override("font",_headline.get_theme_font("font"))
 		_headline_tail.add_theme_font_size_override("font_size",_headline.get_theme_font_size("font_size"))
 		_headline_tail.add_theme_font_size_override("font_size",roundi(_headline.get_theme_font_size("font_size")*1.10))
+		# 아랫줄을 1.1배로 키워도 첫 줄 폭(_headline.size.x)을 넘지 않게 (예: LAW_10 "RASHOMON!"이 붉은 면으로 넘어가 글자가 묻혔다)
+		var tail_px := _headline_tail.get_theme_font_size("font_size")
+		var tail_font := _headline.get_theme_font("font")
+		while tail_px > 12 and tail_font.get_string_size(_headline_tail.text,HORIZONTAL_ALIGNMENT_LEFT,-1,tail_px).x > _headline.size.x:
+			tail_px -= 2
+		_headline_tail.add_theme_font_size_override("font_size",tail_px)
 		_headline_tail.add_theme_color_override("font_color",Color(str(comic["lower"])))
 		_headline_tail.add_theme_color_override("font_outline_color",_headline.get_theme_color("font_outline_color"))
 		_headline_tail.add_theme_constant_override("outline_size",_headline.get_theme_constant("outline_size"))
@@ -703,7 +709,7 @@ func _set_themed_time(t: float) -> void:
 		_prelude.set_scene_blend(0.70*_ease_out(_ramp(t,0.0,0.55)) if not before and law_id!="FINISH" else 0.0)
 		_prelude.set_backdrop_mix(_ease_out(_ramp(t,0.0,0.75)) if not before and law_id!="FINISH" else 0.0)
 		var carry := law_id=="LAW_05"
-		var dice_carry := law_id in ["FINISH","LAW_01","LAW_02","LAW_03","LAW_06","LAW_07","LAW_08","LAW_09"]
+		var dice_carry := law_id in ["FINISH","LAW_01","LAW_02","LAW_03","LAW_06","LAW_07","LAW_08","LAW_09","LAW_10"]
 		var overlap := PRELUDE.ALCHEMY.FADE_SECONDS if carry else 0.26
 		_prelude.visible = _intro_view>=0 or (not before and (dice_carry or t<overlap))
 		_prelude.modulate.a = 1.0-leave if dice_carry else 1.0
