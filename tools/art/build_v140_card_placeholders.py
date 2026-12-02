@@ -61,6 +61,25 @@ def card(name, size=(1448, 1086)):
                 d.ellipse([x + math.cos(a) * 110 - 120, cy + math.sin(a) * 70 - 90, x + math.cos(a) * 110 + 120, cy + math.sin(a) * 70 + 90], fill=hexc("dee2e6"))
             d.ellipse([x - 60, cy - 260, x + 60, cy - 140], fill=hexc("fd7e14"))
             d.rounded_rectangle([x - 70, cy - 140, x + 70, cy + 60], 30, fill=hexc("fd7e14"))
+    elif name == "TRP_12":  # 미믹 상자 (M6): 입을 쩍 벌린 보물상자 + 보라 이빨·혀
+        im, d = base(size, "2b1a4a", "7048e8")
+        d.rounded_rectangle([cx - 330, cy - 20, cx + 330, cy + 300], 30, fill=hexc("b0712f"), outline=ink, width=12)
+        d.polygon([(cx - 330, cy - 20), (cx + 330, cy - 20), (cx + 290, cy - 330), (cx - 290, cy - 330)], fill=hexc("c98a3f"), outline=ink)
+        d.rectangle([cx - 330, cy - 40, cx + 330, cy + 10], fill=hexc("3b1f0f"))
+        for k in range(8):
+            x = cx - 300 + k * 85
+            d.polygon([(x, cy - 30), (x + 40, cy + 70), (x + 80, cy - 30)], fill=hexc("f8f9fa"), outline=ink)
+            d.polygon([(x, cy - 45), (x + 40, cy - 140), (x + 80, cy - 45)], fill=hexc("f8f9fa"), outline=ink)
+        d.ellipse([cx - 120, cy - 10, cx + 120, cy + 120], fill=hexc("e64980"))
+        d.rectangle([cx - 40, cy + 120, cx + 40, cy + 200], fill=hexc("ffd43b"), outline=ink, width=8)
+    elif name == "TRP_13":  # 전기자석파 (M6): 노란 번개 링이 감싼 말
+        im, d = base(size, "1b1f3b", "f59f00")
+        for k in range(3):
+            r = 200 + k * 110
+            d.ellipse([cx - r, cy - r * 0.6, cx + r, cy + r * 0.6], outline=hexc("ffe066"), width=14)
+        d.ellipse([cx - 70, cy - 260, cx + 70, cy - 120], fill=hexc("f8f9fa"), outline=ink, width=8)
+        d.polygon([(cx - 110, cy + 120), (cx + 110, cy + 120), (cx + 50, cy - 130), (cx - 50, cy - 130)], fill=hexc("f8f9fa"), outline=ink)
+        d.polygon([(cx + 260, cy - 380), (cx + 120, cy - 120), (cx + 220, cy - 120), (cx + 80, cy + 140), (cx + 330, cy - 200), (cx + 230, cy - 200), (cx + 340, cy - 380)], fill=hexc("ffd43b"), outline=ink)
     else:  # ACT_36 핵폭탄: 빨간 레이저 조준점과 경고 링
         im, d = base(size, "2b0a0a", "c92a2a")
         for k in range(4):
@@ -100,8 +119,12 @@ def super_art(name, size=(1254, 1254)):
 
 
 if __name__ == "__main__":
-    for name in ["CNT_16", "TRP_11", "ACT_28", "ACT_31", "ACT_32", "ACT_36"]:
-        card(name).save("assets/cards/%s.png" % name)
+    import sys
+    wanted = sys.argv[1:]  # 이름을 주면 그것만 만든다 (아트 AI가 덮어쓴 그림을 다시 덮지 않게)
+    for name in ["CNT_16", "TRP_11", "TRP_12", "TRP_13", "ACT_28", "ACT_31", "ACT_32", "ACT_36"]:
+        if not wanted or name in wanted:
+            card(name).save("assets/cards/%s.png" % name)
     for name in ["SUPER_20", "SUPER_21"]:
-        super_art(name).save("content_trickcal/illustrations/augments/%s.png" % name)
+        if not wanted or name in wanted:
+            super_art(name).save("content_trickcal/illustrations/augments/%s.png" % name)
     print("ok")

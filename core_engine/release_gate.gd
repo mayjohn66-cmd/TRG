@@ -20,7 +20,7 @@ const TOOL_SINCE: Dictionary = {
 ## 생떼 카드별 공개 버전 (덱 구성·카드 패키지·도감에서 그 버전 전에는 빠진다).
 const CARD_SINCE: Dictionary = {
 	&"ACT_28": "1.4.0", &"ACT_31": "1.4.0", &"ACT_32": "1.4.0", &"ACT_36": "1.4.0",
-	&"CNT_16": "1.4.0", &"TRP_11": "1.4.0",
+	&"CNT_16": "1.4.0", &"TRP_11": "1.4.0", &"TRP_12": "1.4.0", &"TRP_13": "1.4.0",
 	&"ACT_09A": "1.4.0", &"ACT_09B": "1.4.0", &"ACT_09C": "1.4.0", &"ACT_09D": "1.4.0", &"ACT_09E": "1.4.0", &"ACT_09F": "1.4.0",
 	&"SUM_05": "1.4.0",
 }
@@ -33,6 +33,7 @@ const CARD_UNTIL: Dictionary = {
 const AUGMENT_SINCE: Dictionary = {
 	&"SUPER_20": "1.4.0", &"SUPER_21": "1.4.0",
 	&"AUG_LAW_10": "1.4.0",  # 5중 나생문 (M5)
+	&"AUG_INST_RELOAD": "1.4.0", &"AUG_INST_MOBILIZE": "1.4.0",  # 리로딩·총동원령 (M6)
 }
 
 ## 기물 계열별 공개 버전 (그 계열의 진화 증강 전부).

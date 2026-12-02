@@ -17,6 +17,8 @@ static func create(attachment_id: String) -> TileAttachment:
 		"TRP_09": return TrapSugarcane.new()
 		"TRP_10": return TrapUrchin.new()
 		"TRP_11": return TrapReverse.new()
+		"TRP_12": return TrapMimic.new()
+		"TRP_13": return TrapMagnet.new()
 		"TRP_C01": return TrapIsland.new()
 		"TRP_C02": return TrapJumpPad.new()
 		"TRP_C03": return TrapToll.new()

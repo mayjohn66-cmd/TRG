@@ -1294,6 +1294,17 @@ func undo_attack(entry: Dictionary) -> void:
 		banned_turns[victim] = int(effects["ban"])
 	if effects.has("hack"):
 		hacked_turns[victim] = int(effects["hack"])
+	if effects.has("roll_penalty"):  # 전기자석파 (1.4.0 M6): 다음 굴림 -2칸을 되돌린다
+		if int(effects["roll_penalty"]) > 0:
+			roll_penalty[victim] = int(effects["roll_penalty"])
+		else:
+			roll_penalty.erase(victim)
+	if effects.has("reward"):  # 미믹 상자 (1.4.0 M6): 막았으면 설치자가 받은 카드를 덱 맨 밑으로 회수한다
+		var attacker_id: int = int(entry.get("attacker", -1))
+		var reward: StringName = StringName(effects["reward"])
+		if attacker_id >= 1 and (hands.get(attacker_id, []) as Array).has(reward):
+			(hands[attacker_id] as Array).erase(reward)
+			card_deck.push_front(reward)
 	if effects.has("burned"):  # 서버 롤백 (1.4.0): 덱 맨 밑으로 간 카드를 손패로 되돌린다
 		var burned: StringName = StringName(effects["burned"])
 		var at: int = card_deck.find(burned)

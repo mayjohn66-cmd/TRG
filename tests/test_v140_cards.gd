@@ -313,3 +313,93 @@ func test_random_start_tool_rule() -> void:
 	var off := GameState.new()
 	off.setup([1, 2] as Array[int], 41)
 	check(off.start_tools.is_empty() and (off.tools[1] as BaseJudgmentTool).tool_id == &"D6", "끄면 모두 D6")
+
+
+## M6 (10.8 M1~M4): 미믹 상자는 딱 멈출 때만 덩어리째 사출 + 설치자 카드 1장, 방어하면 카드도 회수 / 전기자석파는 강제 정지 + 다음 굴림 -2 (합산).
+func test_mimic_chest_and_thunder_wave() -> void:
+	for id: StringName in [&"TRP_12", &"TRP_13"]:
+		check(CardRegistry.DECK_COMPOSITION.get(id, 0) == 2 and CardRegistry.get_card(id) != null, "%s 2장" % id)
+		check_eq(str(ReleaseGate.CARD_SINCE.get(id, "")), "1.4.0", "%s는 1.4.0 공개" % id)
+	var state := make_state(2, 3)
+	place(state, 21, 5, [4])
+	state.place_attachment(7, TrapMimic.new(1))
+	move(state, 21, 3)
+	check(state.get_pawn(21).current_tile_idx == 8 and state.board.get_tile(7).has_trap(), "지나가면 안전 (미믹은 그대로)")
+	place(state, 21, 5, [4])
+	var hand_before: int = (state.hands[1] as Array).size()
+	move(state, 21, 2)
+	check(not state.get_pawn(21).has_left_start, "딱 멈추면 출발선으로 사출")
+	check_eq((state.hands[1] as Array).size(), hand_before + 1, "설치자 카드 1장")
+	check(not state.board.get_tile(7).has_trap(), "1회 후 사라진다")
+	place(state, 11, 5, [4])
+	state.place_attachment(7, TrapMimic.new(1))
+	move(state, 11, 2)
+	check(state.get_pawn(11).has_left_start and state.board.get_tile(7).has_trap(), "설치자 자신의 말은 안전")
+	# 방어하면 설치자 카드도 없다 (도굴꾼으로 막기)
+	var guard := make_state(2, 4)
+	place(guard, 21, 5, [4])
+	guard.place_attachment(7, TrapMimic.new(1))
+	(guard.hands[2] as Array).clear()
+	(guard.hands[2] as Array).append(&"CNT_07")
+	(guard.hands[1] as Array).clear()
+	move(guard, 21, 2)
+	check_eq((guard.hands[1] as Array).size(), 1, "걸리면 설치자 카드 1장")
+	var attacks: Array[Dictionary] = CardCounter.open_attacks(guard, 2, &"CNT_07")
+	check_eq(attacks.size(), 1, "미믹에 함정 방어를 낼 수 있다")
+	if not attacks.is_empty():
+		check(exec(guard, CounterCommand.new(2, &"CNT_07", int(attacks[0]["id"]))), "도굴꾼 발동")
+		check(guard.get_pawn(21).has_left_start and guard.get_pawn(21).current_tile_idx == 7, "막으면 사출이 되돌려진다")
+		check(not (guard.hands[1] as Array).has(&"") and (guard.hands[1] as Array).size() == 0, "막으면 설치자 카드도 회수 (%s)" % str(guard.hands[1]))
+	# 전기자석파
+	var zap := make_state(2, 5)
+	place(zap, 21, 5, [4])
+	zap.place_attachment(7, TrapMagnet.new(1))
+	zap.roll_penalty[2] = 1  # 메죵 -1이 먼저 걸려 있었다
+	var report: MoveReport = move(zap, 21, 5)
+	check(report.stopped_early and zap.get_pawn(21).current_tile_idx == 7, "지나가도 그 칸에 강제 정지")
+	check_eq(int(zap.roll_penalty.get(2, 0)), 3, "다음 굴림 -2 (메죵 -1과 합산)")
+	check(not zap.board.get_tile(7).has_trap(), "1회 후 사라진다")
+	place(zap, 21, 5, [4])
+	zap.get_pawn(21).ward = true
+	zap.place_attachment(7, TrapMagnet.new(1))
+	zap.roll_penalty.erase(2)
+	move(zap, 21, 5)
+	check(zap.get_pawn(21).current_tile_idx == 10 and not zap.roll_penalty.has(2), "1회 보호막이 막는다")
+
+
+## M6 (7.0 · 10.8 N1~N3): 리로딩은 손패 전부를 덱 밑으로 → 같은 장수 새로 / 총동원령은 대기 말 2개를 2·3번 칸 + 도착 뒤 보호막.
+func test_reload_and_mobilize() -> void:
+	var state := make_state(2, 7)
+	for id: StringName in [UtilityAugments.RELOAD, UtilityAugments.MOBILIZE]:
+		check(AugmentRegistry.get_def(id) != null, "%s 증강 등록" % id)
+		check_eq(str(ReleaseGate.AUGMENT_SINCE.get(id, "")), "1.4.0", "%s는 1.4.0 공개" % id)
+		check_eq(AugmentRegistry.get_def(id).display_group(), &"instant", "%s는 [즉발 발동]" % id)
+	var hand: Array = state.hands[1]
+	hand.clear()
+	hand.append_array([&"JNK_CUKE", &"ACT_01", &"TRP_06"])
+	var deck_before: int = state.card_deck.size()
+	check(UtilityAugments.is_available(UtilityAugments.RELOAD, state, 1), "손패가 있으면 리로딩 후보")
+	UtilityAugments.apply(UtilityAugments.RELOAD, state, 1)
+	check_eq(hand.size(), 3, "버린 3장만큼 새로 뽑는다")
+	check(not hand.has(&"JNK_CUKE"), "오이도 함께 바뀐다")
+	check_eq(state.card_deck.size(), deck_before + 2 - 3, "오이는 덱에 넣지 않는다 (2장만 덱 밑으로, 3장 뽑음)")
+	hand.clear()
+	check(not UtilityAugments.is_available(UtilityAugments.RELOAD, state, 1), "손패 0장이면 후보에서 빠진다")
+	# 총동원령
+	place(state, 21, 3, [2])
+	check(UtilityAugments.is_available(UtilityAugments.MOBILIZE, state, 1), "대기 말이 있으면 후보")
+	UtilityAugments.apply(UtilityAugments.MOBILIZE, state, 1)
+	var first: PlayerPawn = state.get_pawn(11)
+	var second: PlayerPawn = state.get_pawn(12)
+	check(first.current_tile_idx == 2 and second.current_tile_idx == 3, "낮은 번호 말부터 2·3번 칸 (%d, %d)" % [first.current_tile_idx, second.current_tile_idx])
+	check(first.ward and second.ward, "출격한 말에 1회 보호막")
+	check(not state.get_pawn(21).has_left_start, "도착 칸의 적은 잡힌다")
+	var trap := make_state(2, 8)
+	trap.place_attachment(2, TrapMimic.new(2))
+	UtilityAugments.apply(UtilityAugments.MOBILIZE, trap, 1)
+	check(not trap.get_pawn(11).has_left_start and not trap.get_pawn(11).ward, "도착 칸 함정에 걸린 말은 보호막을 받지 못한다 (N1)")
+	check(trap.get_pawn(12).ward, "살아남은 말은 보호막")
+	for pawn: PlayerPawn in trap.pawns_of(1):
+		pawn.has_left_start = true
+		pawn.current_tile_idx = 10
+	check(not UtilityAugments.is_available(UtilityAugments.MOBILIZE, trap, 1), "대기 말이 없으면 후보에서 빠진다")

@@ -77,7 +77,7 @@ func display_group() -> StringName:
 			match StringName(str(payload)):
 				UtilityAugments.MOVE_PLUS, UtilityAugments.HAND_EXPAND, UtilityAugments.LUCKY_DICE, UtilityAugments.EXTRA_TURN, UtilityAugments.DRIFT, UtilityAugments.FULL_POWER:
 					return &"passive"
-				UtilityAugments.TRAP_CLEAR1, UtilityAugments.CATCH_UP, UtilityAugments.SHORTEN_GOAL, UtilityAugments.REROLL_ALL_AUG:
+				UtilityAugments.TRAP_CLEAR1, UtilityAugments.CATCH_UP, UtilityAugments.SHORTEN_GOAL, UtilityAugments.REROLL_ALL_AUG, UtilityAugments.RELOAD, UtilityAugments.MOBILIZE:
 					return &"instant"
 				UtilityAugments.CARD_PACK2:
 					return &"card"

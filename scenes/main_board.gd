@@ -1677,6 +1677,18 @@ func _bind_state() -> void:
 			_fx_hint_bonus = maxf(_fx_hint_bonus, 0.4)
 			if id == "TRP_11":
 				_fx_when_announced(_play_v140_cutin.bind(&"reverse", L10n.t("남은 이동이 거꾸로!")))
+			if id == "TRP_12":  # 미믹 상자 (1.4.0 M6): 상자가 쩍 벌어지며 보라 이빨
+				_fx_when_announced(func() -> void:
+					Sfx.play(&"slam", -3.0)
+					_impact_ring(trap_pos, Color("7048e8"), 70.0)
+					_burst_shards(trap_pos + Vector2(0, -16), Color("e64980"), 20)
+					_floating_badge(trap_pos + (_pawn_layer.position if _pawn_layer != null else Vector2.ZERO) + Vector2(0, -52), L10n.t("미믹이었다!"), Color("b197fc"), 28))
+			elif id == "TRP_13":  # 전기자석파 (1.4.0 M6): 노란 번개 링 + 다음 굴림 -2
+				_fx_when_announced(func() -> void:
+					Sfx.play(&"warp", -4.0)
+					_impact_ring(trap_pos, Color("f59f00"), 56.0)
+					get_tree().create_timer(0.12 * _motion_pace()).timeout.connect(_impact_ring.bind(trap_pos, Color("f59f00"), 40.0))
+					_floating_badge(trap_pos + (_pawn_layer.position if _pawn_layer != null else Vector2.ZERO) + Vector2(0, -52), L10n.tf("찌릿! 다음 굴림 -%d", [CardRegistry.param(&"TRP_13", TrapMagnet.PENALTY)]), Color("ffd43b"), 28))
 			_fx_when_announced(func() -> void:
 				if id != "TRP_09":
 					Sfx.play(&"trap")
@@ -3157,12 +3169,14 @@ func _refresh_tiles() -> void:
 			rebuild_batch = true
 		var has_trap: bool = false
 		var trap_icon: Texture2D = null
+		var disguised: bool = false  # 미믹 상자(TRP_12): 보급 상자로 보이니 함정 깜빡임도 없다
 		for attachment: TileAttachment in tile.attachments:
 			if _structure_kind(attachment) != &"":
 				tips.append("\n".join(_attachment_tip_lines(attachment)))
 				continue
 			if attachment.attachment_id.begins_with("TRP"):
 				has_trap = true
+				disguised = _mimic_disguised(attachment)
 				trap_icon = _trap_icon(attachment)
 				tips.append(_trap_tooltip(attachment))
 			elif attachment.attachment_id == "HOTEL":
@@ -3173,9 +3187,9 @@ func _refresh_tiles() -> void:
 			tips.append("당겨진 결승선 (템포 업): 여기 들어서면 완주")
 		var shown_trap: bool = has_trap and not _trap_pending.has(index)
 		tile_view.set_trap(shown_trap, trap_icon)
-		if shown_trap and not _trap_tiles.has(index):
+		if shown_trap and not disguised and not _trap_tiles.has(index):
 			_trap_tiles.append(index)
-		elif not shown_trap:
+		elif not shown_trap or disguised:
 			_trap_tiles.erase(index)
 		tile_view.tooltip_text = "\n".join(tips)
 		var mark: Label = _tile_marks[index]
@@ -3435,6 +3449,8 @@ func _update_trap_pulse(delta: float) -> void:
 func _trap_tooltip(attachment: TileAttachment) -> String:
 	if SuperStatus.blind_active(state):
 		return "[? 수상한 함정]"  # 눈먼 자의 도시: 설치한 사람도 알 수 없다
+	if _mimic_disguised(attachment):
+		return "[보급 상자] 멈추면 무언가 들어 있을 것 같다…"  # 미믹 상자: 함정 공개 규칙이어도 위장
 	if not attachment.is_hidden_trap or attachment.always_revealed or (_trap_known(attachment) and attachment.owner_id != local_player_id):
 		return "[함정] %s (설치: %s)" % [_attachment_name(attachment.attachment_id), _player_name(attachment.owner_id)]  # 코너 함정·공개 규칙
 	if _trap_known(attachment):
@@ -3451,8 +3467,18 @@ func _trap_known(attachment: TileAttachment, hide_identity: bool = true) -> bool
 	return (ai_mode or net != null) and attachment.owner_id == local_player_id
 
 
+## 미믹 상자(TRP_12, 1.4.0 M6 · 10.8 M3): 설치자가 아닌 화면에는 함정 공개 규칙이어도 보급 상자로 위장한다.
+## 설치자 본인(혼자 보는 화면)에게는 보라 함정 마크. 핫시트처럼 화면을 같이 보면 모두에게 보급 상자다. 눈먼 자의 도시가 먼저다.
+func _mimic_disguised(attachment: TileAttachment) -> bool:
+	if attachment.attachment_id != TrapMimic.ID or (state != null and SuperStatus.blind_active(state)):
+		return false
+	return not ((ai_mode or net != null) and attachment.owner_id == local_player_id)
+
+
 ## 함정 타일에 붙일 그림: 정체를 모르는 함정은 물음표.
 func _trap_icon(attachment: TileAttachment) -> Texture2D:
+	if _mimic_disguised(attachment):
+		return TextureCache.fetch("res://assets/board/traps/SUPPLY_BOX.png")
 	var key: String = attachment.attachment_id if _trap_known(attachment, _blind_board_visible()) else "HIDDEN"
 	var icon: Texture2D = TextureCache.fetch("res://assets/board/traps/%s.png" % key)
 	return icon if icon != null else TextureCache.fetch("res://assets/board/traps/HIDDEN.png")
@@ -5146,7 +5172,7 @@ func _refresh_players() -> void:
 
 ## [범용] 증강을 고른 순간 보드 위에 무슨 일이 일어났는지 짧은 콜아웃으로 알린다 (함정 철거·보호막·순보·결승선 단축·재추첨 등).
 func _on_utility_picked(player_id: int, augment_id: StringName) -> void:
-	if not UtilityAugments.NEW_IDS.has(augment_id) or state == null:
+	if not (UtilityAugments.NEW_IDS.has(augment_id) or augment_id in [UtilityAugments.RELOAD, UtilityAugments.MOBILIZE]) or state == null:
 		return
 	var text: String = str(UtilityAugments.CALLOUTS.get(augment_id, ""))
 	var layer: Vector2 = _pawn_layer.position if _pawn_layer != null else Vector2.ZERO
@@ -5156,6 +5182,17 @@ func _on_utility_picked(player_id: int, augment_id: StringName) -> void:
 	for entry: Dictionary in fx_list:
 		if entry.get("kind", "") == "shield":
 			_refresh_pawn_protection(int(entry["pawn_id"]))
+		if entry.get("kind", "") == "reload":  # 리로딩 (1.4.0 M6): "리로딩! N장 교체!"
+			text = L10n.tf("리로딩! %d장 교체!", [int(entry["count"])])
+			Sfx.play(&"card_impact", -6.0)
+		if entry.get("kind", "") == "mobilize":  # 총동원령 (1.4.0 M6): 출격한 말 둘레에 청록 보호막 링
+			_refresh_pawns()
+			for id: Variant in entry["pawns"]:
+				_refresh_pawn_protection(int(id))
+				var launched: PlayerPawn = state.get_pawn(int(id))
+				if launched != null and launched.has_left_start and _fx_on():
+					_impact_ring(_tile_center(launched.current_tile_idx), Color("38d9a9"), 44.0)
+			Sfx.play(&"good", -5.0)
 		if entry.has("tile"):
 			at = layer + _tile_center(int(entry["tile"])) + Vector2(0, -40)
 		elif entry.has("pawn_id"):
@@ -7158,6 +7195,9 @@ func _attachment_tip_lines(attachment: TileAttachment) -> Array[String]:
 		kind = "설치물"
 	elif _structure_kind(attachment) == &"syrup":
 		kind = "함정"
+	if _mimic_disguised(attachment):
+		var box_lines: Array[String] = ["[보급 상자]", "멈추면 무언가 들어 있을 것 같다…"]
+		return box_lines
 	var known: bool = id == "HOTEL" or _trap_known(attachment)
 	var title: String = "[%s] %s  (설치: %s)" % [kind, _attachment_name(id), _player_name(attachment.owner_id)] if known else "[? 수상한 함정]  (설치: %s)" % _player_name(attachment.owner_id)
 	var effect: String = "직접 밟거나 해체하기 전까지 정체를 알 수 없습니다!"
@@ -14239,6 +14279,8 @@ func _attachment_name(attachment_id: String) -> String:
 		"TRP_C03": return "지나가는 상인"
 		"TRP_10": return "뾰족한 성게"
 		"TRP_11": return "역주행 표지판"
+		"TRP_12": return "미믹 상자"
+		"TRP_13": return "전기자석파"
 		"TRP_C05": return "이프리트의 분노"
 		"TRP_C04": return "물의 세례를 받아라"
 		"TRP_CUKE": return "오이"

@@ -138,7 +138,7 @@ static func score_augment(state: GameState, player_id: int, definition: AugmentD
 		GameEnums.AugmentCategory.SUPER_GAMBLE:
 			return super_augment_score(definition.payload)
 		GameEnums.AugmentCategory.UTILITY:
-			if UtilityAugments.NEW_IDS.has(definition.payload):
+			if UtilityAugments.NEW_IDS.has(definition.payload) or definition.payload in [UtilityAugments.RELOAD, UtilityAugments.MOBILIZE]:
 				return utility_score(state, player_id, definition.payload)
 			# 필살기를 이미 쓴 기물이 있으면 리필·변이가 이득이다
 			var spent: bool = state.pawns_of(player_id).any(func(pawn: PlayerPawn) -> bool: return pawn.skill_used and not pawn.is_finished)
@@ -171,6 +171,11 @@ static func utility_score(state: GameState, player_id: int, effect: StringName) 
 			return 66.0
 		UtilityAugments.FULL_POWER:
 			return 60.0
+		UtilityAugments.RELOAD:  # 손패에 오이나 못 쓰는 카드가 많을수록
+			var junk: int = (state.hands[player_id] as Array).count(&"JNK_CUKE")
+			return 40.0 + 10.0 * junk
+		UtilityAugments.MOBILIZE:
+			return 50.0 + 12.0 * UtilityAugments.mobilize_pawns(state, player_id).size()
 		UtilityAugments.BOUNTY:
 			return 58.0
 		UtilityAugments.LUCKY_DICE:
