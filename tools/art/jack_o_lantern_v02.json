@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-02",
+  "intent": "User replaces orb-like gathering with one pumpkin carved feature by feature, then ignited and printed.",
+  "generator": "native image_gen edit",
+  "source": "exec-38bb2f89-eb67-4be3-913e-3e45d342286e.png",
+  "source_dimensions": [
+    1254,
+    1254
+  ],
+  "source_sha256": "e5663e4479012a9c1b1c4dadae2835fa9edfd440e6227a7ce7981f93b8263602",
+  "reference": "assets/fx/jack_o_lantern/v01/lantern.png",
+  "prompt": "Remove only carved eyes and mouth and dark rims; restore continuous orange skin. Preserve the exact pumpkin silhouette, stem, vine, lighting, palette and transparent framing.",
+  "normalization": "Uncarved alpha bounds registered to reference alpha bounds (23,40,473,419) on512 RGBA canvas. Original retained.",
+  "technical_mask": "Source pale-yellow opening pixels, largest connected component per facial feature; R=left eye, G=right eye, B=mouth; 12px dilation for carved rims; A=opening itself. No skin highlights. Lossless import, alpha-border fix disabled.",
+  "assets": [
+    {
+      "path": "assets/fx/jack_o_lantern/v02/uncarved.png",
+      "dimensions": [
+        512,
+        512
+      ],
+      "png_bytes": 176722,
+      "runtime_ctex_bytes": 42480,
+      "sha256": "18e7a5bb4d78181b0f391f75ad1d192d684ea15f12c41bd5fe56d4525c28a37b"
+    },
+    {
+      "path": "assets/fx/jack_o_lantern/v02/carve_mask.png",
+      "dimensions": [
+        512,
+        512
+      ],
+      "png_bytes": 4796,
+      "runtime_ctex_bytes": 1926,
+      "sha256": "7072eda75857a5675463af0bf232d330ff356e6a669a2613e62393275709b0ce"
+    }
+  ],
+  "additional_runtime_ctex_bytes": 44406
+}

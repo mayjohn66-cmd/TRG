@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-02",
+  "generator": "native image_gen",
+  "assets": [
+    {
+      "source": "exec-aa6eae0e-d0e4-4faa-8970-6ab312128d32.png",
+      "source_sha256": "0f7bde204e12f84f17e8df052fb55787029be8d5ce93b329b6862890720b2081",
+      "source_dimensions": [
+        1312,
+        1199
+      ],
+      "prompt": "Closed crimson iron double gate with integrated oni face and curved tiled canopy, bold dark outline, transparent front view.",
+      "runtime": "assets/fx/rashomon/v01/gate.png",
+      "runtime_sha256": "9f8ba9e2fc5ed81121aa8c38dea71321ba08667540750091b41228062d93d051",
+      "dimensions": [
+        512,
+        512
+      ],
+      "png_bytes": 355688,
+      "exported_ctex_bytes": 115876
+    },
+    {
+      "source": "exec-af14fd76-5496-48c9-a1dd-e7ce4597b966.png",
+      "source_sha256": "57eed6a7b8f626903f288add592bda835e12c459f725372a545aebad6c4778bb",
+      "source_dimensions": [
+        2172,
+        724
+      ],
+      "prompt": "Flattened red sumi-ink ground seal, organic brush grain and small perimeter ticks, no pentagram/runes/neon/text.",
+      "runtime": "assets/fx/rashomon/v01/ink_seal.png",
+      "runtime_sha256": "0b71843c9034ab6e2767f190e7fda9db7baded997923121a3aa854b354ba957a",
+      "dimensions": [
+        512,
+        192
+      ],
+      "png_bytes": 64031,
+      "exported_ctex_bytes": 38564
+    }
+  ],
+  "normalization": "Alpha-cropped with aspect preserved, fitted within480 on512RGBA gate canvas; seal fitted within480x160 on512x192RGBA. No redraw.",
+  "import": "lossy .85 + mipmaps + alpha-border,512px cap",
+  "runtime": "one gate texture reused five times, seal once; existing appropriate ground dust/energy brush; no new model",
+  "behavior": "gates remain after successful defense; incoming beam reflects and breaks; identical gates reframe into same-pose print",
+  "total_ctex_bytes": 154440
+}
