@@ -112,10 +112,10 @@ func test_augment_pool_has_all_four_categories() -> void:
 	for def: AugmentDef in AugmentRegistry.all():
 		counts[def.category] = int(counts.get(def.category, 0)) + 1
 	check_eq(counts[GameEnums.AugmentCategory.PAWN_EVOLUTION], 40, "기물 지급: 미니 장난감 4 · 간식 4 (1.4.0) + 윷 1 + 체스 4 + 장기 4 + 모노폴리 4 + 바둑 2 + 쇼기 4 + 아케이드 7 + TRPG 4 + 수집품 2")
-	check_eq(counts[GameEnums.AugmentCategory.TOOL_SWAP], 24, "판정 도구 교체 24종 (D6 제외, 1.4.0 4종 포함)")
-	check_eq(counts[GameEnums.AugmentCategory.LAW_ENACT], 10, "교칙 10종 (1.4.0 5중 나생문 포함)")
+	check_eq(counts[GameEnums.AugmentCategory.TOOL_SWAP], 25, "판정 도구 교체 25종 (D6 제외, 1.4.0 5종 포함)")
+	check_eq(counts[GameEnums.AugmentCategory.LAW_ENACT], 11, "교칙 11종 (1.4.0 5중 나생문·천원돌파 포함)")
 	check_eq(counts[GameEnums.AugmentCategory.CARD_PACKAGE], 3, "카드 패키지 3종 (생떼·방어 보급·공병 보급)")
-	check_eq(counts[GameEnums.AugmentCategory.UTILITY], 16, "범용 보급 16종 (v1.1 관성 드리프트·현상금 수배서, 1.3.1 풀 파워)")
+	check_eq(counts[GameEnums.AugmentCategory.UTILITY], 18, "범용 보급 18종 (1.4.0 M6 리로딩·총동원령, v1.1 관성 드리프트·현상금 수배서, 1.3.1 풀 파워)")
 	check_eq(counts[GameEnums.AugmentCategory.SUPER_GAMBLE], 18, "초증강 18종 (1.4.0 공용 손패·핑거 스냅 포함)")
 
 

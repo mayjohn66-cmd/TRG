@@ -120,7 +120,7 @@ const STEP_LINGER_MIN_MSEC: int = 60
 ## 처치 확정 대기의 최대 시간(초): 방어 결정이 이보다 오래 걸리면(연결 끊김 등) 연출을 계속한다.
 const COUNTER_GATE_LIMIT: float = 30.0
 ## 상대를 해치는 공격 카드: 카드를 공개하기 전에 [공격 카드 발동!] 경보를 먼저 띄운다.
-const ATTACK_CARDS: Array[StringName] = [&"ACT_02", &"ACT_03", &"ACT_07", &"ACT_08", &"ACT_09", &"ACT_09A", &"ACT_09B", &"ACT_09C", &"ACT_09D", &"ACT_09E", &"ACT_09F", &"ACT_10", &"ACT_21", &"ACT_23", &"ACT_31", &"ACT_36"]  # 1.4.0 서버 롤백 / 1.3.1: 이의 있음·밴·스킵은 너프 발동으로
+const ATTACK_CARDS: Array[StringName] = [&"ACT_02", &"ACT_03", &"ACT_07", &"ACT_08", &"ACT_09", &"ACT_09A", &"ACT_09B", &"ACT_09C", &"ACT_09D", &"ACT_09E", &"ACT_09F", &"ACT_09G", &"ACT_10", &"ACT_21", &"ACT_23", &"ACT_31", &"ACT_36"]  # 1.4.0 서버 롤백 / 1.3.1: 이의 있음·밴·스킵은 너프 발동으로
 const ATTACK_TAG: String = "공격"
 const HAND_RAISED_Y: float = -92.0
 ## 우측 하단 기물 독에서 기물 슬롯이 놓이는 기준 y (필살기 버튼 줄 아래).
@@ -204,6 +204,7 @@ const CARD_SHORT: Dictionary = {
 	&"ACT_09D": "승자 +3칸·패자 사출",
 	&"ACT_09E": "승자 +3칸·패자 사출",
 	&"ACT_09F": "승자 +3칸·패자 사출",
+	&"ACT_09G": "승자 +3칸·패자 사출",
 	&"ACT_10": "앞 3칸 적 사출",
 	&"ACT_11": "굴림 결과 지정",
 	&"ACT_12": "한 턴 더",
@@ -8930,7 +8931,7 @@ func _on_card_pressed(player_id: int, card_id: StringName) -> void:
 	match card_id:
 		&"ACT_02":
 			_begin_snipe_pick(player_id, card_id)
-		&"ACT_09", &"ACT_09A", &"ACT_09B", &"ACT_09C", &"ACT_09D", &"ACT_09E", &"ACT_09F":
+		&"ACT_09", &"ACT_09A", &"ACT_09B", &"ACT_09C", &"ACT_09D", &"ACT_09E", &"ACT_09F", &"ACT_09G":
 			if DuelRules.targets(state, player_id).is_empty():
 				_log_line("[%s] 보드 위에 나와 있는 상대 말이 없습니다." % card.display_name, Color("868e96"))
 				return
