@@ -437,7 +437,7 @@ func hammer_level(player_id: int) -> int:
 
 
 static func hammer_chance(level: int) -> int:
-	return int(HAMMER_CHANCES.get(level, 0))
+	return int(HAMMER_CHANCES.get(BotTemper.ai_level(level), 0))
 
 
 ## [더 강화!] / [멈추기]: 성공하면 +1, 실패하면 주사위가 부서져 이번 차례가 바로 끝난다. 멈추면 지금 +N이 다음 굴림에 붙는다.

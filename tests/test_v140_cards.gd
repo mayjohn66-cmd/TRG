@@ -493,3 +493,17 @@ func test_five_second_judgment() -> void:
 	check(reveals.size() == 2 and int(reveals[0]["winner"]) == -1 and int(reveals[1]["winner"]) == 1, "1차 동률 재대결 → 2차 동률 신청자 승 (%s)" % str(reveals.map(func(r: Dictionary) -> int: return int(r["winner"]))))
 	tree.root.remove_child(manager)
 	manager.free()
+
+
+## M6 (10.8 O1~O2): Lv.6 용암 - AI·페이싱은 Lv.5, 판 규칙은 랜덤 도구 스타트·함정 비공개·초증강 2배·법전·보통 속도. 1.4.0 전 빌드에는 없다.
+func test_lava_difficulty() -> void:
+	check(BotTemper.training_levels().has(BotTemper.LAVA) and not BotTemper.ALL.has(BotTemper.LAVA), "놀이터에만 Lv.6 (친선전 봇은 1~5)")
+	check_eq(BotTemper.params(BotTemper.LAVA), BotTemper.params(5), "AI는 Lv.5 핵불닭과 같다")
+	check_eq(BotTemper.sanitize(6), 6, "저장값 6을 그대로 읽는다")
+	var rules: Dictionary = MatchRules.for_difficulty(BotTemper.LAVA)
+	check(bool(rules["random_start_tool"]) and not bool(rules["trap_reveal"]) and int(rules["super_freq"]) == 2 and bool(rules["laws"]) and int(rules["pacing"]) == 5, "Lv.6 규칙 (%s)" % str(rules))
+	check(not bool(MatchRules.for_difficulty(5).get("random_start_tool", false)), "Lv.5는 랜덤 도구 스타트가 아니다")
+	ReleaseGate.preview = false
+	var locked: bool = ReleaseGate.compare(ReleaseGate.current_version(), "1.4.0") < 0
+	check(not locked or (not BotTemper.training_levels().has(BotTemper.LAVA) and BotTemper.sanitize(6) == BotTemper.DEFAULT_LEVEL), "1.4.0 전에는 Lv.6이 없다")
+	ReleaseGate.preview = true

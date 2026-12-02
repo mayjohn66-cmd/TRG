@@ -152,7 +152,7 @@ const GAUGE_HIT_CHANCE: Dictionary = {0: 0.5, 1: 0.25, 2: 0.35, 3: 0.5, 4: 0.65,
 
 
 static func gauge_power(difficulty: int, rng: RandomNumberGenerator) -> float:
-	if rng.randf() < float(GAUGE_HIT_CHANCE.get(difficulty, 0.5)):
+	if rng.randf() < float(GAUGE_HIT_CHANCE.get(BotTemper.ai_level(difficulty), 0.5)):
 		return rng.randf_range(UtilityAugments.FULL_POWER_ZONE, 1.0)
 	return rng.randf_range(0.2, UtilityAugments.FULL_POWER_ZONE - 0.01)
 

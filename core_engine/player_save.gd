@@ -121,7 +121,7 @@ static func buldak_cleared(level: int) -> bool:
 
 ## 놀이터에서 1위: 클리어 횟수를 올리고 최단 라운드를 고친다. 최단 기록을 새로 세웠으면 true.
 static func record_buldak(level: int, round_number: int) -> bool:
-	if not BotTemper.ALL.has(level) or round_number <= 0:
+	if not BotTemper.training_levels().has(level) or round_number <= 0:
 		return false
 	var records: Dictionary = (data().get("cleared_buldak", {}) as Dictionary).duplicate(true)
 	var entry: Dictionary = records.get(str(level), {})
@@ -158,10 +158,13 @@ static func buldak_mask() -> int:
 	return mask
 
 
-## 지금 기록의 짧은 코드 (예: 4BGC-A51F).
+## 지금 기록의 짧은 코드 (예: 4BGC-A51F). 1.4.0: Lv.6 용암을 정복했거나 12번째 법전부터는 셋째 바이트가 붙는다 (예: 4BGC-A51F01).
+## 셋째 바이트 = Lv.6 용암 비트(0) + 12번째 이후 법전 비트(1~). 없으면 예전 코드 그대로다.
 static func short_code() -> String:
 	var laws: int = laws_mask()
-	return "%s-%02X%02X" % [str(get_value("player_tag", "")), laws & 0xFF, buldak_mask() | ((laws >> 8) << 5)]
+	var code: String = "%s-%02X%02X" % [str(get_value("player_tag", "")), laws & 0xFF, buldak_mask() | (((laws >> 8) & 7) << 5)]
+	var extra: int = (1 if buldak_cleared(BotTemper.LAVA) else 0) | ((laws >> 11) << 1)
+	return code + ("%02X" % extra if extra != 0 else "")
 
 
 ## 짧은 코드를 읽는다: "4BGC-A51F" 또는 "닉네임#4BGC-A51F" (대소문자·앞뒤 공백 무시). 잘못되면 빈 사전.
@@ -172,7 +175,7 @@ static func parse_short(text: String) -> Dictionary:
 	if hash_at >= 0:
 		nickname = raw.substr(0, hash_at).strip_edges()
 		raw = raw.substr(hash_at + 1)
-	var regex := RegEx.create_from_string("^([A-Za-z0-9]{4})-([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})$")
+	var regex := RegEx.create_from_string("^([A-Za-z0-9]{4})-([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})?$")
 	var found: RegExMatch = regex.search(raw.strip_edges())
 	if found == null:
 		return {}
@@ -181,6 +184,10 @@ static func parse_short(text: String) -> Dictionary:
 	var packed: int = found.get_string(3).hex_to_int()
 	var buldak: int = packed & 31
 	laws |= (packed >> 5) << 8  # 9번째 이후 법전 비트
+	var extra: int = found.get_string(4).hex_to_int() if found.get_string(4) != "" else 0
+	if extra & 1:
+		buldak |= 1 << (BotTemper.LAVA - 1)  # Lv.6 용암
+	laws |= (extra >> 1) << 11  # 12번째 이후 법전 비트
 	if not GameSession.is_valid_tag(tag) or (laws >> LawRegistry.ALL_IDS.size()) != 0:
 		return {}
 	return {"player_tag": tag, "laws": laws, "buldak": buldak, "nickname": nickname}
@@ -203,7 +210,7 @@ static func import_short(text: String, nickname: String = "") -> bool:
 			laws.append(LawRegistry.ALL_IDS[index])
 	incoming["cleared_laws"] = laws
 	var buldak: Dictionary = {}
-	for level: int in BotTemper.ALL:
+	for level: int in BotTemper.ALL + [BotTemper.LAVA]:
 		if int(parsed["buldak"]) & (1 << (level - 1)):
 			buldak[str(level)] = {"clears": 1, "best_round": 0}  # 최단 라운드는 코드에 없다
 	incoming["cleared_buldak"] = buldak
@@ -335,7 +342,7 @@ static func merge(a: Dictionary, b: Dictionary) -> Dictionary:
 			continue
 		for level: Variant in records:
 			var entry: Variant = records[level]
-			if not entry is Dictionary or not BotTemper.ALL.has(int(str(level))):
+			if not entry is Dictionary or not (BotTemper.ALL + [BotTemper.LAVA]).has(int(str(level))):
 				continue
 			var key: String = str(int(str(level)))
 			var current: Dictionary = buldak.get(key, {"clears": 0, "best_round": 0})

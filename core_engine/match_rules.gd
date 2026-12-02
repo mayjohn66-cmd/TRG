@@ -63,6 +63,12 @@ static func for_difficulty(level: int) -> Dictionary:
 	if level == 1:
 		rules["laws"] = false  # Lv.1 크림: 특수 승리(법전)는 나오지 않는다 (2026-10-27)
 	rules["pacing"] = clampi(level, 1, 5)
+	if level == BotTemper.LAVA:  # Lv.6 용암 (1.4.0 M6 · 10.8): 랜덤 도구 스타트 + 함정 비공개 + 초증강 2배 + 법전 + 보통 속도
+		rules["random_start_tool"] = true
+		rules["trap_reveal"] = false
+		rules["super_freq"] = 2
+		rules["laws"] = true
+		rules["speed"] = SPEED_NORMAL
 	return rules
 
 
