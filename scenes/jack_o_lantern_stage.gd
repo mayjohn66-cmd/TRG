@@ -1,5 +1,5 @@
-## User-approved sequence: one pumpkin is carved, then lit, then held as the same print.
-## Pure seek sampling: no gather/growth stage, timers, RNG or simulation changes.
+## User-approved sequence: one pumpkin is carved, then lit, then enlarged into the same print.
+## Pure seek sampling: no gather/accumulation stage, timers, RNG or simulation changes.
 extends Control
 const LANTERN_PATH := "res://assets/fx/jack_o_lantern/v01/lantern.png"
 const PLAIN_PATH := "res://assets/fx/jack_o_lantern/v02/uncarved.png"
@@ -11,6 +11,9 @@ const FACE_CENTERS: Array[Vector2] = [Vector2(.33,.47),Vector2(.66,.49),Vector2(
 const IGNITE_AT := 1.72
 const IMPACT_AT := 2.18 ## Kept as the shared prelude handoff signal; no explosion.
 const INTRO_SECONDS := 2.78
+const GROW_AT := 2.08
+const GROW_END := 3.18
+const PRINT_AT := 2.63
 const DIM_TARGET := .80
 const DIM_RAMP_END := .40
 const FADE_SECONDS := .40
@@ -45,12 +48,14 @@ static func carve_progress(index:int,time:float) -> float:
 static func flame_glow(time:float) -> float:
  return smoothstep(IGNITE_AT,2.08,time)
 
-## Only the entrance settles; carving and lighting do not accumulate size.
+## After ignition, one continuous framing move crosses the intro/poster boundary.
 static func hero_frame(time:float,view:Vector2,target:Vector2) -> Rect2:
  var ratio:=minf(view.x/1366.0,view.y/768.0)
  var enter:=smoothstep(.04,.28,time)
- var extent:=Vector2.ONE*380*ratio
+ var grow:=smoothstep(GROW_AT,GROW_END,time)
+ var extent:=Vector2.ONE*lerpf(380,620,grow)*ratio
  var center:=target-Vector2(0,70)*ratio+Vector2(0,16*(1-enter))*ratio
+ center=center.lerp(view*Vector2(.40,.42),grow)
  center.x=clampf(center.x,extent.x*.5+12*ratio,view.x-extent.x*.5-12*ratio)
  center.y=clampf(center.y,extent.y*.5+12*ratio,view.y-extent.y*.5-12*ratio)
  return Rect2(center-extent*.5,extent)
@@ -59,9 +64,9 @@ func seek(time:float,view:Vector2) -> void:
  _time=time;size=view
  if _hero==null:return
  var frame:=hero_frame(time,view,_focus*view/_source_view)
- var printed:=smoothstep(INTRO_SECONDS,INTRO_SECONDS+FADE_SECONDS,time)
+ var printed:=smoothstep(PRINT_AT,GROW_END,time)
  _hero.position=frame.position;_hero.size=frame.size;_hero.visible=time>=.04
- _hero.modulate.a=smoothstep(.04,.22,time)*lerpf(1.0,.48,printed)
+ _hero.modulate.a=smoothstep(.04,.22,time)*lerpf(1.0,.48,smoothstep(GROW_END,GROW_END+.25,time))
  var ink:=_hero.material as ShaderMaterial
  ink.set_shader_parameter("cuts",Vector3(carve_progress(0,time),carve_progress(1,time),carve_progress(2,time)))
  ink.set_shader_parameter("flame",flame_glow(time)*(1-.025*sin(time*27)*(1-printed)))

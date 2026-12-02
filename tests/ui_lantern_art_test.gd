@@ -32,9 +32,19 @@ func run() -> void:
   var frame:=stage._hero.get_rect()
   stage.seek(4.0,view);stage.seek(2.10,view)
   expect(stage._hero.get_rect()==frame,"backward seek restores frame")
-  stage.seek(STAGE.INTRO_SECONDS,view);var final_pose:=stage._hero.get_rect()
+  stage.seek(STAGE.GROW_AT,view)
+  expect(stage._hero.size==extent,"zoom starts only after ignition")
+  var previous:=extent.x
+  for time:float in [2.3,2.6,2.9,STAGE.GROW_END]:
+   stage.seek(time,view)
+   expect(stage._hero.size.x>previous,"zoom continues across poster handoff")
+   previous=stage._hero.size.x
+  stage.seek(STAGE.INTRO_SECONDS-.001,view);var before:=stage._hero.get_rect()
+  stage.seek(STAGE.INTRO_SECONDS+.001,view)
+  expect(stage._hero.position.distance_to(before.position)<2 and stage._hero.size.distance_to(before.size)<2,"no jump at cutscene boundary")
+  stage.seek(STAGE.GROW_END,view);var final_pose:=stage._hero.get_rect()
   stage.seek(4.0,view)
-  expect(stage._hero.visible and stage._hero.get_rect()==final_pose,"same fixed pumpkin carries into print")
+  expect(stage._hero.visible and stage._hero.get_rect()==final_pose,"enlarged pumpkin holds its final print pose")
   expect(is_equal_approx(stage._hero.material.get_shader_parameter("printed"),1.0),"poster has ink treatment")
   expect(Rect2(Vector2.ZERO,view).encloses(final_pose),"hero remains inside PC/mobile frame")
   for chip:TextureRect in stage._chips:expect(not chip.visible,"skin pieces gone before poster")
