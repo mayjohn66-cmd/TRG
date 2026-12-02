@@ -106,7 +106,14 @@ func set_presentation_time(time: float, duration: float) -> void:
 		&"charge":
 			_sprite.position.x += -24*sin(p*PI)+80*smoothstep(.32,.75,p)
 			_sprite.rotation = .12*bump
-		&"castle": _sprite.position.x += -66*smoothstep(.1,.8,p)
+		&"castle":
+			# Same-sized pieces exchange the exact same two seats.
+			var shift := _sprite.position.x-65.0
+			var exchange := smoothstep(.1,.8,p)
+			_sprite.size = Vector2(140,140)
+			_sprite.pivot_offset = Vector2(70,140)
+			_sprite.position = Vector2(lerpf(15,165,exchange)+shift,10-30*sin(exchange*PI))
+			_sprite.z_index = 0 if exchange<.5 else 1
 		&"warp":
 			_sprite.position += Vector2(80*smoothstep(.1,.85,p),-60*bump)
 			_sprite.rotation = -.24*bump
@@ -162,7 +169,16 @@ func set_presentation_time(time: float, duration: float) -> void:
 				partner.position = Vector2(220+85*smoothstep(.42,.88,p),78-17*sin(clampf((p-.42)/.46,0,1)*PI))
 				partner.rotation = .15*sin(clampf((p-.42)/.46,0,1)*PI)
 			&"brick_join": partner.position = Vector2(45,86)
-			&"castle": partner.position = Vector2(lerpf(230,115,smoothstep(.1,.8,p)),78-30*bump)
+			&"castle":
+				var exchange := smoothstep(.1,.8,p)
+				# Apply the same entrance/exit offset to both pieces; no leftover jump.
+				var shift := _sprite.position.x-lerpf(15,165,exchange)
+				partner.size = Vector2(140,140)
+				partner.pivot_offset = Vector2(70,140)
+				partner.scale = _sprite.scale
+				partner.position = Vector2(lerpf(165,15,exchange)+shift,10+18*sin(exchange*PI))
+				partner.modulate.a = _sprite.modulate.a
+				partner.z_index = 1 if exchange<.5 else 0
 			&"drop": partner.position = Vector2(230,-80+158*smoothstep(.1,.72,p))
 	if prop != null:
 		prop.size = Vector2(82,82)
