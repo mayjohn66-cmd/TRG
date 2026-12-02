@@ -51,6 +51,14 @@ func arrange(state: GameState) -> PlayerPawn:
 	guarded.shield = true
 	return shooter
 
+## Skill intro now precedes aiming; release must still fire immediately.
+func finish_aim_intro(board: MainBoard) -> void:
+	if board._announcer.active:
+		check(not board.state.get_pawn(11).skill_used, "Intro does not consume the aiming skill")
+		board._announcer.skip_current()
+		board._announcer._process(.01)
+		await frames(3)
+
 func mouse(stage: AlkkagiStage,point: Vector2,pressed: bool) -> void:
 	var event := InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_LEFT
@@ -177,6 +185,7 @@ func run() -> void:
 	var original_view := board.view_mode
 	var original_preference := GameSession.view_mode
 	board._begin_aim(shooter)
+	await finish_aim_intro(board)
 	await create_timer(0.32).timeout
 	check(is_equal_approx(board._alkkagi_camera,1.0),"Ultimate unfolds the actual board to an overhead view")
 	stage = board._alkkagi
@@ -207,6 +216,7 @@ func run() -> void:
 	await create_timer(0.32).timeout
 	check(board.view_mode==original_view and GameSession.view_mode==original_preference and is_zero_approx(board._alkkagi_camera),"Cancel restores the camera without modifying the saved preference")
 	board._begin_aim(shooter)
+	await finish_aim_intro(board)
 	await create_timer(0.32).timeout
 	start = stage.to_screen(stage.origin)
 	mouse(stage,start,true)

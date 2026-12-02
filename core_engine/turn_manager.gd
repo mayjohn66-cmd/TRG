@@ -787,6 +787,13 @@ func _emit_skill_event(actor: int, pawn: PlayerPawn, skill: StringName, detail: 
 	_emit_event(&"skill_used", data)
 
 
+## Read-only presentation notice, before command movement/capture signals.
+func _emit_skill_preparing(actor: int, pawn: PlayerPawn, skill: StringName, detail: Dictionary) -> void:
+	var data: Dictionary = detail.duplicate()
+	data.merge({"player_id":actor,"pawn_id":pawn.entity_id,"skill":skill})
+	_emit_event(&"skill_preparing",data)
+
+
 ## 룩 단독 캐슬링: 주사위 굴림은 그대로 남고, 룩과 아군 한 기물의 위치만 맞바꾼다.
 func _skill_castle(actor: int, rook: PlayerPawn, params: Dictionary) -> void:
 	var partners: Array[PlayerPawn] = PawnSkills.rook_partners(state, rook)
@@ -797,6 +804,9 @@ func _skill_castle(actor: int, rook: PlayerPawn, params: Dictionary) -> void:
 		action_rejected.emit(actor, &"use_skill", &"invalid_skill")
 		return
 	var command := CastleCommand.new(actor, rook.entity_id, partner.entity_id)
+	command.bind_state(state)
+	if command.can_execute(_make_ctx(actor)):
+		_emit_skill_preparing(actor,rook,&"castle",{"partner":partner.entity_id})
 	if not command_stack.execute_command(command, _make_ctx(actor)):
 		action_rejected.emit(actor, &"use_skill", &"invalid_skill")
 		return
@@ -815,6 +825,9 @@ func _skill_effect(actor: int, pawn: PlayerPawn, skill: StringName) -> void:
 		&"plant_mine", &"hotel", &"cucumber": tiles = [pawn.current_tile_idx] as Array[int]
 	var from_tile: int = pawn.current_tile_idx
 	var command := SkillEffectCommand.new(actor, pawn.entity_id, skill, tiles)
+	command.bind_state(state)
+	if command.can_execute(_make_ctx(actor)):
+		_emit_skill_preparing(actor,pawn,skill,{"from":from_tile,"tiles":tiles})
 	state.begin_attack({"kind": &"capture", "attacker": actor, "attacker_pawn": pawn.entity_id})
 	var accepted: bool = command_stack.execute_command(command, _make_ctx(actor))
 	state.end_attack()
@@ -890,6 +903,9 @@ func _skill_drop(actor: int, fu: PlayerPawn, params: Dictionary) -> void:
 		action_rejected.emit(actor, &"use_skill", &"invalid_skill")
 		return
 	var command := DropCommand.new(actor, fu.entity_id, partner.entity_id)
+	command.bind_state(state)
+	if command.can_execute(_make_ctx(actor)):
+		_emit_skill_preparing(actor,fu,&"drop",{"partner":partner.entity_id})
 	if not command_stack.execute_command(command, _make_ctx(actor)):
 		action_rejected.emit(actor, &"use_skill", &"invalid_skill")
 		return

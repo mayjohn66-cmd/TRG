@@ -9116,6 +9116,19 @@ func _begin_skill_tile_pick(pawn: PlayerPawn) -> void:
 
 ## 흑돌 알까기 조준 모드: 마우스를 누른 채 뒤로 당겼다 놓으면 당긴 반대 방향으로 파워만큼 날아간다 (슬링샷).
 func _begin_aim(pawn: PlayerPawn) -> void:
+	_aim_pawn = pawn.entity_id
+	if _aim_card == &"" and _fx_on() and PawnCatalog.skill_of(pawn.sub_type()) == &"shoot":
+		var id: int = pawn.entity_id
+		var generation: int = _fx_generation
+		_on_v140_skill_preparing({"skill":&"shoot","pawn_id":id,"player_id":pawn.owner_id})
+		enqueue_step(func() -> void:
+			if generation == _fx_generation and _aim_pawn == id and is_instance_valid(manager) and not manager.is_game_over:
+				_open_aim_stage(pawn))
+		return
+	_open_aim_stage(pawn)
+
+
+func _open_aim_stage(pawn: PlayerPawn) -> void:
 	_alkkagi_top_view(true)
 	_alkkagi_actor_offset = _pawn_position(pawn)-_tile_center(pawn.current_tile_idx)+Vector2(0,-14)
 	_aim_pawn = pawn.entity_id
@@ -9129,6 +9142,13 @@ func _begin_aim(pawn: PlayerPawn) -> void:
 func _cancel_aim() -> void:
 	if _aim_pawn == -1:
 		return
+	if _v140_skill_opened.get(_aim_pawn, &"") == &"shoot":
+		_v140_skill_opened.erase(_aim_pawn)
+		if _announcer != null and _announcer._current.get("extra") is V140PawnSkillCutin:
+			var intro := _announcer._current["extra"] as V140PawnSkillCutin
+			if intro.skill == &"shoot":
+				intro._audio.cancel()
+				_announcer.skip_current()
 	_aim_pawn = -1
 	_aim_card = &""
 	_alkkagi_top_view(false)
@@ -9202,6 +9222,8 @@ func _on_v140_skill_preparing(data: Dictionary) -> void:
 		&"macaron_call": _set_hint(int(data.get("partner",-1)), {"arc":86.0,"peak":1.2,"dur":.65,"from_scale":.35,"from_alpha":0.0})
 		&"wall_bounce": _set_hint(id,{"arc":120.0,"peak":1.15,"dur":.72,"spin":TAU})
 		&"brick_join": _set_hint(id,{"drop":true,"land_big":true})
+		&"drop": _set_hint(int(data.get("partner",-1)),{"drop":true})
+		&"warp", &"fianchetto": _set_hint(id,{"arc":96.0,"peak":1.7,"dur":.9})
 	var stamp := {"key":"skill", "sub":PawnCatalog.skill_name(skill), "cinematic":true,
 		"voice_path":AvatarCatalog.voice_path(_avatar_for(int(data["player_id"])), &"skill")}
 	_announce_gate(tr_ui("skill.tag"), "필살기 발동!", "", PLAYER_COLORS[int(data["player_id"])], _skill_cutin(pawn, PLAYER_COLORS[int(data["player_id"])], data), 1.3, stamp)
@@ -9218,6 +9240,9 @@ func _on_skill_used(data: Dictionary) -> void:
 	var skill: StringName = data["skill"]
 	var player_id: int = int(data["player_id"])
 	var pawn: PlayerPawn = state.get_pawn(int(data["pawn_id"]))
+	# Older skills now use the same animated introduction as the new pawns.
+	if V140PawnSkillCutin.SKILLS.has(skill) and _v140_skill_opened.get(int(data["pawn_id"]), &"") != skill:
+		_on_v140_skill_preparing(data)
 	var who: String = "P%d %s" % [player_id, pawn.display_label() if pawn != null else ""]
 	var body: String = PawnCatalog.skill_text(skill)
 	match skill:
@@ -9225,7 +9250,9 @@ func _on_skill_used(data: Dictionary) -> void:
 			var hits: Array = data["hits"]
 			body = "%d개의 말이 출발선으로 탈락!" % hits.size()
 			body += "\n흑돌은 %d번 타일에 안착" % int(data["landing"])
-			_prepare_shoot_fx(data)
+			var shot_data: Dictionary = data.duplicate()
+			shot_data["_intro_voice"] = _v140_skill_opened.get(int(data["pawn_id"]), &"") == skill
+			_prepare_shoot_fx(shot_data)
 		&"charge":
 			var route: Array = data["path"]
 			body = "%d번 타일까지 직선 돌진" % int(route.back())
@@ -9282,7 +9309,7 @@ func _on_skill_used(data: Dictionary) -> void:
 			&"fireball": stamp["sound"] = &"trpg_fireball"
 			&"arrow_shot": stamp["sound"] = &"trpg_arrow"
 			&"stealth": stamp["sound"] = &"trpg_stealth"
-		_announce_gate(tr_ui("skill.tag"), "필살기 발동!", "", PLAYER_COLORS[player_id], _skill_cutin(pawn, PLAYER_COLORS[player_id]), 1.3, stamp)
+		_announce_gate(tr_ui("skill.tag"), "필살기 발동!", "", PLAYER_COLORS[player_id], _skill_cutin(pawn, PLAYER_COLORS[player_id], data), 1.3, stamp)
 
 
 ## 필살기 컷씬: 기물 그림이 옆에서 미끄러져 들어와 도장(필살기 이름) 위에 선다. 그림이 없으면 null (도장만).
@@ -9503,7 +9530,8 @@ func _prepare_shoot_fx(data: Dictionary) -> void:
 			await get_tree().process_frame
 		if generation != _fx_generation:
 			return
-		Sfx.play_voice(AvatarCatalog.voice_path(_avatar_for(shooter.owner_id), &"skill"))
+		if not bool(data.get("_intro_voice",false)):
+			Sfx.play_voice(AvatarCatalog.voice_path(_avatar_for(shooter.owner_id), &"skill"))
 		_alkkagi.play_shot(items,id,shot,strength,_motion_pace())
 		while generation == _fx_generation and _alkkagi.mode != &"idle":
 			await get_tree().process_frame
