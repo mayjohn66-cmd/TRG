@@ -31,7 +31,7 @@ const MOBILIZE: StringName = &"AUG_INST_MOBILIZE"             # [즉발 발동] 
 ## 총동원령 출격 칸 (낮은 번호 말부터 앞 칸에).
 const MOBILIZE_TILES: Array[int] = [2, 3]
 ## 파워 게이지가 있는 판정 도구 (화면의 게이지도 이 목록을 쓴다). 풀 파워는 이 도구로 굴릴 때만 적용된다.
-const POWER_GAUGE_TOOLS: Array[StringName] = [&"D6", &"YUT", &"CHINCHIRO", &"DICE_YACHT", &"DICE_PINBALL"]
+const POWER_GAUGE_TOOLS: Array[StringName] = [&"D6", &"YUT", &"CHINCHIRO", &"DICE_YACHT", &"DICE_PINBALL", &"DICE_PUNCH"]  # 펀치 머신: 1.4.0 M6 (10.8 K1)
 ## 풀 파워: 게이지가 이 값 이상(빨간 구간 끝)에서 놓으면 성공 / 성공하면 더 가는 칸.
 const FULL_POWER_ZONE: float = 0.85
 const FULL_POWER_STEPS: int = 2

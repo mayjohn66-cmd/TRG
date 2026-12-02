@@ -8470,6 +8470,7 @@ func _roll_button_label(tool: BaseJudgmentTool) -> String:
 		&"DICE_SODA": return "캔\n흔들기"
 		&"DICE_FUKUBIKI": return "손잡이\n돌리기"
 		&"DICE_KARAOKE": return "노래\n부르기"
+		&"DICE_PUNCH": return "펀치\n날리기"  # 1.4.0 M6: 꺼낸 뒤 파워 게이지를 모아 친다
 	return tr_ui("btn.roll")
 
 
@@ -8479,7 +8480,7 @@ const TAKE_OUT_TOOLS: Array[StringName] = [&"DICE_HWATU", &"HOLDEM", &"SLOT_777"
 ## 꺼내 놓고 그 위에서 다루는 도구 (1.3.1): [꺼내기]를 누르면 판 위에 과녁·해적 통·룰렛 원판·리볼버가 위에서 쿵 떨어지고,
 ## 그다음 과녁 누르기·구멍 누르기·원판 돌리기·[발사]로 굴린다. 꺼내기 전에는 아무것도 놓여 있지 않다.
 ## 1.4.0 도구(악어 룰렛·후쿠비키·탄산캔·노래방)도 [꺼내기]로 판 위에 내려놓은 뒤 이빨·손잡이·캔·마이크를 직접 다룬다.
-const GATED_TAKE_OUT: Array[StringName] = [&"DICE_DARTS", &"DICE_PIRATE", &"LIFE_ROULETTE", &"REVOLVER", &"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE"]
+const GATED_TAKE_OUT: Array[StringName] = [&"DICE_DARTS", &"DICE_PIRATE", &"LIFE_ROULETTE", &"REVOLVER", &"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE", &"DICE_PUNCH"]
 const V140_TAKE_OUT: Array[StringName] = [&"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE"]
 var _taken_out_key: String = ""
 
