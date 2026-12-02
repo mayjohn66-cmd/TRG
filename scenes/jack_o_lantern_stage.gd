@@ -1,8 +1,11 @@
 ## 유령 늪 LAW_02 「잭 오 랜턴 (JACK-O'-LANTERN!)」 도입 무대 (1.4.0, V1_4_UPDATE_PLAN 2.3·9.1).
 ## 늪지 밤안개 속으로 여섯 방향에서 호박이 모여 거대 잭 오 랜턴이 6단계로 커지고, 눈·입에 주황·보라 도깨비불이 붙은 뒤
 ## 섬광 폭발로 만화 제목에 넘긴다. spirit_bomb_stage와 같은 결정론적 Seekable 2D 무대: setup + seek(time, view) + _draw (Timer·_process·randf 없음).
-## 그림 파일 없이 도형으로 그린다 (정식 2D 그림은 2D 아트 AI 납품 뒤 교체).
+## One native painted pumpkin carries through gathering, ignition and the same-pose print.
 extends Control
+
+const LANTERN_PATH := "res://assets/fx/jack_o_lantern/v01/lantern.png"
+const INK_SHADER = preload("res://scenes/jack_o_lantern_print.gdshader")
 
 const COUNT := 6
 const GATHER_START := 0.22
@@ -18,20 +21,18 @@ const FADE_SECONDS := 0.40
 ## 랜턴이 떠 있는 높이 (초점 위, 1366×768 기준 px)와 합류 단계별 반지름 (28 → 148px).
 const HOVER := 150.0
 const RADII: Array[float] = [28.0, 52.0, 76.0, 100.0, 124.0, 148.0]
-const PUMPKIN := Color("ff8c1a")
-const PUMPKIN_DARK := Color("c2560c")
-const INK := Color("1a0f24")
 const WISP_ORANGE := Color("ffb347")
 const WISP_PURPLE := Color("a678ff")
 const SOURCES: Array[Vector2] = [
 	Vector2(-520, -240), Vector2(520, -240), Vector2(-610, 50),
 	Vector2(610, 50), Vector2(-470, 300), Vector2(470, 300),
 ]
-const SPARKS := 24
 
 var _focus := Vector2.ZERO
 var _source_view := Vector2.ONE
 var _time := 0.0
+var _hero: TextureRect
+var _flying: Array[TextureRect] = []
 
 
 func setup(focus: Vector2, source_view: Vector2) -> void:
@@ -39,6 +40,25 @@ func setup(focus: Vector2, source_view: Vector2) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_focus = focus
 	_source_view = source_view
+	if _hero == null:
+		for index: int in COUNT:
+			var pumpkin := _picture()
+			pumpkin.name = "GatherPumpkin%d"%index
+			_flying.append(pumpkin)
+			add_child(pumpkin)
+		_hero = _picture()
+		_hero.name = "CarriedLanternPrint"
+		add_child(_hero)
+
+func _picture() -> TextureRect:
+	var picture := TextureRect.new()
+	picture.texture = TextureCache.fetch(LANTERN_PATH)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ink := ShaderMaterial.new()
+	ink.shader = INK_SHADER
+	picture.material = ink
+	return picture
 
 
 ## i번째 호박이 출발하는 시각 (효과음 큐도 이 시각을 쓴다).
@@ -84,8 +104,47 @@ func seek(time: float, view: Vector2) -> void:
 		return
 	_time = time
 	size = view
+	if _hero != null:
+		var frame := hero_frame(time,view,_focus*view/_source_view)
+		_hero.position = frame.position
+		_hero.size = frame.size
+		_hero.visible = merged(time)>0
+		_hero.modulate.a = lerpf(1.0,.48,smoothstep(INTRO_SECONDS,INTRO_SECONDS+FADE_SECONDS,time))
+		var ink := _hero.material as ShaderMaterial
+		ink.set_shader_parameter("eyes",eye_glow(time))
+		ink.set_shader_parameter("mouth",mouth_glow(time))
+		ink.set_shader_parameter("printed",smoothstep(INTRO_SECONDS,INTRO_SECONDS+FADE_SECONDS,time))
+		ink.set_shader_parameter("print_scale",_ratio())
+		for index: int in COUNT:
+			var pumpkin := _flying[index]
+			var t := clampf((time-gather_at(index))/FLIGHT,0,1)
+			pumpkin.visible = time>=gather_at(index) and time<merge_at(index)
+			var extent := Vector2.ONE*44*_ratio()
+			pumpkin.size = extent
+			pumpkin.pivot_offset = extent*.5
+			pumpkin.position = flying_center(index,time,view,_focus*view/_source_view)-extent*.5
+			pumpkin.rotation = sin(t*PI)*(-.3 if index%2==0 else .3)
 	queue_redraw()
 
+## Freeze the final enlarged pose while its ink palette replaces the painted surface.
+static func hero_frame(time: float, view: Vector2, target: Vector2) -> Rect2:
+	var ratio := minf(view.x/1366.0,view.y/768.0)
+	var grow := smoothstep(IMPACT_AT,INTRO_SECONDS,time)
+	var radius := lerpf(lantern_radius(time),215.0,grow)*ratio
+	var center := target-Vector2(0,HOVER)*ratio
+	center.y = maxf(center.y,radius+16*ratio)
+	if time>=IGNITE_AT and time<IMPACT_AT:
+		center += Vector2(sin(time*63),cos(time*47))*2*ratio
+	return Rect2(center-Vector2.ONE*radius,Vector2.ONE*radius*2)
+
+static func flying_center(index: int, time: float, view: Vector2, target: Vector2) -> Vector2:
+	var ratio := minf(view.x/1366.0,view.y/768.0)
+	var center := hero_frame(time,view,target).get_center()
+	var source := center+SOURCES[index]*ratio
+	var bend := Vector2(-SOURCES[index].y,SOURCES[index].x).normalized()*120*ratio*(1.0 if index%2==0 else -1.0)
+	var control := source.lerp(center,.5)+bend
+	var t := smoothstep(0,1,clampf((time-gather_at(index))/FLIGHT,0,1))
+	return source.lerp(control,t).lerp(control.lerp(center,t),t)
 
 func _ratio() -> float:
 	return minf(size.x / 1366.0, size.y / 768.0)
@@ -96,113 +155,36 @@ func _target() -> Vector2:
 
 
 func lantern_center() -> Vector2:
-	var ratio := _ratio()
-	var center := _target() - Vector2(0.0, HOVER) * ratio
-	center.y = maxf(center.y, RADII[COUNT - 1] * 1.2 * ratio + 16.0 * ratio)
-	if _time >= IGNITE_AT and _time < IMPACT_AT:  # 썩소 맥동 진동
-		center += Vector2(sin(_time * 63.0), cos(_time * 47.0)) * 2.0 * ratio
-	return center
+	return hero_frame(_time,size,_target()).get_center()
 
 
 func _draw() -> void:
 	var ratio := _ratio()
-	var handoff := 1.0 - smoothstep(INTRO_SECONDS, INTRO_SECONDS + FADE_SECONDS, _time)
-	if handoff <= 0.0:
-		return
-	var center := lantern_center()
-	# 바닥 도깨비불 (0~0.4초에 차례로 켜진다)
-	for wisp: int in 10:
-		var lit := smoothstep(0.04 * wisp, 0.04 * wisp + 0.2, _time)
-		var at := Vector2(size.x * (0.08 + 0.093 * wisp), size.y * (0.9 + 0.03 * sin(wisp * 1.7)))
-		at.y += sin(_time * 3.0 + wisp) * 6.0 * ratio
-		draw_circle(at, (7.0 + 3.0 * sin(_time * 5.0 + wisp)) * ratio, Color(WISP_PURPLE if wisp % 2 == 0 else Color("52e5b7"), 0.6 * lit * handoff))
-	for index: int in COUNT:
-		_draw_flying_pumpkin(index, center, ratio, handoff)
-	var impact := _time - IMPACT_AT
-	var radius := lantern_radius(_time) * ratio
-	if radius > 0.0:
-		_draw_lantern(center, radius, ratio, handoff)
-	if impact >= 0.0:
-		_draw_burst(center, impact, ratio, handoff)
+	var handoff := 1.0-smoothstep(INTRO_SECONDS,INTRO_SECONDS+FADE_SECONDS,_time)
+	if handoff<=0: return
+	# Small painted will-o'-wisps establish the swamp, instead of floating circles.
+	for wisp: int in 8:
+		var lit := smoothstep(.04*wisp,.04*wisp+.2,_time)
+		var at := Vector2(size.x*(.08+.12*wisp),size.y*(.90+.025*sin(wisp*1.7)))
+		at.y += sin(_time*3+wisp)*6*ratio
+		PaintedFx.flame(self,at,Vector2.UP,34*ratio,10*ratio,Color(WISP_PURPLE if wisp%2==0 else Color("52e5b7"),.7*lit*handoff),_time*3+wisp)
+	if _time>=IMPACT_AT: _draw_burst(_time-IMPACT_AT,ratio,handoff)
 
-
-func _draw_flying_pumpkin(index: int, center: Vector2, ratio: float, alpha: float) -> void:
-	var start := gather_at(index)
-	var t := clampf((_time - start) / FLIGHT, 0.0, 1.0)
-	if _time < start or t >= 1.0:
-		return
-	var source := center + SOURCES[index] * ratio
-	var bend := Vector2(-SOURCES[index].y, SOURCES[index].x).normalized() * 120.0 * ratio * (1.0 if index % 2 == 0 else -1.0)
-	var control := source.lerp(center, 0.5) + bend
-	var eased := t * t * (3.0 - 2.0 * t)
-	var at := source.lerp(control, eased).lerp(control.lerp(center, eased), eased)
-	_draw_pumpkin(at, 22.0 * ratio, alpha, 0.0, 0.0)
-
-
-## 호박 하나 (골 진 타원 3개 + 꼭지), 눈·입 불빛이 있으면 잭 오 랜턴 얼굴.
-func _draw_pumpkin(center: Vector2, radius: float, alpha: float, eyes: float, mouth: float) -> void:
-	var outline := Color(INK, alpha)
-	for lobe: int in 3:
-		var offset := (lobe - 1) * radius * 0.45
-		var lobe_radius := radius * (0.62 if lobe != 1 else 0.7)
-		_ellipse(center + Vector2(offset, 0.0), Vector2(lobe_radius, radius * 0.82), Color(PUMPKIN if lobe == 1 else PUMPKIN_DARK, alpha))
-		_ellipse_outline(center + Vector2(offset, 0.0), Vector2(lobe_radius, radius * 0.82), outline, maxf(radius * 0.05, 1.5))
-	draw_rect(Rect2(center + Vector2(-radius * 0.08, -radius * 1.02), Vector2(radius * 0.16, radius * 0.24)), Color(Color("2b8a3e"), alpha))
-	if eyes > 0.0:
-		var glow := Color(WISP_ORANGE.lerp(Color("ffe066"), 0.4), alpha * eyes)
-		for side: int in [-1, 1]:
-			var eye := center + Vector2(side * radius * 0.32, -radius * 0.15)
-			draw_colored_polygon(PackedVector2Array([eye + Vector2(-radius * 0.16, radius * 0.1), eye + Vector2(radius * 0.16, radius * 0.1), eye + Vector2(0, -radius * 0.18)]), glow)
-			draw_circle(eye, radius * 0.22 * eyes, Color(WISP_PURPLE, 0.18 * alpha * eyes))
-	if mouth > 0.0:
-		var points := PackedVector2Array()
-		for step: int in 9:
-			points.append(center + Vector2(-radius * 0.48 + step * radius * 0.12, radius * (0.28 if step % 2 == 0 else 0.4)))
-		points.append(center + Vector2(radius * 0.3, radius * 0.56))
-		points.append(center + Vector2(-radius * 0.3, radius * 0.56))
-		draw_colored_polygon(points, Color(WISP_ORANGE.lerp(Color("ffe066"), 0.3), alpha * mouth))
-
-
-func _draw_lantern(center: Vector2, radius: float, ratio: float, alpha: float) -> void:
-	var eyes := eye_glow(_time)
-	var mouth := mouth_glow(_time)
-	if eyes > 0.0:  # 도깨비불 후광
-		draw_circle(center, radius * (1.25 + 0.05 * sin(_time * 18.0)), Color(WISP_PURPLE, 0.16 * eyes * alpha))
-	_draw_pumpkin(center, radius, alpha, eyes, mouth)
-
-
-func _draw_burst(center: Vector2, impact: float, ratio: float, alpha: float) -> void:
-	var span := INTRO_SECONDS - IMPACT_AT
-	var t := clampf(impact / span, 0.0, 1.0)
-	var flash := 1.0 - smoothstep(0.0, 0.16, impact)
-	draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.72, 0.30, flash * 0.6 * alpha))
-	# 눈·입에서 뻗는 섬광 빔
+func _draw_burst(impact: float, ratio: float, alpha: float) -> void:
+	var t := clampf(impact/(INTRO_SECONDS-IMPACT_AT),0,1)
+	var frame := hero_frame(_time,size,_target())
+	var center := frame.get_center()
+	var flash := 1.0-smoothstep(0,.12,impact)
+	draw_rect(Rect2(Vector2.ZERO,size),Color(1,.72,.30,flash*.45*alpha))
+	# All three beams start inside the painted face, not on the outer pumpkin rim.
 	for beam: int in 3:
-		var origin := center + (Vector2(-0.32, -0.15) if beam == 0 else (Vector2(0.32, -0.15) if beam == 1 else Vector2(0.0, 0.4))) * lantern_radius(_time) * ratio
-		var direction := (origin - center).normalized() if beam != 2 else Vector2(0.0, 1.0)
-		var reach := (240.0 + 520.0 * t) * ratio
-		draw_line(origin, origin + direction * reach, Color(Color("ffe066"), (1.0 - t) * alpha), (16.0 * (1.0 - t) + 3.0) * ratio, true)
-	# 보라·주황 불티 방사형 (각도는 시각만으로 정해진다)
-	for spark: int in SPARKS:
-		var angle := spark * TAU / SPARKS + 0.13 * sin(spark * 2.3)
-		var reach := (110.0 + 420.0 * (0.6 + 0.4 * absf(sin(spark * 1.7)))) * (1.0 - pow(1.0 - t, 2.2)) * ratio
-		var at := center + Vector2(cos(angle), sin(angle) * 0.7) * reach
-		draw_circle(at, (12.0 * (1.0 - t) + 3.0) * ratio, Color(WISP_PURPLE if spark % 2 == 0 else WISP_ORANGE, (1.0 - t) * alpha))
-
-
-func _ellipse(center: Vector2, radii: Vector2, color: Color) -> void:
-	if color.a <= 0.0:
-		return
-	var points := PackedVector2Array()
-	for step: int in 32:
-		var angle := step * TAU / 32.0
-		points.append(center + Vector2(cos(angle) * radii.x, sin(angle) * radii.y))
-	draw_colored_polygon(points, color)
-
-
-func _ellipse_outline(center: Vector2, radii: Vector2, color: Color, width: float) -> void:
-	var points := PackedVector2Array()
-	for step: int in 33:
-		var angle := step * TAU / 32.0
-		points.append(center + Vector2(cos(angle) * radii.x, sin(angle) * radii.y))
-	draw_polyline(points, color, width, true)
+		var uv := Vector2(.33,.48) if beam==0 else (Vector2(.67,.50) if beam==1 else Vector2(.50,.76))
+		var origin := frame.position+frame.size*uv
+		var direction := Vector2(-1,-.6) if beam==0 else (Vector2(1,-.6) if beam==1 else Vector2(0,1))
+		PaintedFx.streak(self,origin,origin+direction.normalized()*(100+430*t)*ratio,(24*(1-t)+3)*ratio,Color(1,.78,.30,(1-t)*alpha))
+	# A restrained ring of irregular flame tongues belongs to the lantern burst.
+	for spark: int in 12:
+		var angle := spark*TAU/12+.13*sin(spark*2.3)
+		var direction := Vector2(cos(angle),sin(angle)*.7)
+		var at := center+direction*(120+210*t)*ratio
+		PaintedFx.flame(self,at,direction,lerpf(34,12,t)*ratio,lerpf(13,4,t)*ratio,Color(WISP_PURPLE if spark%2==0 else WISP_ORANGE,(1-t)*alpha),impact*7+spark)

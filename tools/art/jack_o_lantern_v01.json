@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-02",
+  "generator": "native image_gen",
+  "source_file": "exec-b1fc62c6-eb93-4708-9746-24cd44a632ef.png",
+  "source_sha256": "38044b34fff0dda9a962c682959eab88c5f0a51f36bc9e958787b2289c66cccc",
+  "source_dimensions": [
+    1312,
+    1199
+  ],
+  "runtime": "assets/fx/jack_o_lantern/v01/lantern.png",
+  "runtime_sha256": "4ce9754f11fd607d905e95c94809d9de324767037f7763e5c24123b8978a9a51",
+  "dimensions": [
+    512,
+    512
+  ],
+  "png_bytes": 228580,
+  "prompt": "Single transparent hand-inked cel shaded orange jack-o-lantern; triangular golden eyes and jagged smile; dark plum outline; no aura/background/text.",
+  "processing": "alpha crop, aspect-preserving fit480, centered on512 RGBA; no redraw",
+  "notes": "Same artwork is carried through gather, ignition and printed victory frame. Old placeholders retained.",
+  "exported_ctex_bytes": 61718,
+  "import": "lossy .85, mipmaps, alpha border, 512 cap"
+}
