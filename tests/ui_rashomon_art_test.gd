@@ -26,7 +26,7 @@ func run() -> void:
     expect(is_equal_approx(pose.get_center().x,view.x*.5),"retreat/drop/print share central axis even with off-centre board focus")
    if index<4:
     var later:=STAGE.gate_pose(index,STAGE.slam_at(index+1)-.02,view,Vector2(683,335)*view/Vector2(1366,768))
-    expect(later.size.x<landing.size.x and later.end.y<landing.end.y,"landed gate recedes before next landing")
+    expect(later.size.x<landing.size.x and later.end.y>landing.end.y and later.get_center().y>landing.get_center().y,"landed gate shrinks and recedes downwards before next landing")
     expect(STAGE.retreat_steps(index,land+.04)==0,"brief grounded hold before retreat")
    expect(stage._gates[index].position.y>STAGE.gate_pose(index,land-.10,view,Vector2(683,335)*view/Vector2(1366,768)).position.y,"gate descends to ground")
   stage.seek(1.7,view)

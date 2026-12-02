@@ -53,12 +53,11 @@ static func gate_pose(index:int,time:float,view:Vector2,_target:Vector2) -> Rect
  var ratio:=minf(view.x/1366.0,view.y/768.0)
  var steps:=retreat_steps(index,time)
  var print_move:=smoothstep(IMPACT_AT+.26,INTRO_SECONDS+FADE_SECONDS,time)
- # Every gate faces the viewer on the screen centre line. No sideways fanning.
+ # Centre stays fixed horizontally; retreat shrinks the gate downwards, never upward.
  var depth_scale:=pow(.78,steps)
  var extent:=Vector2.ONE*640*ratio*depth_scale*lerpf(1.0,.92,print_move)
- var horizon:=view.y*.02
  var foreground_base:=view.y*lerpf(.90,.86,print_move)
- var base:=Vector2(view.x*.5,lerpf(horizon,foreground_base,depth_scale))
+ var base:=Vector2(view.x*.5,foreground_base+(1-depth_scale)*view.y*.07)
  var land:=slam_at(index);var fall:=clampf((time-(land-SLAM_FALL))/SLAM_FALL,0,1)
  var drop:=(1-fall*fall)*view.y*1.10
  var shake:=sin((time-land)*70)*5*ratio*(1-smoothstep(land,land+.18,time)) if time>=land else 0.0
