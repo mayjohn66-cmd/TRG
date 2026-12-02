@@ -398,8 +398,9 @@
   - **타이밍 상수 (결정론 Seekable, 내부 Timer/randf 금지):** `COUNT = 5` · `SLAM_START = 0.24` · `SLAM_INTERVAL = 0.28` · **`IMPACT_AT = 1.92`** · **`INTRO_SECONDS = 2.68`** · `DIM_TARGET = 0.80`.
   - ① `0.00~0.35s`: 암전 + 바닥에 붉은·먹물 소환진 전개(`0.24s`).
   - ② `0.24~1.64s`: **거대한 귀면 철문(나생문) 5겹이 뒤→앞 순으로 `0.28s` 간격 5연속 수직 강하** (`rashomon_slam` 저음 SFX 증폭 + 매 강하마다 진동 `5px` + 좌우 먼지 구름 폭발).
-  - ③ `1.64~2.68s`: 5겹 철문에 거대 적 공격 광선이 충돌했다가 완전히 튕겨 산산조각 폭발(`hero_impact` + `rashomon_deflect` SFX) → 팝아트 타이틀 **`FIVEFOLD RASHOMON!`** (`font: bungee`, `lines: "FIVEFOLD\nRASHOMON!"`, `ink: 181214`, `accent: c92a2a`, `paper: f2e8dc`, `geometry_key: "LAW_10"`) 핸드오프.
+  - ③ `1.64~2.68s`: 5겹 철문에 거대 적 공격 광선이 충돌했다가 완전히 튕겨 **공격 광선이** 빛 파편으로 부서짐(**문은 5겹 모두 유지**)(`hero_impact` + `rashomon_deflect` SFX) → 팝아트 타이틀 **`FIVEFOLD RASHOMON!`** (`font: bungee`, `lines: "FIVEFOLD\nRASHOMON!"`, `ink: 181214`, `accent: c92a2a`, `paper: f2e8dc`, `geometry_key: "LAW_10"`) 핸드오프.
   - **아이콘 (`LAW_10_RASHOMON.png`, `≤512px`, 글자 없음):** 붉은 먹물 소환진 위로 5겹 귀면 철문이 겹쳐 솟아오른 구도.
+- **연출 아트 보강 (`HANDOFF-052`, 2026-12-02):** 귀면 철문·붉은 먹물 소환진은 native 2D 원화 사용. 한 문 그림을 깊이/간격을 달리해 5겹 배치, 정해진 강하/착지 시각 유지. 반사 후 같은 다섯 문이 재프레이밍·망점 인쇄로 컷신에 이어짐. 문 파괴/소멸 금지. 전용 `rashomon_slam` 5회 및 `rashomon_deflect` 연결, `hero_impact` 음량은 중첩을 고려해 낮춤. 원화512px 상한·Seekable/FIFO 유지.
 - **방 규칙 「랜덤 도구 스타트 (`MatchRules.random_start_tool`)」:**
   - `RoomRulesPanel` 스텝퍼: `끄기 [기본]`(전원 `D6` 시작) / `켜기 [랜덤 시작]`(경기 시작 시 락스텝 RNG로 플레이어별 무작위 판정 도구 1종 배정 — 가능한 한 4인 비중복 우선, 밴된 도구·잠금 도구 제외, 온라인 `config["rules"]` 동기화).
   - 경기 오프닝 직후 짧은 알림 띠로 각 플레이어에게 배정된 시작 도구 표시(`1.0s` `await`).
