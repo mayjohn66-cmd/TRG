@@ -16,6 +16,13 @@ func run() -> void:
    expect(STAGE.slammed(land-.001)==index and STAGE.slammed(land)==index+1,"one landing per slam cue")
    stage.seek(land,view)
    expect(stage._gates[index].visible,"gate present when it lands")
+   var landing:=STAGE.gate_pose(index,land,view,Vector2(683,335)*view/Vector2(1366,768))
+   var first:=STAGE.gate_pose(0,STAGE.slam_at(0),view,Vector2(683,335)*view/Vector2(1366,768))
+   expect(landing.is_equal_approx(first),"every gate lands in the same full-size foreground seat")
+   if index<4:
+    var later:=STAGE.gate_pose(index,STAGE.slam_at(index+1)-.02,view,Vector2(683,335)*view/Vector2(1366,768))
+    expect(later.size.x<landing.size.x and later.end.y<landing.end.y,"landed gate recedes before next landing")
+    expect(STAGE.retreat_steps(index,land+.04)==0,"brief grounded hold before retreat")
    expect(stage._gates[index].position.y>STAGE.gate_pose(index,land-.10,view,Vector2(683,335)*view/Vector2(1366,768)).position.y,"gate descends to ground")
   stage.seek(1.7,view)
   var count:=0

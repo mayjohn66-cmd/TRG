@@ -1,4 +1,4 @@
-## Five painted closed gates drop back-to-front, stop the attack, and carry into print.
+## Five painted closed gates land in front, then recede before the next arrival, stop the attack, and carry into print.
 ## One sampled clock; gates never break or vanish when they successfully defend.
 extends Control
 const COUNT:=5
@@ -41,15 +41,22 @@ static func slammed(time:float) -> int:
   if time>=slam_at(index):count+=1
  return count
 
+## Each later landing pushes older gates back one seat; retreat overlaps its descent.
+static func retreat_steps(index:int,time:float) -> float:
+ var steps:=0.0
+ for next:int in range(index+1,COUNT):
+  steps+=smoothstep(slam_at(next)-.20,slam_at(next)-.02,time)
+ return steps
+
 ## The same landed frames recompose continuously into the poster; no replacement image.
 static func gate_pose(index:int,time:float,view:Vector2,target:Vector2) -> Rect2:
  var ratio:=minf(view.x/1366.0,view.y/768.0)
- var depth:=float(index)/(COUNT-1)
+ var steps:=retreat_steps(index,time)
  var print_move:=smoothstep(IMPACT_AT+.26,INTRO_SECONDS+FADE_SECONDS,time)
  var origin:=target.lerp(view*Vector2(.32,.46),print_move)
  var zoom:=lerpf(1.0,1.18,print_move)
- var extent:=Vector2.ONE*lerpf(200,360,depth)*ratio*zoom
- var base:=origin+Vector2(lerpf(-160,120,depth),130-42*(COUNT-1-index))*ratio*zoom
+ var extent:=Vector2.ONE*lerpf(360,200,steps/(COUNT-1))*ratio*zoom
+ var base:=origin+Vector2(-45*steps,130-40*steps)*ratio*zoom
  var land:=slam_at(index);var fall:=clampf((time-(land-SLAM_FALL))/SLAM_FALL,0,1)
  var drop:=(1-fall*fall)*view.y*.9
  var shake:=sin((time-land)*70)*5*ratio*(1-smoothstep(land,land+.18,time)) if time>=land else 0.0
@@ -69,6 +76,7 @@ func seek(time:float,view:Vector2) -> void:
   gate.visible=time>=slam_at(index)-SLAM_FALL
   gate.modulate.a=lerpf(1.0,.52,smoothstep(INTRO_SECONDS+FADE_SECONDS,INTRO_SECONDS+FADE_SECONDS+.25,time))
   var ink:=gate.material as ShaderMaterial
+  ink.set_shader_parameter("depth",1-retreat_steps(index,time)/(COUNT-1))
   ink.set_shader_parameter("printed",printed)
   ink.set_shader_parameter("print_scale",minf(view.x/1366.0,view.y/768.0))
   ink.set_shader_parameter("hit",sin(clampf((time-IMPACT_AT)/.14,0,1)*PI)*(.35 if index==COUNT-1 else .08))
