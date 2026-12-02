@@ -19,6 +19,11 @@ func run() -> void:
    var landing:=STAGE.gate_pose(index,land,view,Vector2(683,335)*view/Vector2(1366,768))
    var first:=STAGE.gate_pose(0,STAGE.slam_at(0),view,Vector2(683,335)*view/Vector2(1366,768))
    expect(landing.is_equal_approx(first),"every gate lands in the same full-size foreground seat")
+   expect(is_equal_approx(landing.get_center().x,view.x*.5),"foreground landing is screen-centred")
+   expect(landing.size.y>=view.y*.80,"foreground gate is large, not a small side prop")
+   for at:float in [land-.05,land+.10,1.70,2.40,3.40]:
+    var pose:=STAGE.gate_pose(index,at,view,Vector2(100,200))
+    expect(is_equal_approx(pose.get_center().x,view.x*.5),"retreat/drop/print share central axis even with off-centre board focus")
    if index<4:
     var later:=STAGE.gate_pose(index,STAGE.slam_at(index+1)-.02,view,Vector2(683,335)*view/Vector2(1366,768))
     expect(later.size.x<landing.size.x and later.end.y<landing.end.y,"landed gate recedes before next landing")

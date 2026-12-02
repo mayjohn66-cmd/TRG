@@ -49,18 +49,20 @@ static func retreat_steps(index:int,time:float) -> float:
  return steps
 
 ## The same landed frames recompose continuously into the poster; no replacement image.
-static func gate_pose(index:int,time:float,view:Vector2,target:Vector2) -> Rect2:
+static func gate_pose(index:int,time:float,view:Vector2,_target:Vector2) -> Rect2:
  var ratio:=minf(view.x/1366.0,view.y/768.0)
  var steps:=retreat_steps(index,time)
  var print_move:=smoothstep(IMPACT_AT+.26,INTRO_SECONDS+FADE_SECONDS,time)
- var origin:=target.lerp(view*Vector2(.32,.46),print_move)
- var zoom:=lerpf(1.0,1.18,print_move)
- var extent:=Vector2.ONE*lerpf(360,200,steps/(COUNT-1))*ratio*zoom
- var base:=origin+Vector2(-45*steps,130-40*steps)*ratio*zoom
+ # Every gate faces the viewer on the screen centre line. No sideways fanning.
+ var depth_scale:=pow(.78,steps)
+ var extent:=Vector2.ONE*640*ratio*depth_scale*lerpf(1.0,.92,print_move)
+ var horizon:=view.y*.02
+ var foreground_base:=view.y*lerpf(.90,.86,print_move)
+ var base:=Vector2(view.x*.5,lerpf(horizon,foreground_base,depth_scale))
  var land:=slam_at(index);var fall:=clampf((time-(land-SLAM_FALL))/SLAM_FALL,0,1)
- var drop:=(1-fall*fall)*view.y*.9
+ var drop:=(1-fall*fall)*view.y*1.10
  var shake:=sin((time-land)*70)*5*ratio*(1-smoothstep(land,land+.18,time)) if time>=land else 0.0
- return Rect2(base-Vector2(extent.x*.5,extent.y)+Vector2(shake,-drop),extent)
+ return Rect2(base-Vector2(extent.x*.5,extent.y)+Vector2(0,shake-drop),extent)
 
 static func contact_point(view:Vector2,target:Vector2) -> Vector2:
  var front:=gate_pose(COUNT-1,IMPACT_AT,view,target)
@@ -90,10 +92,11 @@ func _draw() -> void:
  var ratio:=_ratio();var alpha:=1-smoothstep(INTRO_SECONDS,INTRO_SECONDS+FADE_SECONDS,_time)
  if alpha<=0:return
  var spread:=smoothstep(0,.24,_time)
- var ground:=_target()+Vector2(0,132)*ratio
+ var front:=gate_pose(COUNT-1,IMPACT_AT,size,_target())
+ var ground:=front.position+front.size*Vector2(.5,.96)
  # A painted ink seal, not a procedural dashed ellipse.
  if _seal!=null:
-  PaintedFx.stamp(self,_seal,ground,Vector2(620,175)*ratio*spread,Color(1,1,1,alpha*.85))
+  PaintedFx.stamp(self,_seal,ground,Vector2(800,175)*ratio*spread,Color(1,1,1,alpha*.85))
  for index:int in COUNT:
   var land:=slam_at(index)
   if _time<land or _time>=land+.24:continue
