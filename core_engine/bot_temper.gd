@@ -23,11 +23,14 @@ const LAW_BRAKE_PENALTY: float = 400.0
 ## 드래프트에서 가장 좋은 선택지가 법전일 때 그대로 고르는 확률 (나머지는 법전이 아닌 가장 좋은 증강). 2026-10-27: 0.25 → 1.5배.
 const LAW_PICK_CHANCE: float = 0.375
 const ALL: Array[int] = [1, 2, 3, 4, 5]
+## 1.4.0 M6 놀이터 전용 도전 난이도 Lv.6 용암 (V1_4 9.7 · 10.8 O1): AI·페이싱은 Lv.5와 같고 판 규칙만 다르다 (MatchRules.for_difficulty).
+## Lv.5 핵불닭을 한 번 정복하면 열린다. 친선전 봇 난이도는 1~5 그대로 (ALL).
+const LAVA: int = 6
 
 ## 단계 이름 (원문 한국어, 화면에서 번역).
-const NAMES: Dictionary = {1: "크림", 2: "로제", 3: "오리지널", 4: "마라", 5: "핵불닭"}
+const NAMES: Dictionary = {1: "크림", 2: "로제", 3: "오리지널", 4: "마라", 5: "핵불닭", 6: "용암"}
 ## 디스코드 통계에 쓰는 이름 (번역하지 않는다).
-const TAGS: Dictionary = {0: "AI", 1: "Lv.1 크림", 2: "Lv.2 로제", 3: "Lv.3 오리지널", 4: "Lv.4 마라", 5: "Lv.5 핵불닭"}
+const TAGS: Dictionary = {0: "AI", 1: "Lv.1 크림", 2: "Lv.2 로제", 3: "Lv.3 오리지널", 4: "Lv.4 마라", 5: "Lv.5 핵불닭", 6: "Lv.6 용암"}
 
 ## 단계별 파라미터 표.
 ##  spare        사람 말을 잡는 수가 최선이어도 다른 말을 전진할 확률 (자비 확률)
@@ -57,7 +60,7 @@ const PROTECT_PENALTY: float = 45.0
 const TRAILING_RANK: int = 3
 const TRAILING_CARD_SPARE: float = 0.6
 ## 대상을 고르는 공격 카드.
-const TARGETED_ATTACKS: Array[StringName] = [&"ACT_02", &"ACT_09", &"ACT_09A", &"ACT_09B", &"ACT_09C", &"ACT_09D", &"ACT_09E", &"ACT_09F", &"ACT_14", &"ACT_15"]
+const TARGETED_ATTACKS: Array[StringName] = [&"ACT_02", &"ACT_09", &"ACT_09A", &"ACT_09B", &"ACT_09C", &"ACT_09D", &"ACT_09E", &"ACT_09F", &"ACT_09G", &"ACT_14", &"ACT_15"]
 
 
 ## 저장값·옛 값(mild/normal/spicy)을 1~5로. 모르는 값은 기본 단계.
@@ -70,11 +73,29 @@ static func sanitize(value: Variant) -> int:
 		"spicy":
 			return 4
 	var level: int = int(value) if (value is int or value is float or str(value).is_valid_int()) else DEFAULT_LEVEL
-	return level if ALL.has(level) else DEFAULT_LEVEL
+	return level if training_levels().has(level) else DEFAULT_LEVEL
+
+
+## 놀이터에서 고를 수 있는 단계 (1.4.0부터 Lv.6 용암까지, 잠금은 lava_unlocked가 따로 본다).
+static func training_levels() -> Array[int]:
+	var levels: Array[int] = ALL.duplicate()
+	if ReleaseGate.is_open("1.4.0"):
+		levels.append(LAVA)
+	return levels
+
+
+## AI 세기: Lv.6 용암은 Lv.5 핵불닭과 같은 AI다.
+static func ai_level(level: int) -> int:
+	return mini(level, LEVEL_MAX)
+
+
+## Lv.6 용암 해금: Lv.5 핵불닭 1회 이상 정복 (O1).
+static func lava_unlocked() -> bool:
+	return PlayerSave.buldak_cleared(LEVEL_MAX)
 
 
 static func params(level: int) -> Dictionary:
-	return LEVELS.get(level, LEVELS[RAW])
+	return LEVELS.get(ai_level(level), LEVELS[RAW])
 
 
 ## 화면 이름 "Lv.3 오리지널" (Lv.과 이름을 따로 번역해 붙인다).

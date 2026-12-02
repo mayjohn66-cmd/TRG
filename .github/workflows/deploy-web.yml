@@ -720,6 +720,10 @@ jobs:
         if: steps.validation.outputs.scope == 'full'
         run: godot --headless --audio-driver Dummy --path . -s res://tests/ui_v140_cutin_test.gd
 
+      - name: Run 1.4.0 playground carousel and Lv.6 lava lock
+        if: steps.validation.outputs.scope == 'full'
+        run: godot --headless --audio-driver Dummy --path . -s res://tests/ui_playground_carousel_test.gd
+
       - name: Verify lightweight 3D models and animation anchors
         if: steps.validation.outputs.scope == 'full'
         run: godot --headless --audio-driver Dummy --path . -s res://tests/lowpoly_models_test.gd

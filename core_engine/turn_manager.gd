@@ -437,7 +437,7 @@ func hammer_level(player_id: int) -> int:
 
 
 static func hammer_chance(level: int) -> int:
-	return int(HAMMER_CHANCES.get(level, 0))
+	return int(HAMMER_CHANCES.get(BotTemper.ai_level(level), 0))
 
 
 ## [더 강화!] / [멈추기]: 성공하면 +1, 실패하면 주사위가 부서져 이번 차례가 바로 끝난다. 멈추면 지금 +N이 다음 굴림에 붙는다.
@@ -1194,6 +1194,8 @@ func _duel_reveal() -> void:
 	var decided_by: StringName = result["decided_by"]
 	if winner == -1:
 		_duel["draws"] = int(_duel["draws"]) + 1
+		if game == DuelRules.Game.STOPWATCH:
+			(_duel["setup"] as Dictionary)["draws"] = int(_duel["draws"])  # 5초의 심판: 2차 동률이면 신청자 승
 	_duel["picks"] = {}
 	if winner == -1:
 		_emit_event(&"duel_revealed", _duel_reveal_data(-1, &"draw", picks, 0))

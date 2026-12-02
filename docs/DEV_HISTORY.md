@@ -2282,6 +2282,15 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - 고침 ⑤ 꺼낸 1.4.0 도구의 결과 구간: 버튼 줄이 빠지니 소품과 결과 문구를 판 한가운데로 모은다 (이어 다룰 때는 다시 버튼 옆으로).
 - 이상 없음: 컴퓨터 차례 도구 결과 4종, 컷인 7종(변신·계획대로·역주행·롤백·분신·공용 손패·핑거 스냅), 트럭 소환(칸 위 트럭 + 앞 3칸 경고), 스피키, 잭 오 랜턴 컷신.
 
+### 7.159 1.4.0 M6 추가 확장 7건 (HANDOFF-045 회신 "그렇게 진행해줘")
+- **함정 2종:** `TrapMimic`(TRP_12)은 `is_landing`일 때만, 사출 성공 시 `state.draw_card(설치자)` + 공격 기록 `effects["reward"]`. 방어 카드가 `undo_attack`하면 그 카드를 설치자 손패에서 덱 맨 밑으로 회수한다. `TrapMagnet`(TRP_13)은 `record_effect("roll_penalty")` 후 `roll_penalty` +2 (적용 때 기존 최소 1칸 클램프). 화면: `_mimic_disguised` — 설치자가 아닌 화면(핫시트는 모두)에는 함정 공개 규칙이어도 `SUPPLY_BOX` 아이콘·툴팁, 보라 깜빡임 없음. 눈먼 자의 도시가 우선.
+- **증강 2종:** `UtilityAugments.RELOAD/MOBILIZE` (표시 분류 instant, `AUGMENT_SINCE` 1.4.0). 오이(JNK_CUKE)는 덱에 넣지 않고 버린다. 총동원령은 빵집 털이와 같은 `teleport_to`, 보호막은 도착 판정 뒤(N1).
+- **LAW_11:** 기록 키 `giga` = 업기로 한 번에 완주한 내 말 수의 최고값(`finish_stack`, 연대책임 재귀는 `via_bond`로 제외). `VictoryChecker.player_reason`이 `SpecialVictory.giga_pending`이면 이동 중(`include_special=false`)에는 &""로 졸업을 미루고 차례 끝에 LAW_11. 드래프트 제외 `giga_possible`. 무대·테마·배경 판화·제목·효과음·아이콘(임시).
+- **DICE_PUNCH:** `ToolPunch` 확률표, `POWER_GAUGE_TOOLS`에 추가(풀 파워·봇 게이지가 그대로 붙는다), `GATED_TAKE_OUT`. `PunchMachineView` 임시 2D.
+- **ACT_09G:** `DuelRules.Game.STOPWATCH`(값 0~999 = 1/100초, 절사). 옛 ACT_09 무작위 슬롯(`GAME_COUNT` 6)에는 넣지 않고 결투장도 슬롯 없이 바로 연다. 동률 횟수는 `setup.draws`로 엔진에 실려 2차 동률을 가른다. 봇은 `bot_input(..., level)`. 공격 카드 목록(ATTACK_CARDS·KILL_CARDS·TARGETED_ATTACKS 등)에 ACT_09G.
+- **Lv.6 용암:** `BotTemper.LAVA`·`training_levels()`·`ai_level()`(AI·망치·게이지는 Lv.5)·`lava_unlocked()`. `MatchRules.for_difficulty(6)`. 놀이터 UI는 `ReleaseGate("1.4.0")`일 때만 캐러셀(1.3.x는 격자). **기록 코드 충돌:** 불닭 바이트는 불닭 5비트 + 9~11번째 법전 3비트로 이미 꽉 찼다(LAW_11이 마지막 자리) → Lv.6·12번째 법전부터는 선택 셋째 바이트(Lv.6이 없으면 예전 9자 코드 그대로).
+- **시험:** `test_v140_cards`(미믹·전기자석파·리로딩·총동원령·천원돌파·5초의 심판·Lv.6), `test_v140_tools`(펀치 확률·게이지), `test_player_save`(셋째 바이트), `ui_playground_carousel_test`(+배포 CI). 개수 시험: 카드 68종·덱 110장·도구 26·증강 115·교칙 11·범용 18. 번역 31줄.
+
 ## 부록 B. 초기 예외 규칙 해석 (v1~v3.2, `EDGE_CASE_SPEC.md`에서 옮김)
 
 > 이 부록의 규칙은 당시 기준이다. 24칸 순환 트랙, 세트 효과, 후퇴 눈금, 옛 법전 교칙 등은 이후 개편으로 바뀌었다.

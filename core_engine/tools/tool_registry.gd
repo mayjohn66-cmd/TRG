@@ -9,7 +9,7 @@ const ALL_IDS: Array[StringName] = [
 	&"DICE_HWATU", &"DICE_MAHJONG", &"DICE_TAROT", &"DICE_YACHT", &"DICE_BLACKJACK", &"DICE_PINBALL",
 	&"DICE_STOCK", &"DICE_DARTS", &"DICE_OMIKUJI", &"DICE_ICECREAM", &"DICE_COOKIE", &"DICE_CAPSULE",
 	&"DICE_PIRATE", &"DICE_SCRATCH",
-	&"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE",  # 1.4.0 (ReleaseGate.TOOL_SINCE)
+	&"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE", &"DICE_PUNCH",  # 1.4.0 (ReleaseGate.TOOL_SINCE)
 ]
 
 
@@ -47,6 +47,7 @@ static func _create_default(id: StringName) -> BaseJudgmentTool:
 		&"DICE_FUKUBIKI": return ToolFukubiki.new()
 		&"DICE_SODA": return ToolSodaShake.new()
 		&"DICE_KARAOKE": return ToolKaraoke.new()
+		&"DICE_PUNCH": return ToolPunch.new()
 	push_error("ToolRegistry: 알 수 없는 도구 ID '%s'" % id)
 	return null
 
@@ -78,6 +79,7 @@ const TABLES: Dictionary = {
 	&"DICE_FUKUBIKI": "구슬표: 흰(2) / 파랑(5) / 빨강(7) / 금(9) / ★무지개 특등(11칸+한번더)",
 	&"DICE_SODA": "누적표: 기본 2칸, 흔들 때마다 +3칸(최대 4번 = 14칸) / 폭발 확률 10·20·35·50% → 0칸·턴 종료 / 따면 누적 칸만큼",
 	&"DICE_KARAOKE": "점수표: 60점대(1) / 70점대(3) / 80점대(5) / 90점대(7) / ★100점(9칸+한번더)",
+	&"DICE_PUNCH": "점수표: ~299점(2) / 300~599(4) / 600~799(6) / 800~949(8) / ★950~999 기계 과부하(12)",
 }
 
 
@@ -112,7 +114,7 @@ const ZERO_OUTCOME: Array[StringName] = [
 const NATURAL_JACKPOT: Dictionary = {
 	&"YUT": 5, &"HOLDEM": 15, &"SLOT_777": 20, &"DICE_HWATU": 8, &"DICE_MAHJONG": 12,
 	&"DICE_YACHT": 12, &"DICE_BLACKJACK": 11, &"DICE_PINBALL": 10, &"DICE_STOCK": 20, &"DICE_DARTS": 10, &"DICE_OMIKUJI": 8, &"DICE_COOKIE": 8, &"DICE_CAPSULE": 8, &"DICE_SCRATCH": 12,
-	&"DICE_FUKUBIKI": 11, &"DICE_KARAOKE": 9,
+	&"DICE_FUKUBIKI": 11, &"DICE_KARAOKE": 9, &"DICE_PUNCH": 12,
 }
 
 

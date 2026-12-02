@@ -3839,3 +3839,46 @@ handle","ハンドルを
 따기 (%d칸),Open (%d spaces),開ける（%dマス）
 %d회 흔듦 · 누적 %d칸,%d shakes · %d spaces banked,%d回振った・累計%dマス
 마이크를 누르거나 노래 부르기를 선택하세요.,Tap the microphone or select Sing.,マイクを押すか「歌う」を選んでください。
+정확히 5.00초에 멈춰라!,Stop it at exactly 5.00 seconds!,ぴったり5.00秒で止めろ！
+"스톱워치가 0.00초부터 돕니다.
+5.00초라고 느끼는 순간 [멈춰!]를 누르세요.","The stopwatch runs from 0.00 seconds.
+Press [Stop!] the moment you feel it's 5.00.","ストップウォッチが0.00秒から動きます。
+5.00秒だと思った瞬間に[止めろ！]を押してください。"
+2.00초부터 숫자가 가려져요! 9.99초가 되면 저절로 멈춥니다.,The digits hide from 2.00 seconds! It stops on its own at 9.99.,2.00秒から数字が隠れます！9.99秒になると自動で止まります。
+멈춰!,Stop!,止めろ！
+완전 동률! 한 번 더!,Dead tie! One more time!,完全に同点！もう一回！
+완전 동률 두 번: 신청자 승리,Two dead ties: the challenger wins,2回連続の同点：挑戦者の勝ち
+오차 %.2f초,Off by %.2fs,誤差 %.2f秒
+최강 AI + 랜덤 도구 스타트 + 함정 비공개 + 초증강 2배! 극한 카오스 도전 모드,Strongest AI + Random Start Tool + Hidden Traps + Double Supers! Extreme chaos challenge,最強AI + ランダム道具スタート + 罠非公開 + 超増強2倍！極限カオス挑戦モード
+· 정복 %d/%d,· Conquered %d/%d,· 制覇 %d/%d
+잠금,Locked,ロック
+Lv.5 핵불닭 정복 시 해금 · 배지를 눌러 바로 이동,Unlocks after conquering Lv.5 Nuclear · Tap a badge to jump,Lv.5 核ブルダック制覇で解放・バッジを押してすぐ移動
+미믹이었다!,It was a Mimic!,ミミックだった！
+찌릿! 다음 굴림 -%d,Zap! Next roll -%d,ビリッ！次の出目-%d
+[보급 상자] 멈추면 무언가 들어 있을 것 같다…,[Supply Box] Something might be inside if you stop here…,[補給箱] 止まると何か入っていそう…
+리로딩! %d장 교체!,Reload! %d cards swapped!,リロード！%d枚交換！
+말 %d개가 한 덩어리로 결승선을 뚫었다 · 천원돌파!,%d pawns smashed through the finish line as one · Giga Drill Break!,駒%d個がひと塊でゴールを貫いた・天元突破！
+[보급 상자],[Supply Box],[補給箱]
+멈추면 무언가 들어 있을 것 같다…,Something might be inside if you stop here…,止まると何か入っていそう…
+★%03d점! 기계 과부하 %d칸!,★%03d pts! Machine overload: %d spaces!,★%03d点！マシン過負荷 %dマス！
+%03d점 → %d칸,%03d pts → %d spaces,%03d点 → %dマス
+펀치 머신,Punch Machine,パンチングマシン
+용암,Lava,溶岩
+Lv.6 용암,Lv.6 Lava,Lv.6 溶岩
+5초의 심판,Five-Second Judgment,5秒の審判
+스톱워치를 정확히 5.00초에 멈춰라! 2초부터 숫자가 가려진다. 5.00초에 더 가까운 쪽이 승리,Stop the stopwatch at exactly 5.00 seconds! The digits hide from 2 seconds. Whoever is closer to 5.00 wins,ストップウォッチをぴったり5.00秒で止めろ！2秒から数字が隠れる。5.00秒に近い方の勝ち
+%d.%02d초,%d.%02ds,%d.%02d秒
+못 멈춤,Didn't stop,止められず
+리로딩! %d장 교체 (%s),Reload! %d cards swapped (%s),リロード！%d枚交換 (%s)
+총동원령! %s (1회 보호막),General Mobilization! %s (one-time shield),総動員令！%s (1回シールド)
+출격한 말이 모두 쓰러졌다,Every launched pawn went down,出撃した駒はすべて倒れた
+내 말 {p1}개 이상을 업은 채 한 번에 동시 완주,Finish {p1}+ of your pawns at once while stacked together,自分の駒{p1}個以上をおんぶしたまま一度に同時ゴール
+펀,P,パ
+펀치백을 힘껏 후려라! 950점 넘으면 기계 과부하 12칸!,Slam the punching bag! 950+ overloads the machine: 12 spaces!,サンドバッグを思いきり殴れ！950点超えでマシン過負荷12マス！
+★950점+ 12칸,★950+ pts: 12 spaces,★950点+ 12マス
+~299점 (20%),~299 pts (20%),~299点 (20%)
+300~599점 (35%),300-599 pts (35%),300~599点 (35%)
+600~799점 (25%),600-799 pts (25%),600~799点 (25%)
+800~949점 (15%),800-949 pts (15%),800~949点 (15%)
+★950~999점 (5%),★950-999 pts (5%),★950~999点 (5%)
+0칸 없음 · 최소 2칸 · 파워 게이지는 [풀 파워]만,No 0 · Minimum 2 · The power gauge only matters with [Full Power],0マスなし・最低2マス・パワーゲージは[フルパワー]のみ

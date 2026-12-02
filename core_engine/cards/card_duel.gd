@@ -10,6 +10,7 @@ extends BaseCard
 const GAME_OF: Dictionary = {
 	&"ACT_09A": DuelRules.Game.RPS, &"ACT_09B": DuelRules.Game.QUICKDRAW, &"ACT_09C": DuelRules.Game.CURLING,
 	&"ACT_09D": DuelRules.Game.ECARD, &"ACT_09E": DuelRules.Game.HALLI, &"ACT_09F": DuelRules.Game.BARREL,
+	&"ACT_09G": DuelRules.Game.STOPWATCH,  # 1.4.0 M6 5초의 심판
 }
 
 

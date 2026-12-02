@@ -21,7 +21,12 @@ const NOTES: Dictionary = {
 	3: "봐주기 없는 정정당당한 승부! 1등을 먼저 노려요",
 	4: "컴퓨터가 카드·함정·필살기를 아낌없이 써요",
 	5: "공식 억까 모드! 컴퓨터들이 나만 집요하게 노려요",
+	6: "최강 AI + 랜덤 도구 스타트 + 함정 비공개 + 초증강 2배! 극한 카오스 도전 모드",
 }
+## 1.4.0 M6 놀이터 개편 (V1_4 9.7 · 10.8 O1~O2): 화살표 스텝퍼 + 미니 정복 배지 6개 (Lv.6 용암 포함). 1.4.0 전 빌드는 기존 불꽃 칸 5개.
+const ARROW_SIZE: Vector2 = Vector2(54, 56)
+const BADGE_SIZE: Vector2 = Vector2(64, 34)
+const LAVA_TINT: Color = Color("ff7a3d")
 const CELL_SIZE: Vector2 = Vector2(88, 80)
 const BOWL_SIZE: Vector2 = Vector2(540, 154)
 const RECORD_HEIGHT: float = 30.0
@@ -36,6 +41,10 @@ var _record_label: Label = null
 var _conquer_label: Label = null
 var _bowl: RamenBowl = null
 var _note: MarqueeLabel = null
+var _carousel: bool = false
+var _plate_label: Label = null
+var _plate: PanelContainer = null
+var _lock_hint: Label = null
 
 
 static func create(start_level: int) -> FireLevelPicker:
@@ -49,6 +58,11 @@ static func create(start_level: int) -> FireLevelPicker:
 func _build() -> void:
 	name = "FireLevelPicker"
 	add_theme_constant_override("separation", 6)
+	_carousel = ReleaseGate.is_open("1.4.0")
+	if _carousel:
+		_build_carousel()
+		_build_footer()
+		return
 	var top := HBoxContainer.new()
 	top.name = "FireGaugeRow"
 	top.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -100,6 +114,82 @@ func _build() -> void:
 		crown.position = Vector2(CELL_SIZE.x - 25.0, 5.0)
 		cell.add_child(crown)
 		_crowns[step] = crown
+	_build_footer()
+
+
+## 1.4.0: [<] Lv.N 이름 (n/6) [>] + 미니 정복 배지 6개 (클릭하면 그 단계) + 해금 안내.
+func _build_carousel() -> void:
+	var stepper := HBoxContainer.new()
+	stepper.name = "FireStepper"
+	stepper.add_theme_constant_override("separation", 8)
+	add_child(stepper)
+	var levels: Array[int] = BotTemper.training_levels()
+	var prev := LobbyTheme.small_button("<", func() -> void: _step(-1), &"blue", 26)
+	prev.name = "FirePrev"
+	prev.custom_minimum_size = ARROW_SIZE
+	stepper.add_child(prev)
+	_plate = PanelContainer.new()
+	_plate.name = "FirePlate"
+	_plate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_plate.custom_minimum_size = Vector2(0, ARROW_SIZE.y)
+	stepper.add_child(_plate)
+	_plate_label = Label.new()
+	_plate_label.name = "FirePlateText"
+	_plate_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_plate_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_plate_label.add_theme_font_size_override("font_size", 24)
+	_plate.add_child(_plate_label)
+	var next := LobbyTheme.small_button(">", func() -> void: _step(1), &"blue", 26)
+	next.name = "FireNext"
+	next.custom_minimum_size = ARROW_SIZE
+	stepper.add_child(next)
+	var badges := HBoxContainer.new()
+	badges.name = "DifficultyRow"  # 테스트·화면이 이 이름으로 찾는다 (1.4.0: 미니 배지 6개)
+	badges.alignment = BoxContainer.ALIGNMENT_CENTER
+	badges.add_theme_constant_override("separation", 10)
+	add_child(badges)
+	for step: int in levels:
+		var badge := Button.new()
+		badge.name = "Difficulty_%d" % step
+		badge.toggle_mode = true
+		badge.focus_mode = Control.FOCUS_NONE
+		badge.custom_minimum_size = Vector2(BADGE_SIZE.x, maxf(BADGE_SIZE.y, 44.0 if MobileSupport.touch_mode() else BADGE_SIZE.y))
+		badge.clip_text = true
+		badge.add_theme_font_size_override("font_size", 13)
+		badge.pressed.connect(_on_cell_pressed.bind(step))
+		badges.add_child(badge)
+		_cells[step] = badge
+	_lock_hint = Label.new()
+	_lock_hint.name = "LavaHint"
+	_lock_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lock_hint.add_theme_font_size_override("font_size", 15)
+	_lock_hint.add_theme_color_override("font_color", Color("c92a2a"))
+	add_child(_lock_hint)
+	var face_row := HBoxContainer.new()
+	face_row.name = "FireGaugeRow"
+	face_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	add_child(face_row)
+	_face = FireFace.new()
+	_face.name = "FireFace"
+	_face.custom_minimum_size = Vector2(64, 64)
+	face_row.add_child(_face)
+
+
+## 화살표로 한 단계씩 (끝에서 끝으로 돌아간다).
+func _step(delta: int) -> void:
+	var levels: Array[int] = BotTemper.training_levels()
+	var at: int = levels.find(level)
+	var target: int = levels[posmod(at + delta, levels.size())]
+	set_level(target)
+	level_chosen.emit(target)
+
+
+## Lv.6 용암을 지금 시작할 수 있는가 (Lv.5 핵불닭 정복 전이면 열람만 된다).
+func can_start() -> bool:
+	return level != BotTemper.LAVA or BotTemper.lava_unlocked()
+
+
+func _build_footer() -> void:
 	# 고른 단계의 전적: [왕관] 클리어! 최고: N라운드 · 정복 M/5 / [자물쇠] 미정복 (영구 기록 PlayerSave)
 	var record := HBoxContainer.new()
 	record.name = "DifficultyRecord"
@@ -149,6 +239,9 @@ func _on_cell_pressed(step: int) -> void:
 ## 단계를 바꾼다. animate: 소스 투하·표정 튕김 연출 (처음 그릴 때는 끈다).
 func set_level(value: int, animate: bool = true) -> void:
 	level = BotTemper.sanitize(value)
+	if _carousel:
+		_refresh_carousel(animate)
+		return
 	for step: int in _cells:
 		var cell: Button = _cells[step]
 		var lit: bool = step <= level
@@ -172,9 +265,10 @@ func set_level(value: int, animate: bool = true) -> void:
 ## 영구 기록의 정복 표시를 다시 그린다 (판이 끝나 메뉴로 돌아오면 새 기록이 보인다).
 func refresh_records() -> void:
 	var conquered: int = 0
-	for step: int in _crowns:
+	for step: int in _cells:  # 1.4.0 캐러셀에는 왕관 아이콘이 없고 배지가 ★/○로 보여 준다
 		var cleared: bool = PlayerSave.buldak_cleared(step)
-		(_crowns[step] as MetaIcon).set_kind(&"crown" if cleared else &"lock")
+		if _crowns.has(step):
+			(_crowns[step] as MetaIcon).set_kind(&"crown" if cleared else &"lock")
 		if cleared:
 			conquered += 1
 	if _record_label == null:
@@ -190,7 +284,36 @@ func refresh_records() -> void:
 		_record_label.text = "클리어! 최고: %d라운드" % best
 	else:
 		_record_label.text = "클리어!"  # 짧은 코드·링크로 옮긴 기록에는 최단 라운드가 없다"
-	_conquer_label.text = "· 정복 %d/5" % conquered
+	_conquer_label.text = "· 정복 %d/%d" % [conquered, _cells.size()]
+
+
+func _refresh_carousel(animate: bool) -> void:
+	var levels: Array[int] = BotTemper.training_levels()
+	var lava: bool = level == BotTemper.LAVA
+	var locked: bool = lava and not BotTemper.lava_unlocked()
+	_plate_label.text = "%s  (%d / %d)" % [BotTemper.label(level), levels.find(level) + 1, levels.size()]
+	var plate_fill: Color = Color("2b1a14") if lava else CELL[mini(level, 5)]
+	_plate.add_theme_stylebox_override("panel", LobbyTheme.style(plate_fill, LAVA_TINT if lava else plate_fill.darkened(0.3), 3, 16))
+	_plate_label.add_theme_color_override("font_color", Color("ffd43b") if lava else (Color("4a2b12") if level <= 2 else Color.WHITE))
+	for step: int in _cells:
+		var badge: Button = _cells[step]
+		var chosen: bool = step == level
+		badge.set_pressed_no_signal(chosen)
+		var cleared: bool = PlayerSave.buldak_cleared(step)
+		var badge_locked: bool = step == BotTemper.LAVA and not BotTemper.lava_unlocked()
+		badge.text = "Lv.%d %s" % [step, "잠금" if badge_locked else ("★" if cleared else "○")]
+		var fill: Color = Color("2b1a14") if step == BotTemper.LAVA else CELL[step]
+		for state_name: String in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
+			badge.add_theme_stylebox_override(state_name, LobbyTheme.style(fill.lightened(0.1) if state_name.begins_with("hover") else fill, Color("3a1010") if chosen else fill.darkened(0.3), 3 if chosen else 1, 10))
+		var ink: Color = Color("ffd43b") if step == BotTemper.LAVA else (Color("4a2b12") if step <= 2 else Color.WHITE)
+		for color_name: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+			badge.add_theme_color_override(color_name, ink)
+	_lock_hint.text = "Lv.5 핵불닭 정복 시 해금 · 배지를 눌러 바로 이동" if locked else ""
+	_face.set_level(mini(level, 5), animate)
+	_bowl.set_level(mini(level, 5), animate)
+	_bowl.modulate = Color(1.0, 0.62, 0.42) if lava else Color.WHITE  # 끓는 용암 그릇 (임시: 핵불닭 그릇에 용암 빛)
+	_note.text = str(NOTES[level])
+	refresh_records()
 
 
 ## Painted expression atlas. A single clock keeps blinks and selection pops in sync.

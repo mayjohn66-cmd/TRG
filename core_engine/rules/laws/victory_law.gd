@@ -14,6 +14,8 @@ const BEST_CHAIN: StringName = &"best_chain"
 const UNDERDOG: StringName = &"underdog"
 const HAUNT: StringName = &"haunt"
 const BLOCKS: StringName = &"blocks"
+## 천원돌파 (LAW_11): 업은 채 한 번에 동시 완주한 내 말 수의 최고 기록.
+const GIGA: StringName = &"giga"
 ## 사도 포위망: 말 사이에 필요한 최소 간격.
 const SPREAD_GAP: int = 4
 
@@ -29,6 +31,7 @@ const DEFS: Dictionary = {
 	"LAW_08": ["구축해 주겠어!", "완주 0개인 채로 선두의 말을 {p1}회 처치", 3, UNDERDOG, "처치"],
 	"LAW_09": ["방해령 허리케인 포스!!", "방해령 {p1}종(베루·사리·메죵)을 모두 손패에 모은 채 내 차례 종료", 3, HAUNT, "종"],
 	"LAW_10": ["5중 나생문", "공격·잡기·함정·스피키를 {p1}회 막아내기 (방어 카드·보호막·사출 면역)", 5, BLOCKS, "회"],  # 1.4.0 M5
+	"LAW_11": ["천원돌파", "내 말 {p1}개 이상을 업은 채 한 번에 동시 완주", 3, GIGA, "말"],  # 1.4.0 M6
 }
 ## 보드마다 같은 자리(같은 기록·같은 목표)를 바꿔 쓰는 판은 BoardCatalog.BOARDS의 law_variants에 있다 (규칙·저장·도장은 원래 교칙과 같다).
 ## 판 항목 키: name·condition(교칙 이름·조건 문구) / card_title{ko,en,ja}(선택 카드 제목) / win_reason·result_phrase(결과 문구)

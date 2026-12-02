@@ -386,6 +386,7 @@ func _build_train_page(parent: VBoxContainer) -> void:
 	_train_start.custom_minimum_size = Vector2(0, 78)  # 글꼴(언어)에 따라 줄 높이가 달라도 버튼 높이는 그대로
 	right.add_child(_train_start)
 	_refresh_train_label()
+	_refresh_difficulty()
 
 
 ## 보드판 고르기 (컴퓨터 대전 시작 화면, 왼쪽 칸): [보드판] 제목 + 보드마다 토글 버튼 + 고른 보드의 그림과 설명.
@@ -408,23 +409,10 @@ func _build_board_picker() -> Control:
 	head.name = "BoardHead"
 	head.custom_minimum_size = Vector2(0, 46)  # 글꼴(언어)마다 줄 높이가 달라도 칸 높이는 그대로
 	column.add_child(head)
-	# 보드가 많으면 두 줄 격자 (한 줄에 다 넣으면 "모나티엄 도시"처럼 긴 이름이 잘린다)
-	var row := GridContainer.new()
-	row.name = "BoardButtons"
-	row.columns = mini(3, ceili(BoardCatalog.available().size() / 2.0)) if BoardCatalog.available().size() > 3 else BoardCatalog.available().size()
-	row.add_theme_constant_override("h_separation", 10)
-	row.add_theme_constant_override("v_separation", 8)
-	column.add_child(row)
-	_board_buttons.clear()
-	for board: Dictionary in BoardCatalog.available():
-		var button := LobbyTheme.small_button(str(board["name"]), _on_board_picked.bind(board["id"]), &"blue", 20)
-		button.name = "Board_%s" % board["id"]
-		button.toggle_mode = true
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.custom_minimum_size = Vector2(0, 50)  # 일본어 글꼴 줄 높이에도 같은 높이
-		button.clip_text = true
-		row.add_child(button)
-		_board_buttons.append([board["id"], button])
+	if ReleaseGate.is_open("1.4.0"):
+		_build_board_carousel(column)  # 1.4.0 M6: [<] 보드명 (n/N) [>] + 미니 점 (보드가 늘어도 그대로)
+	else:
+		_build_board_grid(column)
 	# 고른 보드의 그림 (둥근 모서리로 잘라 보여 준다)
 	var frame := PanelContainer.new()
 	frame.name = "BoardPreviewFrame"
@@ -448,6 +436,84 @@ func _build_board_picker() -> Control:
 	return panel
 
 
+
+var _board_plate: Label = null
+
+
+## 1.4.0 놀이터 보드판 캐러셀 (V1_4 9.7 · 10.8 O2): 화살표 54×52 + 이름판 H 52 + 클릭 가능한 미니 점 (버튼 이름 Board_<id>는 그대로).
+func _build_board_carousel(column: VBoxContainer) -> void:
+	var stepper := HBoxContainer.new()
+	stepper.name = "BoardStepper"
+	stepper.add_theme_constant_override("separation", 8)
+	column.add_child(stepper)
+	var prev := LobbyTheme.small_button("<", _step_board.bind(-1), &"blue", 24)
+	prev.name = "BoardPrev"
+	prev.custom_minimum_size = Vector2(54, 52)
+	stepper.add_child(prev)
+	var plate := PanelContainer.new()
+	plate.name = "BoardPlate"
+	plate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	plate.custom_minimum_size = Vector2(0, 52)
+	plate.add_theme_stylebox_override("panel", LobbyTheme.style(Color("e5dbff"), Color("7048e8"), 3, 18))
+	stepper.add_child(plate)
+	_board_plate = LobbyTheme.label("", 22, Color("5f3dc4"))
+	_board_plate.name = "BoardPlateText"
+	_board_plate.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_board_plate.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_board_plate.clip_text = true
+	plate.add_child(_board_plate)
+	var next := LobbyTheme.small_button(">", _step_board.bind(1), &"blue", 24)
+	next.name = "BoardNext"
+	next.custom_minimum_size = Vector2(54, 52)
+	stepper.add_child(next)
+	var dots := HBoxContainer.new()
+	dots.name = "BoardButtons"
+	dots.alignment = BoxContainer.ALIGNMENT_CENTER
+	dots.add_theme_constant_override("separation", 10)
+	column.add_child(dots)
+	_board_buttons.clear()
+	for board: Dictionary in BoardCatalog.available():
+		var dot := Button.new()
+		dot.name = "Board_%s" % board["id"]
+		dot.toggle_mode = true
+		dot.focus_mode = Control.FOCUS_NONE
+		dot.tooltip_text = str(board["name"])
+		dot.custom_minimum_size = Vector2(16, 16)
+		dot.pressed.connect(_on_board_picked.bind(board["id"]))
+		dots.add_child(dot)
+		_board_buttons.append([board["id"], dot])
+
+
+func _step_board(delta: int) -> void:
+	var boards: Array = BoardCatalog.available()
+	var at: int = 0
+	for index: int in boards.size():
+		if boards[index]["id"] == GameSession.board_id():
+			at = index
+	_on_board_picked(boards[posmod(at + delta, boards.size())]["id"])
+
+
+## 1.4.0 전 빌드의 보드 버튼 격자.
+func _build_board_grid(column: VBoxContainer) -> void:
+	# 보드가 많으면 두 줄 격자 (한 줄에 다 넣으면 "모나티엄 도시"처럼 긴 이름이 잘린다)
+	var row := GridContainer.new()
+	row.name = "BoardButtons"
+	row.columns = mini(3, ceili(BoardCatalog.available().size() / 2.0)) if BoardCatalog.available().size() > 3 else BoardCatalog.available().size()
+	row.add_theme_constant_override("h_separation", 10)
+	row.add_theme_constant_override("v_separation", 8)
+	column.add_child(row)
+	_board_buttons.clear()
+	for board: Dictionary in BoardCatalog.available():
+		var button := LobbyTheme.small_button(str(board["name"]), _on_board_picked.bind(board["id"]), &"blue", 20)
+		button.name = "Board_%s" % board["id"]
+		button.toggle_mode = true
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.custom_minimum_size = Vector2(0, 50)  # 일본어 글꼴 줄 높이에도 같은 높이
+		button.clip_text = true
+		row.add_child(button)
+		_board_buttons.append([board["id"], button])
+
+
 func _on_board_picked(id: StringName) -> void:
 	GameSession.set_board(id)
 	_refresh_board_picker()
@@ -458,8 +524,20 @@ func _refresh_board_picker() -> void:
 		var chosen: bool = pair[0] == GameSession.board_id()
 		var button: Button = pair[1]
 		button.set_pressed_no_signal(chosen)
-		button.modulate = Color.WHITE if chosen else Color(1, 1, 1, 0.6)
+		if _board_plate != null:  # 1.4.0 캐러셀의 미니 점: 고른 보드는 길쭉한 보라 점
+			button.custom_minimum_size = Vector2(34 if chosen else 16, 16)
+			for state_name: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+				button.add_theme_stylebox_override(state_name, LobbyTheme.style(Color("7048e8") if chosen else Color("ced4da"), Color("5f3dc4") if chosen else Color("adb5bd"), 1, 8))
+		else:
+			button.modulate = Color.WHITE if chosen else Color(1, 1, 1, 0.6)
 	var chosen_id: StringName = GameSession.board_id()
+	if _board_plate != null:
+		var boards: Array = BoardCatalog.available()
+		var index: int = 0
+		for i: int in boards.size():
+			if boards[i]["id"] == chosen_id:
+				index = i
+		_board_plate.text = "%s  (%d / %d)" % [L10n.t(str(BoardCatalog.def_of(chosen_id)["name"])), index + 1, boards.size()]
 	if _board_preview != null:
 		var path: String = "%s%s.webp" % [BOARD_PREVIEW_DIR, chosen_id]
 		_board_preview.texture = load(path) as Texture2D if ResourceLoader.exists(path) else null
@@ -700,6 +778,8 @@ func set_difficulty(level: int) -> void:
 func _refresh_difficulty() -> void:
 	if _fire_picker != null and _fire_picker.level != GameSession.bot_difficulty():
 		_fire_picker.set_level(GameSession.bot_difficulty())
+	if _train_start != null and _fire_picker != null:
+		_train_start.disabled = not _fire_picker.can_start()  # Lv.6 용암: Lv.5 정복 전에는 열람만 (O1)
 
 
 func _refresh_train_label() -> void:
@@ -708,6 +788,8 @@ func _refresh_train_label() -> void:
 
 ## [게임 시작](훈련): 나(P1) vs 컴퓨터 3명으로 메인 보드를 연다.
 func start_ai_game() -> void:
+	if _fire_picker != null and not _fire_picker.can_start():
+		return  # Lv.6 용암은 Lv.5 핵불닭을 정복해야 열린다
 	GameSession.clear_net()
 	GameSession.mode = GameSession.MODE_AI
 	GameSession.ai_opponents = ai_count

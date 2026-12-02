@@ -25,8 +25,13 @@ const DRIFT: StringName = &"AUG_UTIL_DRIFT"                   # [패시브] 관�
 const BOUNTY: StringName = &"AUG_UTIL_BOUNTY"                 # [범용 보급] 현상금 수배서: 1등 적 말에 수배 마크, 잡으면 +10칸
 ## 1.3.1 범용 1종.
 const FULL_POWER: StringName = &"AUG_UTIL_FULL_POWER"         # [패시브] 풀 파워: 파워 게이지를 빨간 구간까지 채워 던지면 +2칸
+## 1.4.0 M6 [즉발 발동] 보급 2종 (V1_4 7.0 · 10.8 N1~N3).
+const RELOAD: StringName = &"AUG_INST_RELOAD"                 # [즉발 발동] 리로딩: 손패 전부 덱 맨 밑으로 → 버린 장수만큼 새로 뽑기
+const MOBILIZE: StringName = &"AUG_INST_MOBILIZE"             # [즉발 발동] 총동원령: 대기 말 최대 2개를 2·3번 칸으로 출격 + 1회 보호막
+## 총동원령 출격 칸 (낮은 번호 말부터 앞 칸에).
+const MOBILIZE_TILES: Array[int] = [2, 3]
 ## 파워 게이지가 있는 판정 도구 (화면의 게이지도 이 목록을 쓴다). 풀 파워는 이 도구로 굴릴 때만 적용된다.
-const POWER_GAUGE_TOOLS: Array[StringName] = [&"D6", &"YUT", &"CHINCHIRO", &"DICE_YACHT", &"DICE_PINBALL"]
+const POWER_GAUGE_TOOLS: Array[StringName] = [&"D6", &"YUT", &"CHINCHIRO", &"DICE_YACHT", &"DICE_PINBALL", &"DICE_PUNCH"]  # 펀치 머신: 1.4.0 M6 (10.8 K1)
 ## 풀 파워: 게이지가 이 값 이상(빨간 구간 끝)에서 놓으면 성공 / 성공하면 더 가는 칸.
 const FULL_POWER_ZONE: float = 0.85
 const FULL_POWER_STEPS: int = 2
@@ -34,7 +39,7 @@ const FULL_POWER_STEPS: int = 2
 const DRIFT_STEPS: int = 2
 const BOUNTY_STEPS: int = 10
 
-const ALL_IDS: Array[StringName] = [MUTATE_ONE, MUTATE_ALL, SKILL_REFILL, MOVE_PLUS, HAND_EXPAND, LUCKY_DICE, EXTRA_TURN, CARD_PACK2, SELECT_SHIELD, TRAP_CLEAR1, CATCH_UP, SHORTEN_GOAL, REROLL_ALL_AUG, DRIFT, BOUNTY, FULL_POWER]
+const ALL_IDS: Array[StringName] = [MUTATE_ONE, MUTATE_ALL, SKILL_REFILL, MOVE_PLUS, HAND_EXPAND, LUCKY_DICE, EXTRA_TURN, CARD_PACK2, SELECT_SHIELD, TRAP_CLEAR1, CATCH_UP, SHORTEN_GOAL, REROLL_ALL_AUG, DRIFT, BOUNTY, FULL_POWER, RELOAD, MOBILIZE]
 ## 2026-10 범용 10종 (도감·테스트용).
 const NEW_IDS: Array[StringName] = [MOVE_PLUS, HAND_EXPAND, LUCKY_DICE, EXTRA_TURN, CARD_PACK2, SELECT_SHIELD, TRAP_CLEAR1, CATCH_UP, SHORTEN_GOAL, REROLL_ALL_AUG, DRIFT, BOUNTY]
 ## 영구 패시브: 한 사람이 같은 증강을 겹쳐 받을 수 있는 최대 횟수 (손패 상한·행운은 한 번만, 이동 +1은 두 번까지).
@@ -61,6 +66,8 @@ const CALLOUTS: Dictionary = {
 	DRIFT: "[코너 드리프트 +2칸!]",
 	BOUNTY: "[현상금 수배!]",
 	FULL_POWER: "[풀 파워 장착!]",
+	RELOAD: "[리로딩!]",
+	MOBILIZE: "[총동원령!]",
 }
 
 ## 수치 기본값 (augments_table.csv param_1이 비어 있을 때만 쓴다).
@@ -84,7 +91,9 @@ const INFO: Dictionary = {
 	REROLL_ALL_AUG: ["[즉발 발동] 올 픽션", "◆ 모두가 고른 뒤 발동: 모든 플레이어가 고른 증강을 버리고 새 3장 중에서 다시 고른다 (라운드당 1회)"],
 	DRIFT: ["[패시브] 관성 드리프트", "◆ 내 말이 코너를 지나갈 때마다 +2칸 (영구)"],
 	BOUNTY: ["[범용 보급] 현상금 수배서", "◆ 1등 적 말에 수배 마크\n◆ 그 말을 잡으면 즉시 +10칸"],
-	FULL_POWER: ["[패시브] 풀 파워", "◆ 파워 게이지를 빨간 끝(85% 이상)까지 채워 던지면 +2칸 (영구)\n◆ 게이지 도구(주사위·윷·친치로·야추·핀볼)만"],
+	FULL_POWER: ["[패시브] 풀 파워", "◆ 파워 게이지를 빨간 끝(85% 이상)까지 채워 던지면 +2칸 (영구)\n◆ 게이지 도구(주사위·윷·친치로·야추·핀볼·펀치 머신)만"],
+	RELOAD: ["[즉발 발동] 리로딩", "◆ 내 손패를 전부 덱 맨 밑으로 버리고\n◆ 버린 장수만큼 새 카드를 뽑는다"],
+	MOBILIZE: ["[즉발 발동] 총동원령", "◆ 대기 중인 내 말 최대 2개를 2·3번 칸으로 출격\n◆ 출격한 말에 1회 보호막"],
 }
 
 
@@ -145,6 +154,10 @@ static func is_available(effect: StringName, state: GameState, player_id: int) -
 			return not bool(state.drift_players.get(player_id, false))
 		BOUNTY:
 			return not state.bounties.has(player_id) and bounty_target(state, player_id) != null
+		RELOAD:  # 손패가 없거나 전원 공용 손패 중이면 뺀다
+			return not (state.hands[player_id] as Array).is_empty() and not SharedHand.active(state)
+		MOBILIZE:
+			return not mobilize_pawns(state, player_id).is_empty()
 		FULL_POWER:
 			# 지금 게이지가 있는 도구를 쓰는 사람만 (도구를 바꾸면 쉬고, 게이지 도구로 돌아오면 다시 켜진다)
 			var tool: BaseJudgmentTool = state.tools.get(player_id)
@@ -192,10 +205,60 @@ static func apply(effect: StringName, state: GameState, player_id: int) -> Dicti
 			state.bounties[player_id] = wanted.entity_id
 			state.utility_fx.append({"kind": "bounty", "pawn_id": wanted.entity_id, "player_id": player_id})
 			return {"ok": true, "text": "P%d의 %d번 말 수배! 잡으면 +%d칸" % [wanted.owner_id, wanted.slot, BOUNTY_STEPS]}
+		RELOAD: return _apply_reload(state, player_id)
+		MOBILIZE: return _apply_mobilize(state, player_id)
 		FULL_POWER:
 			state.full_power_players[player_id] = true
 			return {"ok": true, "text": "파워 게이지를 빨간 끝까지 채워 던지면 +%d칸" % FULL_POWER_STEPS}
 	return {"ok": false, "text": "알 수 없는 범용 증강입니다"}
+
+
+## 리로딩: 손패를 전부 덱 맨 밑으로(오이 먹통 카드는 덱에 넣지 않고 버린다) → 버린 장수만큼 덱에서 뽑는다.
+static func _apply_reload(state: GameState, player_id: int) -> Dictionary:
+	var hand: Array = state.hands[player_id]
+	var count: int = hand.size()
+	for card_id: Variant in hand:
+		if StringName(card_id) != &"JNK_CUKE":
+			state.card_deck.push_front(StringName(card_id))
+	hand.clear()
+	var drawn: Array[String] = []
+	for i: int in count:
+		var card_id: StringName = state.draw_card(player_id)
+		if card_id == &"":
+			break
+		drawn.append(CardRegistry.get_card(card_id).display_name)
+	state.utility_fx.append({"kind": "reload", "player_id": player_id, "count": drawn.size()})
+	return {"ok": true, "text": "리로딩! %d장 교체 (%s)" % [drawn.size(), ", ".join(drawn)]}
+
+
+## 총동원령 대상: 대기 중인 내 말을 낮은 번호부터 최대 2개.
+static func mobilize_pawns(state: GameState, player_id: int) -> Array[PlayerPawn]:
+	var waiting: Array[PlayerPawn] = []
+	for pawn: PlayerPawn in state.pawns_of(player_id):
+		if not pawn.has_left_start and not pawn.is_finished and waiting.size() < MOBILIZE_TILES.size():
+			waiting.append(pawn)
+	return waiting
+
+
+## 총동원령: 2·3번 칸으로 출격 (도착 칸 잡기·함정은 빵집 털이와 같은 판정) → 도착 판정이 끝나고 살아남은 말에 1회 보호막 (N1·N2).
+static func _apply_mobilize(state: GameState, player_id: int) -> Dictionary:
+	var launched: Array[PlayerPawn] = mobilize_pawns(state, player_id)
+	var landed: Array[String] = []
+	for index: int in launched.size():
+		var pawn: PlayerPawn = launched[index]
+		var ctx := RuleContext.new()
+		ctx.state = state
+		ctx.actor_id = player_id
+		ctx.pawn = pawn
+		pawn.has_left_start = true
+		pawn.revenge_boost = false
+		MoveExecutor.teleport_to(state, pawn, ctx, MoveReport.new(), MOBILIZE_TILES[index])
+	for pawn: PlayerPawn in launched:
+		if pawn.has_left_start and not pawn.is_finished:
+			pawn.ward = true
+			landed.append("%d번 말 → %d번 칸" % [pawn.slot, pawn.current_tile_idx])
+	state.utility_fx.append({"kind": "mobilize", "player_id": player_id, "pawns": launched.map(func(p: PlayerPawn) -> int: return p.entity_id)})
+	return {"ok": true, "text": "총동원령! %s (1회 보호막)" % (", ".join(landed) if not landed.is_empty() else "출격한 말이 모두 쓰러졌다")}
 
 
 ## 풀 파워 보너스 칸: 증강을 가졌고, 게이지 도구로, 게이지를 빨간 끝까지 채워 던졌으면 +2 (아니면 0).

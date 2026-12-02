@@ -8,7 +8,7 @@ const EXPECTED_TOOLS: Dictionary = {
 	&"DICE_YACHT": "DICE_YACHT", &"DICE_BLACKJACK": "DICE_BLACKJACK", &"DICE_PINBALL": "DICE_PINBALL",
 	&"DICE_STOCK": "DICE_STOCK_V02", &"DICE_DARTS": "DICE_DARTS_V02", &"DICE_OMIKUJI": "DICE_OMIKUJI_V02", &"DICE_ICECREAM": "DICE_ICECREAM_V02", &"DICE_COOKIE": "DICE_COOKIE_V02", &"DICE_CAPSULE": "DICE_CAPSULE_V02",
 	&"DICE_PIRATE": "DICE_PIRATE", &"DICE_SCRATCH": "DICE_SCRATCH",
-	&"DICE_CROC": "DICE_CROC", &"DICE_FUKUBIKI": "DICE_FUKUBIKI", &"DICE_SODA": "DICE_SODA", &"DICE_KARAOKE": "DICE_KARAOKE",
+	&"DICE_CROC": "DICE_CROC", &"DICE_FUKUBIKI": "DICE_FUKUBIKI", &"DICE_SODA": "DICE_SODA", &"DICE_KARAOKE": "DICE_KARAOKE", &"DICE_PUNCH": "DICE_PUNCH",
 }
 
 
@@ -48,8 +48,8 @@ func test_all_draft_icons_resolve_to_the_described_target() -> void:
 		check_eq(texture.resource_path, AugmentArt.ROOT + relative, str(definition.augment_id) + " target image, not an unrelated category fallback")
 		check(not paths.has(texture.resource_path), str(definition.augment_id) + " distinct icon")
 		paths[texture.resource_path] = true
-	check_eq(AugmentRegistry.all().size(), 111, "36 pawns + 22 tools + 10 laws + 3 card packages + 18 super + 16 utility")
-	check_eq(paths.size(), 111, "every draft effect has its own icon")
+	check_eq(AugmentRegistry.all().size(), 115, "36 pawns + 23 tools + 11 laws + 3 card packages + 18 super + 18 utility")
+	check_eq(paths.size(), 115, "every draft effect has its own icon")
 	print("AUGMENT_ART_COVERAGE ", paths.size(), "/95")
 
 

@@ -138,7 +138,7 @@ static func score_augment(state: GameState, player_id: int, definition: AugmentD
 		GameEnums.AugmentCategory.SUPER_GAMBLE:
 			return super_augment_score(definition.payload)
 		GameEnums.AugmentCategory.UTILITY:
-			if UtilityAugments.NEW_IDS.has(definition.payload):
+			if UtilityAugments.NEW_IDS.has(definition.payload) or definition.payload in [UtilityAugments.RELOAD, UtilityAugments.MOBILIZE]:
 				return utility_score(state, player_id, definition.payload)
 			# 필살기를 이미 쓴 기물이 있으면 리필·변이가 이득이다
 			var spent: bool = state.pawns_of(player_id).any(func(pawn: PlayerPawn) -> bool: return pawn.skill_used and not pawn.is_finished)
@@ -152,7 +152,7 @@ const GAUGE_HIT_CHANCE: Dictionary = {0: 0.5, 1: 0.25, 2: 0.35, 3: 0.5, 4: 0.65,
 
 
 static func gauge_power(difficulty: int, rng: RandomNumberGenerator) -> float:
-	if rng.randf() < float(GAUGE_HIT_CHANCE.get(difficulty, 0.5)):
+	if rng.randf() < float(GAUGE_HIT_CHANCE.get(BotTemper.ai_level(difficulty), 0.5)):
 		return rng.randf_range(UtilityAugments.FULL_POWER_ZONE, 1.0)
 	return rng.randf_range(0.2, UtilityAugments.FULL_POWER_ZONE - 0.01)
 
@@ -171,6 +171,11 @@ static func utility_score(state: GameState, player_id: int, effect: StringName) 
 			return 66.0
 		UtilityAugments.FULL_POWER:
 			return 60.0
+		UtilityAugments.RELOAD:  # 손패에 오이나 못 쓰는 카드가 많을수록
+			var junk: int = (state.hands[player_id] as Array).count(&"JNK_CUKE")
+			return 40.0 + 10.0 * junk
+		UtilityAugments.MOBILIZE:
+			return 50.0 + 12.0 * UtilityAugments.mobilize_pawns(state, player_id).size()
 		UtilityAugments.BOUNTY:
 			return 58.0
 		UtilityAugments.LUCKY_DICE:
@@ -318,7 +323,7 @@ static func _plan_one_turn_card(state: GameState, player_id: int, card: BaseCard
 					if state.pawn_progress_distance(state.front_pawn_of(victim)) < state.pawn_progress_distance(state.front_pawn_of(best_player)):
 						best_player = victim
 				return {"card_id": card.card_id, "params": {"target_player": best_player}}
-		&"ACT_09", &"ACT_09A", &"ACT_09B", &"ACT_09C", &"ACT_09D", &"ACT_09E", &"ACT_09F":  # 일기토: 상대가 있으면 55%, 가장 앞선 상대에게
+		&"ACT_09", &"ACT_09A", &"ACT_09B", &"ACT_09C", &"ACT_09D", &"ACT_09E", &"ACT_09F", &"ACT_09G":  # 일기토: 상대가 있으면 55%, 가장 앞선 상대에게
 			var duel_target: int = DuelRules.default_target(state, player_id)
 			if duel_target != -1 and rng.randf() < 0.55:
 				return {"card_id": card.card_id, "params": {"target_player": duel_target}}

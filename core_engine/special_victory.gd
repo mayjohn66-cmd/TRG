@@ -8,6 +8,8 @@ extends RefCounted
 const SIEGE_LAW: String = "LAW_05"
 ## 방해령 허리케인 포스!!: 방해령 3종을 손패에 모은 채로 '내 차례를 끝낼 때'만 달성된다 (남의 차례 끝·라운드 끝 판정에서는 세지 않는다).
 const HURRICANE_LAW: String = "LAW_09"
+## 천원돌파 (1.4.0 M6): 일반 완주(4/4)보다 먼저 인정한다 (10.8 P4).
+const GIGA_LAW: String = "LAW_11"
 
 
 ## 이 플레이어가 지금 법전의 특수 승리 조건 하나를 달성했다면 그 교칙 ID(법전 순서로 첫 번째), 아니면 빈 값.
@@ -20,6 +22,24 @@ static func achieved_by(state: GameState, player_id: int) -> StringName:
 				continue  # 방해령 허리케인 포스!!는 내 차례를 끝내는 순간에만 판정한다 · 공용 손패 동안은 판정을 미룬다 (1.4.0 026-⑥)
 			return StringName(law.law_id)
 	return &""
+
+
+## 천원돌파가 법전에 있고 이 사람이 이미 달성했는가 (일반 완주 졸업을 미루고 차례 끝에 LAW_11로 졸업시킨다).
+static func giga_pending(state: GameState, player_id: int) -> bool:
+	for law: LawResource in state.rulebook.active_laws_queue:
+		if law is VictoryLaw and law.law_id == GIGA_LAW and (law as VictoryLaw).achieved(state, player_id):
+			return true
+	return false
+
+
+## 천원돌파를 누군가 아직 이룰 수 있는가: 졸업하지 않은 사람 중 남은(완주 안 한) 말이 3개 이상인 사람이 있다 (10.8 P1).
+static func giga_possible(state: GameState) -> bool:
+	for player_id: int in state.player_ids:
+		if state.is_graduated(player_id):
+			continue
+		if state.pawns_of(player_id).filter(func(pawn: PlayerPawn) -> bool: return not pawn.is_finished).size() >= 3:
+			return true
+	return false
 
 
 ## 법전에 걸린 이 교칙의 목표 수치 (없으면 교칙 기본값).

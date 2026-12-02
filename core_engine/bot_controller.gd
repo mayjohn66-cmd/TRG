@@ -205,7 +205,7 @@ func _step_duel() -> void:
 		return
 	for player_id: int in [challenger, int(duel["defender"])]:
 		if is_bot(player_id) and not (duel["picks"] as Dictionary).has(player_id):
-			_act(player_id, &"duel_pick", {"value": DuelRules.bot_input(game, duel["setup"], player_id == challenger, rng)})
+			_act(player_id, &"duel_pick", {"value": DuelRules.bot_input(game, duel["setup"], player_id == challenger, rng, [], difficulty if difficulty != BotTemper.RAW else 3)})
 			return
 
 

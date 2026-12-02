@@ -169,3 +169,34 @@ func test_bot_stop_targets() -> void:
 	check(BotBrain.should_stop_roulette(soda, 2), "탄산: 2번 흔들면 딴다")
 	soda.shakes = 1
 	check(not BotBrain.should_stop_roulette(soda, 2) and BotBrain.should_stop_roulette(soda, 1), "쉬움은 1번")
+
+
+## M6 (10.8 K1~K3): 펀치 머신 - 순수 확률표 20/35/25/15/5% · EV 5.10 · 실패·한 번 더 없음 · 파워 게이지 6번째 ([풀 파워] 85%+ → +2).
+func test_punch_machine_table_and_gauge() -> void:
+	check(ToolRegistry.create(&"DICE_PUNCH") is ToolPunch, "등록")
+	check_eq(str(ReleaseGate.TOOL_SINCE.get(&"DICE_PUNCH", "")), "1.4.0", "1.4.0 공개")
+	var ev: float = 0.0
+	var share: int = 0
+	for grade: Array in ToolPunch.GRADES:
+		ev += float(grade[0]) * float(grade[1]) / 100.0
+		share += int(grade[1])
+	check_eq(share, 100, "확률 합 100%")
+	check(is_equal_approx(ev, 5.10), "기댓값 5.10 (%.2f)" % ev)
+	var tool := ToolPunch.new()
+	var rng := _rng(11)
+	var counts: Dictionary = {}
+	for i: int in 4000:
+		var result: RollResult = tool.roll(rng)
+		check(result.steps >= 2 and not result.ends_turn and not result.reroll and not result.can_continue, "최소 2칸, 실패·한 번 더 없음")
+		var score: int = int(result.details["score"])
+		for grade: Array in ToolPunch.GRADES:
+			if result.steps == int(grade[0]):
+				check(score >= int(grade[2]) and score <= int(grade[3]), "점수가 구간 안 (%d칸 %d점)" % [result.steps, score])
+		check_eq(bool(result.details["overload"]), score >= 950, "950점부터 과부하")
+		counts[result.steps] = int(counts.get(result.steps, 0)) + 1
+	check(absf(float(counts.get(12, 0)) / 4000.0 - 0.05) < 0.02 and absf(float(counts.get(4, 0)) / 4000.0 - 0.35) < 0.03, "확률표대로 나온다 (%s)" % str(counts))
+	check(UtilityAugments.POWER_GAUGE_TOOLS.has(&"DICE_PUNCH"), "파워 게이지 도구")
+	var state := make_state(2, 3)
+	state.full_power_players[1] = true
+	check_eq(UtilityAugments.full_power_bonus(state, 1, &"DICE_PUNCH", 0.9), UtilityAugments.FULL_POWER_STEPS, "[풀 파워] 85% 이상이면 +2")
+	check_eq(UtilityAugments.full_power_bonus(state, 1, &"DICE_PUNCH", 0.5), 0, "게이지가 모자라면 0 (점수표는 그대로)")

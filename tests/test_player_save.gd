@@ -131,7 +131,8 @@ func test_short_code_is_ten_characters_and_round_trips() -> void:
 	check_eq(PlayerSave.share_query(), "?s=4BGC-A51F&n=%s" % "에르핀".uri_encode(), "이어하기 링크 쿼리")
 	check_eq(PlayerSave.parse_short(" 에르핀#4bgc-a51f "), {"player_tag": "4BGC", "laws": 0xA5, "buldak": 0x1F, "nickname": "에르핀"}, "닉네임#코드, 소문자도 읽는다")
 	check(PlayerSave.parse_short("4BG0-A51F").is_empty(), "태그에 없는 글자(0)는 거절")
-	check(PlayerSave.parse_short("4BGC-A580").is_empty(), "없는 11번째 법전 비트는 거절 (1.4.0: 10번째 = 5중 나생문)")
+	check_eq(int(PlayerSave.parse_short("4BGC-A580")["laws"]), 0x4A5, "11번째 법전 비트 = 천원돌파 (1.4.0 M6)")
+	check(PlayerSave.parse_short("4BGC-A50002").is_empty(), "없는 12번째 법전 비트(셋째 바이트)는 거절")
 	check_eq(PlayerSave.parse_short("4BGC-A520"), {"player_tag": "4BGC", "laws": 0x1A5, "buldak": 0, "nickname": ""}, "불닭 바이트 상위 비트 = 9번째 법전 (LAW_09)")
 	check(PlayerSave.parse_short("4BGC-A5").is_empty(), "길이가 다르면 거절")
 	# 다른 기기: 기록이 적은 브라우저에서 짧은 코드를 넣는다 -> 더 높은 기록으로 합쳐진다
@@ -174,3 +175,24 @@ func test_share_link_base_is_the_page_but_never_an_itch_temp_address() -> void:
 	check_eq(PlayerSave.share_base_for("https://html-classic.itch.zone/html/123/index.html"), PlayerSave.SHARE_BASE_URL, "itch.io 안(임시 주소)에서는 대표 주소로 링크를 만든다")
 	check_eq(PlayerSave.share_base_for(""), PlayerSave.SHARE_BASE_URL, "주소를 못 읽으면 대표 주소")
 	check(PlayerSave.SHARE_BASE_URL.begins_with("https://") and not PlayerSave.SHARE_BASE_URL.contains("vercel"), "대표 주소는 죽은 vercel 주소가 아니다")
+
+
+
+## 1.4.0 M6 Lv.6 용암: 정복하면 짧은 코드에 셋째 바이트(01)가 붙고, Lv.6을 깨지 않았으면 예전 코드와 똑같다. 옛 코드는 그대로 읽힌다.
+func test_lava_level_rides_in_an_optional_third_byte() -> void:
+	setup()
+	ReleaseGate.preview = true
+	PlayerSave.set_value("player_tag", "4BGC")
+	for level: int in [1, 2, 3, 4, 5]:
+		PlayerSave.record_buldak(level, 20)
+	check_eq(PlayerSave.short_code(), "4BGC-001F", "Lv.6을 안 깼으면 예전 9자 코드")
+	check(BotTemper.lava_unlocked(), "Lv.5를 깨면 Lv.6 해금")
+	check(PlayerSave.record_buldak(BotTemper.LAVA, 30), "Lv.6 정복 기록")
+	check_eq(PlayerSave.short_code(), "4BGC-001F01", "셋째 바이트 01 = Lv.6 용암")
+	var parsed: Dictionary = PlayerSave.parse_short("4BGC-001F01")
+	check_eq(int(parsed["buldak"]), 0x3F, "6단계 모두")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
+	PlayerSave.reset_cache()
+	check(PlayerSave.import_short("4BGC-001F01"), "불러오기")
+	check(PlayerSave.buldak_cleared(BotTemper.LAVA), "Lv.6 기록도 옮겨진다")
+	cleanup()

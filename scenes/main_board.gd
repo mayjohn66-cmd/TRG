@@ -120,7 +120,7 @@ const STEP_LINGER_MIN_MSEC: int = 60
 ## 처치 확정 대기의 최대 시간(초): 방어 결정이 이보다 오래 걸리면(연결 끊김 등) 연출을 계속한다.
 const COUNTER_GATE_LIMIT: float = 30.0
 ## 상대를 해치는 공격 카드: 카드를 공개하기 전에 [공격 카드 발동!] 경보를 먼저 띄운다.
-const ATTACK_CARDS: Array[StringName] = [&"ACT_02", &"ACT_03", &"ACT_07", &"ACT_08", &"ACT_09", &"ACT_09A", &"ACT_09B", &"ACT_09C", &"ACT_09D", &"ACT_09E", &"ACT_09F", &"ACT_10", &"ACT_21", &"ACT_23", &"ACT_31", &"ACT_36"]  # 1.4.0 서버 롤백 / 1.3.1: 이의 있음·밴·스킵은 너프 발동으로
+const ATTACK_CARDS: Array[StringName] = [&"ACT_02", &"ACT_03", &"ACT_07", &"ACT_08", &"ACT_09", &"ACT_09A", &"ACT_09B", &"ACT_09C", &"ACT_09D", &"ACT_09E", &"ACT_09F", &"ACT_09G", &"ACT_10", &"ACT_21", &"ACT_23", &"ACT_31", &"ACT_36"]  # 1.4.0 서버 롤백 / 1.3.1: 이의 있음·밴·스킵은 너프 발동으로
 const ATTACK_TAG: String = "공격"
 const HAND_RAISED_Y: float = -92.0
 ## 우측 하단 기물 독에서 기물 슬롯이 놓이는 기준 y (필살기 버튼 줄 아래).
@@ -204,6 +204,7 @@ const CARD_SHORT: Dictionary = {
 	&"ACT_09D": "승자 +3칸·패자 사출",
 	&"ACT_09E": "승자 +3칸·패자 사출",
 	&"ACT_09F": "승자 +3칸·패자 사출",
+	&"ACT_09G": "승자 +3칸·패자 사출",
 	&"ACT_10": "앞 3칸 적 사출",
 	&"ACT_11": "굴림 결과 지정",
 	&"ACT_12": "한 턴 더",
@@ -1677,6 +1678,18 @@ func _bind_state() -> void:
 			_fx_hint_bonus = maxf(_fx_hint_bonus, 0.4)
 			if id == "TRP_11":
 				_fx_when_announced(_play_v140_cutin.bind(&"reverse", L10n.t("남은 이동이 거꾸로!")))
+			if id == "TRP_12":  # 미믹 상자 (1.4.0 M6): 상자가 쩍 벌어지며 보라 이빨
+				_fx_when_announced(func() -> void:
+					Sfx.play(&"slam", -3.0)
+					_impact_ring(trap_pos, Color("7048e8"), 70.0)
+					_burst_shards(trap_pos + Vector2(0, -16), Color("e64980"), 20)
+					_floating_badge(trap_pos + (_pawn_layer.position if _pawn_layer != null else Vector2.ZERO) + Vector2(0, -52), L10n.t("미믹이었다!"), Color("b197fc"), 28))
+			elif id == "TRP_13":  # 전기자석파 (1.4.0 M6): 노란 번개 링 + 다음 굴림 -2
+				_fx_when_announced(func() -> void:
+					Sfx.play(&"warp", -4.0)
+					_impact_ring(trap_pos, Color("f59f00"), 56.0)
+					get_tree().create_timer(0.12 * _motion_pace()).timeout.connect(_impact_ring.bind(trap_pos, Color("f59f00"), 40.0))
+					_floating_badge(trap_pos + (_pawn_layer.position if _pawn_layer != null else Vector2.ZERO) + Vector2(0, -52), L10n.tf("찌릿! 다음 굴림 -%d", [CardRegistry.param(&"TRP_13", TrapMagnet.PENALTY)]), Color("ffd43b"), 28))
 			_fx_when_announced(func() -> void:
 				if id != "TRP_09":
 					Sfx.play(&"trap")
@@ -3157,12 +3170,14 @@ func _refresh_tiles() -> void:
 			rebuild_batch = true
 		var has_trap: bool = false
 		var trap_icon: Texture2D = null
+		var disguised: bool = false  # 미믹 상자(TRP_12): 보급 상자로 보이니 함정 깜빡임도 없다
 		for attachment: TileAttachment in tile.attachments:
 			if _structure_kind(attachment) != &"":
 				tips.append("\n".join(_attachment_tip_lines(attachment)))
 				continue
 			if attachment.attachment_id.begins_with("TRP"):
 				has_trap = true
+				disguised = _mimic_disguised(attachment)
 				trap_icon = _trap_icon(attachment)
 				tips.append(_trap_tooltip(attachment))
 			elif attachment.attachment_id == "HOTEL":
@@ -3173,9 +3188,9 @@ func _refresh_tiles() -> void:
 			tips.append("당겨진 결승선 (템포 업): 여기 들어서면 완주")
 		var shown_trap: bool = has_trap and not _trap_pending.has(index)
 		tile_view.set_trap(shown_trap, trap_icon)
-		if shown_trap and not _trap_tiles.has(index):
+		if shown_trap and not disguised and not _trap_tiles.has(index):
 			_trap_tiles.append(index)
-		elif not shown_trap:
+		elif not shown_trap or disguised:
 			_trap_tiles.erase(index)
 		tile_view.tooltip_text = "\n".join(tips)
 		var mark: Label = _tile_marks[index]
@@ -3435,6 +3450,8 @@ func _update_trap_pulse(delta: float) -> void:
 func _trap_tooltip(attachment: TileAttachment) -> String:
 	if SuperStatus.blind_active(state):
 		return "[? 수상한 함정]"  # 눈먼 자의 도시: 설치한 사람도 알 수 없다
+	if _mimic_disguised(attachment):
+		return "[보급 상자] 멈추면 무언가 들어 있을 것 같다…"  # 미믹 상자: 함정 공개 규칙이어도 위장
 	if not attachment.is_hidden_trap or attachment.always_revealed or (_trap_known(attachment) and attachment.owner_id != local_player_id):
 		return "[함정] %s (설치: %s)" % [_attachment_name(attachment.attachment_id), _player_name(attachment.owner_id)]  # 코너 함정·공개 규칙
 	if _trap_known(attachment):
@@ -3451,8 +3468,18 @@ func _trap_known(attachment: TileAttachment, hide_identity: bool = true) -> bool
 	return (ai_mode or net != null) and attachment.owner_id == local_player_id
 
 
+## 미믹 상자(TRP_12, 1.4.0 M6 · 10.8 M3): 설치자가 아닌 화면에는 함정 공개 규칙이어도 보급 상자로 위장한다.
+## 설치자 본인(혼자 보는 화면)에게는 보라 함정 마크. 핫시트처럼 화면을 같이 보면 모두에게 보급 상자다. 눈먼 자의 도시가 먼저다.
+func _mimic_disguised(attachment: TileAttachment) -> bool:
+	if attachment.attachment_id != TrapMimic.ID or (state != null and SuperStatus.blind_active(state)):
+		return false
+	return not ((ai_mode or net != null) and attachment.owner_id == local_player_id)
+
+
 ## 함정 타일에 붙일 그림: 정체를 모르는 함정은 물음표.
 func _trap_icon(attachment: TileAttachment) -> Texture2D:
+	if _mimic_disguised(attachment):
+		return TextureCache.fetch("res://assets/board/traps/SUPPLY_BOX.png")
 	var key: String = attachment.attachment_id if _trap_known(attachment, _blind_board_visible()) else "HIDDEN"
 	var icon: Texture2D = TextureCache.fetch("res://assets/board/traps/%s.png" % key)
 	return icon if icon != null else TextureCache.fetch("res://assets/board/traps/HIDDEN.png")
@@ -5146,7 +5173,7 @@ func _refresh_players() -> void:
 
 ## [범용] 증강을 고른 순간 보드 위에 무슨 일이 일어났는지 짧은 콜아웃으로 알린다 (함정 철거·보호막·순보·결승선 단축·재추첨 등).
 func _on_utility_picked(player_id: int, augment_id: StringName) -> void:
-	if not UtilityAugments.NEW_IDS.has(augment_id) or state == null:
+	if not (UtilityAugments.NEW_IDS.has(augment_id) or augment_id in [UtilityAugments.RELOAD, UtilityAugments.MOBILIZE]) or state == null:
 		return
 	var text: String = str(UtilityAugments.CALLOUTS.get(augment_id, ""))
 	var layer: Vector2 = _pawn_layer.position if _pawn_layer != null else Vector2.ZERO
@@ -5156,6 +5183,17 @@ func _on_utility_picked(player_id: int, augment_id: StringName) -> void:
 	for entry: Dictionary in fx_list:
 		if entry.get("kind", "") == "shield":
 			_refresh_pawn_protection(int(entry["pawn_id"]))
+		if entry.get("kind", "") == "reload":  # 리로딩 (1.4.0 M6): "리로딩! N장 교체!"
+			text = L10n.tf("리로딩! %d장 교체!", [int(entry["count"])])
+			Sfx.play(&"card_impact", -6.0)
+		if entry.get("kind", "") == "mobilize":  # 총동원령 (1.4.0 M6): 출격한 말 둘레에 청록 보호막 링
+			_refresh_pawns()
+			for id: Variant in entry["pawns"]:
+				_refresh_pawn_protection(int(id))
+				var launched: PlayerPawn = state.get_pawn(int(id))
+				if launched != null and launched.has_left_start and _fx_on():
+					_impact_ring(_tile_center(launched.current_tile_idx), Color("38d9a9"), 44.0)
+			Sfx.play(&"good", -5.0)
 		if entry.has("tile"):
 			at = layer + _tile_center(int(entry["tile"])) + Vector2(0, -40)
 		elif entry.has("pawn_id"):
@@ -5830,6 +5868,7 @@ static func law_win_reason(law_id: String, value: int) -> String:
 		"LAW_08": return "완주 0개로 선두의 말을 %d회 처치!" % value
 		"LAW_09": return "베루·사리·메죵 3종 손패 집결 · 대폭풍으로 보드 초토화!"
 		"LAW_10": return "공격을 %d번 막아 낸 5겹 철문 · 5중 나생문 완성!" % value
+		"LAW_11": return "말 %d개가 한 덩어리로 결승선을 뚫었다 · 천원돌파!" % value
 	return ""
 
 
@@ -7158,6 +7197,9 @@ func _attachment_tip_lines(attachment: TileAttachment) -> Array[String]:
 		kind = "설치물"
 	elif _structure_kind(attachment) == &"syrup":
 		kind = "함정"
+	if _mimic_disguised(attachment):
+		var box_lines: Array[String] = ["[보급 상자]", "멈추면 무언가 들어 있을 것 같다…"]
+		return box_lines
 	var known: bool = id == "HOTEL" or _trap_known(attachment)
 	var title: String = "[%s] %s  (설치: %s)" % [kind, _attachment_name(id), _player_name(attachment.owner_id)] if known else "[? 수상한 함정]  (설치: %s)" % _player_name(attachment.owner_id)
 	var effect: String = "직접 밟거나 해체하기 전까지 정체를 알 수 없습니다!"
@@ -7849,6 +7891,7 @@ const TOOL_CARDS: Dictionary = {
 	&"DICE_FUKUBIKI": ["복", Color("c92a2a"), "손잡이를 돌려 구슬 하나! 무지개 특등이면 11칸 + 한 번 더!", "★무지개 특등 11칸+한번더"],
 	&"DICE_SODA": ["캔", Color("1c7ed6"), "흔들수록 +3칸! 너무 흔들면 펑! 적당할 때 따세요.", "폭발 → 0칸·턴 종료"],
 	&"DICE_KARAOKE": ["노", Color("ae3ec9"), "마이크를 잡고 열창! 100점이면 서비스 연장 9칸 + 한 번 더!", "★100점 9칸+한번더"],
+	&"DICE_PUNCH": ["펀", Color("e03131"), "펀치백을 힘껏 후려라! 950점 넘으면 기계 과부하 12칸!", "★950점+ 12칸"],
 	&"DICE_SCRATCH": ["복", Color("3c78d8"), "칸 3개를 긁어 당첨 문양을 맞춰라!", "★황금 문양은 2배"],
 }
 
@@ -7876,6 +7919,7 @@ const TOOL_RULES: Dictionary = {
 	&"DICE_FUKUBIKI": {"rows": [["흰 구슬 (4/10)", "2칸"], ["파랑 구슬 (3/10)", "5칸"], ["빨강 구슬 (1/10)", "7칸"], ["금 구슬 (1/10)", "9칸"], ["★무지개 특등 (1/10)", "11칸 + 한 번 더"]], "note": "0칸 없음 · 손잡이를 돌리면 구슬이 배출구로 굴러 나온다"},
 	&"DICE_SODA": {"rows": [["따기", "기본 2칸 + 흔든 횟수 × 3칸"], ["1번째 흔들기", "폭발 10%"], ["2번째 흔들기", "폭발 20%"], ["3번째 흔들기", "폭발 35%"], ["4번째 흔들기", "폭발 50% · 성공하면 14칸 자동"], ["폭발", "누적 0칸, 턴 종료"]], "note": "흔들지 않고 바로 따도 2칸 · 2번 흔들고 따기가 평균 가장 멀리"},
 	&"DICE_KARAOKE": {"rows": [["60점대 (1/8)", "1칸"], ["70점대 (2/8)", "3칸"], ["80점대 (2/8)", "5칸"], ["90점대 (2/8)", "7칸"], ["★100점 (1/8)", "9칸 + 한 번 더"]], "note": "0칸 없음 · 최소 1칸"},
+	&"DICE_PUNCH": {"rows": [["~299점 (20%)", "2칸"], ["300~599점 (35%)", "4칸"], ["600~799점 (25%)", "6칸"], ["800~949점 (15%)", "8칸"], ["★950~999점 (5%)", "12칸"]], "note": "0칸 없음 · 최소 2칸 · 파워 게이지는 [풀 파워]만"},
 	&"DICE_SCRATCH": {"rows": [["3개 일치", "12칸 + 한 번 더"], ["2개 일치", "5칸"], ["1개 일치", "1칸"], ["꽝", "0칸"], ["★황금 문양", "일치한 칸이 황금이면 칸수 2배"]], "note": "당첨 문양은 ♠♥◆♣ 중 하나 · 칸마다 당첨 문양이 나올 확률 43%"},
 	&"DICE_CAPSULE": {"rows": [["버터 (35%) · 셰이디 (30%)", "2칸 / 3칸 (흔함)"], ["벨리타 (20%)", "4칸 (보통)"], ["죠안 (10%)", "6칸 (희귀)"], ["★시크릿 에르핀 (5%)", "8칸 + 한 번 더"]], "note": "버튼만 누르면 코인 넣기 · 돌리기 · 캡슐 열기까지 자동 · 순수한 운"},
 	&"DICE_COOKIE": {"rows": [["1칸 (10%) · 2칸 (15%)", "종이에 적힌 대로"], ["3칸 (25%) · 4칸 (20%)", "종이에 적힌 대로"], ["5칸 (15%) · 6칸 (10%)", "종이에 적힌 대로"], ["★대박 쿠키 (5%)", "8칸"]], "note": "쿠키를 깨면 안의 종이에 몇 칸 갈지 적혀 있어요 · 순수한 운"},
@@ -8429,6 +8473,7 @@ func _roll_button_label(tool: BaseJudgmentTool) -> String:
 		&"DICE_SODA": return "캔\n흔들기"
 		&"DICE_FUKUBIKI": return "손잡이\n돌리기"
 		&"DICE_KARAOKE": return "노래\n부르기"
+		&"DICE_PUNCH": return "펀치\n날리기"  # 1.4.0 M6: 꺼낸 뒤 파워 게이지를 모아 친다
 	return tr_ui("btn.roll")
 
 
@@ -8438,7 +8483,7 @@ const TAKE_OUT_TOOLS: Array[StringName] = [&"DICE_HWATU", &"HOLDEM", &"SLOT_777"
 ## 꺼내 놓고 그 위에서 다루는 도구 (1.3.1): [꺼내기]를 누르면 판 위에 과녁·해적 통·룰렛 원판·리볼버가 위에서 쿵 떨어지고,
 ## 그다음 과녁 누르기·구멍 누르기·원판 돌리기·[발사]로 굴린다. 꺼내기 전에는 아무것도 놓여 있지 않다.
 ## 1.4.0 도구(악어 룰렛·후쿠비키·탄산캔·노래방)도 [꺼내기]로 판 위에 내려놓은 뒤 이빨·손잡이·캔·마이크를 직접 다룬다.
-const GATED_TAKE_OUT: Array[StringName] = [&"DICE_DARTS", &"DICE_PIRATE", &"LIFE_ROULETTE", &"REVOLVER", &"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE"]
+const GATED_TAKE_OUT: Array[StringName] = [&"DICE_DARTS", &"DICE_PIRATE", &"LIFE_ROULETTE", &"REVOLVER", &"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE", &"DICE_PUNCH"]
 const V140_TAKE_OUT: Array[StringName] = [&"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE"]
 var _taken_out_key: String = ""
 
@@ -8888,7 +8933,7 @@ func _on_card_pressed(player_id: int, card_id: StringName) -> void:
 	match card_id:
 		&"ACT_02":
 			_begin_snipe_pick(player_id, card_id)
-		&"ACT_09", &"ACT_09A", &"ACT_09B", &"ACT_09C", &"ACT_09D", &"ACT_09E", &"ACT_09F":
+		&"ACT_09", &"ACT_09A", &"ACT_09B", &"ACT_09C", &"ACT_09D", &"ACT_09E", &"ACT_09F", &"ACT_09G":
 			if DuelRules.targets(state, player_id).is_empty():
 				_log_line("[%s] 보드 위에 나와 있는 상대 말이 없습니다." % card.display_name, Color("868e96"))
 				return
@@ -14239,6 +14284,8 @@ func _attachment_name(attachment_id: String) -> String:
 		"TRP_C03": return "지나가는 상인"
 		"TRP_10": return "뾰족한 성게"
 		"TRP_11": return "역주행 표지판"
+		"TRP_12": return "미믹 상자"
+		"TRP_13": return "전기자석파"
 		"TRP_C05": return "이프리트의 분노"
 		"TRP_C04": return "물의 세례를 받아라"
 		"TRP_CUKE": return "오이"

@@ -63,6 +63,7 @@ var _rps_stage: DuelRpsStage = null
 var _halli_stage: DuelHalliStage = null
 var _curling_stage: DuelCurlingStage = null
 var _quickdraw_stage: DuelQuickdrawStage = null
+var _stopwatch_stage: DuelStopwatchStage = null  ## 5초의 심판 (1.4.0 M6)
 var _ecard_stage: DuelEcardStage = null
 var _pumpkin_stage: DuelPumpkinStage = null
 var _intro_panel: PanelContainer
@@ -74,6 +75,7 @@ var _intro_elapsed := 0.0
 const INTRO_HEADLINES: Array[String] = [
 	"상대의 손을 이겨라!", "합이 5개일 때 종을 쳐라!", "절벽 직전에서 멈춰라!",
 	"신호가 뜨면 먼저 쏴라!", "한 장으로 승부를 뒤집어라!", "호박을 터뜨리면 패배!",
+	"정확히 5.00초에 멈춰라!",
 ]
 const INTRO_HOW: Array[String] = [
 	"3초 안에 바위 · 가위 · 보 중 하나를 고르세요.",
@@ -82,6 +84,7 @@ const INTRO_HOW: Array[String] = [
 	"[뽑아라!] 신호가 뜨면 [발사!]를 누르세요.\n진짜 신호에 더 빨리 반응하면 승리합니다.",
 	"양쪽은 특수 카드 1장과 시민 4장으로 시작합니다.\n한 장씩 내고, 시민끼리 만나면 버린 뒤 다시 고르세요.",
 	"호박에 연결된 버튼 다섯 개를 번갈아 누르세요.\n딱 하나의 버튼이 호박을 터뜨립니다!",
+	"스톱워치가 0.00초부터 돕니다.\n5.00초라고 느끼는 순간 [멈춰!]를 누르세요.",
 ]
 const INTRO_WARNINGS: Array[String] = [
 	"같은 손이면 무승부! 다시 골라 승부를 냅니다.",
@@ -90,6 +93,7 @@ const INTRO_WARNINGS: Array[String] = [
 	"트림은 가짜 신호! 신호보다 먼저 쏘면 반칙패!",
 	"여왕 > 시민 > 반란군 > 여왕 · 사용한 카드는 다시 쓸 수 없어요!",
 	"호박을 터뜨린 사람이 패배! 누른 버튼은 다시 쓸 수 없어요.",
+	"2.00초부터 숫자가 가려져요! 9.99초가 되면 저절로 멈춥니다.",
 ]
 var _hole_buttons: Array[Button] = []
 
@@ -191,6 +195,11 @@ func _build() -> void:
 	_quickdraw_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_quickdraw_stage.visible = false
 	_stage.add_child(_quickdraw_stage)
+	_stopwatch_stage = DuelStopwatchStage.new()
+	_stopwatch_stage.arena = self
+	_stopwatch_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_stopwatch_stage.visible = false
+	_stage.add_child(_stopwatch_stage)
 	_ecard_stage = DuelEcardStage.new()
 	_ecard_stage.arena = self
 	_ecard_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -365,6 +374,11 @@ func _process(delta: float) -> void:
 		DuelRules.Game.QUICKDRAW:
 			_quickdraw_stage.sync_clock(_clock)
 			_expire_reaction()
+		DuelRules.Game.STOPWATCH:
+			_stopwatch_stage.sync_clock(_clock)
+			if _step == &"play" and _clock * 100.0 >= DuelRules.STOPWATCH_MAX:  # 9.99초 자동 정지
+				for seat: int in _local_open_seats():
+					_press(seat)
 
 
 ## 순발력 게임: 정답 순간이 지나고 창이 닫히면 안 누른 로컬 자리는 -1(못 누름)을 보낸다.
@@ -389,6 +403,9 @@ func _on_local_timeout() -> void:
 		DuelRules.Game.CURLING:
 			if _pick_seat != -1:
 				_curling_release(DuelRules.CURLING_MAX)
+		DuelRules.Game.STOPWATCH:
+			for seat: int in _local_open_seats():
+				_submit(seat, DuelRules.STOPWATCH_MAX)
 		DuelRules.Game.BARREL:
 			if local_seats.has(_turn) and _step == &"play":
 				var free: Array[int] = []
@@ -413,7 +430,7 @@ func _input(event: InputEvent) -> void:
 			_pick_hole(hole)
 			get_viewport().set_input_as_handled()
 		return
-	if game != DuelRules.Game.HALLI and game != DuelRules.Game.QUICKDRAW:
+	if game not in [DuelRules.Game.HALLI, DuelRules.Game.QUICKDRAW, DuelRules.Game.STOPWATCH]:
 		return
 	var key: Key = (event as InputEventKey).keycode
 	var seat: int = -1
@@ -459,6 +476,8 @@ func _play(kind: StringName, data: Dictionary) -> void:
 				_ecard_stage.mark_ready(int(data["player_id"]))
 			elif game == DuelRules.Game.BARREL and data.has("hole"):
 				await _play_barrel_stab(data)
+			elif game == DuelRules.Game.STOPWATCH:
+				_stopwatch_stage.stop(int(data["player_id"]), -1)
 			elif game not in [DuelRules.Game.HALLI, DuelRules.Game.QUICKDRAW] and not local_seats.has(int(data["player_id"])):
 				_say("%s 입력 완료!" % _seat_name(int(data["player_id"])), Color("ced4da"))
 		&"duel_revealed":
@@ -481,10 +500,13 @@ func _play_roulette() -> void:
 	_game_label.text = "대결 종목 추첨"
 	_game_label.add_theme_color_override("font_color", GOLD)
 	_say("", Color.WHITE)
-	_game_slot.play(game)
-	await get_tree().process_frame
-	_place()
-	await _game_slot.finished
+	if game >= DuelRules.GAME_COUNT:
+		_game_slot.visible = false  # 슬롯에 없는 종목(5초의 심판): 카드에 적힌 종목을 바로 연다
+	else:
+		_game_slot.play(game)
+		await get_tree().process_frame
+		_place()
+		await _game_slot.finished
 	if not is_inside_tree() or _closing:
 		return
 	_step = &"selected"
@@ -568,6 +590,12 @@ func _begin_game() -> void:
 		_drawing.visible = false
 		_pumpkin_stage.visible = true
 		_place.call_deferred()
+	elif game == DuelRules.Game.STOPWATCH:
+		custom_minimum_size.x = 860.0
+		_stage.custom_minimum_size.y = 300.0
+		_drawing.visible = false
+		_stopwatch_stage.visible = true
+		_place.call_deferred()
 	elif game == DuelRules.Game.QUICKDRAW:
 		custom_minimum_size.x = 860.0
 		_stage.custom_minimum_size.y = 330.0
@@ -592,7 +620,7 @@ func _begin_game() -> void:
 			_next_pick_seat()
 		DuelRules.Game.CURLING:
 			_begin_curling_pick()
-		DuelRules.Game.HALLI, DuelRules.Game.QUICKDRAW:
+		DuelRules.Game.HALLI, DuelRules.Game.QUICKDRAW, DuelRules.Game.STOPWATCH:
 			_begin_reaction()
 		DuelRules.Game.BARREL:
 			_begin_barrel()
@@ -705,11 +733,13 @@ func _begin_reaction() -> void:
 	_signal_shown = 0
 	if game == DuelRules.Game.HALLI:
 		_halli_stage.start()
+	if game == DuelRules.Game.STOPWATCH:
+		_stopwatch_stage.start()
 	if game == DuelRules.Game.QUICKDRAW:
 		_quickdraw_stage.start_reaction()
 		_game_label.text = DuelRules.game_name(game)
 		_game_label.add_theme_color_override("font_color", Color.WHITE)
-	var label: String = "데스벨 치기!" if game == DuelRules.Game.HALLI else "발사!"
+	var label: String = "데스벨 치기!" if game == DuelRules.Game.HALLI else ("멈춰!" if game == DuelRules.Game.STOPWATCH else "발사!")
 	var seats: Array[int] = _local_open_seats()
 	for seat: int in seats:
 		var key_hint: String = ""
@@ -718,7 +748,7 @@ func _begin_reaction() -> void:
 		if seats.size() == 1:
 			key_hint = " [Space]"
 		var button := _add_button(("%s%s" % [label, key_hint]) if seats.size() == 1 else "%s\n%s%s" % [_seat_name(seat), label, key_hint], _press.bind(seat), Color("c92a2a"), 240.0 if seats.size() == 1 else 230.0)
-		if game in [DuelRules.Game.HALLI, DuelRules.Game.QUICKDRAW]:
+		if game in [DuelRules.Game.HALLI, DuelRules.Game.QUICKDRAW, DuelRules.Game.STOPWATCH]:
 			button.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	if seats.is_empty():
 		_say("컴퓨터끼리 결투 중..." if local_seats.is_empty() else "상대를 기다리는 중...", Color("ced4da"))
@@ -728,6 +758,14 @@ func _begin_reaction() -> void:
 
 func _press(seat: int) -> void:
 	if _step != &"play" or _submitted.has(seat) or _clock < 0.0 or not local_seats.has(seat):
+		return
+	if game == DuelRules.Game.STOPWATCH:  # 0.01초 단위 절사 (L1)
+		var stopped: int = mini(int(_clock * 100.0), DuelRules.STOPWATCH_MAX)
+		_stopwatch_stage.stop(seat, stopped)
+		_submit(seat, stopped)
+		for child: Node in _buttons.get_children():
+			if (child as Button).text.contains(_seat_name(seat)) or local_seats.size() == 1:
+				(child as Button).disabled = true
 		return
 	var pressed_ms: int = int(round(_clock * 1000.0))
 	if game == DuelRules.Game.HALLI:
@@ -819,6 +857,23 @@ func _play_reveal(data: Dictionary) -> void:
 		return
 	if game == DuelRules.Game.QUICKDRAW:
 		await _play_quickdraw_reveal(data)
+		return
+	if game == DuelRules.Game.STOPWATCH:
+		animating = true
+		_step = &"reveal"
+		_clock = -1.0
+		_clear_buttons()
+		_stop_timer()
+		_stopwatch_stage.show_result(data)
+		Sfx.play(&"good", -5.0)
+		_say("완전 동률! 한 번 더!" if int(data["winner"]) == -1 else ("완전 동률 두 번: 신청자 승리" if data["decided_by"] == &"tie_break" else ""), GOLD)
+		await get_tree().create_timer(1.6).timeout
+		if is_inside_tree() and not _closing:
+			animating = false
+			if int(data["winner"]) == -1:  # 재대결: 시계를 다시 돌린다
+				_submitted.clear()
+				_step = &"play"
+				_begin_reaction()
 		return
 	if game == DuelRules.Game.CURLING:
 		animating = true
@@ -1015,6 +1070,7 @@ func close_now() -> void:
 	_halli_stage.cancel()
 	_curling_stage.cancel()
 	_quickdraw_stage.cancel()
+	_stopwatch_stage.cancel()
 	_ecard_stage.cancel()
 	_pumpkin_stage.cancel()
 	_stop_timer()

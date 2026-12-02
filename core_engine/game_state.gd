@@ -571,8 +571,13 @@ func send_to_start(pawn: PlayerPawn, by_player: int) -> void:
 			send_to_start(partner.carrier if partner.carrier != null else partner, by_player)
 
 
-func finish_stack(leader: PlayerPawn) -> void:
+func finish_stack(leader: PlayerPawn, via_bond: bool = false) -> void:
 	var members: Array[PlayerPawn] = leader.stack_members()
+	if not via_bond:
+		# 천원돌파 (LAW_11, 1.4.0 M6 · 10.8 P2~P3): 업기로 한 덩어리가 된 내 말이 한 번에 몇 개 들어왔나 (연대책임으로 딸려 온 짝은 세지 않는다)
+		var own: int = members.filter(func(member: PlayerPawn) -> bool: return member.owner_id == leader.owner_id and not member.is_finished).size()
+		if own >= 2:
+			max_stat(leader.owner_id, VictoryLaw.GIGA, own)
 	for member: PlayerPawn in members:
 		member.is_finished = true
 		member.carrier = null
@@ -586,7 +591,7 @@ func finish_stack(leader: PlayerPawn) -> void:
 		var partner: PlayerPawn = _take_bond(member)
 		if partner != null and not partner.is_finished:
 			bond_resolved.emit(&"finish", member.entity_id, partner.entity_id)
-			finish_stack(partner.carrier if partner.carrier != null else partner)
+			finish_stack(partner.carrier if partner.carrier != null else partner, true)
 
 
 ## 두 말을 일심동체로 묶는다 (강제 연대책임).
@@ -1294,6 +1299,17 @@ func undo_attack(entry: Dictionary) -> void:
 		banned_turns[victim] = int(effects["ban"])
 	if effects.has("hack"):
 		hacked_turns[victim] = int(effects["hack"])
+	if effects.has("roll_penalty"):  # 전기자석파 (1.4.0 M6): 다음 굴림 -2칸을 되돌린다
+		if int(effects["roll_penalty"]) > 0:
+			roll_penalty[victim] = int(effects["roll_penalty"])
+		else:
+			roll_penalty.erase(victim)
+	if effects.has("reward"):  # 미믹 상자 (1.4.0 M6): 막았으면 설치자가 받은 카드를 덱 맨 밑으로 회수한다
+		var attacker_id: int = int(entry.get("attacker", -1))
+		var reward: StringName = StringName(effects["reward"])
+		if attacker_id >= 1 and (hands.get(attacker_id, []) as Array).has(reward):
+			(hands[attacker_id] as Array).erase(reward)
+			card_deck.push_front(reward)
 	if effects.has("burned"):  # 서버 롤백 (1.4.0): 덱 맨 밑으로 간 카드를 손패로 되돌린다
 		var burned: StringName = StringName(effects["burned"])
 		var at: int = card_deck.find(burned)
