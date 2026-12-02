@@ -3873,3 +3873,12 @@ Lv.6 용암,Lv.6 Lava,Lv.6 溶岩
 총동원령! %s (1회 보호막),General Mobilization! %s (one-time shield),総動員令！%s (1回シールド)
 출격한 말이 모두 쓰러졌다,Every launched pawn went down,出撃した駒はすべて倒れた
 내 말 {p1}개 이상을 업은 채 한 번에 동시 완주,Finish {p1}+ of your pawns at once while stacked together,自分の駒{p1}個以上をおんぶしたまま一度に同時ゴール
+펀,P,パ
+펀치백을 힘껏 후려라! 950점 넘으면 기계 과부하 12칸!,Slam the punching bag! 950+ overloads the machine: 12 spaces!,サンドバッグを思いきり殴れ！950点超えでマシン過負荷12マス！
+★950점+ 12칸,★950+ pts: 12 spaces,★950点+ 12マス
+~299점 (20%),~299 pts (20%),~299点 (20%)
+300~599점 (35%),300-599 pts (35%),300~599点 (35%)
+600~799점 (25%),600-799 pts (25%),600~799点 (25%)
+800~949점 (15%),800-949 pts (15%),800~949点 (15%)
+★950~999점 (5%),★950-999 pts (5%),★950~999点 (5%)
+0칸 없음 · 최소 2칸 · 파워 게이지는 [풀 파워]만,No 0 · Minimum 2 · The power gauge only matters with [Full Power],0マスなし・最低2マス・パワーゲージは[フルパワー]のみ
