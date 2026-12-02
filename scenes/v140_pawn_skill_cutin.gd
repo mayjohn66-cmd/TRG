@@ -8,27 +8,27 @@ var skill: StringName
 var partner: TextureRect
 var _audio := PresentationAudio.new()
 var _audio_started := false
-var _fleck: Texture2D
-var _mist: Texture2D
+## Only load an overlay when it describes the action, never as filler.
+const ACTION_FX := {
+ &"slash":"res://assets/fx/capture/scythe_slash.png",
+ &"warrior_slash":"res://assets/fx/capture/scythe_slash.png",
+ &"horse":"res://assets/fx/capture/scythe_slash.png",
+ &"quake":"res://assets/fx/atmosphere/ground_dust_v01.png",
+ &"brick_join":"res://assets/fx/atmosphere/ground_dust_v01.png",
+ &"cannon":"res://assets/fx/bang/muzzle_flash_v01.png",
+ &"fireball":"res://assets/fx/priority/flame_plume_v01.png",
+}
+var _action_fx: Texture2D
 var _action := 0.0
 var _fade := 0.0
-var _powder: Array[TextureRect] = []
 var prop: TextureRect
 var prop_art: Texture2D
 
 func setup_skill(art: Dictionary, tint: Color, id: StringName, other: Dictionary = {}) -> void:
 	skill = id
-	_fleck = _trimmed_fx("res://assets/fx/common/spark_fleck_v01.png")
-	_mist = _trimmed_fx("res://assets/fx/atmosphere/steam_puff_v01.png")
+	var fx_path: String = ACTION_FX.get(id, "")
+	if not fx_path.is_empty(): _action_fx = _trimmed_fx(fx_path)
 	super.setup(art, tint)
-	if id == &"sugar_recoat":
-		for i: int in 20:
-			var grain := TextureRect.new()
-			grain.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			grain.texture = _fleck
-			grain.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			add_child(grain)
-			_powder.append(grain)
 	if id in [&"macaron_call", &"domino_push", &"brick_join", &"castle", &"drop"]:
 		if other.is_empty(): other = PawnArt.load_sprite([PawnArt.BASIC_PATH])
 		var atlas := AtlasTexture.new()
@@ -174,12 +174,6 @@ func set_presentation_time(time: float, duration: float) -> void:
 		if skill == &"extra_roll":
 			prop.position.y -= 80*bump
 			prop.rotation = p*TAU*2
-	for i: int in _powder.size():
-		var fall := clampf((p-float(i%5)*.055)/.7,0,1)
-		_powder[i].position = Vector2(72+(i*37)%176,-58+fall*220)
-		_powder[i].size = Vector2(12,20)
-		_powder[i].rotation = float(i%4)*.7
-		_powder[i].modulate.a = _fade*sin(fall*PI)
 	if is_inside_tree() and is_visible_in_tree():
 		if not _audio_started:
 			_audio.start(self,sound_cues(skill))
@@ -193,62 +187,53 @@ func _draw() -> void:
 	var p := _action
 	match skill:
 		&"sugar_recoat":
-			_cloud(Vector2(160,156),Vector2(180,50),Color(1,1,1,.5*_fade*sin(p*PI)))
-		&"pudding_rush":
-			for i: int in 12:
-				var a := i*TAU/12+p*.8
-				_spark(Vector2(160,85)+Vector2(cos(a)*110,sin(a)*66),30,Color(1,.77,.17,_fade*smoothstep(.35,.6,p)))
+			# Fine icing grains fall onto the donut; no star confetti or steam.
+			for i: int in 22:
+				var fall := clampf((p-float(i%5)*.045)/.65,0,1)
+				var at := Vector2(100+(i*37)%120,-35+fall*172)
+				draw_line(at,at+Vector2(.7,2.2),Color(1,.97,.88,_fade*sin(fall*PI)),1.6,true)
 		&"full_spin":
-			for i: int in range(1,4):
-				draw_set_transform(Vector2(160,81),_sprite.rotation-i*.32)
-				draw_texture_rect(_sprite.texture,Rect2(-Vector2.ONE*95,Vector2.ONE*190),false,Color.from_hsv(float(i)/4,.7,1,.15*_fade*sin(p*PI)))
+			# Only the spinner leaves a restrained afterimage of its own silhouette.
+			for i: int in range(1,3):
+				draw_set_transform(Vector2(160,81),_sprite.rotation-i*.26)
+				draw_texture_rect(_sprite.texture,Rect2(-Vector2.ONE*95,Vector2.ONE*190),false,Color(1,1,1,.13*_fade*sin(p*PI)))
 			draw_set_transform(Vector2.ZERO)
-			for i: int in 12:
-				var a := i*TAU/12-p*TAU*2
-				_spark(Vector2(160,81)+Vector2(cos(a)*116,sin(a)*57),28,Color.from_hsv(float(i)/12,.65,1,_fade*sin(p*PI)))
-		&"jelly_snack", &"wall_bounce":
-			_cloud(Vector2(160,169),Vector2(150,32),Color(.92,.96,1,_fade*.4*sin(p*PI)))
-		&"macaron_call":
-			_cloud(Vector2(228,160),Vector2(130,34),Color(1,.7,.85,_fade*.55*sin(p*PI)))
-		&"brick_join", &"domino_push":
-			var at := .68 if skill==&"brick_join" else .44
-			var hit := sin(clampf((p-at)/.25,0,1)*PI)
-			for i: int in 5: _spark(Vector2(240,154)+Vector2((i-2)*21,-absf(i-2)*13),25,Color(1,.84,.35,_fade*hit))
-
-		&"charge", &"warp", &"fianchetto", &"bank_shot", &"keima_jump":
-			_cloud(Vector2(105,167),Vector2(170,36),Color(.8,.93,1,_fade*.55*sin(p*PI)))
-		&"quake", &"back_kick":
-			_cloud(Vector2(160,170),Vector2(260,52),Color(.94,.8,.6,_fade*.8*absf(sin(p*TAU))))
+		&"brick_join", &"quake":
+			var start := .68 if skill==&"brick_join" else .24
+			var hit := clampf((p-start)/.30,0,1)
+			var center := Vector2(205,165) if skill==&"brick_join" else Vector2(160,168)
+			_action_overlay(center,Vector2(90+85*hit,30+12*hit),Color(.9,.83,.7,_fade*.6*sin(hit*PI)))
 		&"slash", &"warrior_slash", &"horse":
-			var strike := sin(clampf((p-.26)/.5,0,1)*PI)
-			draw_set_transform(Vector2(210,84),-.55)
-			_spark(Vector2.ZERO,190,Color(1,.85,.45,_fade*strike))
-			if skill==&"horse":
-				draw_set_transform(Vector2(210,84),.8)
-				_spark(Vector2.ZERO,190,Color(.65,.85,1,_fade*strike))
+			var swing := clampf((p-.26)/.5,0,1)
+			var strike := sin(swing*PI)
+			draw_set_transform(Vector2(195,90),lerpf(-.7,.45,swing))
+			_action_overlay(Vector2.ZERO,Vector2(95,152),Color(1,.95,.83,_fade*strike))
 			draw_set_transform(Vector2.ZERO)
-		&"knight_guard":
-			for i: int in 12:
-				var a := i*TAU/12+p*.6
-				_spark(Vector2(160,85)+Vector2(cos(a)*110,sin(a)*85),35,Color(.55,.85,1,_fade*sin(p*PI)))
-		&"shoot", &"cannon", &"fireball":
-			var flight := smoothstep(.3,.8,p)
-			var tint := Color(1,.4,.08) if skill==&"fireball" else Color(.75,.8,.95)
-			var at := Vector2(185+170*flight,90)
-			_cloud(at,Vector2(55,50),Color(tint,_fade*sin(flight*PI)))
-			_spark(at-Vector2(28,0),75,Color(tint,_fade*sin(flight*PI)))
+		&"cannon":
+			var flash := sin(clampf((p-.30)/.23,0,1)*PI)
+			# The muzzle flash points outwards from the cannon, not a travelling cloud.
+			draw_set_transform(Vector2(224,93),PI)
+			_action_overlay(Vector2.ZERO,Vector2(95,50),Color(1,1,1,_fade*flash))
+			draw_set_transform(Vector2.ZERO)
+		&"fireball":
+			var flight := clampf((p-.27)/.61,0,1)
+			draw_set_transform(Vector2(180+130*flight,89-12*sin(flight*PI)),PI/2)
+			_action_overlay(Vector2.ZERO,Vector2(45,94),Color(1,.46,.10,_fade*sin(flight*PI)))
+			draw_set_transform(Vector2.ZERO)
 		&"arrow_shot":
-			var x := 180+180*smoothstep(.28,.85,p)
-			var points := PackedVector2Array([Vector2(x-65,75),Vector2(x,75),Vector2(x-16,66),Vector2(x,75),Vector2(x-16,84)])
-			draw_polyline(points,Color(.16,.12,.1,_fade*sin(p*PI)),7,true)
-			draw_polyline(points,Color(1,.86,.35,_fade*sin(p*PI)),3,true)
-		&"stealth": _cloud(Vector2(160,100),Vector2(190,150),Color(.58,.48,.86,_fade*.5*sin(p*PI)))
+			var x := 180+130*smoothstep(.28,.85,p)
+			var alpha := _fade*sin(clampf((p-.28)/.57,0,1)*PI)
+			# A physical shaft, head and fletching instead of a glowing magic trail.
+			draw_line(Vector2(x-58,75),Vector2(x-7,75),Color(.92,.77,.48,alpha),3,true)
+			draw_colored_polygon(PackedVector2Array([Vector2(x,75),Vector2(x-12,70),Vector2(x-10,80)]),Color(.85,.9,.94,alpha))
+			for side: int in [-1,1]:
+				draw_line(Vector2(x-51,75),Vector2(x-60,75+side*6),Color(.9,.85,.72,alpha),3,true)
+		# Movement, swapping, guarding and stealth read through the pawn pose itself.
+		# No cloud/star filler on the other skills.
 
-func _spark(at: Vector2, width: float, tint: Color) -> void:
-	if _fleck != null and tint.a > .001: draw_texture_rect(_fleck,Rect2(at-Vector2.ONE*width/2,Vector2.ONE*width),false,tint)
-
-func _cloud(at: Vector2, extent: Vector2, tint: Color) -> void:
-	if _mist != null and tint.a > .001: draw_texture_rect(_mist,Rect2(at-extent/2,extent),false,tint)
+func _action_overlay(at: Vector2, extent: Vector2, tint: Color) -> void:
+	if _action_fx != null and tint.a > .001:
+		draw_texture_rect(_action_fx,Rect2(at-extent/2,extent),false,tint)
 
 static func _trimmed_fx(path: String) -> Texture2D:
 	var texture: Texture2D = TextureCache.fetch(path)
