@@ -119,6 +119,8 @@ func is_available(state: GameState, player_id: int) -> bool:
 		GameEnums.AugmentCategory.TOOL_SWAP:
 			return (state.tools[player_id] as BaseJudgmentTool).tool_id != payload and GameData.enabled("dice", payload)
 		GameEnums.AugmentCategory.LAW_ENACT:
+			if String(payload) == SpecialVictory.GIGA_LAW and not SpecialVictory.giga_possible(state):
+				return false  # 천원돌파: 아무도 3말 업기를 만들 수 없으면 뺀다 (10.8 P1)
 			return not state.rulebook.has_law(payload)
 		GameEnums.AugmentCategory.SUPER_GAMBLE:
 			return SuperAugments.is_available(payload, state, player_id)

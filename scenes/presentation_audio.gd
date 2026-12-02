@@ -8,6 +8,7 @@ const BAD_CARROT = preload("res://scenes/bad_carrot_stage.gd")
 const SPIRIT_BOMB = preload("res://scenes/spirit_bomb_stage.gd")
 const JACK_O_LANTERN = preload("res://scenes/jack_o_lantern_stage.gd")
 const RASHOMON = preload("res://scenes/rashomon_stage.gd")
+const GIGA_DRILL = preload("res://scenes/giga_drill_stage.gd")
 var _owner:WeakRef
 var _cues:Array[Dictionary]=[]
 var _seen:Dictionary={}
@@ -118,6 +119,10 @@ static func victory_plan(id:String,offset:float,finale:float,confirm:bool) -> Ar
 			for index: int in RASHOMON.COUNT:
 				cues.append(cue(offset + RASHOMON.slam_at(index), &"slam", -7.0 + index * 0.8))
 			cues.append(cue(offset + RASHOMON.IMPACT_AT, &"hero_impact", -3.0))
+		"LAW_11":  # 천원돌파 (1.4.0 M6, V1_4 9.7): 나선 합체 휘감김 → 치솟아 천장 돌파
+			cues.append(cue(offset + 0.10, &"warp", -6.0))
+			cues.append(cue(offset + GIGA_DRILL.MERGE_END, &"dash", -4.0))
+			cues.append(cue(offset + GIGA_DRILL.IMPACT_AT, &"hero_impact", -2.0))
 		"LAW_09":
 			cues.append(cue(offset+0.02,&"hurricane_wind",-2.0,offset+2.55))
 			cues.append(cue(offset+0.66,&"hero_impact",-2.0))

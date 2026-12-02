@@ -403,3 +403,47 @@ func test_reload_and_mobilize() -> void:
 		pawn.has_left_start = true
 		pawn.current_tile_idx = 10
 	check(not UtilityAugments.is_available(UtilityAugments.MOBILIZE, trap, 1), "대기 말이 없으면 후보에서 빠진다")
+
+
+## M6 (10.8 P1~P6): 천원돌파 - 업은 채 내 말 3개 이상이 한 번에 완주하면 달성, 4/4 완주가 되어도 일반 완주보다 먼저 / 연대책임 짝은 세지 않는다.
+func test_giga_drill_break() -> void:
+	check(LawRegistry.ALL_IDS.has("LAW_11") and AugmentRegistry.get_def(&"AUG_LAW_11") != null, "LAW_11 등록")
+	check_eq(str(ReleaseGate.AUGMENT_SINCE.get(&"AUG_LAW_11", "")), "1.4.0", "1.4.0 공개")
+	var state := make_state(2, 3)
+	var law := VictoryLaw.new("LAW_11")
+	state.rulebook.enqueue_law(law)
+	SpecialVictory.on_law_enacted(state, law)
+	check(not law.resettable(), "이의 있음! 비대상 (P5)")
+	var goal_tile: int = BoardSpec.tile_count - 1
+	var a: PlayerPawn = place(state, 11, goal_tile - 1, [goal_tile - 2])
+	var b: PlayerPawn = place(state, 12, goal_tile - 1, [goal_tile - 2])
+	state.stack_pawns(a, b)
+	move(state, 11, 3)
+	check(a.is_finished and b.is_finished and not law.achieved(state, 1), "2개 업기 완주는 아니다")
+	var c: PlayerPawn = place(state, 13, goal_tile - 1, [goal_tile - 2])
+	var d: PlayerPawn = place(state, 14, goal_tile - 1, [goal_tile - 2])
+	a.is_finished = false
+	place(state, 11, goal_tile - 1, [goal_tile - 2])
+	state.stack_pawns(c, d)
+	state.stack_pawns(c, a)
+	move(state, 13, 3)
+	check(law.achieved(state, 1), "3개 업기 동시 완주로 달성")
+	check_eq(VictoryChecker.player_reason(state, 1, false), &"", "4/4가 되어도 이동 중 일반 졸업은 미룬다 (P4)")
+	check_eq(VictoryChecker.player_reason(state, 1, true), &"LAW_11", "차례 끝에는 LAW_11로 졸업")
+	# 연대책임 짝은 세지 않는다
+	var bond := make_state(2, 4)
+	bond.rulebook.enqueue_law(VictoryLaw.new("LAW_11"))
+	var lead: PlayerPawn = place(bond, 11, goal_tile - 1, [goal_tile - 2])
+	var rider: PlayerPawn = place(bond, 12, goal_tile - 1, [goal_tile - 2])
+	bond.stack_pawns(lead, rider)
+	var partner: PlayerPawn = place(bond, 13, 5, [4])
+	bond.bind_pawns(lead, partner)
+	move(bond, 11, 3)
+	check(partner.is_finished and bond.stat(1, VictoryLaw.GIGA) == 2, "연대책임으로 딸려 온 짝은 덩어리가 아니다 (%d)" % bond.stat(1, VictoryLaw.GIGA))
+	# P1: 아무도 남은 말이 3개 이상이 아니면 드래프트에서 뺀다
+	var late := make_state(2, 5)
+	check(SpecialVictory.giga_possible(late), "처음에는 가능")
+	for pid: int in [1, 2]:
+		for pawn: PlayerPawn in late.pawns_of(pid).slice(0, 2):
+			pawn.is_finished = true
+	check(not SpecialVictory.giga_possible(late) and not AugmentRegistry.get_def(&"AUG_LAW_11").is_available(late, 1), "남은 말이 모두 2개 이하면 후보에서 빠진다")

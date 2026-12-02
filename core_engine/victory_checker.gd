@@ -91,6 +91,9 @@ static func evaluate(state: GameState, player_order: Array[int], current_player:
 
 
 static func player_reason(state: GameState, player_id: int, include_special: bool = true) -> StringName:
+	if SpecialVictory.giga_pending(state, player_id):
+		# 천원돌파가 같은 완주로 4/4를 만들어도 특수 승리가 먼저다: 이동 중 일반 졸업은 미루고 차례 끝 정산에서 LAW_11로 졸업 (10.8 P4)
+		return StringName(SpecialVictory.GIGA_LAW) if include_special else &""
 	if _all_home(state, player_id):
 		return ALL_HOME
 	return SpecialVictory.achieved_by(state, player_id) if include_special else &""

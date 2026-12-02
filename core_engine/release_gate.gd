@@ -33,6 +33,7 @@ const CARD_UNTIL: Dictionary = {
 const AUGMENT_SINCE: Dictionary = {
 	&"SUPER_20": "1.4.0", &"SUPER_21": "1.4.0",
 	&"AUG_LAW_10": "1.4.0",  # 5중 나생문 (M5)
+	&"AUG_LAW_11": "1.4.0",  # 천원돌파 (M6)
 	&"AUG_INST_RELOAD": "1.4.0", &"AUG_INST_MOBILIZE": "1.4.0",  # 리로딩·총동원령 (M6)
 }
 
