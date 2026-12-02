@@ -833,6 +833,15 @@ func _skill_effect(actor: int, pawn: PlayerPawn, skill: StringName) -> void:
 func _skill_toy(actor: int, pawn: PlayerPawn, skill: StringName) -> void:
 	var from_tile: int = pawn.current_tile_idx
 	var command := ToySkillCommand.new(actor, pawn.entity_id, skill)
+	# Presentation notice precedes movement/reward signals, only after validation.
+	command.bind_state(state)
+	if not command.can_execute(_make_ctx(actor)):
+		action_rejected.emit(actor, &"use_skill", &"invalid_skill")
+		return
+	var shown_target: PlayerPawn = ToyPawns.push_target(state, pawn) if skill == &"domino_push" else (ToyPawns.join_leader(state, pawn) if skill == &"brick_join" else null)
+	var preparing: Dictionary = {"from": from_tile, "target": shown_target.entity_id if shown_target != null else -1}
+	preparing.merge({"player_id": actor, "pawn_id": pawn.entity_id, "skill": skill})
+	_emit_event(&"skill_preparing", preparing)
 	if not command_stack.execute_command(command, _make_ctx(actor)):
 		action_rejected.emit(actor, &"use_skill", &"invalid_skill")
 		return
@@ -852,6 +861,14 @@ func _skill_snack(actor: int, pawn: PlayerPawn, skill: StringName, params: Dicti
 		partner_id = partners[0].entity_id if not partners.is_empty() else -1
 	var from_tile: int = pawn.current_tile_idx
 	var command := SnackSkillCommand.new(actor, pawn.entity_id, skill, partner_id)
+	# Presentation notice precedes movement/reward signals, only after validation.
+	command.bind_state(state)
+	if not command.can_execute(_make_ctx(actor)):
+		action_rejected.emit(actor, &"use_skill", &"invalid_skill")
+		return
+	var preparing: Dictionary = {"from": from_tile, "partner": partner_id}
+	preparing.merge({"player_id": actor, "pawn_id": pawn.entity_id, "skill": skill})
+	_emit_event(&"skill_preparing", preparing)
 	if not command_stack.execute_command(command, _make_ctx(actor)):
 		action_rejected.emit(actor, &"use_skill", &"invalid_skill")
 		return

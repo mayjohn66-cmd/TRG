@@ -9185,6 +9185,35 @@ func _build_aim_layer() -> void:
 
 ## 필살기 발동 연출: 알림 카드(무엇이 발동했는지) -> 보드 위 말들의 움직임. 엔진 결과가 확정되기 직전에 도착하는 이벤트다.
 ## 알림 카드가 보드를 가리는 동안에는 말을 움직이지 않고, 카드가 끝나면 연출을 시작한다.
+## Presentation-only notice: put the cutin gate before engine movement/card signals.
+var _v140_skill_opened: Dictionary = {}
+
+func _on_v140_skill_preparing(data: Dictionary) -> void:
+	if not _fx_on(): return
+	var skill: StringName = data.get("skill", &"")
+	if not V140PawnSkillCutin.SKILLS.has(skill): return
+	var id: int = int(data["pawn_id"])
+	var pawn: PlayerPawn = state.get_pawn(id)
+	if pawn == null: return
+	_v140_skill_opened[id] = skill
+	match skill:
+		&"jelly_snack":
+			_set_hint(id, {"arc":18.0, "peak":1.12, "dur":.36})
+		&"macaron_call": _set_hint(int(data.get("partner",-1)), {"arc":86.0,"peak":1.2,"dur":.65,"from_scale":.35,"from_alpha":0.0})
+		&"wall_bounce": _set_hint(id,{"arc":120.0,"peak":1.15,"dur":.72,"spin":TAU})
+		&"brick_join": _set_hint(id,{"drop":true,"land_big":true})
+	var stamp := {"key":"skill", "sub":PawnCatalog.skill_name(skill), "cinematic":true,
+		"voice_path":AvatarCatalog.voice_path(_avatar_for(int(data["player_id"])), &"skill")}
+	_announce_gate(tr_ui("skill.tag"), "필살기 발동!", "", PLAYER_COLORS[int(data["player_id"])], _skill_cutin(pawn, PLAYER_COLORS[int(data["player_id"])], data), 1.3, stamp)
+	if skill == &"jelly_snack": _fx_when_announced(_play_v140_jelly_retreat.bind(id))
+
+
+func _play_v140_jelly_retreat(id: int) -> void:
+	var pawn: PlayerPawn = state.get_pawn(id)
+	if pawn == null: return
+	await _play_warp_glide(id, _pawn_position(pawn), _depth_scale(tile_norm(pawn.current_tile_idx).y), _take_hint(id))
+
+
 func _on_skill_used(data: Dictionary) -> void:
 	var skill: StringName = data["skill"]
 	var player_id: int = int(data["player_id"])
@@ -9242,6 +9271,9 @@ func _on_skill_used(data: Dictionary) -> void:
 		&"hotel":
 			body = "%d번 타일에 호텔 건설 (밟은 적은 멈춤)" % int(data["from"])
 	_log_line("[필살기] %s: %s - %s" % [who, PawnCatalog.skill_name(skill), body.replace("\n", " ")], Color("ffa94d"))
+	if _v140_skill_opened.get(int(data["pawn_id"]), &"") == skill:
+		_v140_skill_opened.erase(int(data["pawn_id"]))
+		return  # The validated preparation event already registered this cutin.
 	if skill != &"shoot":
 		var stamp := {"key": "skill", "sub": PawnCatalog.skill_name(skill), "cinematic": true,
 			"voice_path": AvatarCatalog.voice_path(_avatar_for(player_id), &"skill")}
@@ -9254,12 +9286,18 @@ func _on_skill_used(data: Dictionary) -> void:
 
 
 ## 필살기 컷씬: 기물 그림이 옆에서 미끄러져 들어와 도장(필살기 이름) 위에 선다. 그림이 없으면 null (도장만).
-func _skill_cutin(pawn: PlayerPawn, color: Color) -> Control:
+func _skill_cutin(pawn: PlayerPawn, color: Color, detail: Dictionary = {}) -> Control:
 	if pawn == null:
 		return null
 	var art: Dictionary = PawnArt.sprite(pawn)
 	if art.is_empty():
 		return null
+	var skill: StringName = PawnCatalog.skill_of(pawn.sub_type())
+	if V140PawnSkillCutin.SKILLS.has(skill):
+		var special := V140PawnSkillCutin.new()
+		var other: PlayerPawn = state.get_pawn(int(detail.get("partner",detail.get("target",-1)))) if state != null else null
+		special.setup_skill(art, color, skill, PawnArt.sprite(other) if other != null else {})
+		return special
 	var frame := preload("res://scenes/pawn_skill_cutin.gd").new()
 	frame.setup(art, color)
 	return frame
@@ -9690,6 +9728,7 @@ func _enqueue_batch(entries: Array[Dictionary]) -> void:
 
 ## 연출 큐를 비우고 재생 중인 러너를 멈춘다 (판 초기화·되감기·테스트 정리용). 이미 시작된 트윈은 건드리지 않는다.
 func _reset_presentation() -> void:
+	_v140_skill_opened.clear()
 	if _choice_overlay is V140DirectControl: _close_choice()
 	_close_tool_pick()
 	if _holdem_exchange!=null:
@@ -13631,6 +13670,8 @@ func _on_event(kind: StringName, data: Dictionary) -> void:
 			if kind == &"duel_revealed" and int(data["winner"]) != -1:
 				# 결투장이 공개를 받은 뒤라 공개 연출을 기다린다
 				_record(int(data["winner"]), "[결투] %s vs %s : %s %s → %s 승리!" % [_bb(_player_name(int(data["challenger"]))), _bb(_player_name(int(data["defender"]))), _bq(DuelRules.game_name(int(data["game"]))), _bb(str(data["detail"])), _bb(_player_name(int(data["winner"])))])
+		&"skill_preparing":
+			_on_v140_skill_preparing(data)
 		&"skill_used":
 			var skill_pawn: PlayerPawn = state.get_pawn(int(data["pawn_id"]))
 			_record(int(data["player_id"]), "%s 필살기 사용!" % _bq("%s - %s" % [skill_pawn.display_label() if skill_pawn != null else "말", PawnCatalog.skill_name(data["skill"])]))
