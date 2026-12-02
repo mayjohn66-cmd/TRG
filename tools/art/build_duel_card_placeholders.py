@@ -57,10 +57,22 @@ def spiky(d, cx, cy, r):  # 스피키 (가시 유령)
         d.ellipse([cx + side * r * .18 - 12, cy - 16, cx + side * r * .18 + 12, cy + 8], fill=INK)
 
 
+def stopwatch(d, cx, cy, r):  # 스톱워치 (5초의 심판, 1.4.0 M6)
+    d.rectangle([cx - r * .1, cy - r * .78, cx + r * .1, cy - r * .58], fill=(173, 181, 189), outline=INK, width=5)
+    d.ellipse([cx - r * .58, cy - r * .55, cx + r * .58, cy + r * .6], fill=(248, 249, 250), outline=INK, width=8)
+    d.line([(cx, cy + r * .02), (cx, cy - r * .38)], fill=INK, width=8)
+    d.line([(cx, cy + r * .02), (cx + r * .28, cy + r * .02)], fill=(250, 82, 82), width=8)
+    d.ellipse([cx - 9, cy - 7, cx + 9, cy + 11], fill=INK)
+
+
 if __name__ == "__main__":
+    import sys
+    wanted = sys.argv[1:]  # 글자를 주면 그것만 만든다 (아트 AI가 덮어쓴 그림을 다시 덮지 않게)
     base = Image.open("assets/cards/ACT_09.png").convert("RGB")
     w, h = base.size
-    for letter, draw, color in [("A", rps, (255, 146, 43)), ("B", gun, (134, 89, 45)), ("C", cap, (77, 171, 247)), ("D", ecard, (151, 117, 250)), ("E", bell, (64, 192, 87)), ("F", spiky, (112, 72, 232))]:
+    for letter, draw, color in [("A", rps, (255, 146, 43)), ("B", gun, (134, 89, 45)), ("C", cap, (77, 171, 247)), ("D", ecard, (151, 117, 250)), ("E", bell, (64, 192, 87)), ("F", spiky, (112, 72, 232)), ("G", stopwatch, (250, 176, 5))]:
+        if wanted and letter not in wanted:
+            continue
         im = base.copy()
         d = ImageDraw.Draw(im)
         r = int(min(w, h) * 0.12)

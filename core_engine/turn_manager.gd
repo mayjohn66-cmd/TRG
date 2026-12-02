@@ -1194,6 +1194,8 @@ func _duel_reveal() -> void:
 	var decided_by: StringName = result["decided_by"]
 	if winner == -1:
 		_duel["draws"] = int(_duel["draws"]) + 1
+		if game == DuelRules.Game.STOPWATCH:
+			(_duel["setup"] as Dictionary)["draws"] = int(_duel["draws"])  # 5초의 심판: 2차 동률이면 신청자 승
 	_duel["picks"] = {}
 	if winner == -1:
 		_emit_event(&"duel_revealed", _duel_reveal_data(-1, &"draw", picks, 0))

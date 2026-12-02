@@ -218,7 +218,7 @@ func test_duel_cards_split_into_six_fixed_games() -> void:
 	for id: StringName in CardDuel.GAME_OF:
 		check_eq(CardRegistry.deck_copies(id), 1, "%s 1장" % id)
 		names.append(CardRegistry.get_card(id).display_name)
-	check_eq(names, ["일기토 : 묵찌빠 단두대", "일기토 : 석양의 무법자", "일기토 : 병뚜껑 절벽 컬링", "일기토 : 엘리아스 E카드", "일기토 : 할리갈리 디럭스", "일기토 : 스피키 룰렛"], "카드 이름 = 결투장 종목 이름 (I1·I2)")
+	check_eq(names, ["일기토 : 묵찌빠 단두대", "일기토 : 석양의 무법자", "일기토 : 병뚜껑 절벽 컬링", "일기토 : 엘리아스 E카드", "일기토 : 할리갈리 디럭스", "일기토 : 스피키 룰렛", "일기토 : 5초의 심판"], "카드 이름 = 결투장 종목 이름 (I1·I2, M6 5초의 심판)")
 	var manager := TurnManager.new()
 	manager.boost_gimmicks = false
 	manager.hotseat_mode = true
@@ -447,3 +447,49 @@ func test_giga_drill_break() -> void:
 		for pawn: PlayerPawn in late.pawns_of(pid).slice(0, 2):
 			pawn.is_finished = true
 	check(not SpecialVictory.giga_possible(late) and not AugmentRegistry.get_def(&"AUG_LAW_11").is_available(late, 1), "남은 말이 모두 2개 이하면 후보에서 빠진다")
+
+
+
+## M6 (10.8 L1~L2): 5초의 심판 - 0.01초 단위, 5.00초에 가까운 쪽 승리, 완전 동률 1회 재대결 → 2차 동률은 신청자 승, 봇 오차는 난이도별.
+func test_five_second_judgment() -> void:
+	var game: int = DuelRules.Game.STOPWATCH
+	check_eq(CardDuel.game_of(&"ACT_09G"), game, "ACT_09G = 5초의 심판")
+	check_eq(str(ReleaseGate.CARD_SINCE.get(&"ACT_09G", "")), "1.4.0", "1.4.0 공개")
+	var setup: Dictionary = DuelRules.setup_game(game, RandomNumberGenerator.new())
+	check(DuelRules.is_simultaneous(game) and DuelRules.valid_input(game, 999, true) and not DuelRules.valid_input(game, 1000, true), "동시 입력 · 0~9.99초")
+	check_eq(DuelRules.timeout_input(game, RandomNumberGenerator.new()), 999, "못 멈추면 9.99초")
+	check_eq(int(DuelRules.resolve(game, setup, 1, 2, {1: 487, 2: 521})["winner"]), 1, "4.87초(오차 0.13) > 5.21초(0.21)")
+	check_eq(int(DuelRules.resolve(game, setup, 1, 2, {1: 470, 2: 510})["winner"]), 2, "5.10초가 더 가깝다")
+	check_eq(int(DuelRules.resolve(game, setup, 1, 2, {1: 495, 2: 505})["winner"]), -1, "완전 동률(오차 0.05)이면 재대결")
+	setup["draws"] = 1
+	var second: Dictionary = DuelRules.resolve(game, setup, 1, 2, {1: 495, 2: 505})
+	check(int(second["winner"]) == 1 and second["decided_by"] == &"tie_break", "2차 동률이면 신청자 승")
+	check_eq(DuelRules.detail_text(game, setup, 1, 2, {1: 487, 2: 999}), "(4.87초 vs 9.99초)", "기록 문구")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var worst := {1: 0, 5: 0}
+	for level: int in [1, 5]:
+		for i: int in 400:
+			worst[level] = maxi(int(worst[level]), absi(DuelRules.bot_input(game, setup, true, rng, [], level) - 500))
+	check(int(worst[1]) <= 85 and int(worst[5]) <= 22 and int(worst[1]) > int(worst[5]), "봇 오차 Lv.1 ±0.85 · Lv.5 ±0.22 (%s)" % str(worst))
+	# 엔진: 재대결 횟수가 setup에 실려 2차 동률을 가른다
+	var manager := TurnManager.new()
+	manager.boost_gimmicks = false
+	manager.hotseat_mode = true
+	manager.draft_enabled = false
+	tree.root.add_child(manager)
+	manager.start_game([1, 2] as Array[int], 778, {})
+	var reveals: Array = []
+	manager.event_received.connect(func(kind: StringName, data: Dictionary) -> void:
+		if kind == &"duel_revealed":
+			reveals.append(data))
+	place(manager.state, 21, 5, [4])
+	place(manager.state, 11, 3, [2])
+	(manager.state.hands[1] as Array).assign([&"ACT_09G"])
+	manager.act(&"play_card", {"player_id": 1, "card_id": &"ACT_09G", "target_player": 2})
+	for round_index: int in 2:
+		manager.act(&"duel_pick", {"player_id": 1, "value": 495})
+		manager.act(&"duel_pick", {"player_id": 2, "value": 505})
+	check(reveals.size() == 2 and int(reveals[0]["winner"]) == -1 and int(reveals[1]["winner"]) == 1, "1차 동률 재대결 → 2차 동률 신청자 승 (%s)" % str(reveals.map(func(r: Dictionary) -> int: return int(r["winner"]))))
+	tree.root.remove_child(manager)
+	manager.free()

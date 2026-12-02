@@ -6,11 +6,12 @@
 class_name DuelRules
 extends RefCounted
 
-enum Game { RPS, HALLI, CURLING, QUICKDRAW, ECARD, BARREL }
+enum Game { RPS, HALLI, CURLING, QUICKDRAW, ECARD, BARREL, STOPWATCH }
 enum Hand { ROCK, SCISSORS, PAPER }
 
+## 옛 ACT_09(무작위 종목)가 뽑는 종목 수. 1.4.0 M6 「5초의 심판」(STOPWATCH)은 ACT_09G 카드로만 시작한다 (무작위 슬롯에 없다).
 const GAME_COUNT: int = 6
-const GAME_NAMES: Array[String] = ["묵찌빠 단두대", "할리갈리 디럭스", "병뚜껑 절벽 컬링", "석양의 무법자", "엘리아스 E카드", "스피키 룰렛"]
+const GAME_NAMES: Array[String] = ["묵찌빠 단두대", "할리갈리 디럭스", "병뚜껑 절벽 컬링", "석양의 무법자", "엘리아스 E카드", "스피키 룰렛", "5초의 심판"]
 const GAME_RULES: Array[String] = [
 	"3초 안에 가위·바위·보! 같은 손이면 다시 골라 승부를 낸다",
 	"두 더미 맨 위 카드의 그림 합이 정확히 5개일 때 먼저 종을 쳐라! (아닐 때 치면 반칙패)",
@@ -18,6 +19,7 @@ const GAME_RULES: Array[String] = [
 	"정적 뒤 [뽑아라!] 신호에 먼저 쏴라! 신호 전에 쏘면 부정출발 패배",
 	"각자 특수 1장·시민 4장! 여왕 > 시민 > 반란군 > 여왕. 시민끼리는 버리고 재대결, 반란군이 여왕을 잡으면 +5칸",
 	"호박에 연결된 버튼 5개를 번갈아 누른다! 딱 하나의 버튼이 호박을 터뜨리며 누른 사람이 패배",
+	"스톱워치를 정확히 5.00초에 멈춰라! 2초부터 숫자가 가려진다. 5.00초에 더 가까운 쪽이 승리",
 ]
 
 const HAND_NAMES: Array[String] = ["바위", "가위", "보"]
@@ -52,6 +54,14 @@ const CURLING_EDGE: int = 1000
 ## 스피키 룰렛 버튼 수 (BARREL enum/packet fields retained for compatibility).
 const BARREL_HOLES: int = 5
 
+## 5초의 심판 (1.4.0 M6, V1_4 9.7 · 10.8 L1~L2): 값은 멈춘 시각(0.01초 단위 절사, 0~999). 2.00초부터 블라인드, 9.99초 자동 정지.
+const STOPWATCH_TARGET: int = 500
+const STOPWATCH_BLIND: int = 200
+const STOPWATCH_MAX: int = 999
+## 봇 오차(초): Lv.1 ±0.85 → Lv.5 ±0.22 (그 범위 안 균등).
+const STOPWATCH_BOT_ERROR: Array[float] = [0.85, 0.85, 0.69, 0.53, 0.38, 0.22]
+const TIME_STOPWATCH: float = 14.0
+
 ## 입력 제한 시간(초, TurnManager.timer_scale이 곱해진다). time_limit()이 추첨·안내 여유를 별도로 더한다.
 const TIME_PICK: float = 12.0
 const TIME_REACTION: float = 14.0
@@ -75,7 +85,7 @@ static func winner_advance() -> int:
 
 
 static func game_name(game: int) -> String:
-	return GAME_NAMES[clampi(game, 0, GAME_COUNT - 1)]
+	return GAME_NAMES[clampi(game, 0, GAME_NAMES.size() - 1)]
 
 
 ## 화면용 종목 제목 (게임 글꼴에 이모지가 없어 기호 대신 괄호로 감싼다).
@@ -100,6 +110,8 @@ static func setup_game(game: int, rng: RandomNumberGenerator) -> Dictionary:
 			return {"physics": true}
 		Game.BARREL:
 			return {"bomb": rng.randi_range(0, BARREL_HOLES - 1), "holes": BARREL_HOLES}
+		Game.STOPWATCH:
+			return {"target": STOPWATCH_TARGET, "blind": STOPWATCH_BLIND, "max": STOPWATCH_MAX, "draws": 0}
 	return {}
 
 
@@ -146,6 +158,7 @@ static func time_limit(game: int) -> float:
 		Game.ECARD: return ECARD_PICK_TIME + ROULETTE_TIME + INTRO_TIME
 		Game.CURLING: return TIME_CURLING + ROULETTE_TIME + INTRO_TIME
 		Game.BARREL: return TIME_BARREL_PICK + ROULETTE_TIME + INTRO_TIME
+		Game.STOPWATCH: return TIME_STOPWATCH + ROULETTE_TIME + INTRO_TIME
 	return TIME_PICK + ROULETTE_TIME + INTRO_TIME
 
 
@@ -181,6 +194,7 @@ static func valid_input(game: int, value: int, is_challenger: bool, opened: Arra
 		Game.HALLI, Game.QUICKDRAW: return value >= -1 and value <= 60000
 		Game.CURLING: return BottleCapPhysics.valid(value)
 		Game.BARREL: return value >= 0 and value < BARREL_HOLES and not opened.has(value)
+		Game.STOPWATCH: return value >= 0 and value <= STOPWATCH_MAX
 	return false
 
 
@@ -190,6 +204,7 @@ static func timeout_input(game: int, rng: RandomNumberGenerator, opened: Array =
 		Game.RPS: return rng.randi_range(0, 2)
 		Game.ECARD: return rng.randi_range(0, 1)
 		Game.CURLING: return CURLING_MAX
+		Game.STOPWATCH: return STOPWATCH_MAX  # 못 누르면 9.99초 자동 정지
 		Game.BARREL:
 			var free: Array[int] = []
 			for hole: int in BARREL_HOLES:
@@ -242,6 +257,17 @@ static func resolve(game: int, setup: Dictionary, challenger: int, defender: int
 				result["decided_by"] = &"foul"
 			else:
 				result["winner"] = first
+		Game.STOPWATCH:
+			# 5.00초와의 오차가 작은 쪽 승리. 완전 동률(0.01초 단위)이면 1회 재대결, 2차 동률이면 신청자 승 (L1)
+			var miss_a: int = absi(a - STOPWATCH_TARGET)
+			var miss_b: int = absi(b - STOPWATCH_TARGET)
+			if miss_a == miss_b:
+				if int(setup.get("draws", 0)) >= 1:
+					result["decided_by"] = &"tie_break"
+				else:
+					result["winner"] = -1
+			else:
+				result["winner"] = challenger if miss_a < miss_b else defender
 		Game.CURLING:
 			if bool(setup.get("physics", false)):
 				var outcome := BottleCapPhysics.simulate(a, b).result()
@@ -279,7 +305,13 @@ static func detail_text(game: int, setup: Dictionary, challenger: int, defender:
 			return "(%s vs %s)" % [reaction_text(a, mark_ms), reaction_text(b, mark_ms)]
 		Game.BARREL:
 			return "(%d번째 버튼에서 호박 폭발)" % (picks.get("opened", []) as Array).size()
+		Game.STOPWATCH:
+			return "(%s vs %s)" % [stopwatch_text(a), stopwatch_text(b)]
 	return ""
+
+
+static func stopwatch_text(value: int) -> String:
+	return "%d.%02d초" % [value / 100, value % 100] if value >= 0 else "못 멈춤"
 
 
 static func curling_text(value: int) -> String:
@@ -295,8 +327,11 @@ static func reaction_text(pressed_ms: int, mark_ms: int) -> String:
 
 
 ## 봇이 낼 값. 순발력은 사람 같은 반응 딜레이, 컬링은 72~96% 정밀도에 15% 확률로 100% 초과 실수.
-static func bot_input(game: int, setup: Dictionary, is_challenger: bool, rng: RandomNumberGenerator, opened: Array = []) -> int:
+static func bot_input(game: int, setup: Dictionary, is_challenger: bool, rng: RandomNumberGenerator, opened: Array = [], level: int = 3) -> int:
 	match game:
+		Game.STOPWATCH:
+			var spread: float = STOPWATCH_BOT_ERROR[clampi(level, 0, STOPWATCH_BOT_ERROR.size() - 1)]
+			return clampi(STOPWATCH_TARGET + int(rng.randf_range(-spread, spread) * 100.0), 0, STOPWATCH_MAX)
 		Game.RPS: return rng.randi_range(0, 2)
 		Game.ECARD:
 			var special := ecard_count(setup, is_challenger, 0)
