@@ -1,119 +1,124 @@
-## 공용 특수 승리 LAW_11 「천원돌파 (GIGA DRILL BREAK!)」 도입 무대 (1.4.0 M6, V1_4 9.7).
-## 3단으로 업힌 말이 초록·황금 나선 에너지에 휘감기며 황금 드릴로 합체(0~1.35초) → 위로 치솟아 결승선 천장을 정면 돌파(1.96초) → 파편·섬광.
-## rashomon·spirit_bomb과 같은 결정론적 Seekable 2D 무대: setup + seek(time, view) + _draw (Timer·_process·randf 없음). 그림 파일 없이 도형으로 그린다.
+## Three actual pawn illustrations merge into one painted drill; its tip breaks the finish ceiling.
+## Same drill and pose continue into the victory print. No timer, RNG or gameplay mutation.
 extends Control
+const MERGE_END:=1.35
+const IMPACT_AT:=1.96
+const INTRO_SECONDS:=2.72
+const FADE_SECONDS:=.40
+const DIM_TARGET:=.78
+const DIM_RAMP_END:=.35
+const TIP_V:=67.0/512.0 ## Measured opaque gold tip in the normalized native artwork.
+const DRILL_PATH:="res://assets/fx/giga_drill/v01/drill.png"
+const CEILING_PATH:="res://assets/fx/giga_drill/v01/ceiling.png"
+const PRINT=preload("res://scenes/giga_drill_print.gdshader")
+var _focus:=Vector2.ZERO
+var _source_view:=Vector2.ONE
+var _time:=0.0
+var _drill:TextureRect
+var _pawns:Array[TextureRect]=[]
+var _walls:Array[TextureRect]=[]
+var _pieces:Array[TextureRect]=[]
+var _spiral:Node2D
 
-const MERGE_END := 1.35
-const IMPACT_AT := 1.96
-const INTRO_SECONDS := 2.72
-const FADE_SECONDS := 0.40
-const DIM_TARGET := 0.78
-const DIM_RAMP_END := 0.35
-const INK := Color("13201a")
-const GREEN := Color("2f9e44")
-const GOLD := Color("fcc419")
-const WALL := Color("495057")
-const SHARDS := 26
+func picture(texture:Texture2D,label:String) -> TextureRect:
+ var node:=TextureRect.new();node.name=label;node.texture=texture
+ node.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;node.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ add_child(node);return node
 
-var _focus := Vector2.ZERO
-var _source_view := Vector2.ONE
-var _time := 0.0
+func setup(focus:Vector2,source_view:Vector2) -> void:
+ name="GigaDrillStage";mouse_filter=Control.MOUSE_FILTER_IGNORE
+ _focus=focus;_source_view=source_view
+ if _drill!=null:return
+ var wall:=TextureCache.fetch(CEILING_PATH)
+ var region:=PaintedFx.region(wall)
+ for index:int in 3:
+  var fractions:Vector2=[Vector2(0,.36),Vector2(.36,.28),Vector2(.64,.36)][index]
+  var atlas:=AtlasTexture.new();atlas.atlas=wall
+  atlas.region=Rect2(region.position+Vector2(region.size.x*fractions.x,0),Vector2(region.size.x*fractions.y,region.size.y))
+  _walls.append(picture(atlas,"Ceiling%d"%index))
+ var basic:=PawnArt.load_sprite([PawnArt.BASIC_PATH])
+ var art:=AtlasTexture.new();art.atlas=basic.texture;art.region=basic.region
+ for index:int in 3:_pawns.append(picture(art,"StackPawn%d"%index))
+ _drill=picture(TextureCache.fetch(DRILL_PATH),"CarriedGoldenDrill")
+ var ink:=ShaderMaterial.new();ink.shader=PRINT;_drill.material=ink
+ for index:int in 6:
+  var atlas:=AtlasTexture.new();atlas.atlas=wall
+  atlas.region=Rect2(region.position+Vector2(region.size.x*(.36+float(index%3)*.28/3),region.size.y*.5*(index/3)),Vector2(region.size.x*.28/3,region.size.y*.5))
+  _pieces.append(picture(atlas,"CeilingFragment%d"%index))
+ _spiral=Node2D.new();_spiral.name="SpiralEnergy";add_child(_spiral);_spiral.draw.connect(_draw_spiral)
 
+static func wall_frame(view:Vector2) -> Rect2:
+ var ratio:=minf(view.x/1366.0,view.y/768.0)
+ var extent:=Vector2(880,120)*ratio
+ return Rect2(Vector2(view.x*.5-extent.x*.5,view.y*.28-extent.y),extent)
 
-func setup(focus: Vector2, source_view: Vector2) -> void:
-	name = "GigaDrillStage"
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_focus = focus
-	_source_view = source_view
+## Tip contact is solved from the painted source padding, not guessed from its base.
+static func drill_frame(time:float,view:Vector2) -> Rect2:
+ var ratio:=minf(view.x/1366.0,view.y/768.0)
+ var wall:=wall_frame(view)
+ var height:=330*ratio
+ var resting_tip:=view.y*.82-height*(1-TIP_V)
+ var rise:=smoothstep(MERGE_END,IMPACT_AT,time)
+ var tip_y:=lerpf(resting_tip,wall.end.y,rise*rise)
+ if time>IMPACT_AT:
+  tip_y=lerpf(wall.end.y,maxf(32*ratio,wall.position.y-35*ratio),smoothstep(IMPACT_AT,2.38,time))
+ var poster:=smoothstep(2.38,INTRO_SECONDS+FADE_SECONDS,time)
+ height=lerpf(height,460*ratio,poster)
+ tip_y=lerpf(tip_y,view.y*.10,poster)
+ var extent:=Vector2(height*320/512,height)
+ var x:=lerpf(view.x*.5,view.x*.40,poster)
+ return Rect2(Vector2(x-extent.x*.5,tip_y-height*TIP_V),extent)
 
+func seek(time:float,view:Vector2) -> void:
+ _time=time;size=view
+ if _drill==null:return
+ var ratio:=minf(view.x/1366.0,view.y/768.0)
+ var merge:=smoothstep(.45,MERGE_END,time)
+ for index:int in 3:
+  var pawn:=_pawns[index];pawn.size=Vector2.ONE*90*ratio
+  pawn.position=Vector2(view.x*.5-pawn.size.x*.5,view.y*.82-pawn.size.y-62*index*ratio-8*sin(merge*PI)*ratio)
+  pawn.visible=time<MERGE_END
+  pawn.modulate=Color([Color("ef96b5"),Color("95c9ee"),Color("ffe09c")][index],(1-merge)*smoothstep(0,.18,time))
+ var frame:=drill_frame(time,view)
+ _drill.position=frame.position;_drill.size=frame.size
+ _drill.visible=time>=.45
+ _drill.modulate.a=merge*lerpf(1.0,.5,smoothstep(INTRO_SECONDS+FADE_SECONDS,INTRO_SECONDS+FADE_SECONDS+.2,time))
+ var ink:=_drill.material as ShaderMaterial
+ ink.set_shader_parameter("printed",smoothstep(INTRO_SECONDS,INTRO_SECONDS+FADE_SECONDS,time))
+ ink.set_shader_parameter("print_scale",ratio)
+ ink.set_shader_parameter("spin",sin(time*32)*.004*(1-smoothstep(IMPACT_AT,2.4,time)))
+ var wall:=wall_frame(view)
+ for index:int in 3:
+  var fractions:Vector2=[Vector2(0,.36),Vector2(.36,.28),Vector2(.64,.36)][index]
+  _walls[index].position=wall.position+Vector2(wall.size.x*fractions.x,0)
+  _walls[index].size=wall.size*Vector2(fractions.y,1)
+  _walls[index].visible=time<IMPACT_AT or index!=1
+  _walls[index].modulate.a=1-smoothstep(IMPACT_AT+.20,INTRO_SECONDS,time)
+ var t:=clampf((time-IMPACT_AT)/.60,0,1)
+ for index:int in 6:
+  var piece:=_pieces[index];piece.size=wall.size*Vector2(.28/3,.5)
+  var origin:=wall.position+Vector2(wall.size.x*(.36+float(index%3)*.28/3),wall.size.y*.5*(index/3))
+  var side:float=-1 if index%3<1 else 1
+  piece.position=origin+Vector2(side*(80+index%3*35)*t,-(120+index%2*65)*t+125*t*t)*ratio
+  piece.pivot_offset=piece.size*.5;piece.rotation=side*t*(.6+.2*index)
+  piece.visible=time>=IMPACT_AT and time<IMPACT_AT+.60
+  piece.modulate.a=1-smoothstep(.55,1,t)
+ _spiral.queue_redraw();queue_redraw()
 
-func seek(time: float, view: Vector2) -> void:
-	if time == _time and view == size:
-		return
-	_time = time
-	size = view
-	queue_redraw()
-
-
-func _ratio() -> float:
-	return minf(size.x / 1366.0, size.y / 768.0)
-
-
-func _center() -> Vector2:
-	return _focus * size / _source_view
-
+func _draw_spiral() -> void:
+ var ratio:=minf(size.x/1366.0,size.y/768.0)
+ var alpha:=smoothstep(0,.25,_time)*(1-smoothstep(MERGE_END,MERGE_END+.16,_time))
+ if alpha<=0:return
+ var base:=Vector2(size.x*.5,size.y*.82)
+ for band:int in 2:
+  var points:=PackedVector2Array()
+  for index:int in 65:
+   var k:=index/64.0;var angle:=_time*9+k*TAU*2.2+band*PI
+   points.append(base+Vector2(cos(angle)*(72-30*k),-k*230+sin(angle)*12)*ratio)
+  _spiral.draw_polyline(points,Color(Color("2f9e44") if band==0 else Color("fcc419"),alpha*.85),6*ratio,true)
+  _spiral.draw_polyline(points,Color(Color("b2f2bb") if band==0 else Color("fff3bf"),alpha*.5),2*ratio,true)
 
 func _draw() -> void:
-	var ratio := _ratio()
-	var handoff := 1.0 - smoothstep(INTRO_SECONDS, INTRO_SECONDS + FADE_SECONDS, _time)
-	if handoff <= 0.0:
-		return
-	var center := _center()
-	var ground := center + Vector2(0, 150) * ratio
-	var wall_y := center.y - 175.0 * ratio
-	var broken := _time >= IMPACT_AT
-	# 결승선 천장: 체크무늬 띠가 달린 두꺼운 벽 (돌파 전까지)
-	if not broken:
-		var wall := Rect2(Vector2(0, wall_y - 70 * ratio), Vector2(size.x, 70 * ratio))
-		draw_rect(wall, Color(WALL, 0.92 * handoff))
-		var cell := 26.0 * ratio
-		var count := int(size.x / cell) + 1
-		for i: int in count:
-			draw_rect(Rect2(Vector2(i * cell, wall_y - 18 * ratio), Vector2(cell, 18 * ratio)), Color(Color.WHITE if i % 2 == 0 else INK, 0.9 * handoff))
-	# 상승: 1.35초 뒤 드릴이 천장까지 치솟는다
-	var rise := smoothstep(MERGE_END, IMPACT_AT, _time)
-	var base := ground.lerp(Vector2(center.x, wall_y + 40 * ratio), rise * rise) if not broken else Vector2(center.x, wall_y - 120 * ratio * smoothstep(IMPACT_AT, INTRO_SECONDS, _time))
-	var merge := smoothstep(0.35, MERGE_END, _time)
-	# 나선 에너지: 초록·황금 띠가 감아 돈다
-	var spin := _time * 9.0
-	for band: int in 2:
-		var color := GREEN if band == 0 else GOLD
-		var points := PackedVector2Array()
-		for step: int in 41:
-			var k := step / 40.0
-			var angle := spin + k * TAU * 2.2 + band * PI
-			var radius := (90.0 - 50.0 * k) * ratio * (1.0 - 0.35 * merge)
-			points.append(base + Vector2(cos(angle) * radius, -k * 230.0 * ratio + sin(angle) * radius * 0.25))
-		draw_polyline(points, Color(color, 0.85 * handoff * smoothstep(0.0, 0.25, _time)), 7.0 * ratio, true)
-	# 업힌 말 3개 (합체 전) → 황금 드릴 (합체 후)
-	if merge < 1.0:
-		for index: int in 3:
-			var at := base + Vector2(0, -60.0 * index) * ratio
-			_pawn(at, 34.0 * ratio, Color([Color("e64980"), Color("4dabf7"), Color("ffd43b")][index], (1.0 - merge) * handoff))
-	if merge > 0.0:
-		_drill(base, Vector2(120, 260) * ratio * (0.6 + 0.4 * merge), merge * handoff)
-	# 돌파: 섬광 + 벽 파편이 사방으로
-	if broken:
-		var t := clampf((_time - IMPACT_AT) / (INTRO_SECONDS - IMPACT_AT), 0.0, 1.0)
-		draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.97, 0.75, (1.0 - smoothstep(0.0, 0.18, _time - IMPACT_AT)) * 0.65 * handoff))
-		var hole := Vector2(center.x, wall_y - 35 * ratio)
-		for shard: int in SHARDS:
-			var angle := -PI * 0.5 + (shard - SHARDS * 0.5) * 0.12 + 0.1 * sin(shard * 2.3)
-			var reach := (120.0 + 420.0 * (0.5 + 0.5 * absf(sin(shard * 1.7)))) * (1.0 - pow(1.0 - t, 2.0)) * ratio
-			var at := hole + Vector2(cos(angle), sin(angle)) * reach + Vector2(0, 300.0 * t * t * ratio)
-			var s := (18.0 * (1.0 - t) + 5.0) * ratio
-			draw_colored_polygon(PackedVector2Array([at + Vector2(-s, -s * 0.5), at + Vector2(s * 0.7, -s), at + Vector2(s, s * 0.4), at + Vector2(-s * 0.4, s)]), Color(WALL if shard % 3 else GOLD, (1.0 - t) * handoff))
-
-
-## 말 실루엣 하나 (머리 + 몸통).
-func _pawn(at: Vector2, radius: float, color: Color) -> void:
-	if color.a <= 0.0:
-		return
-	draw_colored_polygon(PackedVector2Array([at + Vector2(-radius, 0), at + Vector2(radius, 0), at + Vector2(radius * 0.45, -radius * 1.2), at + Vector2(-radius * 0.45, -radius * 1.2)]), color)
-	draw_circle(at + Vector2(0, -radius * 1.55), radius * 0.55, color)
-	draw_arc(at + Vector2(0, -radius * 1.55), radius * 0.55, 0.0, TAU, 20, Color(INK, color.a), 3.0, true)
-
-
-## 황금 드릴: 위를 향한 원뿔 + 나선 홈.
-func _drill(base: Vector2, drill_size: Vector2, alpha: float) -> void:
-	var tip := base + Vector2(0, -drill_size.y)
-	var left := base + Vector2(-drill_size.x * 0.5, 0)
-	var right := base + Vector2(drill_size.x * 0.5, 0)
-	draw_colored_polygon(PackedVector2Array([left, right, tip]), Color(GOLD, alpha))
-	draw_polyline(PackedVector2Array([left, tip, right, left]), Color(INK, alpha), 4.0, true)
-	for groove: int in 5:
-		var k := (groove + 1) / 6.0
-		var shift := fmod(_time * 2.4 + groove * 0.2, 1.0) * 0.16
-		var y := lerpf(base.y, tip.y, clampf(k - shift, 0.0, 1.0))
-		var half := drill_size.x * 0.5 * (1.0 - (base.y - y) / drill_size.y)
-		draw_line(Vector2(base.x - half, y + half * 0.25), Vector2(base.x + half, y - half * 0.25), Color(Color("e67700"), alpha), 5.0, true)
+ if _time>=IMPACT_AT and _time<IMPACT_AT+.12:
+  var flash:=1-smoothstep(IMPACT_AT,IMPACT_AT+.12,_time)
+  draw_rect(Rect2(Vector2.ZERO,size),Color(1,.94,.65,flash*.45))

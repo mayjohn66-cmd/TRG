@@ -74,7 +74,8 @@ func seek(time:float,view:Vector2) -> void:
  for index:int in _gates.size():
   var gate:=_gates[index];var frame:=gate_pose(index,time,view,target)
   gate.position=frame.position;gate.size=frame.size
-  gate.visible=time>=slam_at(index)-SLAM_FALL
+  var covered:=index<COUNT-1 and time>=slam_at(index+1)
+  gate.visible=time>=slam_at(index)-SLAM_FALL and not covered
   gate.modulate.a=lerpf(1.0,.52,smoothstep(INTRO_SECONDS+FADE_SECONDS,INTRO_SECONDS+FADE_SECONDS+.25,time))
   var ink:=gate.material as ShaderMaterial
   ink.set_shader_parameter("depth",1-retreat_steps(index,time)/(COUNT-1))

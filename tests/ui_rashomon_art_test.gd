@@ -33,17 +33,18 @@ func run() -> void:
   var count:=0
   for gate:TextureRect in stage._gates:
    if gate.visible:count+=1
-  expect(count==5,"all five gates assembled before attack")
+  expect(count==1 and stage._gates[4].visible,"front gate fully occludes all four receded gates")
   stage.seek(2.4,view)
-  for gate:TextureRect in stage._gates:expect(gate.visible and gate.modulate.a>.99,"successful defense never breaks its gate")
+  for gate:TextureRect in stage._gates:expect(is_instance_valid(gate) and gate.texture!=null,"defense keeps all five gates intact behind front gate")
   var frame:=stage._gates[4].get_rect()
   stage.seek(4,view);stage.seek(2.4,view)
   expect(stage._gates[4].get_rect()==frame,"backward seek restores exact frame")
   stage.seek(3.08,view);var final_pose:=stage._gates[4].get_rect();stage.seek(4,view)
   expect(stage._gates[4].get_rect()==final_pose,"same final gate carries into poster")
   for gate:TextureRect in stage._gates:
-   expect(gate.visible and Rect2(Vector2.ZERO,view).encloses(gate.get_rect()),"printed gate remains in PC/mobile viewport")
+   expect(Rect2(Vector2.ZERO,view).encloses(gate.get_rect()),"gate remains in PC/mobile viewport")
    expect(is_equal_approx(gate.material.get_shader_parameter("printed"),1),"each gate has print treatment")
+ expect(stage._gates[4].visible and not stage._gates[3].visible,"poster shows only the foremost gate")
  expect(stage.get_child_count()==6,"five copies of one art plus one shared attack layer")
  var contact:=STAGE.contact_point(Vector2(1366,768),Vector2(683,335))
  expect(STAGE.gate_pose(4,STAGE.IMPACT_AT,Vector2(1366,768),Vector2(683,335)).has_point(contact),"attack contact belongs to front gate")

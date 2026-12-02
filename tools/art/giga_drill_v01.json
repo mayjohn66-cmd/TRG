@@ -1,0 +1,46 @@
+{
+  "date": "2026-12-03",
+  "generator": "native image_gen",
+  "assets": [
+    {
+      "source": "exec-74d174e1-4a6a-4935-bb27-a89ce70f7111.png",
+      "source_sha256": "4f7df8e96ac1942de73076bf9675ed0f01ed355b706663a1db8379fd011f7c09",
+      "source_dimensions": [
+        1024,
+        1536
+      ],
+      "prompt": "One upright golden conical spiral drill, coherent helical cutting ridges, bronze socket, bold hand-inked outline and cel shading, transparent isolated sprite.",
+      "runtime": "assets/fx/giga_drill/v01/drill.png",
+      "runtime_sha256": "870989852a29f5e92a823e525214dd9872e2f94d24d7f0bae4123c438f7eecdb",
+      "dimensions": [
+        320,
+        512
+      ],
+      "png_bytes": 178964,
+      "exported_ctex_bytes": 40800
+    },
+    {
+      "source": "exec-ba043dcd-95c2-424d-a959-1fae2cbfc7f4.png",
+      "source_sha256": "374fc088d31762feda25725248bedb959593facfbd40de374747ec04bd7ea0ea",
+      "source_dimensions": [
+        2172,
+        724
+      ],
+      "prompt": "Heavy horizontal stone ceiling beam with painted black/ivory finish checks; intact center, no effects or characters, transparent background.",
+      "runtime": "assets/fx/giga_drill/v01/ceiling.png",
+      "runtime_sha256": "0b6fdd07886f38bed4dbc43b15d26392df6d12d8c64bbdafed00b56922549eb1",
+      "dimensions": [
+        512,
+        128
+      ],
+      "png_bytes": 43634,
+      "exported_ctex_bytes": 16490
+    }
+  ],
+  "normalization": "Alpha-crop, aspect-preserving fit in320x512 drill and512x128 ceiling, transparent padding; no redraw.",
+  "import": "lossy .85 + mipmaps + alpha border,512px cap",
+  "measured_drill_tip_v": 0.130859375,
+  "runtime": "Three approved basic pawn sprites; one drill; ceiling divided into three AtlasTexture sections and six same-source fragments. Same drill carries into print.",
+  "physics": "Painted gold tip touches ceiling lower edge exactly at1.96 before center section opens; tip then crosses above ceiling.",
+  "total_ctex_bytes": 57290
+}
