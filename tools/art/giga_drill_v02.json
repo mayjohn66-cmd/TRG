@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-03",
+  "generator": "native image_gen",
+  "intent": "User replaces ceiling breakthrough with eruption through actual game board and upward sky ending.",
+  "assets": [
+    {
+      "source": "exec-5fc22c1a-dbe6-4363-bb05-4251e230f532.png",
+      "source_sha256": "6c7eb2a77db9256baedcdfb72456e41dda0db884db30a6c6fe313a566f1e50eb",
+      "source_dimensions": [
+        2172,
+        724
+      ],
+      "prompt": "Shallow isometric jagged wooden board hole, dark plum cavity, natural light wood lip and cracks, transparent isolated sprite.",
+      "runtime": "assets/fx/giga_drill/v02/board_hole.png",
+      "runtime_sha256": "d310339afb44cb49e3d9f2cb5d8a91b1e6d66a41dfe1f721ca2010ade4850b3b",
+      "dimensions": [
+        512,
+        192
+      ],
+      "png_bytes": 90273,
+      "exported_ctex_bytes": 36868
+    },
+    {
+      "source": "exec-d5e4de34-8479-4f96-9003-8771acc34007.png",
+      "source_sha256": "e36339db946a19a15ebe30fdee7ae930c650e15e37ba7540f73bd1df286f8bb3",
+      "source_dimensions": [
+        1672,
+        941
+      ],
+      "prompt": "Opaque painted teal/cyan upward-looking sky with ivory clouds along edges, clear center, no text/characters/drill.",
+      "runtime": "assets/fx/giga_drill/v02/sky.png",
+      "runtime_sha256": "9b32aaa0707c5b2c42e6df667418004b35c248d59e5adf86e7b85cd7c9a42324",
+      "dimensions": [
+        512,
+        288
+      ],
+      "png_bytes": 178884,
+      "exported_ctex_bytes": 26830
+    }
+  ],
+  "normalization": "Hole alpha-cropped, fit480x160 on512x192RGBA. Sky resized512x288. No redraw.",
+  "import": "lossy .85 + mipmaps + alpha border;512px cap",
+  "runtime": "Read-only MainBoard projected center; emerging body clipped at board plane and behind foreground hole lip; six rim-derived wood splinters. Same v01 drill ascends/shrinks until it leaves at3.52, painted sky becomes final backdrop. Existing ceiling art kept but no longer referenced by stage.",
+  "additional_ctex_bytes": 63698
+}
