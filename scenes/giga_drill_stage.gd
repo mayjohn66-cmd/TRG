@@ -95,7 +95,13 @@ func _set_piece_art() -> void:
 static func sky_alpha(time:float) -> float:return smoothstep(CLOSE_AT-.16,CLOSE_AT,time)
 
 static func flight_angle(time:float) -> float:
- return .48 if time>=WIDE_AT else (.40 if time>=CLOSE_AT else 0.0)
+ return .48 if time>=WIDE_AT else (.40+sin(time*39)*.018*close_shake_weight(time) if time>=CLOSE_AT else 0.0)
+
+static func close_shake_weight(time:float) -> float:
+ return smoothstep(CLOSE_AT,CLOSE_AT+.10,time)*(1-smoothstep(WIDE_AT-.12,WIDE_AT,time))
+
+static func close_shake(time:float,ratio:float) -> Vector2:
+ return Vector2(sin(time*53)*5.0+sin(time*23)*2.0,sin(time*67)*3.5)*close_shake_weight(time)*ratio
 
 static func star_position(view:Vector2) -> Vector2:return view*Vector2(.72,.12)
 
@@ -114,6 +120,7 @@ static func drill_frame(time:float,view:Vector2,ground:Vector2) -> Rect2:
   var follow:=clampf((time-CLOSE_AT)/(WIDE_AT-CLOSE_AT),0,1)
   height=lerpf(480,420,follow)*ratio
   tip=view*Vector2(lerpf(.48,.55,follow),lerpf(.24,.14,follow))
+  tip+=close_shake(time,ratio)
  else:
   var away:=clampf((time-WIDE_AT)/(SKY_EXIT-WIDE_AT),0,1)
   height=lerpf(92,8,pow(away,.65))*ratio

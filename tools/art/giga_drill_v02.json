@@ -42,5 +42,22 @@
   "import": "lossy .85 + mipmaps + alpha border;512px cap",
   "runtime": "v04 seven beats: board tremor / hole and eruption1.96 / vertical launch2.32 / large sky tracking close shot2.78 / wide diagonal distant sky shot3.86 / sparkle departure5.40, clears5.98 / victory6.10. Same texture assets, no new raster/model payload. Exhaust and drill clipped below board before sky camera cut. Seekable shots retain live board/RNG state.",
   "additional_ctex_bytes": 63698,
-  "flight_polish": "v05: close drill angle .40rad (was .20), wide .48rad (was .42); soft diagonal animated speed streak shader behind drill, central lane clear, fades after wide cut; close exhaust length340px (was260). No new raster/model. Seven-shot timing unchanged."
+  "flight_polish": "v05: close drill angle .40rad (was .20), wide .48rad (was .42); soft diagonal animated speed streak shader behind drill, central lane clear, fades after wide cut; close exhaust length340px (was260). No new raster/model. Seven-shot timing unchanged.",
+  "close_vibration": "v06 close shot only: deterministic 5+2px lateral /3.5px vertical oscillation plus .018rad roll; .1s fade-in/.12s fade-out, ratio-scaled, exhaust attached to shaken tail. No board/state/RNG mutation.",
+  "law_icon": {
+    "generation": "exec-adac82a7-161c-4a49-af6f-cb47aa8928af.png",
+    "source_sha256": "3fc0922085c072534f3629d022b27d9b342bcc0dce88d01b2c6e96f9eb49926b",
+    "runtime": "content_trickcal\\illustrations\\laws\\LAW_11.png",
+    "runtime_sha256": "998976cfae3378bf19b79cc675f7592a73e526b6d884eadad88e994d4b04004c",
+    "size": [
+      512,
+      512
+    ],
+    "references": [
+      "assets/fx/giga_drill/v01/drill.png",
+      "content_trickcal/illustrations/laws/LAW_01.png"
+    ],
+    "prompt": "Golden helix drill matching existing drill, green/gold spiral, three tiny ivory pawns, dark indigo background, thick brown outlines and warm highlights matching LAW_01; no text/frame.",
+    "normalization": "Godot Image Lanczos512; lossy .85+mips/512 cap; previous placeholder archived in output/giga-drill-v06/source"
+  }
 }
