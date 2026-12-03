@@ -8,6 +8,9 @@ extends RefCounted
 signal pawn_stepped(pawn_id: int, from_tile: int, to_tile: int)
 signal pawn_warped(pawn_id: int, from_tile: int, to_tile: int)
 signal pawn_sent_to_start(pawn_id: int, by_player: int)
+## UX-02 (HANDOFF-059, 표시 전용): 방어 카드(또는 수은 보호막)를 쥐고도 막을 수 없었던 사출. reason: ban / mercury / neutral / domino / super.
+## 규칙·RNG에는 영향이 없다 (화면이 말 위에 [왜 방어가 안 됐는지] 한 줄을 띄운다).
+signal hit_undefendable(pawn_id: int, reason: StringName)
 signal necklace_exploded(pawn_id: int, tile: int)  ## 사출 목걸이가 라운드 끝에 터지기 직전 (화면이 [펑!]을 보여 준다)
 ## 출발선으로 날아간 말의 원인 한 줄 (함정 이름 등): 로그가 "누가 처치"가 아니라 "누구의 어떤 함정에 걸려"로 쓰도록 쓴다. 로그가 읽으면 지운다 (게임 규칙에는 쓰지 않는다).
 var ejection_causes: Dictionary = {}
@@ -527,6 +530,39 @@ func take_ejection_cause(pawn_id: int) -> StringName:
 	return cause
 
 
+## UX-02: 방어 카드로 받아칠 수 없는 출처(중립 기물·도미노 연쇄·초증강)의 사출. 화면에 이유를 보이려고 원인만 잠깐 적는다 (판정은 send_to_start 그대로).
+var unblockable_cause: StringName = &""
+
+
+func send_unblockable(pawn: PlayerPawn, by_player: int, cause: StringName) -> void:
+	var outer: StringName = unblockable_cause
+	unblockable_cause = cause
+	send_to_start(pawn, by_player)
+	unblockable_cause = outer
+
+
+## UX-02: 이 사출을 왜 막지 못했는지 (빈 이름이면 말할 것이 없다: 방어 카드가 없거나, 방어 팝업이 뜨는 공격).
+func undefendable_reason(victim: int, by_player: int, had_mercury: bool) -> StringName:
+	if by_player == victim or counter_retaliation:
+		return &""
+	if had_mercury:
+		return &"mercury"  # 수은 보호막은 공격 카드 사출만 막는다 (잡기·함정·중립 기물은 그대로 맞는다)
+	var holds_counter: bool = false
+	for card_id: StringName in hands.get(victim, []):
+		if CardRegistry.get_card(card_id) is CardCounter:
+			holds_counter = true
+			break
+	if not holds_counter:
+		return &""
+	if is_banned(victim):
+		return &"ban"
+	if not attack_source.is_empty():
+		return &""  # 공격 기록이 남는 피해: 방어 팝업이 뜬다
+	if unblockable_cause != &"":
+		return unblockable_cause
+	return &"neutral" if by_player < 1 else &""
+
+
 func send_to_start(pawn: PlayerPawn, by_player: int) -> void:
 	if pawn==null:return
 	if amnesia_active() and pawn.has_left_start and not pawn.is_finished:
@@ -536,6 +572,7 @@ func send_to_start(pawn: PlayerPawn, by_player: int) -> void:
 	if by_player!=pawn.owner_id and break_mercury(pawn):return  # 수은 가드: 공격 카드 사출만 1회 막는다
 	if by_player!=pawn.owner_id and break_shield(pawn):return
 	var members: Array[PlayerPawn] = pawn.stack_members()
+	var undefended: StringName = undefendable_reason(pawn.owner_id, by_player, pawn.mercury and pawn.has_left_start)
 	# 특수 승리 기록: 다크호스 판정은 사출 전에 선두를 정한다.
 	var enemy_kill: bool = by_player >= 1 and by_player != pawn.owner_id
 	var underdog: bool = enemy_kill and finished_count(by_player) == 0 and race_leader(by_player) == pawn.owner_id
@@ -564,6 +601,8 @@ func send_to_start(pawn: PlayerPawn, by_player: int) -> void:
 	stat_tile = -1
 	if not hurt_players.has(pawn.owner_id):
 		hurt_players.append(pawn.owner_id)
+	if undefended != &"":
+		hit_undefendable.emit(pawn.entity_id, undefended)
 	for member: PlayerPawn in members:
 		pawn_sent_to_start.emit(member.entity_id, by_player)
 	# 강제 연대책임: 묶인 짝도 함께 탈락한다

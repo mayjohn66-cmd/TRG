@@ -58,6 +58,11 @@ func roll(rng: RandomNumberGenerator) -> RollResult:
 	return _pending(rolled, kept_before)
 
 
+## UX-07: 지금 시간이 다 되면 확정될 칸수 (cash_out과 같은 값, 상태는 그대로).
+func pending_steps() -> int:
+	return int(evaluate(dice)["steps"]) if _started else -1
+
+
 func cash_out() -> RollResult:
 	if not _started:
 		return null

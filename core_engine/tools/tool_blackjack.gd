@@ -37,6 +37,11 @@ func roll(rng: RandomNumberGenerator) -> RollResult:
 
 
 ## 스탠드: 지금 합계 - 10칸으로 확정.
+## UX-07: 지금 시간이 다 되면 확정될 칸수 (cash_out과 같은 값, 상태는 그대로).
+func pending_steps() -> int:
+	return total_of(cards) - STEPS_OFFSET if _started else -1
+
+
 func cash_out() -> RollResult:
 	if not _started:
 		return null

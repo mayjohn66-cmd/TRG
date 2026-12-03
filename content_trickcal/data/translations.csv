@@ -3886,3 +3886,48 @@ Lv.6 용암,Lv.6 Lava,Lv.6 溶岩
 콰직!,Chomp!,ガブッ！
 상장폐지!,Delisted!,上場廃止！
 해적이다!,Pirate pops out!,海賊だ！
+방해령 메죵,Meddling Spirit Mejong,妨害霊メジョン
+피라 대출 상환,Pira's Loan repayment,ピラのローン返済
+도착 칸 버프,Landing-tile buff,到着マスのバフ
+카드 보너스,Card bonus,カードボーナス
+가속 보너스,Speed bonus,加速ボーナス
+풀 파워,Full Power,フルパワー
+수집품 코롯토,Collectible Corotto,コレクション コロット
+슈파볼트 탑승,Super Bolt ride,スーパーボルト搭乗
+푸딩 숙성,Pudding aging,プリン熟成
+퀸,Queen,クイーン
+흑돌 홀수,Black Stone odd,黒石 奇数
+나리 승급,Promotion,成り昇格
+룩 직진,Rook straight,ルーク 直進
+차 직진,Chariot straight,車 直進
+비숍 코너 진입,Bishop corner entry,ビショップのコーナー進入
+나이트 코너 도약,Knight corner leap,ナイト コーナー跳躍
+포 넘기,Cannon jump,包の飛び越え
+마,Horse,馬
+상 도약,Elephant leap,象の跳躍
+관성 드리프트,Inertia Drift,慣性ドリフト
+탱탱볼 바운스,Bouncy Ball bounce,スーパーボールバウンド
+젤리 곰 탄력,Jelly Bear bounce,グミベア弾力
+피젯 스피너 가속,Fidget Spinner boost,ハンドスピナー加速
+스타 카트 추가 이동,Star Kart bonus move,スターカート追加移動
+푸딩 각성,Pudding awakened,プリン覚醒
+맞고 3장 받기,Take it & draw 3,受けて3枚もらう
+밴 중이라 방어 카드를 낼 수 없어요,Banned — defense cards can't be played,バン中は防御カードを出せません
+수은 가드는 공격 카드만 막아요,Mercury Guard only stops attack cards,水銀ガードは攻撃カードだけを防ぎます
+중립 기물의 공격은 방어 불가,Neutral pieces can't be defended against,中立駒の攻撃は防御できません
+도미노 연쇄는 방어 불가,Domino chains can't be defended against,ドミノ連鎖は防御できません
+초증강 효과는 방어 불가,Super Augment effects can't be defended against,超オーグメントの効果は防御できません
+너프 카드는 공격이 아니라 방어 대상이 아니에요,Nerf cards aren't attacks — nothing to defend,ナーフカードは攻撃ではないので防御できません
+"[방어 불가] %s: %s","[Undefendable] %s: %s","[防御不可] %s: %s"
+"[정지! 땅 정령]","[Stop! Earth Spirit]","[停止! 地の精霊]"
+"[정지! 전기자석파]","[Stop! Thunder Wave]","[停止! でんじは]"
+[차례 끝 달성 예정!],[Clears at turn end!],[手番終了で達成予定！]
+[다음 내 차례 끝까지 유지!],[Hold until my next turn ends!],[次の自分の手番終了まで維持！]
+코너 칸에만 놓을 수 있어요 (이미 함정이 있는 칸 제외),Corner tiles only (except tiles that already have a trap),コーナーマスにだけ置けます（罠があるマスは除く）
+제외: 결승선 · 빵집 · 옷장 · 부스터 발판 · 코너 · 이미 함정이 있는 칸,Excluded: goal · bakery · wardrobe · booster pad · corner · tiles that already have a trap,除外: ゴール・パン屋・クローゼット・ブースター足場・コーナー・罠があるマス
+공용 손패 %d/%d장 · %d라운드 증강전까지 모두가 함께 써요,Shared hand %d/%d · everyone uses it until the Round %d augment draft,共用手札 %d/%d枚 · 第%dラウンドの増強戦までみんなで使います
+방해령 허리케인 포스 판정 보류,Meddling Spirits' Hurricane Force check on hold,妨害霊ハリケーンフォースの判定は保留
+시간 초과 시 현재 %d칸 확정,If time runs out: %d spaces locked in,時間切れで現在の%dマス確定
+재완주 필요,Lap again,もう一周
+Lv.6 용암: 시작 판정 도구 무작위 · 함정 비공개 · 초증강 2배 · 특수 승리 법전 등장,Lv.6 Lava: random starting tool · hidden traps · double Hyper Augments · Special Victory Laws,Lv.6 溶岩: 開始判定ツールはランダム · 罠は非公開 · 超増強2倍 · 特殊勝利の法典が登場
+[AI 대타],[AI Sub],[AI代打]

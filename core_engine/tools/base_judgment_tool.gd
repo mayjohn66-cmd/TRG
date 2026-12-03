@@ -24,6 +24,11 @@ func has_pending_state() -> bool:
 	return false
 
 
+## 연속 시도형 도구에서 지금 멈추면(또는 시간이 다 되면) 확정될 칸수. 중간 상태가 없으면 -1. 상태를 바꾸지 않는다 (HANDOFF-059 UX-07 안내용).
+func pending_steps() -> int:
+	return -1
+
+
 ## 연속 시도형 도구에서 지금까지의 누적치를 확정한다. 확정할 것이 없으면 null.
 func cash_out() -> RollResult:
 	return null

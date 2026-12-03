@@ -758,6 +758,12 @@ jobs:
         if: steps.validation.outputs.scope == 'full'
         run: godot --headless --path . -s res://tests/ui_power_gauge_test.gd
 
+      - name: Run UX guide test (roll formula, undefendable tags, law badges, pick guide, timeout notice, hidden states)
+        if: steps.validation.outputs.scope == 'full'
+        run: |
+          godot --headless --audio-driver Dummy --path . -s res://tests/ui_ux_guides_test.gd 2>&1 | tee /tmp/ux_guides.log
+          grep -q 'UI_UX_GUIDES_OK' /tmp/ux_guides.log
+
       - name: Run paired revolver preparation, quickdraw timing and flag effects test
         if: steps.validation.outputs.scope == 'full'
         run: godot --headless --path . -s res://tests/ui_quickdraw_test.gd

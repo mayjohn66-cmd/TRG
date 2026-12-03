@@ -2330,6 +2330,16 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - 턴 배너: 도장 옵션 `ribbon`이면 패널에 크림 띠(위아래 청록 4px, 양옆 90px 뻗음)를 깐다.
 - 시험: `ui_layout_ux_test`(1R 앞 빈 칸 숨김·크림 알약 글자색), `ui_power_gauge_test`(게이지 크기·버튼 위 8px·바/글자 분리·풀 파워 없을 때 빨강 없음).
 
+### 7.153-y 헷갈림 방지 안내 UX-01~08 (HANDOFF-059, next)
+- UX-01 굴림 식: `_add_roll_reason`이 굴림 보정 이벤트(가속 보너스·템포 업·도박사·메죵·대출·강화 망치)를 `[이름, 칸]`으로 모으고 `_enqueue_roll_summary`가 식을 `_roll_formulas`에 남긴 뒤 `RollFormulaChip`(2.2초)을 띄운다. `move_breakdown_text`는 `-N칸` 줄과 굴림 항을 함께 세고, 말 고르기 배지는 `_roll_formula_for(player, 눈금)`(같은 차례·같은 눈금만)으로 [기본]을 원래 굴림까지 푼다.
+- UX-02 방어 불가 이유: `GameState.hit_undefendable(pawn_id, reason)` 표시 전용 신호. `undefendable_reason`은 방어 카드를 쥔 피해자에게만 이유를 낸다(내 말·반격 제외, 수은 보호막은 카드 없이도). 팝업이 뜨는 공격 기록이 있으면 말하지 않는다. NPC 휩쓸기·도미노·초증강 사출은 `send_unblockable(pawn, by, cause)`로 원인을 실어 보낸다. 화면은 처치가 확정된 늦은 단계에서 말 위 `UndefendedTag`, 밴·스킵·이의 있음은 대상 프로필 위.
+- UX-03 정지 칸: `MainBoard.public_forced_stop(state, pawn, path)`가 도착 칸을 뺀 경로에서 땅 정령(정방향) · 숨기지 않은 남의 `TRP_13`을 찾는다. 함정 면역·멜론·보호막(`_trap_guarded`: 기억상실빔·평화주의자/목걸이·기사의 맹세·1회 보호막·설탕 코팅·백돌)이면 자석은 건너뛴다. 배지 끝에 `[정지! …]`.
+- UX-05: `_set_law_near` 모드 4 = 보드연성진 경보(`siege_armed`) 또는 처음 채움 → [다음 내 차례 끝까지 유지!]. 경보 중 내 차례에 채워 있으면 모드 2 [차례 끝 달성 예정!].
+- UX-06: `_refuse_card`(로그 + 가운데 배너 + 효과음)로 회색 로그만 남기던 12곳을 바꿨다. 타일 고르기 바는 두 줄(`pick_exclusion_text`: `BaseCard.is_legal`·`CardTrap.can_play` 조건), [취소 (Esc)]는 터치 기기에서 Esc 표기 없음. 시작 규칙 배너가 있으면 고르기 시작 때 걷는다. `SharedHandNotice`는 손패 더미 위, 기물 독 오른쪽 폭을 넘으면 두 줄.
+- UX-07: `BaseJudgmentTool.pending_steps()`(기본 -1) — 러시안·해적·악어 룰렛·탄산 흔들기는 누적값, 블랙잭은 합계-오프셋, 야추·홀덤은 현재 족보 칸. `cash_out()`과 같은 값이고 상태를 바꾸지 않는다. 타이머가 보이고 내가 정할 차례·ROLL_WAIT·남은 3초 이하면 [굴리기] 위 `TimeoutNotice`.
+- UX-08: `PawnToken._draw_refinish_chip`(보드 위 말만, `retreated_run`) · `_show_lava_rules`(AI 대전 Lv.6, 오프닝 뒤 4초, 차례 칩 아래 y 62) · 온라인 `is_taken_over` 자리는 `profile_sub_name` = `[AI 대타] 이름`.
+- 시험: `test_ux_guides`(이유 신호·정지 칸·pending_steps 7종), `ui_ux_guides_test`(UX-01·02·05·06·07·08 화면). 스크린샷 ko·en 1366×768, ja 844×390 확인.
+
 ## 부록 B. 초기 예외 규칙 해석 (v1~v3.2, `EDGE_CASE_SPEC.md`에서 옮김)
 
 > 이 부록의 규칙은 당시 기준이다. 24칸 순환 트랙, 세트 효과, 후퇴 눈금, 옛 법전 교칙 등은 이후 개편으로 바뀌었다.

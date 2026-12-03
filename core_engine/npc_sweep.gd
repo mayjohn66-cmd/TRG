@@ -51,7 +51,7 @@ static func _eject_at(state: GameState, tile: int, by_player: int, result: Dicti
 			continue
 		for member: PlayerPawn in victim.stack_members():
 			(result["ejected"] as Array[int]).append(member.entity_id)
-		state.send_to_start(victim, by_player)
+		state.send_unblockable(victim, by_player, &"neutral")
 
 
 ## 소환 기물이 진행 방향으로 가장 가까운 적 말(소환한 사람의 말이 아닌, 보드 위 대표 말)을 찾는다. 반환: {"tile", "pawn"} 또는 빈 Dictionary.
@@ -109,7 +109,7 @@ static func top_step(state: GameState, npc: NeutralNPC) -> Dictionary:
 		return result
 	for victim: PlayerPawn in victims:
 		var members: Array[PlayerPawn] = victim.stack_members()
-		state.send_to_start(victim, npc.owner_id)
+		state.send_unblockable(victim, npc.owner_id, &"neutral")
 		for member: PlayerPawn in members:
 			if not member.has_left_start and not member.is_finished:  # 보호막이 막은 말은 빠진다
 				(result["ejected"] as Array[int]).append(member.entity_id)
@@ -144,7 +144,7 @@ static func truck_run(state: GameState, npc: NeutralNPC) -> Dictionary:
 				continue
 			hit = true
 			var members: Array[PlayerPawn] = victim.stack_members()
-			state.send_to_start(victim, npc.owner_id)
+			state.send_unblockable(victim, npc.owner_id, &"neutral")
 			if victim.has_left_start:
 				continue  # 보호막·사출 면역이 막았다: 전생 특전 카드도 없다
 			for member: PlayerPawn in members:
@@ -192,7 +192,7 @@ static func burn(state: GameState, npc: NeutralNPC, direction: int, steps: int) 
 			node.clear_attachments()
 		for victim: PlayerPawn in catchable_at(state, tile):
 			var members:Array[PlayerPawn]=victim.stack_members()
-			state.send_to_start(victim,npc.owner_id)
+			state.send_unblockable(victim, npc.owner_id, &"neutral")
 			# Shields and amnesia can keep a target alive; report only real ejections.
 			for member:PlayerPawn in members:
 				if not member.has_left_start and not member.is_finished:
@@ -240,7 +240,7 @@ static func _catch_enemy(state: GameState, npc: NeutralNPC, result: Dictionary) 
 		return false
 	for member: PlayerPawn in victim.stack_members():
 		(result["ejected"] as Array[int]).append(member.entity_id)
-	state.send_to_start(victim, npc.owner_id)
+	state.send_unblockable(victim, npc.owner_id, &"neutral")
 	result["vanished"] = true
 	return true
 
