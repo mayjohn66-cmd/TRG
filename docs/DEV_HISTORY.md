@@ -2296,7 +2296,7 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - 경위: `scenes/feedback_modal.gd`의 `DISCORD_WEBHOOK_URL` 상수(2026-10-21 d411b747부터)가 공개 저장소에 그대로 있었다. 공개 GitHub를 훑는 봇이 찾아 `#웹게임-건의사항`에 @everyone "보안 알림"·서버 광고를 올리고 웹후크를 지우겠다고 했다. 대전 통계(`MatchTelemetry`)도 같은 웹후크를 썼다.
 - 대응: 코드에서 웹후크 주소 삭제 → `DISCORD_RELAY_URL`(빈 값 = 디스코드 건너뜀). 통계는 `TELEMETRY_WEBHOOK_URL`·중계 주소가 모두 비면 꺼진다. 웹 사이트는 GitHub Pages(정적)라 비밀값을 둘 곳이 없고 Vercel 배포는 꺼져 있어(402 DEPLOYMENT_DISABLED), 도메인이 이미 있는 Cloudflare에 올릴 Worker `tools/feedback_relay/worker.js`를 만들었다: Origin 허용 목록, `allowed_mentions.parse=[]` + 본문 @everyone/@here/역할 멘션 무력화, 600KB·1900자·embed 2개 제한, IP당 분당 8회, 웹후크는 Worker 비밀값. 설치 절차 `tools/feedback_relay/README.md`.
 - 시험: `tests/web/feedback_relay_test.mjs`(중계 동작 + `.gd`에 웹후크 주소가 있으면 실패, 배포 CI 단계), `test_match_telemetry`(주소 없으면 통계 꺼짐, `MatchTelemetry.test_url`).
-- 남은 일(사용자): 디스코드에서 옛 웹후크 삭제 · 새 웹후크 생성 · Worker 배포와 비밀값 등록 · Worker 주소를 `DISCORD_RELAY_URL`에 넣기. 옛 주소는 Git 기록에 남지만 웹후크를 지우면 쓸모없다.
+- 2026-12-03 사용자가 Worker `trg-feedback-relay.mayjohn66.workers.dev`를 배포하고 비밀값 `DISCORD_WEBHOOK_URL`을 등록 → `DISCORD_RELAY_URL`에 연결 (디스코드 알림·대전 통계 재개). 옛 주소는 Git 기록에 남지만 웹후크를 지우면 쓸모없다.
 ## 부록 B. 초기 예외 규칙 해석 (v1~v3.2, `EDGE_CASE_SPEC.md`에서 옮김)
 
 > 이 부록의 규칙은 당시 기준이다. 24칸 순환 트랙, 세트 효과, 후퇴 눈금, 옛 법전 교칙 등은 이후 개편으로 바뀌었다.
