@@ -2339,6 +2339,7 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - UX-07: `BaseJudgmentTool.pending_steps()`(기본 -1) — 러시안·해적·악어 룰렛·탄산 흔들기는 누적값, 블랙잭은 합계-오프셋, 야추·홀덤은 현재 족보 칸. `cash_out()`과 같은 값이고 상태를 바꾸지 않는다. 타이머가 보이고 내가 정할 차례·ROLL_WAIT·남은 3초 이하면 [굴리기] 위 `TimeoutNotice`.
 - UX-08: `PawnToken._draw_refinish_chip`(보드 위 말만, `retreated_run`) · `_show_lava_rules`(AI 대전 Lv.6, 오프닝 뒤 4초, 차례 칩 아래 y 62) · 온라인 `is_taken_over` 자리는 `profile_sub_name` = `[AI 대타] 이름`.
 - 시험: `test_ux_guides`(이유 신호·정지 칸·pending_steps 7종), `ui_ux_guides_test`(UX-01·02·05·06·07·08 화면). 스크린샷 ko·en 1366×768, ja 844×390 확인.
+- 겹침 조율(AI_HANDOFF HANDOFF-059 표): 첫 판 팁은 용암 배너가 있으면 그 아래로, 굴림 식 칩은 결과 배너가 떠 있으면 그 아래로, 공용 손패 안내 줄은 손패를 펼치면 숨긴다. 첫 판 팁·용암 배너는 옛 노드를 지울 때 이름을 먼저 바꾼다(같은 이름으로 새로 붙이면 자동 개명돼 다시 못 찾는다). 사이렌↔고르기 바, 법전 슬롯 긴 배지는 기획 결정 대기.
 
 ## 부록 B. 초기 예외 규칙 해석 (v1~v3.2, `EDGE_CASE_SPEC.md`에서 옮김)
 
