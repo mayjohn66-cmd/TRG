@@ -2297,6 +2297,16 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - 대응: 코드에서 웹후크 주소 삭제 → `DISCORD_RELAY_URL`(빈 값 = 디스코드 건너뜀). 통계는 `TELEMETRY_WEBHOOK_URL`·중계 주소가 모두 비면 꺼진다. 웹 사이트는 GitHub Pages(정적)라 비밀값을 둘 곳이 없고 Vercel 배포는 꺼져 있어(402 DEPLOYMENT_DISABLED), 도메인이 이미 있는 Cloudflare에 올릴 Worker `tools/feedback_relay/worker.js`를 만들었다: Origin 허용 목록, `allowed_mentions.parse=[]` + 본문 @everyone/@here/역할 멘션 무력화, 600KB·1900자·embed 2개 제한, IP당 분당 8회, 웹후크는 Worker 비밀값. 설치 절차 `tools/feedback_relay/README.md`.
 - 시험: `tests/web/feedback_relay_test.mjs`(중계 동작 + `.gd`에 웹후크 주소가 있으면 실패, 배포 CI 단계), `test_match_telemetry`(주소 없으면 통계 꺼짐, `MatchTelemetry.test_url`).
 - 2026-12-03 사용자가 Worker `trg-feedback-relay.mayjohn66.workers.dev`를 배포하고 비밀값 `DISCORD_WEBHOOK_URL`을 등록 → `DISCORD_RELAY_URL`에 연결 (디스코드 알림·대전 통계 재개). 옛 주소는 Git 기록에 남지만 웹후크를 지우면 쓸모없다.
+
+### 7.153-t 이동 실패 글자 "망통!" 화투 전용으로 (사용자 제보 "이동실패 문구 뜰 때 밑에 망통이 뜨는 거 화투패 전용 문구 아니야?")
+- 원인: `_handle_roll_event`의 실패 이름이 러시안 룰렛·윷·타로·오미쿠지만 따로 두고 나머지는 모두 "망통!"이었다 → 주식 상장폐지·해적 룰렛(1.4.0 악어·탄산캔도)에 망통이 떴다.
+- 고침: `MainBoard.MOVE_FAIL_NAMES` 표(화투 망통·윷 낙·타로 광대·오미쿠지 대흉·주식 상장폐지·해적 해적이다·복권 꽝·악어 콰직·탄산캔 펑), 없으면 "이동 실패!". 시험 `test_tools::test_move_fail_name_is_per_tool`.
+
+### 7.153-u 기물 독의 수은 가드 거품이 배지를 뚫고 그려지던 것 (사용자 제보 "수은 가드 이미지가 뚫고 나오는 버그")
+- 원인: 보호막 거품(`PawnToken.ShieldShell`)의 앞 유리가 `z_index = 1`이라, UI 칸(기물 독·프로필)에서도 같은 칸에 나중에 붙는 리벤지 불꽃·[리벤지 +N칸 대기중] 배지(z 0) 위로 그려졌다. 크기는 칸(76×88) 안에 들어가 있었다.
+- 고침: `PawnToken.flat_shell` — `MainBoard._token_in`(UI 칸 전용)이 켠다. 켜지면 유리 층을 z 0으로 두고 뒤 유리는 끈다 (z -1이면 칸 배경 밑으로 숨기만 한다). 보드 위 말은 앞뒤 유리 그대로.
+- 시험: `ui_shield_test` — 독 카드의 수은 말 거품 층 z 0, 뒤 유리 꺼짐, 배지가 말보다 뒤 순서(위에 그림), 보드 말은 z 1 유지.
+
 ## 부록 B. 초기 예외 규칙 해석 (v1~v3.2, `EDGE_CASE_SPEC.md`에서 옮김)
 
 > 이 부록의 규칙은 당시 기준이다. 24칸 순환 트랙, 세트 효과, 후퇴 눈금, 옛 법전 교칙 등은 이후 개편으로 바뀌었다.
