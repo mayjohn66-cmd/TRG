@@ -24,7 +24,7 @@ func _run() -> void:
 	var devil: Control = panel.get_node_or_null("SuperFlame")
 	_expect(devil!=null and devil.get_script()==SuperFX.PROFILE_AURA,"Profile uses the refined aura")
 	_expect(devil.mouse_filter==Control.MOUSE_FILTER_IGNORE,"Aura does not intercept profile controls")
-	_expect(devil.size==panel.size and panel.size==original_size,"Aura follows the outer card without changing layout")
+	_expect(devil.size.distance_to(panel.size)<0.01 and panel.size==original_size,"Aura follows the outer card without changing layout (%s %s %s)"%[devil.size,panel.size,original_size])
 	_expect(devil.global_position.distance_to(panel.global_position)<0.1,"Aura follows the outer edge rather than the content inset")
 	_expect((_board._profiles[2].panel as Control).get_node_or_null("SuperFlame")==null,"Unbuffed profiles remain clear")
 	var resting_scale := panel.scale

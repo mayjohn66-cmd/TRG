@@ -5195,11 +5195,11 @@ func _refresh_players() -> void:
 		var lit_key: String = "%s:%s" % [is_turn, game_over]
 		if str(panel.get_meta("lit_key", "")) != lit_key:  # 바뀌었을 때만 다시 칠한다 (매 갱신마다 스타일·트윈을 새로 만들지 않게)
 			panel.set_meta("lit_key", lit_key)
-			# HUD-01: 크림 카드. 차례인 사람은 굵은 금테 + 그림자, 아니면 플레이어 색 얇은 테 (머리띠가 카드 가장자리까지 닿게 여백은 테 두께만큼)
+			# HUD-01: 크림 카드. 차례인 사람은 굵은 금테 + 그림자, 아니면 플레이어 색 얇은 테 (여백은 굵은 테 두께 4로 통일)
 			if is_turn:
 				panel.add_theme_stylebox_override("panel", _style(Color("fbf4df"), Color("f0ae26"), 4, 14, 18, 4))
 			else:
-				panel.add_theme_stylebox_override("panel", _style(Color("fbf4df"), color.darkened(0.15), 2, 14, 4, 2))
+				panel.add_theme_stylebox_override("panel", _style(Color("fbf4df"), color.darkened(0.15), 2, 14, 4, 4))  # 여백은 차례 여부와 같게: 차례가 바뀌어도 카드 크기가 그대로
 		var profile_light := PROFILE_RANKED if rank > 0 else PROFILE_DIM
 		if is_turn or game_over:
 			profile_light = PROFILE_LIT
