@@ -2303,7 +2303,15 @@ func _build_law_board() -> void:
 		near.add_theme_constant_override("outline_size", 3)
 		near.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		near.visible = false
-		slot_panel.add_child(near)
+		near.z_index = 6  # 위 슬롯 테두리보다 앞에
+		# 겹침 조율 ⓐ: 배지를 슬롯 위 테두리 밖으로 올려 법전 이름 줄을 비운다. 컨테이너가 자식 크기를 강제하므로
+		# 빈 Control(슬롯을 덮는 판)을 하나 끼우고 그 위에 자유 배치한다.
+		var near_holder := Control.new()
+		near_holder.name = "LawNearHolder"
+		near_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot_panel.add_child(near_holder)
+		near_holder.add_child(near)
+		near_holder.resized.connect(_place_law_near.bind(near))
 		_law_near.append(near)
 		_law_near_tweens.append(null)
 		# 내 달성도 [ 4 / 6 킬 ]: 슬롯 오른쪽에 큼직하게
@@ -5866,6 +5874,30 @@ func _law_view_player() -> int:
 	return manager.current_player_id()
 
 
+## 겹침 조율: 리치 사이렌이 내려올 높이. 타일·대상 고르기 바가 떠 있으면 그 바(와 [취소]) 아래로 내린다 (고르기 안내가 우선).
+func siren_top(default_top: float) -> float:
+	if _pick_banner == null or not _pick_banner.visible:
+		return default_top
+	var bottom: float = _pick_banner.position.y + _pick_banner.size.y
+	if _pick_cancel != null and _pick_cancel.visible:
+		bottom = maxf(bottom, _pick_cancel.position.y + _pick_cancel.size.y)
+	return maxf(default_top, bottom + 8.0)
+
+
+## 겹침 조율 ⓐ: 법전 상태 배지를 슬롯 오른쪽 위 테두리에 걸쳐 올린다 (아래 끝이 이름 줄 위 LAW_NEAR_DIP px까지만 내려와 이름을 가리지 않는다).
+const LAW_NEAR_DIP: float = 1.0
+
+
+func _place_law_near(badge: Label) -> void:
+	if badge == null or not is_instance_valid(badge):
+		return
+	var holder: Control = badge.get_parent() as Control
+	if holder == null:
+		return
+	badge.reset_size()
+	badge.position = Vector2(maxf(holder.size.x - badge.size.x - 4.0, 0.0), -badge.size.y + LAW_NEAR_DIP)
+
+
 ## 법전 슬롯 배지: 1 = 누군가 한 걸음 남음 → 빨간 [달성 임박!] + 노랑↔빨강 깜빡임,
 ## 2 = 내가 조건을 다 채움 → 금색 [차례 끝 달성 예정!] + 슬롯 전체가 황금빛으로 반짝임. 3 = 리치(1걸음).
 ## 4 = 보드연성진 경보 중 → 금색 [다음 내 차례 끝까지 유지!] (UX-05). 0 = 없음.
@@ -5879,6 +5911,7 @@ func _set_law_near(slot: int, mode: int) -> void:
 	_law_badge_state[slot] = mode
 	badge.visible = mode != 0
 	badge.text = str({2: "[차례 끝 달성 예정!]", 3: "[비상! 1걸음]", 4: "[다음 내 차례 끝까지 유지!]"}.get(mode, "[달성 임박!]"))  # UX-05
+	_place_law_near(badge)
 	var box: StyleBoxFlat = badge.get_theme_stylebox("normal") as StyleBoxFlat
 	if box != null:
 		box.bg_color = Color("e8a400") if mode == 2 or mode == 4 else Color("e03131")
