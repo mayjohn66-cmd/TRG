@@ -1,7 +1,9 @@
 ## Native painted raised/recessed button sheet. Labels and actions remain live.
 extends Node
-const SHEET:Texture2D=preload("res://assets/ui/trickcal/roll_button_v01/roll_button_states.png")
-const CITY_SHEET:Texture2D=preload("res://assets/ui/trickcal/monatium_buttons/roll.png")
+## HUD-02 (HANDOFF-059): 모든 보드에서 골드·크림 입체 버튼 (#FFDC60 → #F0AE26). tools/art/build_roll_button_gold.py로 만든다.
+const SHEET:Texture2D=preload("res://assets/ui/trickcal/roll_button_gold/roll_button_states.png")
+const CITY_SHEET:Texture2D=SHEET
+const OUTLINE:=Color("5c3a00")
 static var _faces:Dictionary={}
 var _last_key:=""
 
@@ -34,9 +36,9 @@ static func apply(button:Button, city:bool=false) -> void:
 	button.add_theme_stylebox_override("focus",focus)
 	for state:String in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:
 		button.add_theme_color_override(state,Color("fff8db"))
-	button.add_theme_color_override("font_disabled_color",Color("c9c5ad"))
-	button.add_theme_color_override("font_outline_color",Color("18374d") if city else Color("294522"))
-	button.add_theme_constant_override("outline_size",3)
+	button.add_theme_color_override("font_disabled_color",Color("e9e1c8"))
+	button.add_theme_color_override("font_outline_color",OUTLINE)
+	button.add_theme_constant_override("outline_size",7)
 	if button.get_node_or_null("RollButtonArt")==null:
 		var driver:=new();driver.name="RollButtonArt";button.add_child(driver)
 	fit_text(button)

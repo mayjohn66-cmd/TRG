@@ -170,5 +170,5 @@ static func explode_necklaces(state: GameState) -> Array[int]:
 			continue
 		exploded.append(pawn.entity_id)
 		state.necklace_exploded.emit(pawn.entity_id, pawn.current_tile_idx)
-		state.send_to_start(pawn, int(owner_id))
+		state.send_unblockable(pawn, int(owner_id), &"super")
 	return exploded

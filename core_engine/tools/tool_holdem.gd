@@ -70,6 +70,11 @@ func roll(rng: RandomNumberGenerator) -> RollResult:
 
 
 ## 교환하지 않고 받은 그대로 확정한다.
+## UX-07: 지금 시간이 다 되면 확정될 칸수 (cash_out과 같은 값, 상태는 그대로).
+func pending_steps() -> int:
+	return steps_for(evaluate(cards)) if _started else -1
+
+
 func cash_out() -> RollResult:
 	if not _started:
 		return null

@@ -98,6 +98,17 @@ func test_emoji_text_markers_become_pictures_and_strip_cleanly() -> void:
 	column.free()
 
 
+func test_move_breakdown_text_roll_terms_and_minus() -> void:
+	# UX-01 (HANDOFF-059): 굴림 보정(부호 있음)과 [-N칸] 기물 메모도 식에 들어간다
+	check_eq(MainBoard.move_breakdown_text(5, [], 0, -1, false, [["템포 업", 2], ["방해령 메죵", -1]]), "기본 5 + 템포 업 2 - 방해령 메죵 1 = 총 6칸 이동", "굴림 보정 더하기·빼기")
+	check_eq(MainBoard.move_breakdown_text(4, ["푸딩 숙성 -1칸"]), "기본 4 - 푸딩 숙성 1 = 총 3칸 이동", "빼는 기물 메모")
+	check_eq(MainBoard.move_breakdown_text(3, ["퀸 +2칸"], 0, 9, false, [["피라 대출 상환", -2]]), "기본 3 - 피라 대출 상환 2 + 퀸 2 = 총 3칸 이동 (도착 9번 칸)", "굴림 보정이 먼저, 기물 메모가 뒤")
+	check_eq(MainBoard.move_breakdown_text(1, [], 0, -1, false, [["피라 대출 상환", -2]], 1), "기본 1 - 피라 대출 상환 2 = 총 1칸 이동", "최소 1칸처럼 실제 합이 다르면 그 값으로")
+	var terms: Array = MainBoard._roll_boost_terms({"from": 4, "to": 7, "corner": 2, "bonus": 1})
+	check_eq(terms, [["도착 칸 버프", 2], ["카드 보너스", 1]], "가속 보너스 내역을 나눈다")
+	check_eq(MainBoard._roll_boost_terms({"from": 4, "to": 6}), [["가속 보너스", 2]], "내역이 없으면 가속 보너스 한 줄")
+
+
 func test_move_breakdown_text_marks_icons_only_when_asked() -> void:
 	check_eq(MainBoard.move_breakdown_text(5, ["복수 부스터 +4칸", "흑돌 홀수 +1칸"], 0, 12, true), "{e:dice} 기본 5 + {e:fire} 리벤지 부스터 4 + {e:black} 흑돌 홀수 1 = 총 10칸 이동 (도착 12번 칸)", "그림 표식: 기본=주사위, 리벤지=불꽃, 흑돌=검은 동그라미")
 	check_eq(EmojiText.strip(MainBoard.move_breakdown_text(5, ["복수 부스터 +4칸"], 0, 12, true)), "기본 5 + 리벤지 부스터 4 = 총 9칸 이동 (도착 12번 칸)", "표식을 떼면 평소 문장")

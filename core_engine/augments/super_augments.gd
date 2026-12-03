@@ -301,7 +301,7 @@ static func _apply_flip(state: GameState, player_id: int) -> Dictionary:
 	if state.rng.randi_range(0, 99) < flip_chance():
 		state.finish_stack(pawn)
 		return {"ok": true, "text": "판 뒤집기 성공! 말 %d번이 즉시 결승선에 완주했습니다" % pawn.slot}
-	state.send_to_start(pawn, player_id)
+	state.send_unblockable(pawn, player_id, &"super")
 	return {"ok": true, "text": "판 뒤집기 실패... 말 %d번이 출발선으로 추방되었습니다" % pawn.slot}
 
 
@@ -532,7 +532,7 @@ static func _apply_sniper(state: GameState, player_id: int) -> Dictionary:
 	var targets: Array[PlayerPawn] = sorted_by_progress(state, board_leaders(state, -1, player_id))
 	if targets.is_empty():
 		return {"ok": false, "text": "저격할 적 말이 없습니다"}
-	state.send_to_start(targets[0], player_id)
+	state.send_unblockable(targets[0], player_id, &"super")
 	var booster: PlayerPawn = state.front_pawn_of(player_id)
 	if booster == null:
 		for candidate: PlayerPawn in state.pawns_of(player_id):
@@ -587,7 +587,7 @@ static func _apply_nitro(state: GameState, player_id: int) -> Dictionary:
 		if victim == pawn or not victim.has_left_start:
 			continue
 		ejected += victim.stack_members().size()
-		state.send_to_start(victim, player_id)
+		state.send_unblockable(victim, player_id, &"super")
 	return {"ok": true, "text": "아우토반 니트로! %d번 칸에서 말 %d개를 장외 사출했습니다" % [blocked, ejected]}
 
 

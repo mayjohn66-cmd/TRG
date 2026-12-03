@@ -64,10 +64,7 @@ class DeckPile extends Control:
 		var top := PackedVector2Array()
 		for corner: Vector2 in [Vector2.ZERO,Vector2(CardDrawFX.CARD_SIZE.x,0),CardDrawFX.CARD_SIZE,Vector2(0,CardDrawFX.CARD_SIZE.y)]:
 			top.append(CardDrawFX.deck_transform()*corner)
-		var shadow := PackedVector2Array()
-		for point: Vector2 in top:
-			shadow.append(point+Vector2(2,17))
-		draw_colored_polygon(shadow,Color(0.03,0.04,0.06,0.28))
+		SoftShadow.paint(self,top,Vector2(4,20),14.0,5,Color(0.16,0.09,0.03,0.42))  # HUD-03: 탁자에 닿은 부드러운 그림자
 		for edge: int in [1,2]:
 			var a: Vector2 = top[edge]
 			var b: Vector2 = top[(edge+1)%4]

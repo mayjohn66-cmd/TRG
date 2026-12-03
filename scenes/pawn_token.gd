@@ -78,6 +78,7 @@ func configure(value: PlayerPawn, color: Color, images: bool = true) -> void:
 		art = PawnArt.load_sprite([PawnArt.BASIC_PATH]) if blind else PawnArt.sprite(pawn)
 	var key: String = "%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s:%s" % [pawn.kind, pawn.unit_no, pawn.slot, pawn.promoted, pawn.carried.size(), pawn.skill_used, pawn.is_finished, color, pawn.revenge_boost, (art.get("texture") as Texture2D).resource_path if not art.is_empty() else "shape", pawn.shield, pawn.ward or pawn.mercury, pawn.turn_guard, pawn.melon_size, pawn.ward_box, pawn.trpg_level if pawn.is_trpg() else 0, blind, agitation_mark, peace_mark]
 	key += ":mercury=%s" % pawn.mercury
+	key += ":retreat=%s" % pawn.retreated_run  # UX-08 [재완주 필요] 배지
 	key += ":snack=%s:%s:%s" % [pawn.sugar_coat and pawn.has_left_start, pawn.pudding_awake, pawn.pudding_round]  # 1.4.0 간식 표시
 	if key == _signature:
 		return
@@ -424,6 +425,8 @@ func _draw_status_chips() -> void:
 	if pawn == null or pawn.is_finished:
 		return
 	var top: float = (artwork_rect().position.y if not artwork.is_empty() else -34.0) - lifted
+	if pawn.retreated_run and pawn.has_left_start and is_board_token:  # 보드 위 말에만 (프로필·독의 작은 말은 좁다)
+		_draw_refinish_chip()
 	if necklace_equipped:
 		var region := PaintedFx.region(NECKLACE_ART)
 		var icon_size := Vector2(42.0, 42.0 * region.size.y / region.size.x)
@@ -482,6 +485,22 @@ func _draw_peace_mark(center: Vector2) -> void:
 		var far := from.lerp(tip, 0.68)
 		draw_colored_polygon(PackedVector2Array([from, near - side, far - side, tip, far + side, near + side]), mint)
 	draw_set_transform(Vector2.ZERO)
+
+
+## UX-08: 출발선 뒤로 물러난 말(retreated_run)은 0번을 다시 지나야 완주할 수 있다 → 발밑에 [재완주 필요] 작은 칩.
+func _draw_refinish_chip() -> void:
+	var text: String = L10n.t("재완주 필요")
+	var bottom: float = artwork_rect().end.y
+	var size_px: int = 10
+	var width: float = FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x + 10.0
+	var chip := Rect2(Vector2(-width / 2.0, bottom - 6.0), Vector2(width, 14.0))
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color("fff4dc")
+	box.border_color = Color("ff922b")
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(7)
+	draw_style_box(box, chip)
+	draw_string(FONT, Vector2(chip.position.x + 5.0, chip.position.y + 10.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, Color("7a3d00"))
 
 
 ## TRPG 기물의 레벨 표시: 머리 위에 [Lv.N] 칩이 떠 있어 처치로 올라간 레벨이 한눈에 보인다 (최대 레벨은 금색 [MAX]).

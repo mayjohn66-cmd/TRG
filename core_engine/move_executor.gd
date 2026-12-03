@@ -685,8 +685,11 @@ static func _resolve_landing(state: GameState, mover: PlayerPawn, ctx: RuleConte
 		report.spiky_tile = mover.current_tile_idx
 		GhostSwamp.spring_spiky(state)
 		var riders: Array[PlayerPawn] = mover.stack_members()
+		var spiky_info: Dictionary = {"blocked": false}  # 화면은 재생할 때 읽는다 (막혔는지는 아래 사출 판정 뒤에 정해진다)
+		state.tile_event.emit(mover.entity_id, mover.current_tile_idx, &"spiky", spiky_info)
 		state.note_ejection_cause(mover, &"spiky")
 		state.send_to_start(mover, -1)
+		spiky_info["blocked"] = mover.has_left_start
 		if mover.has_left_start:
 			report.spiky_blocked = true
 			state.ejection_causes.clear()
@@ -707,6 +710,7 @@ static func _resolve_landing(state: GameState, mover: PlayerPawn, ctx: RuleConte
 	if tile.tile_type == TileNode.TileType.VENDING and _primary_move(ctx) and not mover.is_finished and not mover.is_imprisoned:
 		var drink: StringName = VendingDrinks.pick(state)  # 모나티엄 도시 자판기: 딱 멈추면 음료수 한 캔 (랜덤 버프)
 		VendingDrinks.apply(state, mover, drink, report)
+		state.tile_event.emit(mover.entity_id, mover.current_tile_idx, &"vending", {"drink": drink})
 		if drink == &"soda":
 			soda_steps = VendingDrinks.SODA_STEPS
 	var spirit_steps: int = 0  # 정령산 정령의 이어지는 이동: +1 = 바람(앞으로), -1 = 불(뒤로)
@@ -739,6 +743,7 @@ static func _resolve_landing(state: GameState, mover: PlayerPawn, ctx: RuleConte
 	if tile.tile_type == TileNode.TileType.CAULDRON and _primary_move(ctx) and not mover.is_finished and not mover.is_imprisoned:
 		var potion: StringName = WitchPotions.pick(state)  # 벨라티엔 왕국 마녀의 가마솥: 딱 멈추면 물약이 끓는다 (좋은 것 3종 + 나쁜 것 2종)
 		WitchPotions.apply(state, mover, potion, report)
+		state.tile_event.emit(mover.entity_id, mover.current_tile_idx, &"cauldron", {"potion": potion})
 		potion_steps = WitchPotions.follow_up_steps(potion)
 	_resolve_captures(state, mover, ctx, report)
 	if mover.is_finished:
@@ -797,8 +802,10 @@ static func _open_rift(state: GameState, mover: PlayerPawn, ctx: RuleContext, re
 			var target: PlayerPawn = GhostSwamp.swap_target(state, mover)
 			if target == null:
 				report.rift_detail = {"target": -1}  # 트랙 위 적 말이 없으면 무효 (A5)
+				_rift_opened(state, mover, report)
 				return true
 			report.rift_detail = {"target": target.entity_id, "from": mover.current_tile_idx, "to": target.current_tile_idx}
+			_rift_opened(state, mover, report)  # 원인 먼저: 말을 바꾸기 전에 화면에 차원문을 연다
 			state.swap_stacks(mover, target)
 			resolve_forced_arrival(state, target)  # 차원문으로 끌려온 쪽은 이 칸의 함정만 판정 (차원문은 다시 열리지 않는다)
 			# 내 말은 상대가 있던 칸에 도착한 것으로 판정한다 (함정 → 잡기·업기, 차원문 재발동 없음)
@@ -812,8 +819,10 @@ static func _open_rift(state: GameState, mover: PlayerPawn, ctx: RuleContext, re
 		GhostSwamp.WARP:
 			var other: int = GhostSwamp.other_rift(mover.current_tile_idx)
 			if other == -1:
+				_rift_opened(state, mover, report)
 				return true
 			report.rift_detail = {"to": other}
+			_rift_opened(state, mover, report)  # 원인 먼저: 워프하기 전에 화면에 차원문을 연다
 			teleport_to(state, mover, ctx.make_follow_up(0), report, other)  # 옷장 워프와 같은 도착 판정 (A8)
 			return false
 		GhostSwamp.CARDS:
@@ -824,7 +833,13 @@ static func _open_rift(state: GameState, mover: PlayerPawn, ctx: RuleContext, re
 			report.rift_detail = {"cards": got}
 		GhostSwamp.SHIELD:
 			mover.ward = true  # 1회 보호막 (잡기·함정·스피키를 한 번 막는다, 긴급 엄폐·보호의 물약과 같은 보호막)
+	_rift_opened(state, mover, report)
 	return true
+
+
+## 차원문이 열린 순간을 화면에 알린다 (말을 옮기는 효과는 옮기기 직전, 나머지는 효과를 적용한 뒤에).
+static func _rift_opened(state: GameState, mover: PlayerPawn, report: MoveReport) -> void:
+	state.tile_event.emit(mover.entity_id, report.rift_tile, &"rift", {"side": report.rift_side, "effect": report.rift_effect, "detail": report.rift_detail.duplicate()})
 
 
 ## 필살기 순간이동(비행기 워프·알까기로 날아간 흑돌의 안착): 기물을 destination에 놓고 도착 칸의 설치물·빵집·잡기·업기를 평소 도착처럼 판정한다.

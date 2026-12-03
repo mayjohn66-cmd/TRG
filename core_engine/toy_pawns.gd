@@ -42,7 +42,7 @@ static func domino_chain(state: GameState, domino: PlayerPawn, report: MoveRepor
 				return
 			var members: Array[PlayerPawn] = leader.stack_members()
 			state.pawn_captured.emit(domino.entity_id, leader.entity_id)
-			state.send_to_start(leader, domino.owner_id)
+			state.send_unblockable(leader, domino.owner_id, &"domino")
 			if not leader.has_left_start:
 				for member: PlayerPawn in members:
 					report.domino_chained.append(member.entity_id)

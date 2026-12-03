@@ -64,8 +64,8 @@ const CELL_OFFSETS: Array[Vector2] = [Vector2(-11, -8), Vector2(11, -8), Vector2
 const CARD_SIZE: Vector2 = Vector2(80, 110)
 const PROFILE_SIZE: Vector2 = Vector2(230, 112)
 ## 현재 턴이 아닌 프로필은 이 색으로 가라앉고, 현재 턴 프로필은 환하게 밝아진다 (스포트라이트).
-const PROFILE_DIM: Color = Color(0.42, 0.42, 0.45, 0.85)
-const PROFILE_RANKED: Color = Color(0.86, 0.86, 0.88, 0.98)
+const PROFILE_DIM: Color = Color(1, 1, 1, 1)  # HUD-01: 비활성 턴에도 닉네임·말 명도를 떨어뜨리지 않는다 (테두리 강조만 낮춘다)
+const PROFILE_RANKED: Color = Color(1, 1, 1, 1)
 const PROFILE_LIT: Color = Color(1.1, 1.1, 1.1, 1.0)
 const PAWN_SLOT_SIZE: float = 38.0
 ## 좌석 앵커(네 모서리): me=나(우하단, 크게) / right=다음 순서(우상단) / top=맞은편(좌하단) / left=이전 순서(좌상단).
@@ -82,7 +82,7 @@ const SEAT_POSITIONS: Dictionary = {
 ## 내 프로필은 다른 사람보다 크다: 큰 아바타 + 기물 4칸 한 줄 + 칸마다 필살기 버튼.
 const ME_PROFILE_SIZE: Vector2 = Vector2(340, 164)
 const ME_SLOT_SIZE: float = 48.0
-const AVATAR_SIZE: Vector2 = Vector2(84, 84)
+const AVATAR_SIZE: Vector2 = Vector2(78, 78)  # HUD-01: 머리띠 아래 줄(말 칸 2x2 높이)에 맞춘다
 const ME_AVATAR_SIZE: Vector2 = Vector2(118, 118)
 ## 카드 독 안에서 카드가 놓이는 기준 y (호버 시 15px 솟아오른다).
 const DOCK_CARD_Y: float = 6.0
@@ -574,6 +574,17 @@ var _pick_serial: int = 0
 ## 이번 증강 선택 동안 엔진이 낸 변화 (초증강 연출이 무엇을 보여 줄지 정한다).
 var _super_changes: Array[Dictionary] = []
 var _necklace_blast_tiles: Dictionary = {}
+## UX-02: 방어 카드(수은 보호막)를 쥐고도 막지 못한 사출의 이유 (말 ID → reason). 그 말의 사출 연출 직전에 말 위에 한 줄로 띄운다.
+var _undefended_reasons: Dictionary = {}
+## UX-02: 방어 불가 이유 → 말 위 한 줄.
+const UNDEFENDED_TEXT: Dictionary = {
+	&"ban": "밴 중이라 방어 카드를 낼 수 없어요",
+	&"mercury": "수은 가드는 공격 카드만 막아요",
+	&"neutral": "중립 기물의 공격은 방어 불가",
+	&"domino": "도미노 연쇄는 방어 불가",
+	&"super": "초증강 효과는 방어 불가",
+	&"nerf": "너프 카드는 공격이 아니라 방어 대상이 아니에요",
+}
 ## 카드를 빼앗긴 사람: 바로 뒤에 오는 카드 획득은 그 사람 프로필에서 날아온다.
 var _steal_from: int = -1
 ## 도박사의 영혼: 이번 굴림이 배수가 됐거나(배수) 과열됐다(-1) - 굴림 결과가 나올 때 주사위 위에 보여 준다.
@@ -678,6 +689,9 @@ var _rocket_target: Dictionary = {}
 var _rocket_followup: Dictionary = {}
 ## 플레이어 -> 이번 굴림 칸수를 늘린 이유들 (가속 보너스·템포 업·도박사) / 말 -> 리벤지 부스터 뒤 눈금 이동에 붙일 기물 능력 이유.
 var _roll_reasons: Dictionary = {}
+## UX-01 (HANDOFF-059): 굴림마다 [기본 눈금 → 보정 칸(부호 있음) → 최종 칸] 식. 플레이어 → [{"raw", "terms": [[이름, 칸]], "total"}].
+## 말 고르기 미리보기가 [기본]을 굴림 보정까지 풀어 보여 줄 때 쓴다 (대기열 눈금과 total이 같은 것).
+var _roll_formulas: Dictionary = {}
 var _move_bonus_notes: Dictionary = {}
 ## 도착 칸 정산 뒤 추가 이동 중인 말 (점프 부스트·부스터 발판·8번 공 돌진): 이 말의 걸음은 앞선 처치 연출 뒤에 선다. 이동이 끝나면(move_resolved) 지운다.
 var _follow_up_pawns: Dictionary = {}
@@ -747,6 +761,7 @@ var _board_surface: MeshInstance2D = null
 var _flat_board_surface: MeshInstance2D = null
 var _board_edge: Line2D = null
 var _board_shadow: FlatPolygon = null
+var _board_soft_shadow: SoftShadow = null
 var _match_background: TextureRect = null
 var _track_lines: Array[Line2D] = []
 var _action_row: HFlowContainer = null
@@ -1402,6 +1417,8 @@ func _bind_state() -> void:
 		_queue_law_gain.call_deferred(player_id, key, value, tile))
 	state.pawn_stepped.connect(_on_pawn_stepped)
 	state.pawn_warped.connect(_on_pawn_warped)
+	state.tile_event.connect(_on_tile_event)
+	state.spirit_triggered.connect(_on_spirit_triggered)
 	state.pawn_warped.connect(func(pawn_id: int, _from_tile: int, to_tile: int) -> void: _note_super({"kind": "teleport", "pawn": pawn_id, "tile": to_tile}))
 	state.pawn_captured.connect(_on_pawn_captured)
 	state.snapshot_restored.connect(func() -> void:
@@ -1413,6 +1430,9 @@ func _bind_state() -> void:
 	state.pawn_teleported.connect(func(pawn_id: int, to_tile: int) -> void: _note_super({"kind": "teleport", "pawn": pawn_id, "tile": to_tile}))
 	state.redistribution_started.connect(func(hand_counts: Dictionary, reference_player: int) -> void:
 		_note_super({"kind":"redistribution", "hands":hand_counts.duplicate(), "reference":reference_player}))
+	state.hit_undefendable.connect(func(pawn_id: int, reason: StringName) -> void:
+		_undefended_reasons[pawn_id] = reason
+		_log_line("[방어 불가] %s: %s" % [_pawn_name(pawn_id), str(UNDEFENDED_TEXT.get(reason, reason))], Color("ffa94d")))
 	state.pawn_sent_to_start.connect(func(pawn_id: int, by_player: int) -> void:
 		_note_super({"kind": "start", "pawn": pawn_id, "by": by_player})
 		var victim: PlayerPawn = state.get_pawn(pawn_id)
@@ -1439,6 +1459,8 @@ func _bind_state() -> void:
 		# 아바타 표정은 바뀌지 않는다: 표정은 플레이어가 고른 감정 표현(이모트)으로만 바뀐다.
 		var cutin_capture: bool = _capture_marks.has(pawn_id)
 		_capture_marks.erase(pawn_id)
+		var undefended: StringName = _undefended_reasons.get(pawn_id, &"")
+		_undefended_reasons.erase(pawn_id)
 		if _fx_on():
 			_enqueue_counter_gate()
 			_enqueue_late(func() -> void:
@@ -1446,6 +1468,8 @@ func _bind_state() -> void:
 					_show_defended(pawn_id)
 					return
 				_record_ejection(pawn_id, by_player, true, cause)  # 처치 기록은 처치가 확정되고 연출이 나올 때 적는다
+				if undefended != &"":
+					_show_undefended_tag(pawn_id, undefended)  # UX-02: 왜 방어 팝업이 안 떴는지 (날아가기 직전, 말 위)
 				if blast_tile >= 0 and _super_fx != null:
 					var generation: int = _fx_generation
 					await _super_fx.necklace_blast(pawn_id, blast_tile)
@@ -1794,8 +1818,15 @@ func _build_ui() -> void:
 	_board_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_board_layer)
 	# 기울인 시점의 보드 면(사다리꼴)과 그림자: 타일·선보다 아래에 깔린다.
+	_board_soft_shadow = SoftShadow.new()  # HUD-03 (HANDOFF-059): 보드가 탁자 위에 놓인 듯 번지는 접촉 그림자
+	_board_soft_shadow.name = "BoardSoftShadow"
+	_board_soft_shadow.offset = Vector2(0, 24)
+	_board_soft_shadow.color = Color(0.16, 0.09, 0.03, 0.5)
+	_board_soft_shadow.spread = 26.0
+	_board_soft_shadow.steps = 6
+	_board_layer.add_child(_board_soft_shadow)
 	_board_shadow = FlatPolygon.new()
-	_board_shadow.color = Color(0, 0, 0, 0.45)
+	_board_shadow.color = Color(0.30, 0.19, 0.08, 0.85)  # 보드 옆면 두께 (갈색 나무)
 	_board_shadow.visible = false
 	_board_layer.add_child(_board_shadow)
 	_board_surface = BoardSkin.make_surface()
@@ -1982,10 +2013,33 @@ func _build_profiles() -> void:
 		panel.size = card_size
 		panel.pivot_offset = card_size / 2.0
 		add_child(panel)
+		# HUD-01 (1.4.0 · HANDOFF-059): 크림 카드 + 플레이어 색 머리띠(흰 굵은 닉네임 · [증강] · 손패 칩) + 그 아래 아바타 · 말 칸
+		var card_column := VBoxContainer.new()
+		card_column.name = "ProfileColumn"
+		card_column.add_theme_constant_override("separation", 0)
+		card_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.add_child(card_column)
+		var header := PanelContainer.new()
+		header.name = "ProfileHeader"
+		header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var band := _style(color.darkened(0.08), Color(0, 0, 0, 0), 0, 12, 0, 0)
+		band.corner_radius_bottom_left = 0
+		band.corner_radius_bottom_right = 0
+		band.content_margin_left = 10
+		band.content_margin_right = 6
+		band.content_margin_top = 2
+		band.content_margin_bottom = 2
+		header.add_theme_stylebox_override("panel", band)
+		card_column.add_child(header)
+		var body := MarginContainer.new()
+		body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for side: String in ["left", "right", "top", "bottom"]:
+			body.add_theme_constant_override("margin_" + side, 5)
+		card_column.add_child(body)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10 if big else 6)  # 좁은 프로필 카드에서 이름 칸을 조금 더 넓게
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		panel.add_child(row)
+		body.add_child(row)
 
 		# 아바타 칸: 사도 Spine/스프라이트 시트가 들어갈 자리 (에셋이 없으면 좌석 글자 + 감정 이름)
 		var avatar := AvatarSlot.new()
@@ -2009,16 +2063,24 @@ func _build_profiles() -> void:
 		row.add_child(right)
 		var top := HBoxContainer.new()
 		top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		right.add_child(top)
-		var name_label := _make_label("플레이어 %d" % player_id, MobileSupport.text_px(18 if big else 15, 20), color.lightened(0.3))
+		header.add_child(top)
+		var name_label := _make_label("플레이어 %d" % player_id, MobileSupport.text_px(18 if big else 15, 20), Color.WHITE)
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_label.clip_text = true
 		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS  # 긴 이름은 뚝 잘리지 않고 …로 줄인다
-		name_label.add_theme_color_override("font_outline_color", Color("0d1018"))
-		name_label.add_theme_constant_override("outline_size", 3)
+		name_label.add_theme_color_override("font_outline_color", color.darkened(0.55))
+		name_label.add_theme_constant_override("outline_size", 4)
 		top.add_child(name_label)
-		# [증강]: 이 플레이어의 보유 증강·기물·판정 도구 요약 (올리면 미리 보기, 누르면 고정)
-		var info_button: Button = _make_button("증강", Callable(), 11 if not big else 12, Color("3b4a6b"), 4)
+		# [증강]: 이 플레이어의 보유 증강·기물·판정 도구 요약 (올리면 미리 보기, 누르면 고정). 머리띠 위의 작은 크림 알약
+		var info_button: Button = _make_button("증강", Callable(), 11 if not big else 12, Color("fff8e7"), 4)
+		for state_name: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+			var pill: StyleBoxFlat = _style(Color("fff8e7") if state_name != "hover" else Color("ffffff"), color.darkened(0.3), 1, 10, 0, 0)
+			pill.content_margin_left = 6
+			pill.content_margin_right = 6
+			info_button.add_theme_stylebox_override(state_name, pill)
+		for font_state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+			info_button.add_theme_color_override(font_state, Color("5c3a00"))
+		info_button.add_theme_constant_override("outline_size", 0)
 		info_button.name = "ProfileInfo"
 		info_button.focus_mode = Control.FOCUS_NONE
 		info_button.custom_minimum_size = Vector2(40 if not big else 46, 20 if not big else 24)
@@ -2416,14 +2478,16 @@ func _build_status_strip() -> void:
 	_pick_banner = _make_label("", MobileSupport.text_px(13), Color("63e6be"))
 	_pick_banner.position = Vector2(423, 74)
 	_pick_banner.size = Vector2(400, 26)
-	_pick_banner.clip_text = true
+	_pick_banner.custom_minimum_size = Vector2(400, 0)
+	_pick_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # UX-06: 둘째 줄에 [제외 칸] 조건
 	_pick_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_pick_banner.add_theme_stylebox_override("normal", _style(Color("0b3b33"), Color("63e6be"), 2, 8, 0, 3))
 	_pick_banner.visible = false
 	add_child(_pick_banner)
-	_pick_cancel = _make_button(tr_ui("btn.cancel"), _on_pick_cancel_pressed, 12, Color("5c2b2b"), 8)
+	# UX-06: 고르는 동안 [취소(Esc)]를 고정으로 둔다 (터치 기기는 Esc 표기 없이 [취소])
+	_pick_cancel = _make_button(tr_ui("btn.cancel") + ("" if MobileSupport.is_touch_device() else " (Esc)"), _on_pick_cancel_pressed, 12, Color("5c2b2b"), 8)
 	_pick_cancel.position = Vector2(831, 58)
-	_pick_cancel.size = Vector2(88, 30)
+	_pick_cancel.size = Vector2(108, 30)
 	_pick_cancel.visible = false
 	_pick_cancel.z_index = 25
 	add_child(_pick_cancel)
@@ -2864,6 +2928,8 @@ func _apply_view_mode(refresh_pawns: bool = true) -> void:
 			shadow_points.append(point + Vector2(0, 10))
 		_board_shadow.polygon = shadow_points
 		_board_shadow.visible = tilt
+		_board_soft_shadow.polygon = corners
+		_board_soft_shadow.visible = tilt
 	if _drop_zone != null:
 		var bounds: Rect2 = _board_rect()
 		_drop_zone.position = bounds.position
@@ -3776,13 +3842,15 @@ func _on_pawn_warped(pawn_id: int, _from_tile: int, _to_tile: int) -> void:
 		return
 	if view.has_meta("fx_script") and _fx_running(view):
 		return
+	# 원인(차원문·폭발 물약·불 정령) 뒤에 이어지는 워프는 그 원인 연출과 앞선 처치 연출 뒤에 선다 (HANDOFF-058)
+	var queue_warp: Callable = _enqueue_after_kills if _follow_up_pawns.has(pawn_id) else enqueue_step
 	if _is_stage_warp(_from_tile, _to_tile):
-		enqueue_step(_stage_warp.bind(pawn_id, _from_tile, _to_tile), pawn_id)
+		queue_warp.call(_stage_warp.bind(pawn_id, _from_tile, _to_tile), pawn_id)
 		return
 	var opts: Dictionary = _take_hint(pawn_id)
 	var merged: Dictionary = {"arc": 46.0, "peak": 1.35, "dur": 0.55}
 	merged.merge(opts, true)
-	enqueue_step(_play_warp_glide.bind(pawn_id, _pawn_position(pawn), _depth_scale(tile_norm(pawn.current_tile_idx).y), merged), pawn_id)
+	queue_warp.call(_play_warp_glide.bind(pawn_id, _pawn_position(pawn), _depth_scale(tile_norm(pawn.current_tile_idx).y), merged), pawn_id)
 
 
 ## 큐의 한 단계: 사출된 말을 최종 위치(출발선)로 보내는 연출(장외 홈런 등)을 재생하고 끝날 때까지 기다린다.
@@ -4028,28 +4096,68 @@ func _bakery_feedback(data: Dictionary) -> void:
 		await _await_seconds(BURST_LIFETIME))  # 카드가 프로필에 닿아 터진 파편까지 사라진 뒤에 다음 연출  # 어떤 카드인지는 알려 주지 않는다 (뒷면만 날아간다). 카드가 프로필에 닿을 때까지 다음 연출은 기다린다
 
 
-## 유령 늪 (1.4.0, V1_4 9.1): 스피키가 튀어나옴 / 차원문(셰이디·림)이 열림. 기록 한 줄 + 연출 (사출 자체는 공통 사출 연출이 맡는다).
-func _swamp_feedback(data: Dictionary) -> void:
-	var pawn_id: int = int(data.get("pawn_id", -1))
+## 도착 칸 효과의 원인 공개 (HANDOFF-058 원인 → 이동 → 결과): 엔진이 효과를 정한 순간 부른다. 이미 큐에 선 걸음(이 칸까지) 뒤,
+## 이어지는 추가 이동·워프·도착 칸 처치보다 앞에 창·배지를 세운다. 추가 이동이 있으면 그 말의 걸음은 이 연출 뒤에 선다 (_follow_up_pawns).
+func _on_tile_event(pawn_id: int, tile: int, kind: StringName, info: Dictionary) -> void:
 	var pawn: PlayerPawn = state.get_pawn(pawn_id)
-	var owner_id: int = pawn.owner_id if pawn != null else manager.current_player_id()
-	var spiky_tile: int = int(data.get("spiky_tile", -1))
-	if spiky_tile >= 0:
-		var blocked: bool = bool(data.get("spiky_blocked", false))
-		_record(owner_id, "[스피키] %s" % ("호박밭에서 스피키가 튀어나왔지만 보호막이 막았다!" if blocked else "호박밭에서 스피키가 튀어나와 출발선으로 날아갔다!"), "", true)
-		if _fx_on():
-			_enqueue_late(func() -> void: await _play_spiky_pop(spiky_tile, blocked))
-	var rift_tile: int = int(data.get("rift_tile", -1))
-	if rift_tile >= 0:
-		var side: StringName = StringName(str(data.get("rift_side", "")))
-		var effect: StringName = StringName(str(data.get("rift_effect", "")))
-		var detail: Dictionary = data.get("rift_detail", {})
-		var text: String = L10n.t(GhostSwamp.text_of(effect))
-		if effect == GhostSwamp.PAWN_SWAP and int(detail.get("target", 0)) == -1:
-			text = L10n.t("바꿀 적 말이 없어 아무 일도 없었어요")
-		_record(owner_id, "[차원문] %s: %s · %s" % [L10n.t(GhostSwamp.side_name(side)), L10n.t(GhostSwamp.name_of(effect)), text], "", true)
-		if _fx_on():
-			_enqueue_late(func() -> void: await _play_rift_open(rift_tile, side, effect, text))
+	if pawn == null:
+		return
+	var owner_id: int = pawn.owner_id
+	var show: bool = _fx_on() and _pawn_views.has(pawn_id)
+	match kind:
+		&"vending":
+			var drink: StringName = info.get("drink", &"")
+			_log_line("[자판기] P%d: %s! %s" % [owner_id, L10n.t(VendingDrinks.name_of(drink)), L10n.t(VendingDrinks.text_of(drink))], Color("ff8f7a"))
+			if drink == &"soda":
+				_follow_up_pawns[pawn_id] = true
+			if show:
+				_enqueue_after_kills(func() -> void: await _play_vending_pull(tile, drink), pawn_id)
+		&"cauldron":
+			var potion: StringName = info.get("potion", &"")
+			var good: bool = WitchPotions.is_good(potion)
+			_log_line("[마녀의 가마솥] P%d: %s! %s" % [owner_id, L10n.t(WitchPotions.name_of(potion)), L10n.t(WitchPotions.text_of(potion))], Color("b197fc") if good else Color("ff8787"))
+			if WitchPotions.follow_up_steps(potion) != 0:
+				_follow_up_pawns[pawn_id] = true
+			if show:
+				_enqueue_after_kills(func() -> void: await _play_cauldron_brew(tile, potion), pawn_id)
+		&"rift":
+			var side: StringName = StringName(str(info.get("side", "")))
+			var effect: StringName = StringName(str(info.get("effect", "")))
+			var detail: Dictionary = info.get("detail", {})
+			var text: String = L10n.t(GhostSwamp.text_of(effect))
+			if effect == GhostSwamp.PAWN_SWAP and int(detail.get("target", 0)) == -1:
+				text = L10n.t("바꿀 적 말이 없어 아무 일도 없었어요")
+			if effect == GhostSwamp.WARP or effect == GhostSwamp.PAWN_SWAP:
+				_follow_up_pawns[pawn_id] = true
+			_record(owner_id, "[차원문] %s: %s · %s" % [L10n.t(GhostSwamp.side_name(side)), L10n.t(GhostSwamp.name_of(effect)), text])
+			if show:
+				_enqueue_after_kills(func() -> void: await _play_rift_open(tile, side, effect, text), pawn_id)
+		&"spiky":
+			# 막혔는지는 엔진이 이 신호 뒤에 info에 적는다: 재생할 때 읽는다 (사출 연출보다 먼저 튀어나온다)
+			var record_spiky: Callable = func() -> void:
+				var blocked: bool = bool(info.get("blocked", false))
+				_record(owner_id, "[스피키] %s" % ("호박밭에서 스피키가 튀어나왔지만 보호막이 막았다!" if blocked else "호박밭에서 스피키가 튀어나와 출발선으로 날아갔다!"), "", false, true)
+			if not show:
+				record_spiky.call_deferred()
+				return
+			_enqueue_after_kills(func() -> void:
+				record_spiky.call()
+				await _play_spiky_pop(tile, bool(info.get("blocked", false))), pawn_id)
+
+
+## 정령산 정령이 깨어난 순간 (불·물·바람은 딱 멈춰서, 땅은 지나가다 멈춰서): 기록 한 줄 + 그 칸 위에 정령 이름. 바람(+1)·불(-1)의 이동은 이 뒤에 선다.
+func _on_spirit_triggered(pawn_id: int, tile: int, spirit: StringName) -> void:
+	var pawn: PlayerPawn = state.get_pawn(pawn_id)
+	if pawn == null or spirit == &"":
+		return
+	var spirit_def: Dictionary = MountainSpirits.def_of(spirit)
+	_record(pawn.owner_id, "[%s] %s" % [L10n.t(MountainSpirits.name_of(spirit)), L10n.t(MountainSpirits.text_of(spirit))])
+	if spirit == MountainSpirits.WIND or spirit == MountainSpirits.FIRE:
+		_follow_up_pawns[pawn_id] = true
+	if not _fx_on() or not _pawn_views.has(pawn_id):
+		return
+	_enqueue_after_kills(func() -> void:
+		await _await_tween(_floating_badge(_tile_center(tile) + _pawn_layer.position + Vector2(0, -46), "%s!" % L10n.t(MountainSpirits.name_of(spirit)), spirit_def["color"], 22)), pawn_id)
 
 
 ## 스피키 튀어나옴 (약 0.9초): 호박이 갈라지는 섬광 + 스피키 컷인 + 화면 흔들림. 막았으면 보호막 링.
@@ -4161,41 +4269,6 @@ const POTION_COLORS: Dictionary = {
 }
 
 
-## 마녀의 가마솥에서 끓인 물약: 로그를 남기고 짧은 끓이기 연출(가마솥 보글보글 → 물약 병 → 이름·효과 → 말 위 배지)을 보여 준다 (벨라티엔 왕국).
-## 정령산: 정령 칸의 효과를 받았다 (불·물·바람은 딱 멈춰서, 땅은 지나가다 멈춰서). 기록 한 줄 + 그 칸 위에 정령 이름이 떠오른다.
-func _spirit_feedback(data: Dictionary) -> void:
-	var spirit: StringName = StringName(str(data.get("spirit", "")))
-	if spirit == &"" or not _pawn_views.has(int(data["pawn_id"])):
-		return
-	var pawn: PlayerPawn = state.get_pawn(int(data["pawn_id"]))
-	var owner_id: int = pawn.owner_id if pawn != null else manager.current_player_id()
-	var spirit_def: Dictionary = MountainSpirits.def_of(spirit)
-	_record(owner_id, "[%s] %s" % [L10n.t(MountainSpirits.name_of(spirit)), L10n.t(MountainSpirits.text_of(spirit))], "", true)
-	if pawn == null or not _fx_on():
-		return
-	var tile: int = int(data.get("spirit_tile", pawn.current_tile_idx))
-	_enqueue_late(func() -> void:
-		await _await_tween(_floating_badge(_tile_center(tile) + _pawn_layer.position + Vector2(0, -46), "%s!" % L10n.t(MountainSpirits.name_of(spirit)), spirit_def["color"], 22)))
-
-
-func _cauldron_feedback(data: Dictionary) -> void:
-	var potion: StringName = data.get("cauldron_potion", &"")
-	if potion == &"" or not _pawn_views.has(int(data["pawn_id"])):
-		return
-	var pawn: PlayerPawn = state.get_pawn(int(data["pawn_id"]))
-	var owner_id: int = pawn.owner_id if pawn != null else manager.current_player_id()
-	var good: bool = WitchPotions.is_good(potion)
-	_log_line("[마녀의 가마솥] P%d: %s! %s" % [owner_id, L10n.t(WitchPotions.name_of(potion)), L10n.t(WitchPotions.text_of(potion))], Color("b197fc") if good else Color("ff8787"))
-	if pawn == null or not _fx_on():
-		return
-	# 물약을 마신 자리 (신속·폭발 물약은 이어서 움직이므로 경로에서 가마솥 칸을 찾는다)
-	var tile: int = pawn.current_tile_idx
-	for step: Variant in data.get("path", []):
-		if BoardSpec.cauldron_tiles.has(int(step)):
-			tile = int(step)
-	_enqueue_late(func() -> void: await _play_cauldron_brew(tile, potion))
-
-
 ## 가마솥 끓이기 연출 한 번 (약 2.6초): 자판기 창과 같은 크기의 창에 가마솥이 끓고 물약 병이 솟은 뒤, 물약 이름과 효과가 크게 보이고 배지가 말 위로 올라간다.
 func _play_cauldron_brew(tile: int, potion: StringName) -> void:
 	if not WitchPotions.ids().has(potion):
@@ -4277,20 +4350,6 @@ func _play_cauldron_brew(tile: int, potion: StringName) -> void:
 const VENDING_CAN_COLORS: Dictionary = {
 	&"energy": Color("ffd43b"), &"coffee": Color("a9744f"), &"soda": Color("4dabf7"), &"ion": Color("63e6be"), &"milk": Color("f1f3f5"),
 }
-
-
-## 자판기에서 뽑은 음료수: 로그를 남기고 짧은 뽑기 연출(자판기 등장 → 캔 툭 → 음료 이름 → 버프 배지)을 보여 준다 (모나티엄 도시).
-func _vending_feedback(data: Dictionary) -> void:
-	var drink: StringName = data.get("vending_drink", &"")
-	if drink == &"" or not _pawn_views.has(int(data["pawn_id"])):
-		return
-	var pawn: PlayerPawn = state.get_pawn(int(data["pawn_id"]))
-	var owner_id: int = pawn.owner_id if pawn != null else manager.current_player_id()
-	_log_line("[자판기] P%d: %s! %s" % [owner_id, L10n.t(VendingDrinks.name_of(drink)), L10n.t(VendingDrinks.text_of(drink))], Color("ff8f7a"))
-	if pawn == null or not _fx_on():
-		return
-	var tile: int = pawn.current_tile_idx
-	_enqueue_late(func() -> void: await _play_vending_pull(tile, drink))
 
 
 ## 자판기 뽑기 연출 한 번 (약 2.5초): 일기토 룰렛 창과 같은 크기(560x360)의 창이 화면 가운데에 떠서, 자판기에서 캔이 툭 떨어지고
@@ -4481,6 +4540,41 @@ func _update_time_pressure(delta: float) -> void:
 		_pressure_second = int(ceilf(left))
 		Sfx.play(&"timer_tick")
 	_pressure_left = left
+	_refresh_timeout_notice(visible_timer and waiting_on_me and not manager.is_game_over, left)
+
+
+## UX-07: 다단계 도구(러시안·해적·악어 룰렛, 블랙잭, 야추, 홀덤, 탄산 흔들기)를 쓰는 중 남은 시간이 3초 안이면
+## 굴리기 버튼 위에 [시간 초과 시 현재 N칸 확정] 한 줄을 띄운다 (시간이 다 되면 엔진이 cash_out으로 그 값을 확정한다).
+const TIMEOUT_NOTICE_SECONDS: float = 3.0
+
+
+func _refresh_timeout_notice(timer_shown: bool, left: float) -> void:
+	var notice: Label = get_node_or_null("TimeoutNotice") as Label
+	var steps: int = -1
+	if timer_shown and left > 0.0 and left <= TIMEOUT_NOTICE_SECONDS and manager.current_state == TurnManager.State.PHASE_ROLL_WAIT:
+		var tool: BaseJudgmentTool = state.tools.get(manager.current_player_id())
+		steps = tool.pending_steps() if tool != null and tool.has_pending_state() else -1
+	if steps < 0:
+		if notice != null:
+			notice.visible = false
+		return
+	if notice == null:
+		notice = Label.new()
+		notice.name = "TimeoutNotice"
+		notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		notice.z_index = 40
+		notice.add_theme_font_size_override("font_size", MobileSupport.text_px(14))
+		notice.add_theme_color_override("font_color", Color("7a3d00"))
+		notice.add_theme_stylebox_override("normal", _style(Color("fff4dc"), Color("ff922b"), 2, 10, 8, 3))
+		add_child(notice)
+	var text: String = L10n.tf("시간 초과 시 현재 %d칸 확정", [steps])
+	if notice.text != text or not notice.visible:
+		notice.text = text
+		notice.visible = true
+		notice.reset_size()
+		var anchor: Vector2 = _roll_button.position + Vector2(_roll_button.size.x * 0.5, 0.0)
+		var view: Vector2 = get_viewport_rect().size
+		notice.position = Vector2(clampf(anchor.x - notice.size.x * 0.5, 8.0, view.x - notice.size.x - 8.0), maxf(anchor.y - POWER_GAUGE_SIZE.y - POWER_GAUGE_GAP * 2.0 - notice.size.y, 8.0))
 
 
 func _phase_text() -> String:
@@ -5038,6 +5132,22 @@ func _check_round_banner() -> void:
 
 
 ## 굴림 눈금이 늘어난 이유를 원인별로 한 줄로: "슈파볼트 탑승 +1 · 코너·상점·물약 버프 +2 · 카드 +4". (이유가 안 맞으면 "가속 보너스")
+## 가속 보너스의 내역을 [이름, 칸] 목록으로 (UX-01 합산 식). 내역이 없으면 [가속 보너스, 차이] 하나.
+static func _roll_boost_terms(data: Dictionary) -> Array:
+	var terms: Array = []
+	for pair: Array in [["gauge", "풀 파워"], ["collect", "수집품 코롯토"], ["permanent", "슈파볼트 탑승"], ["corner", "도착 칸 버프"], ["bonus", "카드 보너스"]]:
+		var amount: int = int(data.get(pair[0], 0))
+		if amount != 0:
+			terms.append([pair[1], amount])
+	var listed: int = 0
+	for term: Array in terms:
+		listed += int(term[1])
+	var gap: int = int(data["to"]) - int(data["from"]) - listed  # 0칸 바닥 등으로 합이 어긋나면 그 차이도 한 줄로
+	if gap != 0:
+		terms.append(["가속 보너스", gap])
+	return terms
+
+
 func _roll_boost_reason(data: Dictionary) -> String:
 	var parts: Array[String] = []
 	var permanent: int = int(data.get("permanent", 0))
@@ -5101,7 +5211,7 @@ func _check_turn_banner() -> void:
 	var who: String = tr_ui("turn.stamp_mine") if mine else tr_ui("turn.stamp_other", [_player_name(player_id)])
 	if _fx_on():
 		Sfx.play(&"turn_start")
-	_announce("턴", who, "", PLAYER_COLORS[player_id], null, TURBO_TURN_BANNER_SECONDS if _turbo_turn() else TURN_BANNER_SECONDS, true, {"key": "turn_mine" if mine else "turn_other"})
+	_announce("턴", who, "", PLAYER_COLORS[player_id], null, TURBO_TURN_BANNER_SECONDS if _turbo_turn() else TURN_BANNER_SECONDS, true, {"key": "turn_mine" if mine else "turn_other", "ribbon": true})
 
 
 ## 프로필에 보여 줄 이름: AI 대전에서는 내 닉네임과 "컴퓨터 n", 4P 수동 조작에서는 "플레이어 n".
@@ -5142,13 +5252,21 @@ func _refresh_hand_pips(player_id: int) -> void:
 			pip.create_tween().tween_property(pip, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+## UX-08: 온라인에서 나가 컴퓨터가 이어받은 자리의 프로필 이름 ([AI 대타] 배지를 앞에 붙인다).
+static func profile_sub_name(name: String) -> String:
+	return "%s %s" % [L10n.t("[AI 대타]"), name]
+
+
 func _refresh_players() -> void:
 	for player_id: int in _player_ids:
 		var card: Dictionary = _profiles[player_id]
 		(card["panel"] as Control).visible = player_id != local_player_id  # 내 프로필(우측 하단 큰 카드)은 없앴다: 기물 독(중앙 하단)·손패(우측 하단)·[내 증강](로그 머리)이 맡는다
 		var color: Color = PLAYER_COLORS[player_id]
 		var rank: int = state.rankings.find(player_id) + 1
-		(card["name"] as Label).text = ("%s%d위 · %s" % ["★ " if rank == 1 else "", rank, _player_name(player_id)]) if rank > 0 else _player_name(player_id)
+		var shown_name: String = _player_name(player_id)
+		if net != null and net.is_taken_over(player_id):
+			shown_name = profile_sub_name(str(net.names.get(player_id, "플레이어 %d" % player_id)))  # UX-08: 나간 사람 자리를 컴퓨터가 대신 둔다
+		(card["name"] as Label).text = ("%s%d위 · %s" % ["★ " if rank == 1 else "", rank, shown_name]) if rank > 0 else shown_name
 		_refresh_hand_pips(player_id)
 		_fit_name_font.call_deferred(card["name"] as Label)  # 칩·[증강] 버튼이 이름 칸을 좁히면 글자를 줄여 맞춘다
 		_refresh_pawn_slots(player_id)
@@ -5156,14 +5274,14 @@ func _refresh_players() -> void:
 		# 현재 턴을 강조하되 순위가 확정된 프로필은 도장 테두리 색을 읽을 수 있게 밝기를 남긴다.
 		var is_turn: bool = player_id == _shown_turn_player() and not manager.is_game_over
 		var game_over: bool = manager.is_game_over
-		var margin: int = 8
 		var lit_key: String = "%s:%s" % [is_turn, game_over]
 		if str(panel.get_meta("lit_key", "")) != lit_key:  # 바뀌었을 때만 다시 칠한다 (매 갱신마다 스타일·트윈을 새로 만들지 않게)
 			panel.set_meta("lit_key", lit_key)
+			# HUD-01: 크림 카드. 차례인 사람은 굵은 금테 + 그림자, 아니면 플레이어 색 얇은 테 (여백은 굵은 테 두께 4로 통일)
 			if is_turn:
-				panel.add_theme_stylebox_override("panel", _style(Color("273049"), Color("fff3bf"), 4, 14, 26, margin))
+				panel.add_theme_stylebox_override("panel", _style(Color("fbf4df"), Color("f0ae26"), 4, 14, 18, 4))
 			else:
-				panel.add_theme_stylebox_override("panel", _style(COLOR_PANEL, color.darkened(0.35), 2, 14, 4, margin))
+				panel.add_theme_stylebox_override("panel", _style(Color("fbf4df"), color.darkened(0.15), 2, 14, 4, 4))  # 여백은 차례 여부와 같게: 차례가 바뀌어도 카드 크기가 그대로
 		var profile_light := PROFILE_RANKED if rank > 0 else PROFILE_DIM
 		if is_turn or game_over:
 			profile_light = PROFILE_LIT
@@ -5186,14 +5304,9 @@ func _on_utility_picked(player_id: int, augment_id: StringName) -> void:
 		if entry.get("kind", "") == "reload":  # 리로딩 (1.4.0 M6): "리로딩! N장 교체!"
 			text = L10n.tf("리로딩! %d장 교체!", [int(entry["count"])])
 			Sfx.play(&"card_impact", -6.0)
-		if entry.get("kind", "") == "mobilize":  # 총동원령 (1.4.0 M6): 출격한 말 둘레에 청록 보호막 링
-			_refresh_pawns()
-			for id: Variant in entry["pawns"]:
-				_refresh_pawn_protection(int(id))
-				var launched: PlayerPawn = state.get_pawn(int(id))
-				if launched != null and launched.has_left_start and _fx_on():
-					_impact_ring(_tile_center(launched.current_tile_idx), Color("38d9a9"), 44.0)
-			Sfx.play(&"good", -5.0)
+		if entry.get("kind", "") == "mobilize":  # 총동원령 (1.4.0 M6): [① 총동원령! 콜아웃] → [② 출격 워프] → [③ 출격한 말 둘레에 청록 보호막 링]
+			_mobilize_sequence(player_id, augment_id, text, entry["pawns"])
+			return
 		if entry.has("tile"):
 			at = layer + _tile_center(int(entry["tile"])) + Vector2(0, -40)
 		elif entry.has("pawn_id"):
@@ -5204,6 +5317,39 @@ func _on_utility_picked(player_id: int, augment_id: StringName) -> void:
 	_refresh_status_stamps(player_id)
 	if text != "" and _fx_on():
 		_floating_badge(at, text, AugmentRegistry.get_def(augment_id).display_color(), 26)
+
+
+## 총동원령 (HANDOFF-058 · UX-04 원인 선행): 출격 워프는 엔진이 증강을 적용할 때 이미 이 고르기 몫으로 미뤄 세웠다 (_draft_deferred).
+## 콜아웃을 그 워프들 앞에 끼워 넣고, 보호막 링은 워프 뒤에 둔다. 드래프트 밖(시험)이면 같은 순서로 바로 큐에 세운다.
+func _mobilize_sequence(player_id: int, augment_id: StringName, text: String, pawn_ids: Array) -> void:
+	var color: Color = AugmentRegistry.get_def(augment_id).display_color()
+	var callout: Callable = func() -> void:
+		_refresh_status_stamps(player_id)
+		if text != "" and _fx_on():
+			await _await_tween(_floating_badge(_board_center(), text, color, 26))
+	var rings: Callable = func() -> void:
+		for id: Variant in pawn_ids:
+			_refresh_pawn_protection(int(id))
+			var launched: PlayerPawn = state.get_pawn(int(id))
+			if launched != null and launched.has_left_start and _fx_on():
+				_impact_ring(_pawn_layer.position + _tile_center(launched.current_tile_idx), Color("38d9a9"), 44.0)
+		Sfx.play(&"good", -5.0)
+	_refresh_tiles()
+	if not _fx_on():
+		callout.call()
+		rings.call()
+		return
+	if _draft_in_progress():
+		var first: int = _draft_deferred.size()
+		for index: int in _draft_deferred.size():
+			if int(_draft_deferred[index].get("pick", -1)) == _pick_serial:
+				first = index
+				break
+		_draft_deferred.insert(first, {"step": callout, "pawn": -1, "pick": _pick_serial})
+		_draft_deferred.append({"step": rings, "pawn": -1, "pick": _pick_serial})
+		return
+	enqueue_step(callout)
+	enqueue_step(rings)
 
 
 ## 알고리즘 밴·UDO 스킵을 맞은 플레이어는 자기가 당했는지 알 수 있도록 프로필 그림 위에 도장이 찍힌다.
@@ -5494,11 +5640,11 @@ func _paint_pawn_slot(parts: Dictionary, pawn: PlayerPawn, color: Color) -> void
 		status.text = "출전"
 		panel.modulate = Color.WHITE
 	else:
-		panel.add_theme_stylebox_override("panel", _style(Color("2a2d36"), Color("454a57"), 1, 8, 0, 1))
-		letter.add_theme_color_override("font_color", Color("adb5bd"))
-		status.add_theme_color_override("font_color", Color("868e96"))
+		panel.add_theme_stylebox_override("panel", _style(Color("efe3c4"), Color("cdb68a"), 1, 8, 0, 1))  # HUD-01: 연베이지 말 칸
+		letter.add_theme_color_override("font_color", Color("8a7550"))
+		status.add_theme_color_override("font_color", Color("8a7550"))
 		status.text = "대기"
-		panel.modulate = Color.WHITE if pawn.revenge_boost else Color(1, 1, 1, 0.6)
+		panel.modulate = Color.WHITE if pawn.revenge_boost else Color(1, 1, 1, 0.75)
 	var revenge_on: bool = pawn.revenge_boost and not pawn.has_left_start and not pawn.is_finished
 	_paint_revenge_glow(panel, revenge_on, _revenge_steps(pawn) if revenge_on else 0, true)
 	_paint_finish_star(panel, pawn.is_finished)
@@ -5645,7 +5791,7 @@ func _refresh_laws() -> void:
 			_law_labels[slot].add_theme_color_override("font_color", Color("c92a2a") if danger else UiSkin.INK)
 			_law_descs[slot].text = law.description
 			_law_slots[slot].tooltip_text = ""
-			# 내 달성도 배지: 조건을 다 채웠으면 [★ 턴 종료 시 달성!] (차례가 끝나면 바로 졸업)
+			# 내 달성도 배지: 조건을 다 채웠으면 [차례 끝 달성 예정!] (차례가 끝나면 바로 졸업)
 			var mine_done: bool = false
 			if law is VictoryLaw and slot < _law_progress.size():
 				var victory: VictoryLaw = law as VictoryLaw
@@ -5660,7 +5806,14 @@ func _refresh_laws() -> void:
 				mine_done = viewer != -1 and value >= victory.goal() and not state.is_graduated(viewer)
 				_law_progress[slot].add_theme_color_override("font_color", Color("ffd43b") if mine_done else Color("fff3bf"))
 			var reach: bool = law is VictoryLaw and state.player_ids.any(func(player_id: int) -> bool: return SpecialVictory.is_reach(state, law as VictoryLaw, player_id))
-			_set_law_near(slot, 2 if mine_done else (3 if reach else (1 if danger else 0)))
+			# UX-05: 보드연성진은 경보가 울린 뒤 다음 내 차례 끝까지 버텨야 한다 → 경보 중(또는 경보를 울릴 차례)이면 [유지!] 배지
+			var hold: bool = false
+			if law.law_id == SpecialVictory.SIEGE_LAW and _law_view_player() != -1:
+				var holder: int = _law_view_player()
+				var armed: bool = SpecialVictory.siege_armed(state, holder)
+				if (armed or mine_done) and not (armed and mine_done and manager.current_player_id() == holder):
+					hold = true
+			_set_law_near(slot, 4 if hold else (2 if mine_done else (3 if reach else (1 if danger else 0))))
 		else:
 			if slot < _law_progress.size():
 				_law_progress[slot].visible = false
@@ -5708,7 +5861,8 @@ func _law_view_player() -> int:
 
 
 ## 법전 슬롯 배지: 1 = 누군가 한 걸음 남음 → 빨간 [달성 임박!] + 노랑↔빨강 깜빡임,
-## 2 = 내가 조건을 다 채움 → 금색 [★ 턴 종료 시 달성!] + 슬롯 전체가 황금빛으로 반짝임. 0 = 없음.
+## 2 = 내가 조건을 다 채움 → 금색 [차례 끝 달성 예정!] + 슬롯 전체가 황금빛으로 반짝임. 3 = 리치(1걸음).
+## 4 = 보드연성진 경보 중 → 금색 [다음 내 차례 끝까지 유지!] (UX-05). 0 = 없음.
 func _set_law_near(slot: int, mode: int) -> void:
 	if slot >= _law_near.size():
 		return
@@ -5718,10 +5872,10 @@ func _set_law_near(slot: int, mode: int) -> void:
 		return
 	_law_badge_state[slot] = mode
 	badge.visible = mode != 0
-	badge.text = "[★ 턴 종료 시 달성!]" if mode == 2 else ("[비상! 1걸음]" if mode == 3 else "[달성 임박!]")
+	badge.text = str({2: "[차례 끝 달성 예정!]", 3: "[비상! 1걸음]", 4: "[다음 내 차례 끝까지 유지!]"}.get(mode, "[달성 임박!]"))  # UX-05
 	var box: StyleBoxFlat = badge.get_theme_stylebox("normal") as StyleBoxFlat
 	if box != null:
-		box.bg_color = Color("e8a400") if mode == 2 else Color("e03131")
+		box.bg_color = Color("e8a400") if mode == 2 or mode == 4 else Color("e03131")
 	var old: Tween = _law_near_tweens[slot]
 	if old != null and old.is_valid():
 		old.kill()
@@ -5741,7 +5895,7 @@ func _set_law_near(slot: int, mode: int) -> void:
 		pulse.tween_property(panel, "self_modulate", Color(1.6, 1.35, 0.4), 0.16)
 		pulse.parallel().tween_property(badge, "modulate", Color.WHITE, 0.16)
 		pulse.parallel().tween_property(panel, "scale", Vector2.ONE, 0.16)
-	elif mode == 2:
+	elif mode == 2 or mode == 4:
 		pulse.tween_property(panel, "self_modulate", Color(1.45, 1.3, 0.55), 0.35).set_trans(Tween.TRANS_SINE)
 		pulse.parallel().tween_property(badge, "modulate", Color(1.3, 1.2, 0.8), 0.35)
 		pulse.tween_property(panel, "self_modulate", Color(1.1, 1.05, 0.85), 0.35).set_trans(Tween.TRANS_SINE)
@@ -6053,6 +6207,7 @@ func _refresh_hands() -> void:
 	_hand_prev_count = hand.size()
 	_refresh_hand_stack(player_id)
 	_apply_hand_layout()
+	_refresh_shared_hand_notice(hand.size())
 	if hand.is_empty():
 		return
 	var count: int = hand.size()
@@ -6071,6 +6226,41 @@ func _refresh_hands() -> void:
 		card_view.set_meta("home_y", home_y)
 		card_view.set_meta("home_rot", home_rot)
 		_dock.add_child(card_view)
+
+
+## UX-06: 전원 공용 손패(SUPER_20) 동안 손패 위에 한 줄 안내를 계속 띄운다 (끝나는 라운드 + 방해령 법전 판정 보류).
+func _refresh_shared_hand_notice(count: int) -> void:
+	var notice: Label = get_node_or_null("SharedHandNotice") as Label
+	if not SharedHand.active(state):
+		if notice != null:
+			notice.visible = false
+		return
+	if notice == null:
+		notice = Label.new()
+		notice.name = "SharedHandNotice"
+		notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		notice.z_index = 24
+		notice.add_theme_font_size_override("font_size", MobileSupport.text_px(12))
+		notice.add_theme_color_override("font_color", UiSkin.INK)
+		notice.add_theme_stylebox_override("normal", _style(Color("fbf4df"), Color("e8a400"), 2, 10, 8, 3))
+		add_child(notice)
+	var text: String = L10n.tf("공용 손패 %d/%d장 · %d라운드 증강전까지 모두가 함께 써요", [count, SharedHand.POOL_LIMIT, SharedHand.until_round(state)])
+	if state.rulebook.active_laws_queue.any(func(law: LawResource) -> bool: return law.law_id == SpecialVictory.HURRICANE_LAW):
+		text += " · " + L10n.t("방해령 허리케인 포스 판정 보류")
+	notice.text = text
+	notice.visible = true
+	var view: Vector2 = get_viewport_rect().size
+	# 좁은 화면: 기물 독 오른쪽 끝부터 화면 끝까지만 쓰고 넘치면 두 줄로 접는다
+	var room: float = maxf(view.x - (_pawn_bar.position.x + _pawn_bar.size.x) - 16.0, 220.0) if _pawn_bar != null else view.x - 16.0
+	notice.autowrap_mode = TextServer.AUTOWRAP_OFF
+	notice.custom_minimum_size = Vector2.ZERO
+	notice.reset_size()
+	if notice.size.x > room:
+		notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		notice.custom_minimum_size = Vector2(room, 0.0)
+		notice.size = Vector2(room, 0.0)
+		notice.reset_size()
+	notice.position = Vector2(clampf(_hand_stack.position.x + _hand_stack.size.x - notice.size.x, 8.0, view.x - notice.size.x - 8.0), _hand_stack.position.y - notice.size.y - 4.0)
 
 
 ## 접힌 손패(우측 하단 일렬 미니 카드)를 다시 그린다.
@@ -6426,7 +6616,9 @@ func _build_reaction_popup(holder: int, key: String) -> void:
 		var column := VBoxContainer.new()
 		column.add_theme_constant_override("separation", 6)
 		column.add_child(_make_card_preview(StringName(card_id), false))  # 방어 카드를 고르는 창은 효과 글이 필요하다
-		var use := _make_button("발동!", _on_reaction_use.bind(holder, StringName(card_id)), 16, Color("3b5bdb"), 10)
+		# UX-02: [계획대로]는 막는 카드가 아니라 그대로 맞고 카드를 받는 카드라 [발동!] 대신 무엇이 일어나는지 적는다
+		var use_text: String = "맞고 3장 받기" if StringName(card_id) == &"CNT_16" else "발동!"
+		var use := _make_button(use_text, _on_reaction_use.bind(holder, StringName(card_id)), 16, Color("3b5bdb"), 10)
 		use.name = "Use_%s" % card_id
 		use.custom_minimum_size = Vector2(130, 40)
 		column.add_child(use)
@@ -7279,7 +7471,7 @@ func _build_pawn_dock() -> void:
 	_pawn_bar.position = Vector2(518, 606)  # 2026-11 배치 개편: 내 프로필을 없애고 기물 조작을 중앙 하단으로
 	_pawn_bar.size = Vector2(330, 156)
 	_pawn_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pawn_bar.add_theme_stylebox_override("panel", _style(Color("131826"), COLOR_PANEL_EDGE, 2, 12, 8, 0))
+	_pawn_bar.add_theme_stylebox_override("panel", _style(Color("fbf4df"), Color("a88660"), 3, 14, 8, 0))  # HUD-01 (2026-12): 크림 나무 쟁반
 	add_child(_pawn_bar)
 	_dock_agitation_mark = AGITATION_MARK.new()
 	_dock_agitation_mark.position = Vector2(_pawn_bar.size.x - 12.0, -5.0)
@@ -7722,41 +7914,77 @@ func _pawn_move_plan(pawn: PlayerPawn) -> Dictionary:
 	# 실제 이동과 같은 계산(포 넘기 +3, 퀸 +2 등 기물 능력 포함)으로 예상 경로를 구한다.
 	var report := MoveReport.new()
 	var path: Array[int] = MoveExecutor.plan_path(state, pawn, ctx, report)
-	return {"path": path, "report": report, "base": maxi(ctx.dice_value, 0)}
+	var plan: Dictionary = {"path": path, "report": report, "base": maxi(ctx.dice_value, 0)}
+	# UX-03: 모두에게 보이는 강제 정지 칸(땅 정령·공개된 남의 전기자석파)을 지나가는 길이면 그 칸에서 끊고 [정지!]를 단다.
+	var stop: Dictionary = public_forced_stop(state, pawn, path)
+	if not stop.is_empty():
+		plan["path"] = path.slice(0, int(stop["index"]) + 1)
+		plan["stop"] = stop["reason"]
+	return plan
+
+
+## UX-03: 굴림 이동 경로(path)에서 처음 만나는 [공개된] 강제 정지 칸. 숨긴 함정은 비밀이라 세지 않는다.
+## 반환 {"index": 경로 안 위치, "reason": &"earth"|&"magnet"} (없으면 빈 사전). 도착 칸은 어차피 멈추므로 보지 않는다.
+static func public_forced_stop(state: GameState, pawn: PlayerPawn, path: Array[int]) -> Dictionary:
+	if pawn == null or state.movement_direction() <= 0:
+		return {}
+	for index: int in path.size() - 1:
+		var tile_index: int = path[index]
+		var tile: TileNode = state.board.get_tile(tile_index)
+		if tile == null:
+			continue
+		if tile.tile_type == TileNode.TileType.SPIRIT and MountainSpirits.at(state, tile_index) == MountainSpirits.EARTH:
+			return {"index": index, "reason": &"earth"}
+		if pawn.is_trap_immune() or pawn.sub_type() == GameEnums.PawnSubType.ODD_MELON or _trap_guarded(state, pawn):
+			continue
+		for attachment: TileAttachment in tile.attachments:
+			if attachment.attachment_id == TrapMagnet.ID and not attachment.is_hidden_trap and attachment.owner_id != pawn.owner_id:
+				return {"index": index, "reason": &"magnet"}
+	return {}
 
 
 ## 이동 거리 계산식 한 문장: [기본 5 + 리벤지 부스터 4 + 흑돌 홀수 1 = 총 10칸 이동 (도착 12번 칸)].
 ## notes는 MoveReport.ability_notes ("복수 부스터 +4칸", "흑돌 홀수 +1칸", "점프 부스트! (+2칸)" ...). +N칸이 붙은 줄만 더하는 값으로 센다.
 ## total_cap: 실제 경로가 계산보다 짧으면(결승선 등) 그 칸수를 총합으로 보여 준다 (0이면 제한 없음). dest: 도착 칸 번호 (음수면 생략).
-static func move_breakdown_text(base: int, notes: Array, total_cap: int = 0, dest: int = -1, icons: bool = false) -> String:
-	var matcher: RegEx = RegEx.create_from_string("^(.*?)\\s*\\(?\\+(\\d+)\\D*$")
+static func move_breakdown_text(base: int, notes: Array, total_cap: int = 0, dest: int = -1, icons: bool = false, roll_terms: Array = [], fixed_total: int = -1) -> String:
+	# UX-01: [+N칸]뿐 아니라 [-N칸](푸딩 숙성 등)도 센다. roll_terms는 굴림 보정 [[이름, 칸(부호)]] (템포 업·메죵·대출 …).
+	var matcher: RegEx = RegEx.create_from_string("^(.*?)\\s*\\(?([+-])(\\d+)\\D*$")
 	var parts: Array[String] = [("{e:dice} " if icons else "") + "%s %d" % [L10n.t("기본"), base]]
 	var total: int = base
+	var terms: Array = []
+	for term: Variant in roll_terms:
+		terms.append([str(term[0]), int(term[1])])
 	for note: Variant in notes:
 		var found: RegExMatch = matcher.search(str(note).strip_edges())
 		if found == null:
 			continue
-		var amount: int = int(found.get_string(2))
-		if amount <= 0:
-			continue
+		var amount: int = int(found.get_string(3)) * (-1 if found.get_string(2) == "-" else 1)
 		var label: String = found.get_string(1).strip_edges().trim_suffix("!").strip_edges()
 		if label == "복수 부스터":
 			label = "리벤지 부스터"
-		if label == "":
+		if label == "" or amount == 0:
 			continue
+		terms.append([label, amount])
+	var first: bool = true
+	for term: Array in terms:
+		var label: String = str(term[0])
+		var amount: int = int(term[1])
 		var mark: String = ""
 		if icons:  # 이모지는 글꼴이 아니라 그림으로 (EmojiText): 리벤지는 불꽃, 흑돌은 검은 동그라미
 			mark = "{e:fire} " if label.begins_with("리벤지") else ("{e:black} " if label.begins_with("흑돌") else "")
-		parts.append("%s%s %d" % [mark, L10n.t(label), amount])
+		parts.append("%s %s%s %d" % ["-" if amount < 0 else "+", mark, L10n.t(label), absi(amount)])
 		total += amount
+		first = false
+	if fixed_total >= 0:
+		total = fixed_total
 	if total_cap > 0:
 		total = mini(total, total_cap)
 	var tail: String = L10n.t("총 %d칸 이동") % total
 	if dest >= 0:
 		tail += " (%s)" % (L10n.t("도착 %d번 칸") % dest)
-	if parts.size() == 1:
+	if first:
 		return tail
-	return "%s = %s" % [" + ".join(PackedStringArray(parts)), tail]
+	return "%s = %s" % [" ".join(PackedStringArray(parts)), tail]
 
 
 ## 선택 결과 예고: {"text": 카드에 적을 짧은 한마디(처치!·완주! 등, 평범한 이동은 빈 문자열), "good": 초록 테두리로 강조할 좋은 결과}.
@@ -8904,13 +9132,20 @@ func _on_spawn_npc_pressed(behavior: GameEnums.NpcBehavior, tile: int) -> void:
 	state.spawn_npc(tile, behavior, manager.current_player_id(), display_id)
 
 
+## UX-06: 지금 쓸 수 없는 카드·필살기를 눌렀다 → 로그만 남기지 않고 가운데에 한 줄 사유를 띄운다 (눌러도 반응이 없는 것처럼 보이지 않게).
+func _refuse_card(reason: String) -> void:
+	_log_line(reason, Color("868e96"))
+	_show_center_banner(reason, Color("ff8787"))
+	Sfx.play(&"bad", -6.0)
+
+
 func _on_card_pressed(player_id: int, card_id: StringName) -> void:
 	var card: BaseCard = CardRegistry.get_card(card_id)
 	if card is CardCounter:
 		if manager.counter_pending() and int(manager.pending_counter()["victim"]) == player_id and card.could_play(state, player_id):
 			_on_reaction_use(player_id, card_id)
 		else:
-			_log_line("[%s] 방어 카드는 공격을 받았을 때 뜨는 방어 팝업에서 씁니다." % card.display_name, Color("868e96"))
+			_refuse_card("[%s] 방어 카드는 공격을 받았을 때 뜨는 방어 팝업에서 씁니다." % card.display_name)
 		return
 	var blocked: String = _card_block_reason(player_id, card)
 	if blocked != "":
@@ -8936,7 +9171,7 @@ func _on_card_pressed(player_id: int, card_id: StringName) -> void:
 			_begin_snipe_pick(player_id, card_id)
 		&"ACT_09", &"ACT_09A", &"ACT_09B", &"ACT_09C", &"ACT_09D", &"ACT_09E", &"ACT_09F", &"ACT_09G":
 			if DuelRules.targets(state, player_id).is_empty():
-				_log_line("[%s] 보드 위에 나와 있는 상대 말이 없습니다." % card.display_name, Color("868e96"))
+				_refuse_card("[%s] 보드 위에 나와 있는 상대 말이 없습니다." % card.display_name)
 				return
 			var duel_target: int = _duel_drop_target
 			_duel_drop_target = -1
@@ -8948,7 +9183,7 @@ func _on_card_pressed(player_id: int, card_id: StringName) -> void:
 				var target: int = int(choice["target_player"])
 				options.append({"label": "%s - %s (%d%s)" % [_player_name(target), law.law_name, law.progress(state, target), law.unit()], "value": choice})
 			if options.is_empty():
-				_log_line("초기화할 특수 승리 기록이 없습니다.", Color("868e96"))
+				_refuse_card("초기화할 특수 승리 기록이 없습니다.")
 				return
 			_show_choice("이의 있음! 누구의 어떤 기록을 0으로 되돌릴까요?", options, _play_card_with_dict.bind(player_id, card_id))
 		&"ACT_07":
@@ -8958,7 +9193,7 @@ func _on_card_pressed(player_id: int, card_id: StringName) -> void:
 					var tiles: Array[int] = TowerCommand.side_tiles(side)
 					sides.append({"label": "%d번 변 (%d~%d번 칸)" % [side + 1, tiles[0], tiles[-1]], "value": side})
 			if sides.is_empty():
-				_log_line("무너뜨릴 설치물이 보드에 없습니다.", Color("868e96"))
+				_refuse_card("무너뜨릴 설치물이 보드에 없습니다.")
 				return
 			_show_choice("무너지는 탑! 설치물을 무너뜨릴 변을 고르세요", sides, _play_card_with.bind(player_id, card_id, "side"))
 		&"ACT_11":
@@ -9007,7 +9242,7 @@ func _on_card_pressed(player_id: int, card_id: StringName) -> void:
 			for target: int in CardRollback.targets(state, player_id):
 				victims.append({"label": "%s (%d장)" % [_player_name(target), (state.hands[target] as Array).size()], "portrait": _choice_portrait(target), "value": target})
 			if victims.is_empty():
-				_log_line("[%s] 손패가 있는 상대가 없습니다." % card.display_name, Color("868e96"))
+				_refuse_card("[%s] 손패가 있는 상대가 없습니다." % card.display_name)
 				return
 			_show_choice("[%s] 손패를 볼 상대를 고르세요" % card.display_name, victims, _on_rollback_target_picked.bind(player_id, card_id), 3)
 		_:
@@ -9056,7 +9291,7 @@ func _on_skill_pressed(slot: int) -> void:
 	var owner_id: int = _dock_owner()
 	var pawn: PlayerPawn = state.get_pawn(owner_id * 10 + slot + 1)
 	if pawn == null or not manager.can_use_skill(owner_id, pawn.entity_id) or _ui_busy():
-		_log_line("지금은 필살기를 쓸 수 없습니다 (내 턴 시작, 굴리기 전에만 가능).", Color("868e96"))
+		_refuse_card("지금은 필살기를 쓸 수 없습니다 (내 턴 시작, 굴리기 전에만 가능).")
 		return
 	_start_skill(pawn)
 
@@ -9067,7 +9302,7 @@ func _start_skill(pawn: PlayerPawn) -> void:
 		&"castle":
 			var partners: Array[PlayerPawn] = PawnSkills.rook_partners(state, pawn)
 			if partners.is_empty():
-				_log_line("[단독 캐슬링] 위치를 맞바꿀 아군 기물이 보드 위에 없습니다.", Color("868e96"))
+				_refuse_card("[단독 캐슬링] 위치를 맞바꿀 아군 기물이 보드 위에 없습니다.")
 				return
 			if partners.size() == 1:
 				_act(&"use_skill", {"pawn_id": pawn.entity_id, "partner": partners[0].entity_id})
@@ -9078,27 +9313,27 @@ func _start_skill(pawn: PlayerPawn) -> void:
 			_show_choice("룩과 위치를 맞바꿀 아군 기물", options, _on_rook_partner_picked.bind(pawn.entity_id))
 		&"charge":
 			if PawnSkills.chariot_path(state, pawn).is_empty():
-				_log_line("[직선 전차 저격] 돌진할 길이 없습니다.", Color("868e96"))
+				_refuse_card("[직선 전차 저격] 돌진할 길이 없습니다.")
 				return
 			_act(&"use_skill", {"pawn_id": pawn.entity_id})
 		&"warp":
 			if PawnSkills.plane_targets(pawn).is_empty():
-				_log_line("[직항 워프] 이미 반환점을 지나 직항할 곳이 없습니다.", Color("868e96"))
+				_refuse_card("[직항 워프] 이미 반환점을 지나 직항할 곳이 없습니다.")
 				return
 			_act(&"use_skill", {"pawn_id": pawn.entity_id, "tile": BoardSpec.halfway_tile})
 		&"cannon", &"fireball":
 			if PawnSkills.cannon_tile(state, pawn) == -1:
-				_log_line("[포격] 처치할 수 있는 적의 말이 보드 위에 없습니다.", Color("868e96"))
+				_refuse_card("[포격] 처치할 수 있는 적의 말이 보드 위에 없습니다.")
 				return
 			_act(&"use_skill", {"pawn_id": pawn.entity_id})
 		&"arrow_shot":
 			if PawnSkills.rear_tile(state, pawn) == -1:
-				_log_line("[애로우샷] 처치할 수 있는 적의 말이 보드 위에 없습니다.", Color("868e96"))
+				_refuse_card("[애로우샷] 처치할 수 있는 적의 말이 보드 위에 없습니다.")
 				return
 			_act(&"use_skill", {"pawn_id": pawn.entity_id})
 		&"warrior_slash":
 			if PawnSkills.slash_path(state, pawn).is_empty():
-				_log_line("[일자 베기] 앞으로 갈 칸이 없습니다.", Color("868e96"))
+				_refuse_card("[일자 베기] 앞으로 갈 칸이 없습니다.")
 				return
 			_act(&"use_skill", {"pawn_id": pawn.entity_id})
 		&"stealth":
@@ -9876,6 +10111,8 @@ func _reset_presentation() -> void:
 	_follow_up_pawns.clear()
 	_rocket_followup.clear()
 	_roll_reasons.clear()
+	_roll_formulas.clear()
+	_undefended_reasons.clear()
 	_move_bonus_notes.clear()
 	if _train_stage != null:
 		_train_stage.cancel()
@@ -9991,12 +10228,13 @@ func _take_late_steps_for(pawn_id: int) -> int:
 	return taken
 
 
-func _add_roll_reason(player_id: int, reason: String) -> void:
-	if not _fx_on():
+## 굴림 보정 한 가지: label은 이름(번역 전), amount는 그 보정으로 늘거나 준 칸 수 (from → to 차이라 최소 1칸 같은 막음도 그대로 맞다).
+func _add_roll_reason(player_id: int, label: String, amount: int) -> void:
+	if not _fx_on() or amount == 0:
 		return
 	if not _roll_reasons.has(player_id):
 		_roll_reasons[player_id] = []
-	(_roll_reasons[player_id] as Array).append(reason)
+	(_roll_reasons[player_id] as Array).append([label, amount])
 
 
 ## 눈금보다 더 가는 이유(퀸 +2칸·룩 직진 +2칸·나리 승급 등)를 말 위에 띄운 뒤 이동한다. 리벤지 부스터 이동이면 부스터 착지 뒤 [눈금 M칸 (이유)]에 붙인다.
@@ -10026,9 +10264,13 @@ func _on_passive_triggered(pawn_id: int, passive: StringName) -> void:
 		return
 	if CARD_FROM_PAWN_PASSIVES.has(passive):
 		return  # 글 대신 그 말에서 카드가 튀어나와 손패로 날아간다 (_fly_card_from_pawn)
-	enqueue_step(_play_callout.bind(pawn_id, passive), pawn_id)
 	if V140_PASSIVE_FX.has(passive):
-		_play_v140_passive_fx(pawn_id, passive)
+		# 모양 효과도 배지와 같은 단계에서: 신호 순간에 바로 터뜨리면 말이 아직 앞 칸을 뛰는 중에 엉뚱한 자리에서 먼저 터졌다 (HANDOFF-058)
+		enqueue_step(func() -> void:
+			_play_v140_passive_fx(pawn_id, passive)
+			await _play_callout(pawn_id, passive), pawn_id)
+		return
+	enqueue_step(_play_callout.bind(pawn_id, passive), pawn_id)
 
 
 ## 1.4.0 간식·미니 장난감 패시브 (V1_4 9.3·9.3-b): 배지와 함께 말 자리에서 짧은 모양 효과 [색, 소리, 모양].
@@ -10171,11 +10413,44 @@ func _enqueue_roll_summary(data: Dictionary) -> void:
 		_roll_total.erase(player)
 		var reasons: Array = _roll_reasons.get(player, [])
 		_roll_reasons.erase(player)
+		if not reasons.is_empty():
+			if not _roll_formulas.has(player) or int(((_roll_formulas[player] as Array).back() as Dictionary).get("serial", -1)) != state.turn_serial:
+				_roll_formulas[player] = []
+			(_roll_formulas[player] as Array).append({"raw": steps, "terms": reasons, "total": total, "serial": state.turn_serial})
 		if total != steps:  # 보너스가 붙었을 때만 최종 칸 수를 크게 (기본 눈금은 굴림 스테이지가 이미 보여 줬다)
 			_number_pop(_board_center() + Vector2(0, -60), "%d칸!" % total, Color("ffd43b"))  # 혼자 떠올랐다 사라진다 (이동을 붙잡지 않는다)
-			if not reasons.is_empty():  # 왜 늘었는지: 가속 보너스·템포 업·도박사의 영혼
-				_floating_badge(_board_center() + Vector2(0, -12), " · ".join(PackedStringArray(reasons)), Color("fff3bf"), 24)
+		if not reasons.is_empty():  # UX-01: 보정이 하나라도 붙으면 [기본 ± 보정 = 최종] 식 칩 (합이 0이어도 왜 그대로인지 보인다)
+			_show_roll_formula_chip(move_breakdown_text(steps, [], 0, -1, true, reasons, total))
 		await get_tree().create_timer(ROLL_SUMMARY_LEAD).timeout)
+
+
+## UX-01: 굴림 결과 합산 식 칩 (크림 바탕, 판 가운데 위). 혼자 떠올랐다 사라진다 (이동을 붙잡지 않는다).
+const ROLL_FORMULA_SECONDS: float = 2.2
+
+
+func _show_roll_formula_chip(text: String) -> void:
+	var old: Node = get_node_or_null("RollFormulaChip")
+	if old != null:
+		old.name = "RollFormulaChipOld"
+		old.queue_free()
+	var chip := PanelContainer.new()
+	chip.name = "RollFormulaChip"
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.z_index = 62
+	chip.add_theme_stylebox_override("panel", _style(Color("fbf4df"), Color("f0ae26"), 3, 14, 8, 6))
+	var row: Control = EmojiText.build(text, MobileSupport.text_px(18), Color("4a3520"), 0, Color.WHITE, 620.0)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.add_child(row)
+	chip.add_to_group(ONESHOT_FX_GROUP)
+	add_child(chip)
+	chip.reset_size()
+	chip.position = _board_center() + Vector2(-chip.size.x * 0.5, -12.0)
+	chip.modulate.a = 0.0
+	var tween := chip.create_tween()
+	tween.tween_property(chip, "modulate:a", 1.0, 0.15)
+	tween.tween_interval(ROLL_FORMULA_SECONDS)
+	tween.tween_property(chip, "modulate:a", 0.0, 0.3)
+	tween.tween_callback(chip.queue_free)
 
 
 func _process_presentation_queue() -> void:
@@ -10865,6 +11140,65 @@ func _note_defense_success(pawn_ids: Array, show_caption: bool = true) -> void:
 
 
 ## 위로 솟아올랐다 사라지는 플로팅 텍스트 배지.
+## UX-02: 밴·스킵·이의 있음은 [너프]라 공격이 아니다. 방어 카드를 쥔 상대에게 쓰면 "왜 방어 팝업이 없지?"가 되므로 프로필 위에 이유를 띄운다.
+const NERF_CARDS: Array[StringName] = [&"ACT_14", &"ACT_15", &"ACT_06"]
+
+
+func _note_nerf_target(card_id: StringName, target: int, player: int) -> void:
+	if not NERF_CARDS.has(card_id) or target < 1 or target == player or not _profiles.has(target):
+		return
+	var holds_counter: bool = false
+	for held: StringName in state.hands.get(target, []):
+		if CardRegistry.get_card(held) is CardCounter:
+			holds_counter = true
+			break
+	if not holds_counter:
+		return
+	_log_line("[방어 불가] %s: %s" % [_player_name(target), str(UNDEFENDED_TEXT[&"nerf"])], Color("ffa94d"))
+	if not _fx_on():
+		return
+	enqueue_step(func() -> void:
+		_show_undefended_tag(-1, &"nerf", _profile_center(target)))
+
+
+## UX-02: 말(또는 프로필) 위에 [방어 불가 이유] 한 줄 태그. 크림 바탕 + 주황 테두리, 1.8초 뒤 사라진다 (연출을 붙잡지 않는다).
+## UX-03: 함정 한 번을 막아 줄 보호(break_shield가 true를 낼 것)가 걸려 있나. 상태를 바꾸지 않고 읽기만 한다.
+static func _trap_guarded(state: GameState, pawn: PlayerPawn) -> bool:
+	return state.amnesia_active() or SuperStatus.pawn_protected(state, pawn) or pawn.turn_guard or pawn.ward or pawn.sugar_coat \
+			or (pawn.shield and pawn.sub_type() == GameEnums.PawnSubType.BADUK_WHITE)
+
+
+## UX-03: 미리보기 경로가 끊긴 까닭 (말 고르기 배지 끝에 붙는다).
+const FORCED_STOP_TEXT: Dictionary = {&"earth": "[정지! 땅 정령]", &"magnet": "[정지! 전기자석파]"}
+
+
+func _show_undefended_tag(pawn_id: int, reason: StringName, at: Vector2 = Vector2.INF) -> void:
+	var view: Node2D = _pawn_views.get(pawn_id)
+	if not at.is_finite():
+		if view == null:
+			return
+		at = get_global_transform().affine_inverse() * view.global_position
+	var tag := Label.new()
+	tag.name = "UndefendedTag"
+	tag.text = L10n.t(str(UNDEFENDED_TEXT.get(reason, reason)))
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.add_theme_font_size_override("font_size", MobileSupport.text_px(15))
+	tag.add_theme_color_override("font_color", Color("7a3d00"))
+	tag.add_theme_stylebox_override("normal", _style(Color("fff4dc"), Color("ff922b"), 2, 10, 6, 4))
+	tag.z_index = 64
+	tag.set_meta("reason", reason)
+	tag.add_to_group(ONESHOT_FX_GROUP)
+	add_child(tag)
+	tag.reset_size()
+	var view_size: Vector2 = get_viewport_rect().size
+	tag.position = Vector2(clampf(at.x - tag.size.x * 0.5, 8.0, view_size.x - tag.size.x - 8.0), clampf(at.y - 70.0 - tag.size.y, 8.0, view_size.y - tag.size.y - 8.0))
+	var tween := tag.create_tween()
+	tween.tween_property(tag, "position:y", tag.position.y - 10.0, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_interval(1.8)
+	tween.tween_property(tag, "modulate:a", 0.0, 0.3)
+	tween.tween_callback(tag.queue_free)
+
+
 func _floating_badge(at: Vector2, text: String, color: Color, font_size: int = 24) -> Tween:
 	var label: Label = _fx_pool.take(&"badge")
 	if label == null:
@@ -11041,6 +11375,8 @@ func _on_opening_finished() -> void:
 	if state == null or manager == null:
 		return
 	_refresh_all()
+	if ai_mode and net == null and _bot != null and _bot.difficulty == BotTemper.LAVA:
+		_show_lava_rules()  # UX-08: Lv.6 용암은 규칙이 여럿 바뀐다 → 첫 차례 전에 한 줄로
 	if GameSession.match_count() <= 1 and (ai_mode or net != null):
 		var opening_state = state
 		if _announcer != null and _announcer.active:
@@ -11054,6 +11390,37 @@ func _close_opening() -> void:
 		_opening.queue_free()
 	_opening = null
 	_intro_pending = false
+
+
+## UX-08: Lv.6 용암 판의 바뀐 규칙 한 줄 (MatchRules.for_difficulty(LAVA)와 같은 내용).
+const LAVA_RULES_TEXT: String = "Lv.6 용암: 시작 판정 도구 무작위 · 함정 비공개 · 초증강 2배 · 특수 승리 법전 등장"
+const LAVA_RULES_SECONDS: float = 4.0
+
+
+func _show_lava_rules() -> void:
+	var old: Node = get_node_or_null("LavaRulesBanner")
+	if old != null:
+		old.queue_free()
+	var banner := PanelContainer.new()
+	banner.name = "LavaRulesBanner"
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.z_index = 75
+	banner.add_theme_stylebox_override("panel", _style(Color("fbf4df"), Color("e8590c"), 3, 16, 18, 10))
+	var label := _make_label(L10n.t(LAVA_RULES_TEXT), MobileSupport.text_px(18), Color("7a2e00"))
+	banner.add_child(label)
+	banner.add_to_group(ONESHOT_FX_GROUP)
+	add_child(banner)
+	banner.reset_size()
+	var view: Vector2 = get_viewport_rect().size
+	banner.position = Vector2(clampf(view.x * 0.5 - banner.size.x * 0.5 + _off_center.x, 8.0, maxf(view.x - banner.size.x - 8.0, 8.0)), 62.0)  # 위쪽 차례 순서 칩 아래
+	if not _fx_on():
+		return
+	banner.modulate.a = 0.0
+	var tween: Tween = banner.create_tween()
+	tween.tween_property(banner, "modulate:a", 1.0, 0.25)
+	tween.tween_interval(LAVA_RULES_SECONDS)
+	tween.tween_property(banner, "modulate:a", 0.0, 0.4)
+	tween.tween_callback(banner.queue_free)
 
 
 ## 화면 위쪽 가운데에 잠깐 떴다 사라지는 안내 토스트.
@@ -11327,10 +11694,24 @@ func _begin_tile_pick(player_id: int, card_id: StringName) -> void:
 		_cancel_tile_pick()
 		return
 	var purpose: String = "함정을 설치할" if card.category == GameEnums.CardCategory.TRAP else ("순간이동할" if card_id == &"ACT_13" else "소환할")
-	_pick_banner.text = "[%s] P%d - %s 타일을 고르세요 (초록 테두리)" % [card.display_name, player_id, purpose]
+	var exclusion: String = pick_exclusion_text(card)
+	var lava_banner: Node = get_node_or_null("LavaRulesBanner")
+	if lava_banner != null:
+		lava_banner.queue_free()  # 같은 자리(위쪽 가운데)의 시작 규칙 배너는 고르기 안내에 자리를 내준다
+	_pick_banner.text = L10n.tf("[%s] P%d - %s 타일을 고르세요 (초록 테두리)", [card.display_name, player_id, L10n.t(purpose)]) + ("\n" + L10n.t(exclusion) if exclusion != "" else "")
+	_pick_banner.reset_size()
 	_pick_banner.visible = true
 	_pick_cancel.visible = true
 	_refresh_controls()
+
+
+## UX-06: 타일 고르기 안내 바 둘째 줄 - 초록 테두리가 없는 칸이 왜 빠졌는지 (BaseCard.is_legal·CardTrap.can_play와 같은 조건).
+static func pick_exclusion_text(card: BaseCard) -> String:
+	if card == null or card.category != GameEnums.CardCategory.TRAP:
+		return ""
+	if card.corner_only:
+		return "코너 칸에만 놓을 수 있어요 (이미 함정이 있는 칸 제외)"
+	return "제외: 결승선 · 빵집 · 옷장 · 부스터 발판 · 코너 · 이미 함정이 있는 칸"
 
 
 func _on_pick_cancel_pressed() -> void:
@@ -12562,7 +12943,12 @@ func _show_move_badge(path: Array[int], plan: Dictionary) -> void:
 	if old_row != null:
 		_move_badge.remove_child(old_row)
 		old_row.queue_free()
-	var row: Control = EmojiText.build(move_breakdown_text(int(plan["base"]), report.ability_notes, path.size(), path.back(), true), MobileSupport.text_px(16), Color("fff3bf"), 4, Color.BLACK, 640.0)
+	var formula: Dictionary = _roll_formula_for(manager.current_player_id(), int(plan["base"]))
+	var base: int = int(formula.get("raw", plan["base"]))
+	var text: String = move_breakdown_text(base, report.ability_notes, path.size(), path.back(), true, formula.get("terms", []))
+	if plan.has("stop"):
+		text += "  " + L10n.t(str(FORCED_STOP_TEXT.get(plan["stop"], "정지!")))  # UX-03
+	var row: Control = EmojiText.build(text, MobileSupport.text_px(16), Color("fff3bf"), 4, Color.BLACK, 640.0)
 	row.name = "MoveRow"
 	_move_badge.add_child(row)
 	_move_badge.reset_size()
@@ -12570,6 +12956,14 @@ func _show_move_badge(path: Array[int], plan: Dictionary) -> void:
 	var view: Vector2 = get_viewport_rect().size
 	_move_badge.position = Vector2(clampf(anchor.x - _move_badge.size.x * 0.5, 8.0, view.x - _move_badge.size.x - 8.0), clampf(anchor.y - _move_badge.size.y, 8.0, view.y - _move_badge.size.y - 8.0))
 	_move_badge.visible = true
+
+
+## UX-01: 대기열 눈금(value)이 된 이번 차례 굴림의 식 (없으면 빈 사전 → 미리보기는 [기본 value]만).
+func _roll_formula_for(player_id: int, value: int) -> Dictionary:
+	for formula: Dictionary in _roll_formulas.get(player_id, []):
+		if int(formula["total"]) == value and int(formula["serial"]) == state.turn_serial:  # 지난 차례의 식은 쓰지 않는다
+			return formula
+	return {}
 
 
 func _clear_highlight() -> void:
@@ -13429,7 +13823,8 @@ func _on_event(kind: StringName, data: Dictionary) -> void:
 		&"roll_boosted":
 			_roll_total[int(data["player_id"])] = int(data["to"])
 			var boost_parts: String = _roll_boost_reason(data)  # 어디서 온 보너스인지 (슈파볼트·코너·카드 등)
-			_add_roll_reason(int(data["player_id"]), boost_parts)
+			for term: Array in _roll_boost_terms(data):
+				_add_roll_reason(int(data["player_id"]), str(term[0]), int(term[1]))
 			_log_line("[가속 보너스] P%d: 눈금 %d → %d! (%s)" % [data["player_id"], data["from"], data["to"], boost_parts], Color("ffd43b"))
 			_record(int(data["player_id"]), "%s → %d칸 → 총 %d칸 전진!" % [boost_parts, data["from"], data["to"]])
 		&"tempo_up":
@@ -13513,13 +13908,13 @@ func _on_event(kind: StringName, data: Dictionary) -> void:
 				_announce("템포 업", "결승선 당김!", "", Color("ffd43b"), null, 1.6, true, {"key": "goal_shrunk", "sub": "%d번 칸부터 결승" % int(data["zone_start"])})
 		&"tempo_boosted":
 			_roll_total[int(data["player_id"])] = int(data["to"])
-			_add_roll_reason(int(data["player_id"]), "템포 업 +%d" % (int(data["to"]) - int(data["from"])))
+			_add_roll_reason(int(data["player_id"]), "템포 업", int(data["to"]) - int(data["from"]))
 			_log_line("[템포 업] P%d: 이동 %d → %d" % [data["player_id"], data["from"], data["to"]], Color("ff8787"))
 			_record(int(data["player_id"]), "템포 업 +%d → 총 %d칸 전진!" % [int(data["to"]) - int(data["from"]), int(data["to"])])
 		&"gambler_doubled":
 			_gambler_flash[int(data["player_id"])] = {"multiplier":SuperAugments.gambler_multiplier(),"from":int(data["from"]),"to":int(data["to"])}
 			_roll_total[int(data["player_id"])] = int(data["to"])
-			_add_roll_reason(int(data["player_id"]), "도박사의 영혼 x2")
+			_add_roll_reason(int(data["player_id"]), "도박사의 영혼 x2", int(data["to"]) - int(data["from"]))
 			_log_line("[도박사의 영혼] P%d: 이동 %d → %d (x2)!" % [data["player_id"], data["from"], data["to"]], Color("ffa94d"))
 			_record(int(data["player_id"]), "도박사의 영혼 x2 → %d칸 → 총 %d칸 전진!" % [data["from"], data["to"]])
 		&"move_bonus":
@@ -13552,10 +13947,6 @@ func _on_event(kind: StringName, data: Dictionary) -> void:
 			_log_move(data)
 			_start_beat(BEAT_AFTER_MOVE)
 			_bakery_feedback(data)
-			_vending_feedback(data)
-			_cauldron_feedback(data)
-			_spirit_feedback(data)
-			_swamp_feedback(data)
 			_corner_buff_feedback(data)
 			if bool(data.get("jailed", false)) and (data.get("path", []) as Array).is_empty():
 				_announce_move_failed("무인도 탈출 실패!", manager.current_player_id(), "짝수 눈금이 나와야 탈출할 수 있습니다")
@@ -13569,6 +13960,7 @@ func _on_event(kind: StringName, data: Dictionary) -> void:
 			var card: BaseCard = CardRegistry.get_card(data["card_id"])
 			var player: int = int(data["player_id"])
 			_record_card(data)
+			_note_nerf_target(StringName(data["card_id"]), int((data.get("params", {}) as Dictionary).get("target_player", -1)), player)
 			if card is CardCucumber:
 				_log_line("[카드] P%d [%s] 사용" % [player, card.display_name], Color("8ce99a"))
 				enqueue_step(_play_cucumber_eat.bind(player))
@@ -13695,10 +14087,10 @@ func _on_event(kind: StringName, data: Dictionary) -> void:
 			_refresh_hammer_panel()
 		&"roll_penalized":
 			_roll_total[int(data["player_id"])] = int(data["to"])
-			_add_roll_reason(int(data["player_id"]), "방해령 메죵 -%d" % int(data["amount"]))
+			_add_roll_reason(int(data["player_id"]), "방해령 메죵", int(data["to"]) - int(data["from"]))
 		&"loan_repaid":
 			_roll_total[int(data["player_id"])] = int(data["to"])
-			_add_roll_reason(int(data["player_id"]), "피라 대출 상환 -%d" % CardLoan.DEBT_STEPS)
+			_add_roll_reason(int(data["player_id"]), "피라 대출 상환", int(data["to"]) - int(data["from"]))
 			_log_line("[피라 대출] P%d 상환: 눈금 %d → %d (남은 상환 %d턴)" % [data["player_id"], data["from"], data["to"], data["left"]], Color("ffa94d"))
 			_record(int(data["player_id"]), "%s 상환! 눈금 %d → %d (남은 %d턴)" % [_bq("피라 대출"), int(data["from"]), int(data["to"]), int(data["left"])], "", true)
 		&"appease_offered":
@@ -13707,7 +14099,7 @@ func _on_event(kind: StringName, data: Dictionary) -> void:
 			_refresh_appease_popup()
 		&"hammer_applied":
 			_roll_total[int(data["player_id"])] = int(data["to"])
-			_add_roll_reason(int(data["player_id"]), "강화 +%d" % int(data["level"]))
+			_add_roll_reason(int(data["player_id"]), "강화 망치", int(data["to"]) - int(data["from"]))
 		&"revive_triggered":
 			var revived: int = int(data["player_id"])
 			_log_line("[다이스: 리바이브] P%d: 턴이 끝나도 한 턴 더 합니다" % revived, Color("4dabf7"))
@@ -16112,11 +16504,18 @@ func _tick_charge(delta: float) -> void:
 	_charge_value = pingpong(_charge_clock * GAUGE_SPEED, 1.0)
 	_power_bar.value = _charge_value * 100.0
 	_power_label.text = "POWER %d%%" % int(_charge_value * 100.0)
-	var fill: StyleBoxFlat = _style(Color("51cf66") if _charge_value < 0.4 else (Color("fcc419") if _charge_value < 0.75 else Color("ff6b6b")), Color("fff3bf"), 2, 7, 0, 0)
+	# UX-07 (HANDOFF-059): 빨강은 [풀 파워] 성공 구간 표시라서, 증강이 없으면 끝까지 노랑으로 둔다 (오해 방지)
+	var full_power: bool = (_power_gauge.get_node("FullPowerZone") as Control).visible
+	var hot: bool = full_power and _charge_value >= UtilityAugments.FULL_POWER_ZONE
+	var fill: StyleBoxFlat = _style(Color("51cf66") if _charge_value < 0.4 else (Color("ff6b6b") if hot else Color("fcc419")), Color("fff3bf"), 2, 7, 0, 0)
 	_power_bar.add_theme_stylebox_override("fill", fill)
 	if _stage_pinball != null and _stage_pinball.visible and not _stage_pinball.active:
 		_stage_pinball.set_pull(_charge_value)  # 발사대 스프링이 당겨진다
 	_place_power_gauge()
+
+
+const POWER_GAUGE_SIZE: Vector2 = Vector2(150, 36)
+const POWER_GAUGE_GAP: float = 8.0
 
 
 func _ensure_power_gauge() -> void:
@@ -16126,14 +16525,14 @@ func _ensure_power_gauge() -> void:
 	_power_gauge.name = "PowerGauge"
 	_power_gauge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_power_gauge.z_index = 40
-	_power_gauge.size = Vector2(150, 34)
+	_power_gauge.size = POWER_GAUGE_SIZE  # HUD-02: 바(H14)와 글자(H18)를 위아래로 나눠 겹치지 않게
 	_power_bar = ProgressBar.new()
 	_power_bar.size = Vector2(150, 14)
 	_power_bar.min_value = 0.0
 	_power_bar.max_value = 100.0
 	_power_bar.show_percentage = false
 	_power_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_power_bar.add_theme_stylebox_override("background", _style(Color("0b0e16"), Color("5c6b94"), 2, 9, 0, 0))
+	_power_bar.add_theme_stylebox_override("background", _style(Color("fbf4df"), Color("a88660"), 2, 9, 0, 0))
 	_power_gauge.add_child(_power_bar)
 	# 풀 파워 (1.3.1): 증강을 가졌으면 게이지 끝 성공 구간을 금색 테두리로 보여 준다 (글 설명 없이 노릴 자리)
 	var zone := Panel.new()
@@ -16150,25 +16549,25 @@ func _ensure_power_gauge() -> void:
 	zone.visible = false
 	_power_gauge.add_child(zone)
 	_power_label = _make_label("POWER 0%", MobileSupport.text_px(13), Color("fff3bf"))
-	_power_label.position = Vector2(0, 15)
+	_power_label.position = Vector2(0, POWER_GAUGE_SIZE.y - 18.0)
 	_power_label.size = Vector2(150, 18)
 	_power_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_power_label.add_theme_constant_override("outline_size", 5)
-	_power_label.add_theme_color_override("font_outline_color", Color("0d1018"))
+	_power_label.add_theme_color_override("font_outline_color", Color("5c3a00"))
 	_power_gauge.add_child(_power_label)
 	_power_gauge.visible = false
 	add_child(_power_gauge)
+	_power_bar.size = Vector2(150, 14)  # 기본 테마 최소 높이(글자 포함)에 늘어나 있던 크기를 트리에 넣은 뒤 다시 맞춘다
 
 
 ## 게이지를 기준 버튼 바로 위 가운데에 둔다 (버튼 위에 도구 소품이 있으면 소품 위로).
 func _place_power_gauge() -> void:
 	if _power_gauge == null or _charge_anchor == null or not is_instance_valid(_charge_anchor):
 		return
+	# HUD-02 (HANDOFF-059): 소품 위로 띄우지 않고 기준 버튼 바로 위 8px에 붙인다 (보드 위에 떠 보이던 문제)
 	var rect: Rect2 = _charge_anchor.get_global_rect()
-	if _charge_anchor == _roll_button and _rest_prop != null and _rest_prop.visible:
-		rect = _rest_prop.get_global_rect()
 	var at: Vector2 = get_global_transform().affine_inverse() * Vector2(rect.get_center().x, rect.position.y)
-	_power_gauge.position = at - Vector2(_power_gauge.size.x * 0.5, _power_gauge.size.y + 6.0)
+	_power_gauge.position = at - Vector2(_power_gauge.size.x * 0.5, _power_gauge.size.y + POWER_GAUGE_GAP)
 
 
 ## 게이지가 떠 있는가 (테스트용).

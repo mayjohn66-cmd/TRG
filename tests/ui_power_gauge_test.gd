@@ -106,6 +106,13 @@ func run() -> void:
 	check(board.power_charging(), "주사위: 굴리기 버튼을 누르고 있으면 게이지가 뜬다")
 	var gauge: Control = board.find_child("PowerGauge", true, false)
 	check(gauge != null and gauge.visible, "게이지가 화면에 보인다")
+	if gauge != null:  # HUD-02 (HANDOFF-059): 150×36, 굴리기 버튼 바로 위 8px 가운데, 바와 글자가 겹치지 않는다
+		var gauge_rect: Rect2 = gauge.get_global_rect()
+		var roll_rect: Rect2 = board._roll_button.get_global_rect()
+		check(gauge.size == Vector2(150, 36) and absf(gauge_rect.end.y + 8.0 - roll_rect.position.y) < 1.5 and absf(gauge_rect.get_center().x - roll_rect.get_center().x) < 1.5, "게이지는 굴리기 버튼 바로 위 8px 가운데 (%s / %s)" % [gauge_rect, roll_rect])
+		var bar: Control = gauge.get_child(0)
+		var label: Control = gauge.find_children("*", "Label", false, false)[0]
+		check(bar.get_global_rect().end.y <= label.get_global_rect().position.y + 0.5, "게이지 바와 POWER 글자가 위아래로 나뉜다 (%s / %s)" % [bar.get_global_rect(), label.get_global_rect()])
 	check(gauge != null and (gauge.get_node("FullPowerZone") as Control).visible, "풀 파워를 가졌으면 게이지 끝 성공 구간이 보인다")
 	var value: float = board.power_value()
 	check(value > 0.05, "누르고 있는 동안 게이지가 오른다 (%.2f)" % value)
@@ -123,6 +130,11 @@ func run() -> void:
 	await give(&"YUT")
 	board._roll_button.button_down.emit()
 	await hold(0.15)
+	if board.power_charging():  # UX-07: 풀 파워가 없으면 끝(85%+)도 빨강으로 칠하지 않는다
+		board._charge_clock = 0.95 / board.GAUGE_SPEED
+		board._tick_charge(0.0)
+		var fill: StyleBoxFlat = board._power_bar.get_theme_stylebox("fill") as StyleBoxFlat
+		check(board.power_value() > 0.9 and fill.bg_color != Color("ff6b6b"), "풀 파워가 없으면 게이지 끝도 빨강이 아니다 (%.2f, %s)" % [board.power_value(), fill.bg_color])
 	board._roll_button.button_up.emit()
 	await frames(3)
 	check(not board.power_charging() and rolls.is_empty(), "윷: 버튼 밖에서 떼면 굴리지 않고 게이지만 닫힌다")

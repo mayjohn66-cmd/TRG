@@ -668,6 +668,14 @@ jobs:
           test "${PIPESTATUS[0]}" -eq 0
           if grep -q "Lambda capture" /tmp/ui_round_sequence_test.log; then echo "freed lambda captures remain"; grep -c "Lambda capture" /tmp/ui_round_sequence_test.log; exit 1; fi
 
+      - name: Run cause-before-motion presentation order test (HANDOFF-058)
+        if: steps.validation.outputs.scope == 'full'
+        run: |
+          # 원인(자판기·가마솥·정령·총동원령) 연출이 이어지는 이동·처치보다 먼저 나와야 한다. 지워진 노드를 잡은 람다 오류도 막는다
+          godot --headless --path . -s res://tests/ui_cause_order_test.gd 2>&1 | tee /tmp/ui_cause_order_test.log
+          test "${PIPESTATUS[0]}" -eq 0
+          if grep -q "Lambda capture" /tmp/ui_cause_order_test.log; then echo "freed lambda captures remain"; grep -c "Lambda capture" /tmp/ui_cause_order_test.log; exit 1; fi
+
       - name: Run alkkagi aiming and contact presentation test
         if: steps.validation.outputs.scope == 'full'
         run: godot --headless --path . -s res://tests/ui_alkkagi_test.gd
@@ -749,6 +757,12 @@ jobs:
       - name: Run power gauge test (dice, yut, chinchiro, yacht, pinball)
         if: steps.validation.outputs.scope == 'full'
         run: godot --headless --path . -s res://tests/ui_power_gauge_test.gd
+
+      - name: Run UX guide test (roll formula, undefendable tags, law badges, pick guide, timeout notice, hidden states)
+        if: steps.validation.outputs.scope == 'full'
+        run: |
+          godot --headless --audio-driver Dummy --path . -s res://tests/ui_ux_guides_test.gd 2>&1 | tee /tmp/ux_guides.log
+          grep -q 'UI_UX_GUIDES_OK' /tmp/ux_guides.log
 
       - name: Run paired revolver preparation, quickdraw timing and flag effects test
         if: steps.validation.outputs.scope == 'full'
