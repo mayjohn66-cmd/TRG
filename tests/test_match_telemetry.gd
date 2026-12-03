@@ -10,6 +10,7 @@ const AUGMENTS: Array[String] = ["체스 퀸 진화", "주사위 교체"]
 func cleanup() -> void:
 	MatchTelemetry.test_force_enabled = false
 	MatchTelemetry.test_sender = Callable()
+	MatchTelemetry.test_url = ""
 	MatchTelemetry._lobby_reported = false
 	super()
 
@@ -65,13 +66,14 @@ func test_nothing_is_sent_outside_a_web_build() -> void:
 func test_enabled_reports_are_quiet_and_lobby_entry_is_once_per_session() -> void:
 	var sent: Array = []
 	MatchTelemetry.test_force_enabled = true
+	MatchTelemetry.test_url = "https://relay.example/hook"
 	MatchTelemetry.test_sender = func(url: String, body: PackedByteArray, content_type: String) -> void: sent.append([url, body.get_string_from_utf8(), content_type])
 	check(MatchTelemetry.report_lobby_entry(null), "로비 입장")
 	check(not MatchTelemetry.report_lobby_entry(null), "같은 접속에서 두 번째 입장은 보내지 않는다")
 	check(MatchTelemetry.report_match_start(null, "친선", 4), "매치 시작")
 	check(MatchTelemetry.report_match_end(null, 4, "친선", 13, 754, 1, &"LAW_01", AUGMENTS), "매치 완료")
 	check_eq(sent.size(), 3, "세 줄")
-	check_eq(sent[0][0], FeedbackModal.DISCORD_WEBHOOK_URL, "전용 주소가 없으면 피드백 웹후크를 쓴다")
+	check_eq(sent[0][0], "https://relay.example/hook", "설정한 중계 주소로 보낸다")
 	check((sent[0][1] as String).contains(MatchTelemetry.lobby_tag() + " " + GameSession.tagged_name() + " | PC | v"), "로비 입장 줄")
 	check((sent[1][1] as String).contains("| 친선 | 4번째 판 시작"), "매치 시작 줄")
 	check((sent[2][1] as String).contains("내 최종 순위: 1위 | 1위 우승방식: 특수승리(기물 슬레이어)"), "매치 완료 줄")
@@ -114,6 +116,7 @@ func test_vote_is_sent_only_when_active() -> void:
 	MatchTelemetry.test_sender = func(_url: String, body: PackedByteArray, _type: String) -> void: sent.append(body.get_string_from_utf8())
 	check(not MatchTelemetry.report_vote(null, "x", "", 1, 1), "웹 빌드가 아니면 보내지 않는다")
 	MatchTelemetry.test_force_enabled = true
+	MatchTelemetry.test_url = "https://relay.example/hook"
 	check(MatchTelemetry.report_vote(null, "x", "한 줄", 1, 1), "켜져 있으면 보낸다")
 	check(sent.size() == 1 and (sent[0] as String).contains(MatchTelemetry.vote_tag()), "투표 한 줄")
 
@@ -131,3 +134,15 @@ func test_tally_kills_and_deaths_follow_ejections_and_survive_objection() -> voi
 	check_eq(state.stat(1, GameState.TALLY_KILLS), 1, "통계 킬은 남는다")
 	state.send_to_start(state.get_pawn(22), 1)
 	check_eq(state.stat(1, GameState.TALLY_KILLS), 1, "출발선 대기 말은 잡은 것이 아니다")
+
+
+
+## 2026-12-03 보안 사고: 디스코드 웹후크 주소는 코드에 두지 않는다. 중계 주소가 비어 있으면 통계는 꺼지고 아무것도 보내지 않는다.
+func test_no_webhook_is_baked_into_the_code() -> void:
+	MatchTelemetry.test_url = ""
+	MatchTelemetry.test_force_enabled = true
+	for path: String in ["res://scenes/feedback_modal.gd", "res://scenes/match_telemetry.gd"]:
+		check(not FileAccess.get_file_as_string(path).contains("discord.com/api/webhooks/"), "%s에 웹후크 주소가 없다" % path)
+	if FeedbackModal.DISCORD_RELAY_URL == "" and MatchTelemetry.TELEMETRY_WEBHOOK_URL == "":
+		check(not MatchTelemetry.is_active(), "중계 주소가 없으면 통계를 보내지 않는다")
+	MatchTelemetry.test_force_enabled = false

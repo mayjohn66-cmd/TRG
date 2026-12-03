@@ -790,6 +790,9 @@ jobs:
         if: steps.validation.outputs.scope == 'full'
         run: node tests/web/cache_guard_test.mjs
 
+      - name: Run feedback relay test (no Discord webhook in code, relay blocks mentions)
+        run: node tests/web/feedback_relay_test.mjs
+
       - name: Export web build
         env:
           VALIDATION_SCOPE: ${{ steps.validation.outputs.scope }}

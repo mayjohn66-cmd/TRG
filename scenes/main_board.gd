@@ -5456,6 +5456,7 @@ func _token_in(parent: Control, pawn: PlayerPawn, color: Color, position_in_pare
 		parent.add_child(token)
 	token.position = position_in_parent
 	token.scale = Vector2.ONE * token_scale
+	token.flat_shell = true  # UI 칸: 보호막 유리가 리벤지 배지·위에 열린 창을 뚫고 그려지지 않게
 	token.configure(pawn, color)
 	return token
 
@@ -14782,14 +14783,21 @@ func _reveal_roll(data: Dictionary) -> void:
 	if bool((data["result"] as Dictionary).get("ends_turn", false)):
 		# 이동 없이 턴이 끝나는 굴림(러시안 룰렛 실탄·화투 망통): 결과 알림과 피격 반응을 충분히 보여 준 뒤에야 다음 차례로 넘어간다.
 		# 굴림 결과 띠와 실패 카드가 같은 말을 두 번 하지 않게, 결과 문구는 실패 카드 본문에만 싣는다.
-		var fail_name: String = "폭죽 깃발!" if fired else ("낙!" if roll_tool == &"YUT" else ("광대!" if roll_tool == &"DICE_TAROT" else "망통!"))
-		if roll_tool == &"DICE_OMIKUJI":
-			fail_name = "대흉!"
+		var fail_name: String = "폭죽 깃발!" if fired else str(MOVE_FAIL_NAMES.get(roll_tool, "이동 실패!"))
 		_announce_move_failed(fail_name, roller)  # 1.3.1 글 줄이기: [낙!]·[망통!] 같은 큰 글자로 충분하다 (굴림 설명은 기록에)
 		return
 	if _presenter.tossing and not instant_roll_for_test and RollPresenter.TOSS_TOOLS.has(roll_tool):
 		return  # 보드 위로 던진 주사위·윷이 바로 위에 "N칸 전진!"을 띄웠다: 같은 말을 띠로 또 하지 않는다
 	_show_center_banner(_short_roll_banner(data["result"]), Color("ff8787") if fired else Color("fff3bf"))
+
+
+## 이동 없이 턴이 끝나는 굴림의 큰 글자 (도구마다 그 도구의 실패 이름). "망통!"은 화투 전용이다 (제보: 다른 도구 실패에도 망통이 떴다).
+## 목록에 없는 도구는 "이동 실패!". 러시안 룰렛 실탄은 위에서 "폭죽 깃발!", 친치로 쇼벤·블랙잭 버스트는 따로 알린다.
+const MOVE_FAIL_NAMES: Dictionary = {
+	&"DICE_HWATU": "망통!", &"YUT": "낙!", &"DICE_TAROT": "광대!", &"DICE_OMIKUJI": "대흉!",
+	&"DICE_STOCK": "상장폐지!", &"DICE_PIRATE": "해적이다!", &"DICE_SCRATCH": "꽝!",
+	&"DICE_CROC": "콰직!", &"DICE_SODA": "펑!",  # 1.4.0
+}
 
 
 ## 굴림 결과 띠는 짧게 (1.3.1 글 줄이기): "N칸 전진!" (+ 한 번 더). 도구 이름·족보는 연출 그림과 기록에 있다.
