@@ -298,3 +298,13 @@ func test_chinchiro_log_lines_translate_fully() -> void:
 	for line: String in ["5 · 5 · 5 → 쇼벤! (낙) (0칸, 턴 종료)", "6 · 6 · 6 → ★666 아라시! 12칸", "5 · 5 · 5 → 아라시! 10칸", "4 · 5 · 6 → 시고로! 8칸", "6 · 6 · 4 → 4의 눈 4칸"]:
 		for lang: String in ["en", "ja"]:
 			check(not L10n.has_hangul(L10n.translate_text(line, lang)), "%s: %s" % [lang, L10n.translate_text(line, lang)])
+
+
+## 이동 실패 큰 글자: "망통!"은 화투 전용이다 (제보: 주식 상장폐지·해적 룰렛에도 망통이 떴다). 턴이 끝나는 도구는 저마다 이름이 있다.
+func test_move_fail_name_is_per_tool() -> void:
+	for tool_id: StringName in ToolRegistry.ZERO_OUTCOME:
+		if tool_id in [&"CHINCHIRO", &"REVOLVER", &"DICE_BLACKJACK"]:
+			continue  # 쇼벤·실탄(폭죽 깃발)·버스트는 따로 알린다
+		check(MainBoard.MOVE_FAIL_NAMES.has(tool_id), "%s 실패 이름이 있다" % tool_id)
+	for tool_id: StringName in MainBoard.MOVE_FAIL_NAMES:
+		check((MainBoard.MOVE_FAIL_NAMES[tool_id] == "망통!") == (tool_id == &"DICE_HWATU"), "%s: 망통은 화투만" % tool_id)
