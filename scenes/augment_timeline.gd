@@ -15,13 +15,16 @@ const CURRENT_SCALE := 1.32
 const TRACK_HEIGHT := 57.0
 const SLIDE_SECONDS := 0.20
 
+# HUD-01 (2026-12 크림 톤): 지난·다음 라운드는 크림 알약, 현재 라운드는 청록 알약. 판의 처음·끝 범위 밖 칸은 숨긴다.
 const COLOR_GOLD := Color("ffd951")
-const COLOR_EDGE := Color("687589")
+const COLOR_GOLD_OUTLINE := Color("8a5a00")
+const COLOR_INK := Color("5a4630")
+const COLOR_EDGE := Color("c9a56b")
 const COLOR_TEMPO := Color("ff535e")
-const COLOR_CHIP := Color("111827")
-const COLOR_CURRENT := Color("28566b")
-const COLOR_EMPTY := Color(0.06, 0.09, 0.15, 0.48)
-const COLOR_EMPTY_EDGE := Color(0.41, 0.46, 0.54, 0.48)
+const COLOR_CHIP := Color("fbf4df")
+const COLOR_CURRENT := Color("2a8c8c")
+const COLOR_EMPTY := Color(0, 0, 0, 0)
+const COLOR_EMPTY_EDGE := Color(0, 0, 0, 0)
 
 var rounds: Array[Dictionary] = []
 var caption_kind: StringName = &"none"
@@ -110,7 +113,10 @@ func _init() -> void:
 		number.size = Vector2(CHIP_WIDTH, CHIP_HEIGHT)
 		number.pivot_offset = number.size * 0.5
 		var tile := StyleBoxFlat.new()
-		tile.set_corner_radius_all(8)
+		tile.set_corner_radius_all(int(CHIP_HEIGHT * 0.5))
+		tile.shadow_color = Color(0.2, 0.12, 0.04, 0.25)
+		tile.shadow_size = 3
+		tile.shadow_offset = Vector2(0, 2)
 		number.add_theme_stylebox_override("normal", tile)
 		number.hide()
 		add_child(number)
@@ -137,9 +143,12 @@ func refresh(current: int, pending_now: bool, cap: int, animate: bool = true) ->
 		var number := _numbers[index]
 		var entry := rounds[index]
 		var available: bool = entry["available"]
-		number.show()
+		number.visible = available  # 1라운드 앞·마지막 라운드 뒤의 빈 칸은 그리지 않는다
 		number.text = "%dR" % int(entry["round"]) if available else ""
-		number.add_theme_color_override("font_color", COLOR_GOLD if entry["draft"] else Color.WHITE)
+		var on_teal: bool = entry["current"]
+		number.add_theme_color_override("font_color", COLOR_GOLD if entry["draft"] else (Color.WHITE if on_teal else COLOR_INK))
+		number.add_theme_color_override("font_outline_color", COLOR_GOLD_OUTLINE)
+		number.add_theme_constant_override("outline_size", 5 if entry["draft"] else 0)
 		var starts_tempo := available and TempoUp.is_stage_round(int(entry["round"]))
 		var tile := number.get_theme_stylebox("normal") as StyleBoxFlat
 		tile.bg_color = COLOR_CURRENT if entry["current"] else (COLOR_CHIP if available else COLOR_EMPTY)

@@ -64,8 +64,8 @@ const CELL_OFFSETS: Array[Vector2] = [Vector2(-11, -8), Vector2(11, -8), Vector2
 const CARD_SIZE: Vector2 = Vector2(80, 110)
 const PROFILE_SIZE: Vector2 = Vector2(230, 112)
 ## 현재 턴이 아닌 프로필은 이 색으로 가라앉고, 현재 턴 프로필은 환하게 밝아진다 (스포트라이트).
-const PROFILE_DIM: Color = Color(0.42, 0.42, 0.45, 0.85)
-const PROFILE_RANKED: Color = Color(0.86, 0.86, 0.88, 0.98)
+const PROFILE_DIM: Color = Color(1, 1, 1, 1)  # HUD-01: 비활성 턴에도 닉네임·말 명도를 떨어뜨리지 않는다 (테두리 강조만 낮춘다)
+const PROFILE_RANKED: Color = Color(1, 1, 1, 1)
 const PROFILE_LIT: Color = Color(1.1, 1.1, 1.1, 1.0)
 const PAWN_SLOT_SIZE: float = 38.0
 ## 좌석 앵커(네 모서리): me=나(우하단, 크게) / right=다음 순서(우상단) / top=맞은편(좌하단) / left=이전 순서(좌상단).
@@ -82,7 +82,7 @@ const SEAT_POSITIONS: Dictionary = {
 ## 내 프로필은 다른 사람보다 크다: 큰 아바타 + 기물 4칸 한 줄 + 칸마다 필살기 버튼.
 const ME_PROFILE_SIZE: Vector2 = Vector2(340, 164)
 const ME_SLOT_SIZE: float = 48.0
-const AVATAR_SIZE: Vector2 = Vector2(84, 84)
+const AVATAR_SIZE: Vector2 = Vector2(78, 78)  # HUD-01: 머리띠 아래 줄(말 칸 2x2 높이)에 맞춘다
 const ME_AVATAR_SIZE: Vector2 = Vector2(118, 118)
 ## 카드 독 안에서 카드가 놓이는 기준 y (호버 시 15px 솟아오른다).
 const DOCK_CARD_Y: float = 6.0
@@ -747,6 +747,7 @@ var _board_surface: MeshInstance2D = null
 var _flat_board_surface: MeshInstance2D = null
 var _board_edge: Line2D = null
 var _board_shadow: FlatPolygon = null
+var _board_soft_shadow: SoftShadow = null
 var _match_background: TextureRect = null
 var _track_lines: Array[Line2D] = []
 var _action_row: HFlowContainer = null
@@ -1796,8 +1797,15 @@ func _build_ui() -> void:
 	_board_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_board_layer)
 	# 기울인 시점의 보드 면(사다리꼴)과 그림자: 타일·선보다 아래에 깔린다.
+	_board_soft_shadow = SoftShadow.new()  # HUD-03 (HANDOFF-059): 보드가 탁자 위에 놓인 듯 번지는 접촉 그림자
+	_board_soft_shadow.name = "BoardSoftShadow"
+	_board_soft_shadow.offset = Vector2(0, 24)
+	_board_soft_shadow.color = Color(0.16, 0.09, 0.03, 0.5)
+	_board_soft_shadow.spread = 26.0
+	_board_soft_shadow.steps = 6
+	_board_layer.add_child(_board_soft_shadow)
 	_board_shadow = FlatPolygon.new()
-	_board_shadow.color = Color(0, 0, 0, 0.45)
+	_board_shadow.color = Color(0.30, 0.19, 0.08, 0.85)  # 보드 옆면 두께 (갈색 나무)
 	_board_shadow.visible = false
 	_board_layer.add_child(_board_shadow)
 	_board_surface = BoardSkin.make_surface()
@@ -1984,10 +1992,33 @@ func _build_profiles() -> void:
 		panel.size = card_size
 		panel.pivot_offset = card_size / 2.0
 		add_child(panel)
+		# HUD-01 (1.4.0 · HANDOFF-059): 크림 카드 + 플레이어 색 머리띠(흰 굵은 닉네임 · [증강] · 손패 칩) + 그 아래 아바타 · 말 칸
+		var card_column := VBoxContainer.new()
+		card_column.name = "ProfileColumn"
+		card_column.add_theme_constant_override("separation", 0)
+		card_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.add_child(card_column)
+		var header := PanelContainer.new()
+		header.name = "ProfileHeader"
+		header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var band := _style(color.darkened(0.08), Color(0, 0, 0, 0), 0, 12, 0, 0)
+		band.corner_radius_bottom_left = 0
+		band.corner_radius_bottom_right = 0
+		band.content_margin_left = 10
+		band.content_margin_right = 6
+		band.content_margin_top = 2
+		band.content_margin_bottom = 2
+		header.add_theme_stylebox_override("panel", band)
+		card_column.add_child(header)
+		var body := MarginContainer.new()
+		body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for side: String in ["left", "right", "top", "bottom"]:
+			body.add_theme_constant_override("margin_" + side, 5)
+		card_column.add_child(body)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10 if big else 6)  # 좁은 프로필 카드에서 이름 칸을 조금 더 넓게
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		panel.add_child(row)
+		body.add_child(row)
 
 		# 아바타 칸: 사도 Spine/스프라이트 시트가 들어갈 자리 (에셋이 없으면 좌석 글자 + 감정 이름)
 		var avatar := AvatarSlot.new()
@@ -2011,16 +2042,24 @@ func _build_profiles() -> void:
 		row.add_child(right)
 		var top := HBoxContainer.new()
 		top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		right.add_child(top)
-		var name_label := _make_label("플레이어 %d" % player_id, MobileSupport.text_px(18 if big else 15, 20), color.lightened(0.3))
+		header.add_child(top)
+		var name_label := _make_label("플레이어 %d" % player_id, MobileSupport.text_px(18 if big else 15, 20), Color.WHITE)
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_label.clip_text = true
 		name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS  # 긴 이름은 뚝 잘리지 않고 …로 줄인다
-		name_label.add_theme_color_override("font_outline_color", Color("0d1018"))
-		name_label.add_theme_constant_override("outline_size", 3)
+		name_label.add_theme_color_override("font_outline_color", color.darkened(0.55))
+		name_label.add_theme_constant_override("outline_size", 4)
 		top.add_child(name_label)
-		# [증강]: 이 플레이어의 보유 증강·기물·판정 도구 요약 (올리면 미리 보기, 누르면 고정)
-		var info_button: Button = _make_button("증강", Callable(), 11 if not big else 12, Color("3b4a6b"), 4)
+		# [증강]: 이 플레이어의 보유 증강·기물·판정 도구 요약 (올리면 미리 보기, 누르면 고정). 머리띠 위의 작은 크림 알약
+		var info_button: Button = _make_button("증강", Callable(), 11 if not big else 12, Color("fff8e7"), 4)
+		for state_name: String in ["normal", "hover", "pressed", "disabled", "focus"]:
+			var pill: StyleBoxFlat = _style(Color("fff8e7") if state_name != "hover" else Color("ffffff"), color.darkened(0.3), 1, 10, 0, 0)
+			pill.content_margin_left = 6
+			pill.content_margin_right = 6
+			info_button.add_theme_stylebox_override(state_name, pill)
+		for font_state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+			info_button.add_theme_color_override(font_state, Color("5c3a00"))
+		info_button.add_theme_constant_override("outline_size", 0)
 		info_button.name = "ProfileInfo"
 		info_button.focus_mode = Control.FOCUS_NONE
 		info_button.custom_minimum_size = Vector2(40 if not big else 46, 20 if not big else 24)
@@ -2866,6 +2905,8 @@ func _apply_view_mode(refresh_pawns: bool = true) -> void:
 			shadow_points.append(point + Vector2(0, 10))
 		_board_shadow.polygon = shadow_points
 		_board_shadow.visible = tilt
+		_board_soft_shadow.polygon = corners
+		_board_soft_shadow.visible = tilt
 	if _drop_zone != null:
 		var bounds: Rect2 = _board_rect()
 		_drop_zone.position = bounds.position
@@ -5096,7 +5137,7 @@ func _check_turn_banner() -> void:
 	var who: String = tr_ui("turn.stamp_mine") if mine else tr_ui("turn.stamp_other", [_player_name(player_id)])
 	if _fx_on():
 		Sfx.play(&"turn_start")
-	_announce("턴", who, "", PLAYER_COLORS[player_id], null, TURBO_TURN_BANNER_SECONDS if _turbo_turn() else TURN_BANNER_SECONDS, true, {"key": "turn_mine" if mine else "turn_other"})
+	_announce("턴", who, "", PLAYER_COLORS[player_id], null, TURBO_TURN_BANNER_SECONDS if _turbo_turn() else TURN_BANNER_SECONDS, true, {"key": "turn_mine" if mine else "turn_other", "ribbon": true})
 
 
 ## 프로필에 보여 줄 이름: AI 대전에서는 내 닉네임과 "컴퓨터 n", 4P 수동 조작에서는 "플레이어 n".
@@ -5151,14 +5192,14 @@ func _refresh_players() -> void:
 		# 현재 턴을 강조하되 순위가 확정된 프로필은 도장 테두리 색을 읽을 수 있게 밝기를 남긴다.
 		var is_turn: bool = player_id == _shown_turn_player() and not manager.is_game_over
 		var game_over: bool = manager.is_game_over
-		var margin: int = 8
 		var lit_key: String = "%s:%s" % [is_turn, game_over]
 		if str(panel.get_meta("lit_key", "")) != lit_key:  # 바뀌었을 때만 다시 칠한다 (매 갱신마다 스타일·트윈을 새로 만들지 않게)
 			panel.set_meta("lit_key", lit_key)
+			# HUD-01: 크림 카드. 차례인 사람은 굵은 금테 + 그림자, 아니면 플레이어 색 얇은 테 (머리띠가 카드 가장자리까지 닿게 여백은 테 두께만큼)
 			if is_turn:
-				panel.add_theme_stylebox_override("panel", _style(Color("273049"), Color("fff3bf"), 4, 14, 26, margin))
+				panel.add_theme_stylebox_override("panel", _style(Color("fbf4df"), Color("f0ae26"), 4, 14, 18, 4))
 			else:
-				panel.add_theme_stylebox_override("panel", _style(COLOR_PANEL, color.darkened(0.35), 2, 14, 4, margin))
+				panel.add_theme_stylebox_override("panel", _style(Color("fbf4df"), color.darkened(0.15), 2, 14, 4, 2))
 		var profile_light := PROFILE_RANKED if rank > 0 else PROFILE_DIM
 		if is_turn or game_over:
 			profile_light = PROFILE_LIT
@@ -5517,11 +5558,11 @@ func _paint_pawn_slot(parts: Dictionary, pawn: PlayerPawn, color: Color) -> void
 		status.text = "출전"
 		panel.modulate = Color.WHITE
 	else:
-		panel.add_theme_stylebox_override("panel", _style(Color("2a2d36"), Color("454a57"), 1, 8, 0, 1))
-		letter.add_theme_color_override("font_color", Color("adb5bd"))
-		status.add_theme_color_override("font_color", Color("868e96"))
+		panel.add_theme_stylebox_override("panel", _style(Color("efe3c4"), Color("cdb68a"), 1, 8, 0, 1))  # HUD-01: 연베이지 말 칸
+		letter.add_theme_color_override("font_color", Color("8a7550"))
+		status.add_theme_color_override("font_color", Color("8a7550"))
 		status.text = "대기"
-		panel.modulate = Color.WHITE if pawn.revenge_boost else Color(1, 1, 1, 0.6)
+		panel.modulate = Color.WHITE if pawn.revenge_boost else Color(1, 1, 1, 0.75)
 	var revenge_on: bool = pawn.revenge_boost and not pawn.has_left_start and not pawn.is_finished
 	_paint_revenge_glow(panel, revenge_on, _revenge_steps(pawn) if revenge_on else 0, true)
 	_paint_finish_star(panel, pawn.is_finished)
@@ -7302,7 +7343,7 @@ func _build_pawn_dock() -> void:
 	_pawn_bar.position = Vector2(518, 606)  # 2026-11 배치 개편: 내 프로필을 없애고 기물 조작을 중앙 하단으로
 	_pawn_bar.size = Vector2(330, 156)
 	_pawn_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pawn_bar.add_theme_stylebox_override("panel", _style(Color("131826"), COLOR_PANEL_EDGE, 2, 12, 8, 0))
+	_pawn_bar.add_theme_stylebox_override("panel", _style(Color("fbf4df"), Color("a88660"), 3, 14, 8, 0))  # HUD-01 (2026-12): 크림 나무 쟁반
 	add_child(_pawn_bar)
 	_dock_agitation_mark = AGITATION_MARK.new()
 	_dock_agitation_mark.position = Vector2(_pawn_bar.size.x - 12.0, -5.0)
@@ -16135,11 +16176,18 @@ func _tick_charge(delta: float) -> void:
 	_charge_value = pingpong(_charge_clock * GAUGE_SPEED, 1.0)
 	_power_bar.value = _charge_value * 100.0
 	_power_label.text = "POWER %d%%" % int(_charge_value * 100.0)
-	var fill: StyleBoxFlat = _style(Color("51cf66") if _charge_value < 0.4 else (Color("fcc419") if _charge_value < 0.75 else Color("ff6b6b")), Color("fff3bf"), 2, 7, 0, 0)
+	# UX-07 (HANDOFF-059): 빨강은 [풀 파워] 성공 구간 표시라서, 증강이 없으면 끝까지 노랑으로 둔다 (오해 방지)
+	var full_power: bool = (_power_gauge.get_node("FullPowerZone") as Control).visible
+	var hot: bool = full_power and _charge_value >= UtilityAugments.FULL_POWER_ZONE
+	var fill: StyleBoxFlat = _style(Color("51cf66") if _charge_value < 0.4 else (Color("ff6b6b") if hot else Color("fcc419")), Color("fff3bf"), 2, 7, 0, 0)
 	_power_bar.add_theme_stylebox_override("fill", fill)
 	if _stage_pinball != null and _stage_pinball.visible and not _stage_pinball.active:
 		_stage_pinball.set_pull(_charge_value)  # 발사대 스프링이 당겨진다
 	_place_power_gauge()
+
+
+const POWER_GAUGE_SIZE: Vector2 = Vector2(150, 36)
+const POWER_GAUGE_GAP: float = 8.0
 
 
 func _ensure_power_gauge() -> void:
@@ -16149,14 +16197,14 @@ func _ensure_power_gauge() -> void:
 	_power_gauge.name = "PowerGauge"
 	_power_gauge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_power_gauge.z_index = 40
-	_power_gauge.size = Vector2(150, 34)
+	_power_gauge.size = POWER_GAUGE_SIZE  # HUD-02: 바(H14)와 글자(H18)를 위아래로 나눠 겹치지 않게
 	_power_bar = ProgressBar.new()
 	_power_bar.size = Vector2(150, 14)
 	_power_bar.min_value = 0.0
 	_power_bar.max_value = 100.0
 	_power_bar.show_percentage = false
 	_power_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_power_bar.add_theme_stylebox_override("background", _style(Color("0b0e16"), Color("5c6b94"), 2, 9, 0, 0))
+	_power_bar.add_theme_stylebox_override("background", _style(Color("fbf4df"), Color("a88660"), 2, 9, 0, 0))
 	_power_gauge.add_child(_power_bar)
 	# 풀 파워 (1.3.1): 증강을 가졌으면 게이지 끝 성공 구간을 금색 테두리로 보여 준다 (글 설명 없이 노릴 자리)
 	var zone := Panel.new()
@@ -16173,25 +16221,25 @@ func _ensure_power_gauge() -> void:
 	zone.visible = false
 	_power_gauge.add_child(zone)
 	_power_label = _make_label("POWER 0%", MobileSupport.text_px(13), Color("fff3bf"))
-	_power_label.position = Vector2(0, 15)
+	_power_label.position = Vector2(0, POWER_GAUGE_SIZE.y - 18.0)
 	_power_label.size = Vector2(150, 18)
 	_power_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_power_label.add_theme_constant_override("outline_size", 5)
-	_power_label.add_theme_color_override("font_outline_color", Color("0d1018"))
+	_power_label.add_theme_color_override("font_outline_color", Color("5c3a00"))
 	_power_gauge.add_child(_power_label)
 	_power_gauge.visible = false
 	add_child(_power_gauge)
+	_power_bar.size = Vector2(150, 14)  # 기본 테마 최소 높이(글자 포함)에 늘어나 있던 크기를 트리에 넣은 뒤 다시 맞춘다
 
 
 ## 게이지를 기준 버튼 바로 위 가운데에 둔다 (버튼 위에 도구 소품이 있으면 소품 위로).
 func _place_power_gauge() -> void:
 	if _power_gauge == null or _charge_anchor == null or not is_instance_valid(_charge_anchor):
 		return
+	# HUD-02 (HANDOFF-059): 소품 위로 띄우지 않고 기준 버튼 바로 위 8px에 붙인다 (보드 위에 떠 보이던 문제)
 	var rect: Rect2 = _charge_anchor.get_global_rect()
-	if _charge_anchor == _roll_button and _rest_prop != null and _rest_prop.visible:
-		rect = _rest_prop.get_global_rect()
 	var at: Vector2 = get_global_transform().affine_inverse() * Vector2(rect.get_center().x, rect.position.y)
-	_power_gauge.position = at - Vector2(_power_gauge.size.x * 0.5, _power_gauge.size.y + 6.0)
+	_power_gauge.position = at - Vector2(_power_gauge.size.x * 0.5, _power_gauge.size.y + POWER_GAUGE_GAP)
 
 
 ## 게이지가 떠 있는가 (테스트용).

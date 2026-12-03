@@ -231,7 +231,8 @@ func _start_next() -> void:
 
 ## 도장 알림: 패널 없이 큰 외곽선 글자(또는 그림)와 작은 한 줄만. extra(기물 컷씬 그림 등)는 도장 위에 놓는다.
 func _build_stamp(color: Color) -> void:
-	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var options_early: Dictionary = _current["stamp"]
+	add_theme_stylebox_override("panel", ribbon_style(color) if bool(options_early.get("ribbon", false)) else StyleBoxEmpty.new())
 	_root = VBoxContainer.new()
 	_root.add_theme_constant_override("separation", 0)
 	_root.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -278,6 +279,25 @@ func _add_stamp_extra() -> void:
 	shown.show()
 	shown.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_root.add_child(shown)
+
+
+## HUD-03 (HANDOFF-059): 턴 배너 뒤에 까는 얇은 크림 띠 (위아래 청록 줄). 글자가 보드 가운데 문양과 겹쳐도 읽힌다.
+## 띠는 글자보다 양옆으로 길게 뻗는다 (expand margin). 플레이어 색은 글자가 이미 띠므로 띠는 공통 색.
+static func ribbon_style(_color: Color) -> StyleBoxFlat:
+	var ribbon := StyleBoxFlat.new()
+	ribbon.bg_color = Color(0.984, 0.957, 0.875, 0.9)  # #FBF4DF
+	ribbon.border_color = Color("2a8c8c")
+	ribbon.border_width_top = 4
+	ribbon.border_width_bottom = 4
+	ribbon.set_corner_radius_all(6)
+	ribbon.expand_margin_left = 90.0
+	ribbon.expand_margin_right = 90.0
+	ribbon.content_margin_top = 0.0
+	ribbon.content_margin_bottom = 0.0
+	ribbon.shadow_color = Color(0.16, 0.09, 0.03, 0.25)
+	ribbon.shadow_size = 6
+	ribbon.shadow_offset = Vector2(0, 3)
+	return ribbon
 
 
 ## 도장 그림이 있으면 그 그림 (assets/fx/stamp/<key>.png), 없으면 null (글자 도장으로 대신한다).

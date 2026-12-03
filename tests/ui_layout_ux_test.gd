@@ -152,6 +152,8 @@ func _run() -> void:
 	_board.state.round_number=6;_board._refresh_all();await settle()
 	_expect(not bool(timeline.rounds[3]["super"]) and timeline._numbers[3].get_theme_color("font_color")==AugmentTimeline.COLOR_GOLD,"7라운드(템포 0)는 쉬운 증강만 섞이고 증강 숫자는 노란색")
 	_board.state.round_number=1;_board.state.auto_law_preview="";_board._refresh_all();await settle()
+	_expect(not timeline._numbers[0].visible and not timeline._numbers[1].visible and timeline._numbers[2].visible,"1라운드: 1R 앞의 빈 칸은 숨긴다 (HUD-01)")
+	_expect(timeline._numbers[3].get_theme_color("font_color")==AugmentTimeline.COLOR_INK or timeline._numbers[3].get_theme_color("font_color")==AugmentTimeline.COLOR_GOLD,"크림 알약 위 숫자는 진한 글자 또는 테두리 있는 노랑")
 	_board.state.round_number=6;_board.state.auto_law_preview="LAW_01";_board._refresh_all();await settle()
 	_board.state.auto_law_preview=""
 	_board.state.round_number=9;_board._refresh_all();await settle()
