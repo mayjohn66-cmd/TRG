@@ -39,6 +39,9 @@ func run() -> void:
   var close_height:=stage._drill.size.y
   expect(stage._drill.rotation>=.39 and stage._drill.rotation<.5,"close drill leans further while pointing upward")
   expect(stage._speed.visible,"close tracking shot streams speed streaks")
+  expect(STAGE.close_shake(STAGE.CLOSE_AT+.3,1).length()>1,"close drill has visible engine vibration")
+  expect(STAGE.close_shake(STAGE.WIDE_AT+.1,1).is_zero_approx(),"engine vibration ends before wide shot")
+  expect(STAGE.close_shake(STAGE.CLOSE_AT+.3,.5).is_equal_approx(STAGE.close_shake(STAGE.CLOSE_AT+.3,1)*.5),"engine vibration respects mobile scale")
   expect(close_height>400*minf(view.x/1366.0,view.y/768.0),"tracking close shot clearly shows drill")
   expect(stage._sky.size.x>view.x,"close shot changes sky framing")
   stage.seek(STAGE.WIDE_AT,view)
