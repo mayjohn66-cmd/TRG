@@ -2,6 +2,8 @@
 
 ## 1.4 카드·아이콘 생성 아트 (2026-12-03)
 
+후속 카드 사용 연출의 역주행 나무 표지판과 이세계 트럭 기물은 위 카드의 승인 그림에서 각각 소품만 별도로 native 생성했습니다. 출처·프롬프트·해시는 같은 `v140_cards_icons_v01.json`에 추가했으며, 두 소품 모두 투명 원본을 보존하고 게임에서는 256px로 임포트합니다.
+
 카드 16종과 증강·도구·법전·설치 아이콘 12종은 built-in `image_gen`으로 제작한 팬게임용 그림입니다. 원작 캐릭터 디자인의 권리는 에피드게임즈에 있습니다. 참조한 공개 원작 이미지는 게임 저장소에 복사하지 않았으며, 적용 경로·원본 해시는 `tools/art/v140_cards_icons_v01.json`에 기록했습니다.
 
 - 기본 캐릭터 외형: [가게더 캐릭터 도감](https://gagether.wiki/ko/games/trickcal/characters?region=kr)의 스피키·페스타·모모·레이지·힐데·벨벳·셀리네 항목 및 [마에스트로 2호 도감](https://wiki.cheeky.tsuncloud.com/korea/apostles/maestromk2). 도감 연결 원본은 `cheeky.tsuncloud.com`의 공개 `heroicons` 이미지입니다.

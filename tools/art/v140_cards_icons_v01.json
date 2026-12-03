@@ -172,6 +172,20 @@
       "source": "output\\board-install-icons-v01\\source\\SUPPLY_BOX.png",
       "sha256": "f4fcbbd19fc44c5af1fa9c835e9e05e2497cd619bf19c0b19a9ba3d481b0e779",
       "import_limit": 256
+    },
+    {
+      "path": "assets/board/traps/TRP_11.png",
+      "source": "native image_gen exec-4d26de2e-a372-465b-90bd-736a4e84f232.png",
+      "sha256": "7ce348ddad728c9f79693d15253d87426e5325efc11392b828752cdaf99e11f3",
+      "import_limit": 256,
+      "prompt": "Wooden left-arrow pivot sign only; dark plum outline, thin ivory rim, simple shading, transparent background; match TRP_11 card sign and TRP_02 board chip style."
+    },
+    {
+      "path": "content_trickcal/illustrations/pawns/NPC_TRUCK.png",
+      "source": "native image_gen exec-c28e0e34-55e0-464c-85fe-4ebb96721f74.png",
+      "sha256": "45360568ee867eef4f83a542caafb33258ba08e982ce1b33539b9a1f9060e3c8",
+      "import_limit": 256,
+      "prompt": "Isolate the same white cab-over truck from SUM_05 card on transparent background; no dust, frame or backdrop."
     }
   ]
 }

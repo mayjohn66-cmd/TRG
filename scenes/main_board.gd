@@ -1365,6 +1365,7 @@ func _new_game() -> void:
 		_capture_cutin.cancel()
 	_stage_warps = 0
 	_trap_pending.clear()
+	_nuke_pending.clear()
 	_trap_tiles.clear()
 	_fx_busy = false
 	_bot.set_enabled(_bot_active())
@@ -1585,11 +1586,10 @@ func _bind_state() -> void:
 		_note_defense_success([pawn_id]))
 	# 1.4.0: 서버 롤백 · 핑거 스냅 · 전원 공용 손패
 	state.card_rolled_back.connect(func(attacker: int, victim: int, card_id: StringName) -> void:
-		var seen: bool = attacker == local_player_id or manager.hotseat_mode
+		var seen: bool = attacker == local_player_id or victim == local_player_id or not (ai_mode or net != null)
 		var shown: String = "[%s]" % CardRegistry.get_card(card_id).display_name if seen else "카드 1장"
 		_log_line("[서버 롤백] %s의 %s이(가) 덱 맨 밑으로 되돌아갔습니다" % [_player_name(victim), shown], Color("66d9e8"))
-		if _fx_on():
-			Sfx.play(&"warp", -4.0))
+		_fx_when_announced(_play_v140_motion.bind(&"rollback", {"player": victim, "card": card_id, "reveal": seen})))
 	state.finger_snapped.connect(func(burned: Dictionary) -> void:
 		var total: int = 0
 		for owner: Variant in burned.keys():
@@ -1707,11 +1707,11 @@ func _bind_state() -> void:
 			# 순서: 함정이 터진다(충격) -> 잠깐 뒤 프로필 반응 -> 그 뒤 말이 날아간다 (_fx_hint_bonus)
 			_fx_hint_bonus = maxf(_fx_hint_bonus, 0.4)
 			if id == "TRP_11":
-				_fx_when_announced(_play_v140_cutin.bind(&"reverse", L10n.t("남은 이동이 거꾸로!")))
+				_fx_when_announced(_play_v140_trap.bind(&"reverse", tile, pawn_id))
 			if id == "TRP_12":  # 위장 해제 후 에루가 튀어나온다. 설치할 때는 상대에게 정체를 누설하지 않는다.
 				_fx_when_announced(_play_mimic_trap.bind(trap_pos))
 			elif id == "TRP_13":
-				_fx_when_announced(_play_v140_cutin.bind(&"emp", L10n.tf("찌릿! 다음 굴림 -%d", [CardRegistry.param(&"TRP_13", TrapMagnet.PENALTY)])))
+				_fx_when_announced(_play_v140_trap.bind(&"emp", tile, pawn_id))
 			_fx_when_announced(func() -> void:
 				if id not in ["TRP_09", "TRP_11", "TRP_12", "TRP_13"]:
 					Sfx.play(&"trap")
@@ -1739,7 +1739,17 @@ func _bind_state() -> void:
 		if id.begins_with("TRP") and _fx_on():
 			# 카드를 먼저 보여 준 뒤 발판이 짙은 보라색으로 깜빡이며 나타난다.
 			_trap_pending[tile] = true
+			var generation: int = _fx_generation
 			_fx_when_announced(func() -> void:
+				if id in ["TRP_11", "TRP_12", "TRP_13"]:
+					for installed: TileAttachment in state.board.get_tile(tile).attachments:
+						if installed.attachment_id == id and installed.owner_id == owner_id:
+							await _play_v140_motion(&"place", {"player": owner_id, "tile": tile, "prop": _trap_icon(installed)})
+							break
+					if generation != _fx_generation: return
+					_trap_pending.erase(tile)
+					_refresh_tiles()
+					return
 				_trap_pending.erase(tile)
 				_refresh_tiles()
 				if id == "TRP_09":
@@ -1773,15 +1783,20 @@ func _bind_state() -> void:
 			_log_line("롤링 양성자빔이 %d번 타일에 내려앉았습니다. 3라운드 동안 라운드가 끝날 때마다 무작위 방향으로 3~5칸 미끄러지며 지나는 칸의 말과 함정을 전부 태웁니다." % tile, Color("da77f2"))
 		elif spawned != null and spawned.is_truck():
 			_log_line("이세계 트럭이 %d번 타일에 나타났습니다! 라운드가 끝날 때마다 3칸 질주하며 부딪힌 적 말을 출발선으로 보내고, 그 상대에게 카드 1장을 줍니다." % tile, Color("74c0fc"))
-			if _fx_on():
-				Sfx.play(&"train_whistle", -4.0)
+			_fx_when_announced(_play_v140_truck_arrival.bind(npc_id, tile))
 		elif spawned != null and spawned.is_top():
 			_log_line("황금장방형 팽이가 %d번 타일에 소환되었습니다." % tile, Color("ffd36b"))
 			var at: Vector2 = _tile_center(tile) + _pawn_layer.position
 			_fx_when_announced(_play_expansion_card_fx.bind(&"top", at, at))
 		else:
 			_log_line("중립 기물이 %d번 타일에 소환되었습니다. 라운드마다 1~3칸 이동하고, 적 말을 잡으면 처치하고 퇴장합니다." % tile, Color("fa5252"))
-		_refresh_all())
+		_refresh_all()
+		if spawned != null and spawned.is_truck() and _fx_on():
+			var waiting: Node2D = _npc_views.get(npc_id)
+			if is_instance_valid(waiting):
+				waiting.set_meta("npc_run", true)
+				waiting.set_meta("card_arrival", true)
+				waiting.hide())
 	state.rulebook.law_added.connect(_on_law_added)
 	state.rulebook.law_removed.connect(func(law: LawResource) -> void:
 		_log_line("[법전] 교칙 파기: %s" % law.law_name, Color("ff8787"))
@@ -3410,6 +3425,7 @@ func _refresh_structures() -> void:
 
 ## 핵폭탄 예고 (ACT_36, 1.4.0): 예고 칸 바닥의 빨간 레이저 점 + 맥동 경고 링. 설치물이 아니라 따로 그린다.
 var _nuke_marks: Dictionary = {}
+var _nuke_pending: Dictionary = {}
 
 
 func _refresh_nuke_marks() -> void:
@@ -3422,6 +3438,7 @@ func _refresh_nuke_marks() -> void:
 				(_nuke_marks[tile] as Node).queue_free()
 			_nuke_marks.erase(tile)
 	for tile: int in wanted.keys():
+		if _nuke_pending.has(tile): continue
 		if _nuke_marks.has(tile):
 			continue
 		var mark := NukeMark.new()
@@ -3431,8 +3448,7 @@ func _refresh_nuke_marks() -> void:
 		_pawn_layer.move_child(mark, 0)
 		mark.position = _tile_center(tile)
 		_nuke_marks[tile] = mark
-		if _fx_on():
-			Sfx.play(&"bounty_mark", -2.0)
+		# Lock-on sound belongs to the awaited aiming step, not the state refresh.
 
 
 ## 화면 전체를 잠깐 번쩍인다 (핵폭탄·핑거 스냅).
@@ -3694,6 +3710,132 @@ func _play_mimic_trap(at: Vector2) -> void:
 	if is_instance_valid(eru):
 		motion.kill()
 		eru.queue_free()
+
+
+func _v140_profile_point(player: int) -> Vector2:
+	var point := _profile_center(player)
+	return get_global_transform().affine_inverse() * point if point.is_finite() else _board_center()
+
+
+func _v140_tile_point(tile: int) -> Vector2:
+	return get_global_transform().affine_inverse() * (_pawn_layer.get_global_transform() * _tile_center(tile))
+
+
+## An awaited visual step after the illustration; it never edits a card, pawn, deck or RNG.
+func _play_v140_motion(kind: StringName, data: Dictionary = {}) -> void:
+	if not _fx_on(): return
+	var generation: int = _fx_generation
+	var motion := V140CardMotion.new()
+	motion.name = "CardActionMotion"
+	add_child(motion)
+	motion.size = DESIGN_SIZE
+	motion.focus = _board_center() - Vector2(0, 24)
+	var actor: int = int(data.get("player", local_player_id))
+	var start := _v140_profile_point(actor)
+	var end := motion.focus
+	var tile: int = int(data.get("tile", -1))
+	if tile >= 0: end = _v140_tile_point(tile)
+	match kind:
+		&"copy":
+			var copied: StringName = StringName(data.get("card", &""))
+			if copied == &"":
+				motion.queue_free()
+				return  # Fallback's two real acquisitions are already in CardDrawFX.
+			motion.add_card(copied, true)
+			motion.add_card(copied, true)
+			var copied_targets: Dictionary = data.get("params", {})
+			var copied_tile: int = int(copied_targets.get("tile", -1))
+			var copied_player: int = int(copied_targets.get("target_player", -1))
+			end = _v140_tile_point(copied_tile) if copied_tile >= 0 else (_v140_profile_point(copied_player) if copied_player > 0 else motion.focus + Vector2(0, 80))
+		&"rollback":
+			motion.add_card(StringName(data.get("card", &"")), bool(data.get("reveal", false)))
+			end = _draw_fx.deck_position if _draw_fx != null else _board_center() + Vector2(330, 160)
+		&"shadow":
+			var available: Array[PlayerPawn] = []
+			for pawn: PlayerPawn in state.pawns_of(actor):
+				if not pawn.is_finished and pawn.carrier == null:
+					available.append(pawn)
+			if available.is_empty():
+				motion.queue_free()
+				return
+			start = _v140_tile_point(available[0].current_tile_idx) if available[0].has_left_start else start
+			end = start + Vector2(-36, -20)
+			motion.other = start + Vector2(36, -20)
+			if available.size() > 1 and available[1].has_left_start:
+				motion.other = _v140_tile_point(available[1].current_tile_idx) - Vector2(0, 20)
+			motion.add_pawn(available[0], PLAYER_COLORS[actor])
+			motion.add_pawn(available[0], PLAYER_COLORS[actor])
+		&"reverse":
+			motion.prop = TextureCache.fetch("res://assets/board/traps/TRP_11.png")
+			motion.other = _v140_tile_point(posmod(tile - 1, BoardSpec.tile_count))
+		&"emp":
+			motion.prop = TextureCache.fetch("res://assets/board/traps/TRP_13.png")
+		&"truck":
+			start = end + Vector2(280, -110)
+			motion.add_truck()
+		&"place":
+			motion.prop = data.get("prop") as Texture2D
+	motion.play(kind, start, end, _motion_pace())
+	while generation == _fx_generation and is_instance_valid(motion) and not motion.complete:
+		await get_tree().process_frame
+	if is_instance_valid(motion):
+		motion.cancel()
+		motion.queue_free()
+
+
+func _play_v140_trap(kind: StringName, tile: int, pawn_id: int) -> void:
+	var generation: int = _fx_generation
+	var subtitle := L10n.t("남은 이동이 거꾸로!") if kind == &"reverse" else L10n.tf("찌릿! 다음 굴림 -%d", [CardRegistry.param(&"TRP_13", TrapMagnet.PENALTY)])
+	await _play_v140_cutin(kind, subtitle)
+	if generation != _fx_generation: return
+	await _play_v140_motion(kind, {"tile": tile})
+	if generation == _fx_generation and kind == &"emp":
+		var pawn := state.get_pawn(pawn_id)
+		if pawn != null:
+			var badge := _floating_badge(_v140_tile_point(tile) - Vector2(0, 52), subtitle, Color("99e9f2"), 28)
+			while generation == _fx_generation and badge.is_running():
+				await get_tree().process_frame
+
+
+func _play_v140_card_use(kind: StringName, player: int, data: Dictionary) -> void:
+	var generation: int = _fx_generation
+	var copied: StringName = StringName(data.get("mimic_of", &""))
+	var caption := ""
+	if kind == &"mimic":
+		caption = L10n.tf("[%s] 따라 하기", [_card_name(copied)]) if copied != &"" else L10n.t("따라 할 카드가 없어 카드 2장")
+	elif kind == &"shadow":
+		caption = L10n.t("이번 굴림을 말 2개에 나눠요")
+	await _play_v140_cutin(kind, caption)
+	if generation != _fx_generation: return
+	if kind == &"mimic":
+		await _play_v140_motion(&"copy", {"player": player, "card": copied, "params": data.get("params", {})})
+		if generation != _fx_generation: return
+		if copied == &"ACT_32":
+			await _play_v140_motion(&"shadow", {"player": player})
+		elif copied == &"ACT_36":
+			var copied_params: Dictionary = data.get("params", {})
+			await _play_v140_motion(&"aim", {"player": player, "tile": int(copied_params.get("tile", -1))})
+			if generation == _fx_generation:
+				_nuke_pending.erase(int(copied_params.get("tile", -1)))
+				_refresh_nuke_marks()
+	elif kind == &"shadow":
+		await _play_v140_motion(&"shadow", {"player": player})
+	elif kind == &"nuke_warning":
+		var params: Dictionary = data.get("params", {})
+		await _play_v140_motion(&"aim", {"player": player, "tile": int(params.get("tile", -1))})
+		if generation == _fx_generation:
+			_nuke_pending.erase(int(params.get("tile", -1)))
+			_refresh_nuke_marks()
+
+
+func _play_v140_truck_arrival(npc_id: int, tile: int) -> void:
+	await _play_v140_motion(&"truck", {"tile": tile})
+	var real: Node2D = _npc_views.get(npc_id)
+	if is_instance_valid(real):
+		real.remove_meta("npc_run")
+		real.remove_meta("card_arrival")
+		real.visible = state.get_npc(npc_id) != null
+		_refresh_all()
 
 
 func _play_expansion_card_fx(kind: StringName, start: Vector2, end: Vector2, contacts: PackedVector2Array = PackedVector2Array(), extent: Vector2 = Vector2.ZERO) -> void:
@@ -10142,6 +10284,10 @@ func _reset_presentation() -> void:
 	_release_nitro_victims(_nitro_victims.keys())
 	_release_beam_victims()
 	for npc_view: Variant in _npc_views.values():
+		if npc_view is Node2D and is_instance_valid(npc_view) and npc_view.has_meta("card_arrival"):
+			npc_view.remove_meta("card_arrival")
+			npc_view.remove_meta("npc_run")
+			npc_view.show()
 		if npc_view is ProtonBeamView and is_instance_valid(npc_view):
 			(npc_view as ProtonBeamView).visible = true  # 강림 단계가 큐에서 지워져도 기둥이 숨은 채로 남지 않게
 			(npc_view as ProtonBeamView).drop = 1.0
@@ -10193,6 +10339,8 @@ func _reset_presentation() -> void:
 		_presenter.table_scale = 1.0
 	_aim_pawn = -1
 	_fx_generation += 1
+	_trap_pending.clear()
+	_nuke_pending.clear()
 	var victory_layer: CanvasLayer = get_node_or_null("VictoryCutsceneLayer") as CanvasLayer
 	if victory_layer != null:
 		var victory: VictoryCutscene = victory_layer.find_child("VictoryCutscene",true,false) as VictoryCutscene
@@ -14052,15 +14200,17 @@ func _on_event(kind: StringName, data: Dictionary) -> void:
 				elif card_id == &"ACT_24":
 					_fx_when_announced(_play_pira_loan.bind(player))
 				elif card_id == &"ACT_28":  # 1.4.0 변신!: 따라 한 카드 이름을 함께
-					var copied: StringName = StringName(data.get("mimic_of", &""))
-					_fx_when_announced(_play_v140_cutin.bind(&"mimic", L10n.tf("[%s] 따라 하기", [_card_name(copied)]) if copied != &"" else L10n.t("따라 할 카드가 없어 카드 2장")))
+					if _fx_on() and StringName(data.get("mimic_of", &"")) == &"ACT_36":
+						_nuke_pending[int((data.get("params", {}) as Dictionary).get("tile", -1))] = true
+					_fx_when_announced(_play_v140_card_use.bind(&"mimic", player, data.duplicate(true)))
 				elif card_id == &"ACT_31":
 					_fx_when_announced(_play_v140_cutin.bind(&"rollback", ""))
 				elif card_id == &"ACT_32":
-					_fx_when_announced(_play_v140_cutin.bind(&"shadow", L10n.t("이번 굴림을 말 2개에 나눠요")))
+					_fx_when_announced(_play_v140_card_use.bind(&"shadow", player, data.duplicate(true)))
 				elif card_id == &"ACT_36":
+					if _fx_on(): _nuke_pending[int((data.get("params", {}) as Dictionary).get("tile", -1))] = true
 					_announce_gate(ATTACK_TAG, "공격!", "", PLAYER_COLORS[player], _make_card_preview(card_id), 1.1, {"key": "attack", "sub": _player_name(player)})
-					_fx_when_announced(_play_v140_cutin.bind(&"nuke_warning"))
+					_fx_when_announced(_play_v140_card_use.bind(&"nuke_warning", player, data.duplicate(true)))
 				elif card_id == &"SUM_05":
 					_fx_when_announced(_play_v140_cutin.bind(&"truck"))
 				elif card_id == &"ACT_25":

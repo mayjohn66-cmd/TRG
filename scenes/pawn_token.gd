@@ -608,7 +608,8 @@ func configure_npc(behavior: int, display_id: StringName = &"") -> void:
 	_golden_top = display_id == NpcSweep.TOP_ID
 	var filename: String = "NPC_ROBBER.png" if behavior == GameEnums.NpcBehavior.CHASE_NEAREST else "NPC_GHOST.png"
 	if display_id == NpcSweep.TRUCK_ID:
-		filename = "NPC_TRUCK.png"  # 이세계 트럭 (1.4.0 M5 임시 그림)
+		filename = "NPC_TRUCK.png"
+	set_meta("truck_art", display_id == NpcSweep.TRUCK_ID)
 	if _golden_top:
 		artwork = {"texture":TOP_ART, "region":PaintedFx.region(TOP_ART)}
 	else:
@@ -618,6 +619,12 @@ func configure_npc(behavior: int, display_id: StringName = &"") -> void:
 
 
 func _draw_npc() -> void:
+	if bool(get_meta("truck_art", false)) and not artwork.is_empty():
+		_ellipse(Vector2(0, 2), Vector2(21, 5), Color(0, 0, 0, 0.18))
+		var truck_region: Rect2 = artwork.region
+		var truck_size := truck_region.size * (44.0 / truck_region.size.x)
+		draw_texture_rect_region(artwork.texture, Rect2(Vector2(-truck_size.x / 2, -truck_size.y), truck_size), truck_region)
+		return
 	if _golden_top:
 		_ellipse(Vector2(0,2), Vector2(17,5), Color(0,0,0,0.27))
 		var region: Rect2 = artwork.region
