@@ -95,3 +95,4 @@ Post-merge full overlap audit completed with the same9 known Waiting/Revenge and
 - User: shake/move drill during zoom, then proceed. Added bounded deterministic positional/roll engine vibration in close shot only, easing at camera cuts; exhaust follows shaken body.
 - Next pending art step: replaced LAW_11 geometric placeholder with native generated golden helix/green energy/three pawns icon matching LAW_01. Same existing resource path feeds augment/detail art;512px lossy .85+mips. Source/backup/provenance retained.
 - GIGA_ART_OK116 checks; native muted PC/mobile preview output/giga-drill-v06/preview.webp. No new model. next only.
+- Integration: merged concurrent github/next825770a7 (HUD/causal-order/UX changes) via a9958174; post-merge GIGA_ART_OK116. LAW_11 imported texture51,904B. Existing shared AugmentArt.law_candidates path supplies selection/detail icon.
