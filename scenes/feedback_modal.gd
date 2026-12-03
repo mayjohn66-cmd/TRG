@@ -14,7 +14,7 @@ extends Control
 #    웹 빌드는 누구나 내려받아 볼 수 있으므로 웹후크 주소는 절대 코드에 넣지 않는다. 대신 웹후크를 비밀값으로 가진 중계 서버
 #    (tools/feedback_relay/worker.js, Cloudflare Worker) 주소만 넣는다. 중계 주소는 공개돼도 되고, 중계가 멘션 차단·크기 제한·도배 제한을 건다.
 #    비어 있으면 디스코드 알림은 건너뛰고 구글 폼(아래)으로만 보낸다.
-const DISCORD_RELAY_URL: String = ""
+const DISCORD_RELAY_URL: String = "https://trg-feedback-relay.mayjohn66.workers.dev"
 
 # 2) 구글 폼 연동 설정 (장문 무제한 수집 & 스프레드시트 자동 저장용)
 # 폼 "게임 플레이 평가 및 건의사항": 질문은 [유형(체크박스)]과 [내용(장문)] 두 개뿐이라 닉네임·보낸 곳·게임 로그는 내용 뒤에 붙인다.
