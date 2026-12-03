@@ -40,8 +40,13 @@ static func text_of(id: StringName) -> String:
 	return str(def_of(id).get("text", ""))
 
 
+## 시험용: 비어 있지 않으면 뽑기 결과를 이것으로 바꾼다 (난수는 똑같이 하나 쓴다).
+static var forced: StringName = &""
+
+
 static func pick(state: GameState) -> StringName:
-	return DRINKS[state.rng.randi_range(0, DRINKS.size() - 1)]["id"]
+	var drink: StringName = DRINKS[state.rng.randi_range(0, DRINKS.size() - 1)]["id"]
+	return forced if forced != &"" else drink
 
 
 ## 다음 굴림 보너스를 쌓는다 (겹쳐도 큰 쪽만: 코너 버프와 같은 규칙).
