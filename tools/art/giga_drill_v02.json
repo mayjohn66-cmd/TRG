@@ -40,6 +40,6 @@
   ],
   "normalization": "Hole alpha-cropped, fit480x160 on512x192RGBA. Sky resized512x288. No redraw.",
   "import": "lossy .85 + mipmaps + alpha border;512px cap",
-  "runtime": "Read-only MainBoard projected center; emerging body clipped at board plane and behind foreground hole lip; six rim-derived wood splinters. Same v01 drill ascends/shrinks until it leaves at3.52, painted sky becomes final backdrop. Existing ceiling art kept but no longer referenced by stage.",
+  "runtime": "v03 direction: read-only board centre tremor via localized screen shader (.48–2.18s); erupt1.96, rocket acceleration/exhaust2.32, glow and sparkle3.48, sparkle clears3.92, victory starts4.02. Existing v01 drill/v02 sky/hole reused; no new raster or model. Exhaust clipped below board plane.",
   "additional_ctex_bytes": 63698
 }

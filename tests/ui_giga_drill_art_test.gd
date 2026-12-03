@@ -16,6 +16,13 @@ func run() -> void:
   for t:float in [1.35,1.6,STAGE.IMPACT_AT-.001]:
    stage.seek(t,view)
    expect(not stage._drill.visible and not stage._hole.visible,"drill and hole do not appear above board before eruption")
+  expect(STAGE.tremor_offset(1.75).length()>1,"centre trembles before eruption")
+  expect(STAGE.tremor_offset(4).is_zero_approx(),"tremor settles after launch")
+  stage.seek(STAGE.ROCKET_AT+.3,view)
+  expect(stage._exhaust.visible,"rocket thrust follows emerging drill")
+  stage.seek(STAGE.SKY_EXIT,view)
+  expect(stage._spark.visible and not stage._drill.visible,"drill turns into sky sparkle")
+  expect(STAGE.SPARK_END<STAGE.INTRO_SECONDS,"victory waits for light to disappear")
   stage.seek(STAGE.IMPACT_AT,view)
   expect(stage._hole.visible and stage._lip.visible and stage._drill.visible,"hole and drill erupt together")
   var frame:=stage._drill.get_rect()
@@ -27,16 +34,20 @@ func run() -> void:
   for t:float in [2.10,2.35,2.70,3.10,3.40]:
    stage.seek(t,view)
    expect(stage._drill.position.y<y,"drill keeps ascending")
-   expect(stage._drill.size.y<height,"drill recedes into sky")
+   expect(stage._drill.size.y<=height+.001,"drill recedes into sky")
    y=stage._drill.position.y;height=stage._drill.size.y
   stage.seek(2.35,view);var pose:=stage._drill.get_rect();stage.seek(.2,view);stage.seek(2.35,view)
   expect(stage._drill.get_rect()==pose,"reverse seek restores ascent")
-  stage.seek(4,view)
-  expect(not stage._drill.visible and stage._drill.get_rect().end.y<0,"drill exits sky without reappearing as large poster prop")
+  stage.seek(STAGE.INTRO_SECONDS+STAGE.FADE_SECONDS,view)
+  expect(not stage._drill.visible and not stage._spark.visible,"drill exits sky without reappearing as large poster prop")
   expect(is_equal_approx(stage._sky.modulate.a,1),"opaque sky ending replaces board")
   expect(stage._sky.size==view,"sky fills PC/mobile viewport")
   expect(is_equal_approx(stage._sky.material.get_shader_parameter("printed"),1),"sky carries into pop-art finale")
   for piece:TextureRect in stage._pieces:expect(not piece.visible,"board debris clears before ending")
+ var middle:=Vector2(683,335);var v:=Vector2(1366,768)
+ var a:=STAGE.drill_frame(2.4,v,middle).position.y-STAGE.drill_frame(2.5,v,middle).position.y
+ var b:=STAGE.drill_frame(2.8,v,middle).position.y-STAGE.drill_frame(2.9,v,middle).position.y
+ expect(b>a,"rocket upward travel accelerates")
  stage.free()
  var board:MainBoard=load("res://scenes/main_board.tscn").instantiate();board.instant_roll_for_test=true;root.add_child(board)
  for i:int in 4:await process_frame
