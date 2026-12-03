@@ -163,7 +163,8 @@
   - **기록 코드 주의:** 불닭 바이트가 불닭 5비트 + 9~11번째 법전 3비트로 꽉 차서(LAW_11이 마지막), Lv.6 용암·12번째 법전부터는 **선택 셋째 바이트**를 붙인다 (`4BGC-001F01`). Lv.6을 안 깼으면 예전 9자 코드 그대로, 옛 코드도 그대로 읽힌다.
   - **검증:** 유닛 936개 · UI 시험(새 `ui_playground_carousel_test` 포함, 배포 CI 등록) 통과. 번역 40줄 추가.
   - **2D·3D 아트 AI 요청 (임시 그림을 같은 경로에 덮어쓰면 된다):** `DICE_PUNCH` 3D 펀치 머신(K4, `PunchMachineView`를 대체하거나 같은 계약으로) · 도구 아이콘 `illustrations/dice/DICE_PUNCH.png` · 카드 `assets/cards/TRP_12.png`·`TRP_13.png`·`ACT_09G.png` · 보드 함정 아이콘 `assets/board/traps/TRP_12.png`(설치자용 보라 미믹)·`TRP_13.png`·`SUPPLY_BOX.png`(위장 보급 상자) · 법전 아이콘 `illustrations/laws/LAW_11.png` · 증강 `augments/AUG_INST_RELOAD.png`·`AUG_INST_MOBILIZE.png` · 천원돌파 도입 무대 다듬기 · Lv.6 흑요석/용암 그릇(지금은 핵불닭 그릇에 주황 색조).
-  - **아트 AI 확인 요청 — `ui_fx_test` 실패 8건 (M6 이전 `origin/next` `f3a9fc27`에서도 같다):** 필살기 도입 컷인을 알림 게이트로 옮긴 커밋(`674167b0`·`0abb546d`) 뒤로 `아바타 포즈는 슬로모션 종료 뒤에 사라진다` · `홈런으로 날아갔던 말이 출발선 자리에 돌아와 연출이 끝났다` · `야추:` 4건(시험 2421행 `yacht.dice[1]` 범위 밖 오류로 이어짐) · `큐가 끝나면 말은 최종 위치에 서 있다` · `처치 컷신·사출은 마지막 칸에 착지한 직후에 시작한다`가 실패한다. 직전 `e7c2e510`에서는 통과했다. 시험 기대 시각이 새 도입 컷인 길이를 반영하지 못한 것으로 보여 개발 AI가 손대지 않았다.
+  - **정정 (2026-12-03):** 위에 적었던 "`ui_fx_test` 실패 8건 아트 AI 확인 요청"은 **철회한다.** 개발 AI가 실제 그래픽(xvfb + OpenGL)으로 돌렸을 때만 나는 실패였고, CI와 같은 `--headless`로는 `dev`·`next` 모두 통과한다. 아트 AI 커밋(`674167b0`·`0abb546d`)과 관계없다.
+  - **보안 사고 대응 (2026-12-03, `dev` `b1f8e405` · `next` `7fcbc1e9`):** 인게임 건의사항용 디스코드 웹후크 주소가 `scenes/feedback_modal.gd`에서 노출돼 자동 스캔 봇이 `#웹게임-건의사항`에 @everyone 글을 올렸다. 코드에서 웹후크 주소를 지우고 중계(`tools/feedback_relay/worker.js`, Cloudflare Worker)로 바꿨다. **모든 AI: 디스코드 웹후크·토큰 같은 비밀값을 코드·문서에 넣지 않는다** (`tests/web/feedback_relay_test.mjs`가 `.gd`에서 웹후크 주소를 찾으면 배포를 막는다).
 
 ### `[HANDOFF-019]` 규칙 도감(`scenes/rulebook.gd` · `rulebook_visuals.gd`) 트릭컬 도감형 양면 스프레드 개편 및 목록 다이어트 (`UI-21 ~ UI-26`)
 
