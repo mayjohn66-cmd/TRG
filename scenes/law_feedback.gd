@@ -461,7 +461,7 @@ func show_siren(text: String) -> Control:
 	banner.position = Vector2((view.x - banner.size.x) * 0.5, -banner.size.y)
 	var pace: float = board._motion_pace()
 	var tween: Tween = banner.create_tween()
-	tween.tween_property(banner, "position:y", SIREN_TOP, 0.22 * pace).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(banner, "position:y", board.siren_top(SIREN_TOP) if board != null else SIREN_TOP, 0.22 * pace).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	for i: int in 6:
 		tween.tween_property(box, "bg_color", Color(0.75, 0.05, 0.05, 0.95), 0.18 * pace)
 		tween.tween_property(box, "bg_color", Color(0.35, 0.02, 0.02, 0.93), 0.18 * pace)

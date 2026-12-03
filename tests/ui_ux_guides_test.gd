@@ -135,6 +135,11 @@ func _ux05_law_badges() -> void:
 	await process_frame
 	var slot: int = board.state.rulebook.active_laws_queue.size() - 1
 	expect(board._law_near[slot].text == "[다음 내 차례 끝까지 유지!]", "UX-05: 경보 중 유지 배지 [%s]" % board._law_near[slot].text)
+	await process_frame
+	var near: Label = board._law_near[slot]
+	var name_label: Label = board._law_labels[slot]
+	var badge_bottom: float = near.get_global_rect().end.y
+	expect(badge_bottom <= name_label.get_global_rect().position.y + 2.0, "겹침 조율 ⓐ: 배지가 법전 이름 줄 위로 올라간다 (배지 끝 %.0f, 이름 시작 %.0f)" % [badge_bottom, name_label.get_global_rect().position.y])
 	board.state.siege_armed.erase(viewer)
 	board.state.siege_armed[other] = board.state.round_number
 	board._refresh_laws()
@@ -260,3 +265,10 @@ func _overlap_coordination() -> void:
 	var banner_bottom: float = board._center_banner.position.y + board._center_banner.size.y
 	expect(chip != null and chip.position.y >= banner_bottom, "겹침 조율: 식 칩이 결과 배너 아래 (칩 %.0f, 배너 끝 %.0f)" % [chip.position.y if chip != null else -1.0, banner_bottom])
 	board.instant_roll_for_test = true
+	board._pick_banner.text = "시험 고르기 바\n둘째 줄"
+	board._pick_banner.visible = true
+	board._pick_banner.reset_size()
+	var top: float = board.siren_top(52.0)
+	expect(top >= board._pick_banner.position.y + board._pick_banner.size.y, "겹침 조율: 고르기 중 사이렌은 바 아래 (%.0f)" % top)
+	board._pick_banner.visible = false
+	expect(is_equal_approx(board.siren_top(52.0), 52.0), "겹침 조율: 고르기가 없으면 사이렌은 원래 높이")

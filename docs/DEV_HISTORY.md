@@ -2340,6 +2340,7 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - UX-08: `PawnToken._draw_refinish_chip`(보드 위 말만, `retreated_run`) · `_show_lava_rules`(AI 대전 Lv.6, 오프닝 뒤 4초, 차례 칩 아래 y 62) · 온라인 `is_taken_over` 자리는 `profile_sub_name` = `[AI 대타] 이름`.
 - 시험: `test_ux_guides`(이유 신호·정지 칸·pending_steps 7종), `ui_ux_guides_test`(UX-01·02·05·06·07·08 화면). 스크린샷 ko·en 1366×768, ja 844×390 확인.
 - 겹침 조율(AI_HANDOFF HANDOFF-059 표): 첫 판 팁은 용암 배너가 있으면 그 아래로, 굴림 식 칩은 결과 배너가 떠 있으면 그 아래로, 공용 손패 안내 줄은 손패를 펼치면 숨긴다. 첫 판 팁·용암 배너는 옛 노드를 지울 때 이름을 먼저 바꾼다(같은 이름으로 새로 붙이면 자동 개명돼 다시 못 찾는다). 사이렌↔고르기 바, 법전 슬롯 긴 배지는 기획 결정 대기.
+- 겹침 조율 결정 반영: 법전 상태 배지는 슬롯 안 빈 판(`LawNearHolder`) 위에 자유 배치해 슬롯 위 테두리 밖으로 올린다(`_place_law_near`, 아래 끝이 이름 줄 위 1px). 리치 사이렌은 `MainBoard.siren_top()`으로 고르기 바·[취소] 아래(+8px)까지 내려온다.
 
 ## 부록 B. 초기 예외 규칙 해석 (v1~v3.2, `EDGE_CASE_SPEC.md`에서 옮김)
 
