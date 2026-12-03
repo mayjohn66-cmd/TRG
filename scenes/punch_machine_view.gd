@@ -69,6 +69,15 @@ func apply_time(t: float) -> void:
  _parts.glove.position=Vector3(.56,1.35,lerpf(1.55,.39,reach))
  _parts.glove.visible=t<HIT_AT+.48
  _parts.led.text="%03d"%shown_score()
+ var fault_age:=t-SETTLE_AT
+ var glitch:=false
+ for at:float in [.07,.205,.32,.515,.62]:
+  if fault_age>=at and fault_age<at+.035:glitch=_overload and settled
+ _parts.led.position=Vector3(-.36+(sin(t*181)*.008 if glitch else 0.0),1.67,.381)
+ _parts.led_ghost.text=_parts.led.text
+ _parts.led_ghost.visible=glitch;_parts.led_cuts.visible=glitch
+ _parts.led_ghost.position=Vector3(-.345+sin(t*97)*.008,1.675,.380)
+ _parts.led_cuts.position.y=sin(t*91)*.012 if glitch else 0.0
  var blink:=_overload and settled and int(t*8)%2==0
  _parts.led.modulate=Color("fff3b0") if blink else Color("ffcf62")
  for lamp:MeshInstance3D in _parts.lamps:

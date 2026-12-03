@@ -6,7 +6,7 @@
     "scenes/punch_machine_view.gd"
   ],
   "method": "Godot native low-poly meshes, same geometry helpers as v140 tool family. No Blender bridge advertised in this session; no Blender scene modified.",
-  "triangles": 1540,
+  "triangles": 1988,
   "budget_triangles": 6000,
   "new_textures": 0,
   "new_model_download_bytes": 0,
@@ -33,7 +33,7 @@
     "sound cue timing",
     "skip/reverse seek"
   ],
-  "preview": "output/punch-machine-v02/preview.webp",
+  "preview": "output/punch-machine-v03/preview.webp",
   "fault_fx_v2": {
     "source": [
       "scenes/punch_machine_fault_fx.gd",
@@ -56,5 +56,12 @@
       0.055
     ],
     "description": "Different cabinet seams fire short jagged warm electrical arcs, with uneven silent gaps. Six bounded soft shader smoke wisps rise and expand from upper seam/vent. Overload only, deterministic seek/reset, no RNG/timer/particle system. Old six-fold decorative bolts removed. No textures added."
+  },
+  "glove_led_v3": {
+    "glove": "Shaped16-sided leather shell, folded attached thumb, padded wristband, dark piping/closed wrist finish and3palm seam strips; turned to reveal side silhouette.",
+    "display": "Only overload: five35ms signal breaks, small positional jitter, cyan offset ghost and2thin scan-line occlusions. Main text stays exact999 and restores between glitches. Normal rolls never glitch.",
+    "preview": "output/punch-machine-v03/preview.webp",
+    "closeup": "output/punch-machine-v03/glove_detail.png",
+    "new_textures": 0
   }
 }

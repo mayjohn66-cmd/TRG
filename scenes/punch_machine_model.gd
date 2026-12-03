@@ -28,6 +28,10 @@ static func build(root:Node3D) -> Dictionary:
  var led:=Label3D.new();led.name="ScoreLED";led.text="000";led.font_size=72;led.pixel_size=.0033
  led.position=Vector3(-.36,1.67,.381);led.modulate=Color("ffcf62");led.outline_size=0;led.no_depth_test=false
  root.add_child(led);p.led=led
+ var ghost:=Label3D.new();ghost.name="FaultDigitGhost";ghost.text="000";ghost.font_size=72;ghost.pixel_size=.0033
+ ghost.position=Vector3(-.345,1.675,.380);ghost.modulate=Color(.5,.9,1,.45);ghost.outline_size=0;root.add_child(ghost);p.led_ghost=ghost
+ var cuts:=Node3D.new();cuts.name="DigitSignalBreaks";root.add_child(cuts);p.led_cuts=cuts
+ for i:int in 2:box(cuts,"ScanBreak%d"%i,Vector3(.63,.009,.006),"101b22",Vector3(-.36,1.63+i*.09,.389))
  var lamps:Array[MeshInstance3D]=[]
  for i:int in 2:
   box(root,"LampSocket%d"%i,Vector3(.18,.12,.09),"253039",Vector3(-.62+i*.52,1.32,.34))
@@ -40,9 +44,20 @@ static func build(root:Node3D) -> Dictionary:
  part(hinge,"LeatherBag",GEO.lathe_uv(profile,16),"292d3b",Vector3.ZERO)
  var band:=PackedVector2Array([Vector2(.242,-.43),Vector2(.254,-.48),Vector2(.246,-.53)])
  part(hinge,"BagGoldBand",GEO.lathe_uv(band,16),"f3bc53",Vector3.ZERO)
- var glove:=Node3D.new();glove.name="PunchGlove";root.add_child(glove);p.glove=glove
- var fist:=ball(glove,"GloveKnuckles",.22,"d74045",Vector3.ZERO);fist.scale=Vector3(1,.90,1.23)
- ball(glove,"GloveThumb",.105,"b32b39",Vector3(-.17,-.04,0))
- box(glove,"GloveCuff",Vector3(.27,.22,.23),"f3dba7",Vector3(0,-.06,.24))
+ var glove:=Node3D.new();glove.name="PunchGlove";glove.rotation.y=-.55;root.add_child(glove);p.glove=glove
+ var leather:=PackedVector2Array([Vector2(.12,-.24),Vector2(.155,-.17),Vector2(.215,-.07),Vector2(.245,.07),Vector2(.225,.19),Vector2(.17,.27),Vector2(.07,.31),Vector2(0,.32)])
+ var shell:=part(glove,"SculptedLeatherShell",GEO.lathe_uv(leather,16),"cf303e",Vector3.ZERO)
+ shell.rotation.x=-PI/2;shell.scale=Vector3(1,.96,1.08)
+ var thumb:=ball(glove,"FoldedThumb",.13,"a42132",Vector3(.17,-.08,-.07));thumb.scale=Vector3(.82,.83,1.55);thumb.rotation.y=.22
+ var cuff_profile:=PackedVector2Array([Vector2(.125,-.065),Vector2(.162,-.045),Vector2(.162,.045),Vector2(.13,.065)])
+ var cuff:=part(glove,"PaddedWristBand",GEO.lathe_uv(cuff_profile,16),"f3e3b9",Vector3(0,-.01,.25));cuff.rotation.x=PI/2
+ var piping:=PackedVector2Array([Vector2(.132,-.01),Vector2(.143,0),Vector2(.132,.01)])
+ var rim:=part(glove,"WristPiping",GEO.lathe_uv(piping,16),"702333",Vector3(0,-.01,.32));rim.rotation.x=PI/2
+ var end:=CylinderMesh.new();end.top_radius=.126;end.bottom_radius=.126;end.height=.025;end.radial_segments=16;end.rings=1
+ var finish:=part(glove,"ClosedWristFinish",end,"792333",Vector3(0,-.01,.314));finish.rotation.x=PI/2
+ var seam:=PackedVector3Array([Vector3(-.16,-.11,-.17),Vector3(-.08,-.18,-.08),Vector3(.05,-.19,.04),Vector3(.14,-.12,.12)])
+ for i:int in seam.size()-1:
+  var a:=seam[i];var b:=seam[i+1];var thread:=CylinderMesh.new();thread.top_radius=.006;thread.bottom_radius=.006;thread.height=a.distance_to(b);thread.radial_segments=6;thread.rings=1
+  var node:=part(glove,"LeatherSeam%d"%i,thread,"792333",(a+b)*.5);node.quaternion=Quaternion(Vector3.UP,(b-a).normalized())
  p.merge(preload("res://scenes/punch_machine_fault_fx.gd").build(root))
  return p

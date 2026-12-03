@@ -105,3 +105,8 @@ Post-merge full overlap audit completed with the same9 known Waiting/Revenge and
 ## 2026-12-03 — Punch machine fault sparks and smoke
 - User: failure should have irregular sparks and rising smoke. Removed6-fold decorative bolts. Added short jagged arcs from5cabinet seams with6authored unequal pulse intervals/gaps; soft procedural cloud smoke rises/expands from vent/top seam. Only overload, result/score/timing unchanged.
 - 1540tris (was1824), zero new textures/models/downloads, fixed6smoke quads. Deterministic seek/reset; normal roll clears effects. PUNCH_3D_OK57checks. Native muted render output/punch-machine-v02/preview.webp reviewed; smoke shader refined from stripes to soft cloud noise. next only.
+
+## 2026-12-03 — Punch glove and damaged LED polish
+- User: slightly break999display and refine weak glove. Added five35ms fault-only scan breaks/offset ghost/small jitter; actual digits remain999, readable between pulses, normal results reset.
+- Replaced ball/cube glove with shaped leather shell, folded thumb, padded cuff/piping/closed wrist finish and palm seams. Side orientation reveals boxing silhouette. Existing hit timing and result rules unchanged.
+- PUNCH_3D_OK67 checks;1988tris/6000, zero textures. Muted native output/punch-machine-v03/preview.webp and glove_detail.png inspected. next only.

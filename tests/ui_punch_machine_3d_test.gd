@@ -57,6 +57,19 @@ func run() -> void:
  view.begin({"steps":4,"details":{"score":400,"overload":false}},1)
  view.apply_time(1.2)
  expect(not view._parts.smoke.visible and not view._parts.sparks.visible,"regular result resets all fault effects")
+ view.begin({"steps":12,"details":{"score":999,"overload":true}},1)
+ view.apply_time(PunchMachineView.SETTLE_AT+.08)
+ expect(view._parts.led_cuts.visible and view._parts.led_ghost.visible,"overload briefly breaks digit signal")
+ expect(view._parts.led.text=="999","glitch preserves actual score digits")
+ var glitch_pose:Vector3=view._parts.led.position
+ view.apply_time(PunchMachineView.SETTLE_AT+.15)
+ expect(not view._parts.led_cuts.visible,"LED recovers between brief glitches")
+ view.apply_time(.1);view.apply_time(PunchMachineView.SETTLE_AT+.08)
+ expect(view._parts.led.position==glitch_pose,"digit glitch reverse seeks deterministically")
+ view.begin({"steps":4,"details":{"score":500,"overload":false}},1);view.apply_time(PunchMachineView.SETTLE_AT+.08)
+ expect(not view._parts.led_cuts.visible and not view._parts.led_ghost.visible,"normal scores have no display fault")
+ for name:String in ["SculptedLeatherShell","FoldedThumb","PaddedWristBand","WristPiping","LeatherSeam0"]:
+  expect(view._parts.glove.has_node(name),"glove silhouette and construction includes "+name)
  var tris:=0
  for node:Node in view._root.find_children("*","MeshInstance3D",true,false):tris+=(node as MeshInstance3D).mesh.get_faces().size()/3
  expect(tris<=6000,"model fits L6000 triangle budget")
