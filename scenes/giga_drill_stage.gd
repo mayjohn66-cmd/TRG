@@ -32,6 +32,7 @@ var _board_ref:WeakRef
 var _tremor:ColorRect
 var _exhaust:ColorRect
 var _spark:ColorRect
+var _speed:ColorRect
 
 func picture(texture:Texture2D,label:String) -> TextureRect:
  var node:=TextureRect.new();node.name=label;node.texture=texture
@@ -50,6 +51,7 @@ func setup(focus:Vector2,source_view:Vector2) -> void:
  _hole=picture(hole,"BoardRupture");_hole.hide()
  var basic:=PawnArt.load_sprite([PawnArt.BASIC_PATH]);var art:=AtlasTexture.new();art.atlas=basic.texture;art.region=basic.region
  for index:int in 3:_pawns.append(picture(art,"StackPawn%d"%index))
+ _speed=effect_rect("FlightSpeedStreaks",preload("res://scenes/giga_speed_lines.gdshader"))
  _exhaust=effect_rect("RocketExhaust",preload("res://scenes/giga_launch_fx.gdshader"))
  _drill=picture(TextureCache.fetch(DRILL_PATH),"AscendingGoldenDrill")
  var ink:=ShaderMaterial.new();ink.shader=PRINT;_drill.material=ink
@@ -93,7 +95,7 @@ func _set_piece_art() -> void:
 static func sky_alpha(time:float) -> float:return smoothstep(CLOSE_AT-.16,CLOSE_AT,time)
 
 static func flight_angle(time:float) -> float:
- return .42 if time>=WIDE_AT else (.20 if time>=CLOSE_AT else 0.0)
+ return .48 if time>=WIDE_AT else (.40 if time>=CLOSE_AT else 0.0)
 
 static func star_position(view:Vector2) -> Vector2:return view*Vector2(.72,.12)
 
@@ -142,6 +144,13 @@ func seek(time:float,view:Vector2) -> void:
  _sky.size=view*sky_zoom
  _sky.position=(view-_sky.size)*.5+Vector2(0,-22*ratio*smoothstep(CLOSE_AT,WIDE_AT,time)) if close_shot else Vector2.ZERO
  _sky.modulate.a=sky
+ var speed_power:=smoothstep(CLOSE_AT,CLOSE_AT+.12,time)*(1-smoothstep(WIDE_AT,WIDE_AT+.22,time))
+ _speed.size=view;_speed.visible=speed_power>.001
+ var speed_material:=_speed.material as ShaderMaterial
+ speed_material.set_shader_parameter("strength",speed_power)
+ speed_material.set_shader_parameter("phase",time)
+ speed_material.set_shader_parameter("aspect",view.x/view.y)
+ speed_material.set_shader_parameter("angle",flight_angle(time))
  (_sky.material as ShaderMaterial).set_shader_parameter("printed",smoothstep(INTRO_SECONDS,INTRO_SECONDS+FADE_SECONDS,time))
  var merge:=smoothstep(.45,MERGE_END,time)
  for index:int in 3:
@@ -163,7 +172,7 @@ func seek(time:float,view:Vector2) -> void:
  _drill.modulate=Color(1,1,1,1-smoothstep(SKY_EXIT-.10,SKY_EXIT,time))
  var thrust:=smoothstep(IMPACT_AT+.10,ROCKET_AT+.12,time)*(1-smoothstep(SKY_EXIT-.16,SKY_EXIT,time))
  var distant:=time>=WIDE_AT
- var trail_length:float=lerpf(210,390,smoothstep(WIDE_AT,SKY_EXIT,time)) if distant else 260.0
+ var trail_length:float=lerpf(210,390,smoothstep(WIDE_AT,SKY_EXIT,time)) if distant else (340.0 if close_shot else 260.0)
  var trail_width:float=maxf(7*ratio,frame.size.x*(.35 if distant else .55))
  _exhaust.size=Vector2(trail_width,trail_length*ratio)
  var tail:=frame.position+_drill.pivot_offset+Vector2(0,frame.size.y*(.84-TIP_V)).rotated(_drill.rotation)

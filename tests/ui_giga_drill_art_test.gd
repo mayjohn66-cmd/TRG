@@ -37,6 +37,8 @@ func run() -> void:
    y=stage._drill.position.y;height=stage._drill.size.y
   stage.seek(STAGE.CLOSE_AT+.3,view)
   var close_height:=stage._drill.size.y
+  expect(stage._drill.rotation>=.39 and stage._drill.rotation<.5,"close drill leans further while pointing upward")
+  expect(stage._speed.visible,"close tracking shot streams speed streaks")
   expect(close_height>400*minf(view.x/1366.0,view.y/768.0),"tracking close shot clearly shows drill")
   expect(stage._sky.size.x>view.x,"close shot changes sky framing")
   stage.seek(STAGE.WIDE_AT,view)
@@ -54,6 +56,7 @@ func run() -> void:
   expect(stage._drill.get_rect()==pose,"reverse seek restores ascent")
   stage.seek(STAGE.INTRO_SECONDS+STAGE.FADE_SECONDS,view)
   expect(not stage._drill.visible and not stage._spark.visible,"drill exits sky without reappearing as large poster prop")
+  expect(not stage._speed.visible and not stage._exhaust.visible,"flight effects clear before victory")
   expect(is_equal_approx(stage._sky.modulate.a,1),"opaque sky ending replaces board")
   expect(stage._sky.size==view,"sky fills PC/mobile viewport")
   expect(is_equal_approx(stage._sky.material.get_shader_parameter("printed"),1),"sky carries into pop-art finale")

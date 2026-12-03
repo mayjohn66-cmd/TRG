@@ -86,3 +86,7 @@ Post-merge full overlap audit completed with the same9 known Waiting/Revenge and
 - User reference: trembling board → rupture/emergence → vertical launch → close tracking flight → wide distant flight → sparkle/disappear → victory.
 - Added explicit camera cuts at2.78/3.86, close drill420–480px (reference768h), diagonal wide trail toward upper-right. Last sparkle5.40–5.98; victory now6.10 so title/portrait waits. Broadened read-only board tremor to whole board area.
 - GIGA_ART_OK104 checks: close/wide framing, diagonal shrink/ascent, reverse seek across camera cuts, no premature victory portrait, live board anchor/state/RNG/skip/cue regressions. Native muted PC/mobile render reviewed; output/giga-drill-v04/preview.webp. Existing raster/models reused. next only.
+
+## 2026-12-03 — Giga Drill lean and speed polish
+- User requested a slightly flatter flight angle and speed effects after approved zoom shot. Close .20→.40rad, wide .42→.48rad. Added moving diagonal soft speed streaks behind drill with clear central lane, close exhaust260→340px. Effects clear before sparkle/victory; same seven-shot timing and artwork.
+- GIGA_ART_OK110 checks. Native muted PC/mobile preview output/giga-drill-v05/preview.webp; inspected close shot. No new raster/model, only small shader. next only.

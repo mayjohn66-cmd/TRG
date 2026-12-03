@@ -41,5 +41,6 @@
   "normalization": "Hole alpha-cropped, fit480x160 on512x192RGBA. Sky resized512x288. No redraw.",
   "import": "lossy .85 + mipmaps + alpha border;512px cap",
   "runtime": "v04 seven beats: board tremor / hole and eruption1.96 / vertical launch2.32 / large sky tracking close shot2.78 / wide diagonal distant sky shot3.86 / sparkle departure5.40, clears5.98 / victory6.10. Same texture assets, no new raster/model payload. Exhaust and drill clipped below board before sky camera cut. Seekable shots retain live board/RNG state.",
-  "additional_ctex_bytes": 63698
+  "additional_ctex_bytes": 63698,
+  "flight_polish": "v05: close drill angle .40rad (was .20), wide .48rad (was .42); soft diagonal animated speed streak shader behind drill, central lane clear, fades after wide cut; close exhaust length340px (was260). No new raster/model. Seven-shot timing unchanged."
 }
