@@ -2,10 +2,12 @@
 extends Control
 const MERGE_END:=1.35
 const IMPACT_AT:=1.96
-const INTRO_SECONDS:=4.02
+const INTRO_SECONDS:=6.10
 const ROCKET_AT:=2.32
-const SKY_EXIT:=3.48
-const SPARK_END:=3.92
+const CLOSE_AT:=2.78
+const WIDE_AT:=3.86
+const SKY_EXIT:=5.40
+const SPARK_END:=5.98
 const FADE_SECONDS:=.40
 const DIM_TARGET:=.42
 const DIM_RAMP_END:=.35
@@ -88,19 +90,34 @@ func _set_piece_art() -> void:
   atlas.region=Rect2(regions[index].position*dim,regions[index].size*dim)
   _pieces[index].texture=atlas
 
-static func sky_alpha(time:float) -> float:return smoothstep(ROCKET_AT+.08,3.10,time)
+static func sky_alpha(time:float) -> float:return smoothstep(CLOSE_AT-.16,CLOSE_AT,time)
 
+static func flight_angle(time:float) -> float:
+ return .42 if time>=WIDE_AT else (.20 if time>=CLOSE_AT else 0.0)
+
+static func star_position(view:Vector2) -> Vector2:return view*Vector2(.72,.12)
+
+## Deliberate edit: board launch / tracking close shot / distant wide sky shot.
 static func drill_frame(time:float,view:Vector2,ground:Vector2) -> Rect2:
  var ratio:=minf(view.x/1366.0,view.y/768.0)
- var emerge:=smoothstep(IMPACT_AT,ROCKET_AT,time)
- var flight:=clampf((time-ROCKET_AT)/(SKY_EXIT-ROCKET_AT),0,1)
- var height:=lerpf(300,18,smoothstep(0,1,flight))*ratio
- var launch_tip:=ground.y-115*ratio
- var tip_y:=lerpf(ground.y,launch_tip,emerge)
- if time>=ROCKET_AT:tip_y=lerpf(launch_tip,view.y*.10,pow(flight,1.8))
- var x:=lerpf(ground.x,view.x*.5,smoothstep(0,1,flight))
+ var height:=300.0*ratio
+ var tip:=ground
+ if time<CLOSE_AT:
+  var emerge:=smoothstep(IMPACT_AT,ROCKET_AT,time)
+  tip.y=lerpf(ground.y,ground.y-115*ratio,emerge)
+  if time>=ROCKET_AT:
+   var launch:=clampf((time-ROCKET_AT)/(CLOSE_AT-ROCKET_AT),0,1)
+   tip.y=lerpf(ground.y-115*ratio,-330*ratio,launch*launch)
+ elif time<WIDE_AT:
+  var follow:=clampf((time-CLOSE_AT)/(WIDE_AT-CLOSE_AT),0,1)
+  height=lerpf(480,420,follow)*ratio
+  tip=view*Vector2(lerpf(.48,.55,follow),lerpf(.24,.14,follow))
+ else:
+  var away:=clampf((time-WIDE_AT)/(SKY_EXIT-WIDE_AT),0,1)
+  height=lerpf(92,8,pow(away,.65))*ratio
+  tip=(view*Vector2(.43,.62)).lerp(star_position(view),1-pow(1-away,1.45))
  var extent:=Vector2(height*320/512,height)
- return Rect2(Vector2(x-extent.x*.5,tip_y-height*TIP_V),extent)
+ return Rect2(tip-Vector2(extent.x*.5,height*TIP_V),extent)
 
 func seek(time:float,view:Vector2) -> void:
  _time=time;size=view
@@ -115,12 +132,16 @@ func seek(time:float,view:Vector2) -> void:
  _tremor.size=view
  var tremor_material:=_tremor.material as ShaderMaterial
  tremor_material.set_shader_parameter("centre",ground/view)
- tremor_material.set_shader_parameter("radius",Vector2(230,120)*ratio/view)
+ tremor_material.set_shader_parameter("radius",Vector2(450,245)*ratio/view)
  tremor_material.set_shader_parameter("displacement",shake/view)
  tremor_material.set_shader_parameter("strength",1.0 if shake.length()>.01 else 0.0)
  _tremor.visible=time>=.48 and time<IMPACT_AT+.22
  var sky:=sky_alpha(time)
- _sky.size=view;_sky.position=Vector2.ZERO;_sky.modulate.a=sky
+ var close_shot:=time>=CLOSE_AT and time<WIDE_AT
+ var sky_zoom:=1.22 if close_shot else 1.0
+ _sky.size=view*sky_zoom
+ _sky.position=(view-_sky.size)*.5+Vector2(0,-22*ratio*smoothstep(CLOSE_AT,WIDE_AT,time)) if close_shot else Vector2.ZERO
+ _sky.modulate.a=sky
  (_sky.material as ShaderMaterial).set_shader_parameter("printed",smoothstep(INTRO_SECONDS,INTRO_SECONDS+FADE_SECONDS,time))
  var merge:=smoothstep(.45,MERGE_END,time)
  for index:int in 3:
@@ -136,11 +157,18 @@ func seek(time:float,view:Vector2) -> void:
  _lip.position=hole_pos+Vector2(0,hole_size.y*.55);_lip.size=hole_size*Vector2(1,.45)
  var frame:=drill_frame(time,view,ground)
  _drill.position=frame.position;_drill.size=frame.size
+ _drill.pivot_offset=Vector2(frame.size.x*.5,frame.size.y*TIP_V)
+ _drill.rotation=flight_angle(time)
  _drill.visible=time>=IMPACT_AT and time<SKY_EXIT
  _drill.modulate=Color(1,1,1,1-smoothstep(SKY_EXIT-.10,SKY_EXIT,time))
  var thrust:=smoothstep(IMPACT_AT+.10,ROCKET_AT+.12,time)*(1-smoothstep(SKY_EXIT-.16,SKY_EXIT,time))
- _exhaust.size=Vector2(frame.size.x*.55,lerpf(70,210,smoothstep(ROCKET_AT,SKY_EXIT,time))*ratio)
- _exhaust.position=Vector2(frame.get_center().x-_exhaust.size.x*.5,frame.end.y-frame.size.y*.16)
+ var distant:=time>=WIDE_AT
+ var trail_length:float=lerpf(210,390,smoothstep(WIDE_AT,SKY_EXIT,time)) if distant else 260.0
+ var trail_width:float=maxf(7*ratio,frame.size.x*(.35 if distant else .55))
+ _exhaust.size=Vector2(trail_width,trail_length*ratio)
+ var tail:=frame.position+_drill.pivot_offset+Vector2(0,frame.size.y*(.84-TIP_V)).rotated(_drill.rotation)
+ _exhaust.position=tail-Vector2(trail_width*.5,0)
+ _exhaust.pivot_offset=Vector2(trail_width*.5,0);_exhaust.rotation=_drill.rotation
  _exhaust.visible=thrust>.001
  (_exhaust.material as ShaderMaterial).set_shader_parameter("power",thrust)
  (_exhaust.material as ShaderMaterial).set_shader_parameter("phase",time)
@@ -148,7 +176,7 @@ func seek(time:float,view:Vector2) -> void:
  (_exhaust.material as ShaderMaterial).set_shader_parameter("ground_clip",1-sky)
  var star:=sparkle_power(time)
  _spark.size=Vector2.ONE*150*ratio
- _spark.position=Vector2(view.x*.5,view.y*.10)-_spark.size*.5
+ _spark.position=star_position(view)-_spark.size*.5
  _spark.visible=star>.001
  (_spark.material as ShaderMaterial).set_shader_parameter("power",star)
  var ink:=_drill.material as ShaderMaterial
@@ -157,7 +185,7 @@ func seek(time:float,view:Vector2) -> void:
  ink.set_shader_parameter("print_scale",ratio)
  ink.set_shader_parameter("spin",sin(time*32)*.004*(1-sky))
  ink.set_shader_parameter("ground_y",ground.y/view.y)
- ink.set_shader_parameter("ground_clip",1-smoothstep(ROCKET_AT+.35,3.10,time))
+ ink.set_shader_parameter("ground_clip",1-sky)
  var t:=clampf((time-IMPACT_AT)/.60,0,1)
  for index:int in 6:
   var piece:=_pieces[index];piece.size=Vector2(36,26)*ratio

@@ -31,11 +31,25 @@ func run() -> void:
   for piece:TextureRect in stage._pieces:expect((piece.texture as AtlasTexture).atlas==stage._hole.texture,"wooden debris comes from the same ruptured rim")
   expect(stage._drill.material.get_shader_parameter("ground_clip")>.99,"below-board portion clipped")
   var y:=frame.position.y;var height:=frame.size.y
-  for t:float in [2.10,2.35,2.70,3.10,3.40]:
+  for t:float in [2.10,2.35,2.50,2.65,2.75]:
    stage.seek(t,view)
    expect(stage._drill.position.y<y,"drill keeps ascending")
-   expect(stage._drill.size.y<=height+.001,"drill recedes into sky")
    y=stage._drill.position.y;height=stage._drill.size.y
+  stage.seek(STAGE.CLOSE_AT+.3,view)
+  var close_height:=stage._drill.size.y
+  expect(close_height>400*minf(view.x/1366.0,view.y/768.0),"tracking close shot clearly shows drill")
+  expect(stage._sky.size.x>view.x,"close shot changes sky framing")
+  stage.seek(STAGE.WIDE_AT,view)
+  expect(stage._drill.size.y<close_height*.25,"wide sky cut makes drill distant")
+  expect(stage._sky.size==view,"wide shot restores full sky")
+  expect(stage._drill.rotation>.3,"wide ascent follows diagonal rocket reference")
+  var wide_pos:=stage._drill.position;var wide_height:=stage._drill.size.y
+  stage.seek(STAGE.SKY_EXIT-.2,view)
+  expect(stage._drill.position.y<wide_pos.y and stage._drill.position.x>wide_pos.x,"rocket recedes to upper-right sky")
+  expect(stage._drill.size.y<wide_height and stage._exhaust.visible,"distant drill shrinks with luminous trail")
+  stage.seek(STAGE.CLOSE_AT+.3,view);var close_pose:=stage._drill.get_rect()
+  stage.seek(STAGE.SKY_EXIT,view);stage.seek(STAGE.CLOSE_AT+.3,view)
+  expect(stage._drill.get_rect()==close_pose,"reverse seek restores close camera shot")
   stage.seek(2.35,view);var pose:=stage._drill.get_rect();stage.seek(.2,view);stage.seek(2.35,view)
   expect(stage._drill.get_rect()==pose,"reverse seek restores ascent")
   stage.seek(STAGE.INTRO_SECONDS+STAGE.FADE_SECONDS,view)
@@ -46,7 +60,7 @@ func run() -> void:
   for piece:TextureRect in stage._pieces:expect(not piece.visible,"board debris clears before ending")
  var middle:=Vector2(683,335);var v:=Vector2(1366,768)
  var a:=STAGE.drill_frame(2.4,v,middle).position.y-STAGE.drill_frame(2.5,v,middle).position.y
- var b:=STAGE.drill_frame(2.8,v,middle).position.y-STAGE.drill_frame(2.9,v,middle).position.y
+ var b:=STAGE.drill_frame(2.6,v,middle).position.y-STAGE.drill_frame(2.7,v,middle).position.y
  expect(b>a,"rocket upward travel accelerates")
  stage.free()
  var board:MainBoard=load("res://scenes/main_board.tscn").instantiate();board.instant_roll_for_test=true;root.add_child(board)
@@ -61,8 +75,10 @@ func run() -> void:
  expect(cut._prelude._board_stage._board_context,"real victory supplies live board context")
  var expected:Vector2=board.get_global_transform_with_canvas()*(board._surface_project(Vector2.ONE*.5)+board._off_center)
  expect(cut._prelude._board_stage._focus.distance_to(expected)<.01,"eruption anchor is actual projected board centre")
- for t:float in [.2,1.5,1.96,2.4,3.8,1.0]:
+ for t:float in [.2,1.5,1.96,2.4,3.2,4.4,5.4,6.6,1.0]:
   cut._spot_view=-1;cut._intro_view=t if t<STAGE.INTRO_SECONDS else -1;cut.set_time(t-STAGE.INTRO_SECONDS)
+  if t in [3.2,4.4,5.4]:expect(is_zero_approx(cut._actor.modulate.a),"victory portrait waits through close/wide/spark shots")
+  if t==6.6:expect(cut._actor.modulate.a>0,"victory portrait follows departure")
  expect(TurnSnapshot.capture(board.state).data==snapshot and board.state.rng.state==rng_before,"eruption never mutates board state or RNG")
  expect(board._board_surface.transform==surface_transform,"real board is not moved or damaged")
  var original_position:=board.position

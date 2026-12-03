@@ -81,3 +81,8 @@ Post-merge full overlap audit completed with the same9 known Waiting/Revenge and
 - Local screen-space tremor never moves actual board nodes/state. Soft procedural rocket exhaust and departure star reuse existing artwork with no new texture/model payload. Exhaust clips at the board surface.
 - Timeline: eruption1.96 / rocket2.32 / light3.48 / light cleared3.92 / victory4.02, so no title/portrait interrupts rocket departure. Deterministic seek/reset/skip retained.
 - GIGA_ART_OK 94 checks, including PC/mobile tremor, thrust, shine, acceleration, reverse seek, live board anchor, state/RNG invariance and single completion/cue. Native preview output/giga-drill-v03/preview.webp (muted).
+
+## 2026-12-03 — Giga Drill seven-shot ending
+- User reference: trembling board → rupture/emergence → vertical launch → close tracking flight → wide distant flight → sparkle/disappear → victory.
+- Added explicit camera cuts at2.78/3.86, close drill420–480px (reference768h), diagonal wide trail toward upper-right. Last sparkle5.40–5.98; victory now6.10 so title/portrait waits. Broadened read-only board tremor to whole board area.
+- GIGA_ART_OK104 checks: close/wide framing, diagonal shrink/ascent, reverse seek across camera cuts, no premature victory portrait, live board anchor/state/RNG/skip/cue regressions. Native muted PC/mobile render reviewed; output/giga-drill-v04/preview.webp. Existing raster/models reused. next only.
