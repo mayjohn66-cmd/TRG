@@ -34,6 +34,29 @@ func run() -> void:
   view.apply_time(.1);view.apply_time(PunchMachineView.SETTLE_AT)
   expect(view._parts.hinge.transform==pose,"reverse seek restores hinge")
   expect(result==before,"presentation never changes result")
+ view.begin({"steps":12,"details":{"score":999,"overload":true}},1)
+ view.apply_time(PunchMachineView.SETTLE_AT+.04)
+ var first:Array=[]
+ for node:Node3D in view._parts.sparks.get_children():first.append(node.visible)
+ expect(first.count(true)==1,"fault sparks fire at a single irregular source")
+ view.apply_time(PunchMachineView.SETTLE_AT+.19)
+ var gap:=0
+ for node:Node3D in view._parts.sparks.get_children():gap+=int(node.visible)
+ expect(gap==0,"fault bursts have uneven silent gaps")
+ view.apply_time(PunchMachineView.SETTLE_AT+.27)
+ var later:Array=[]
+ for node:Node3D in view._parts.sparks.get_children():later.append(node.visible)
+ expect(later!=first and later.count(true)==1,"next spark uses a different cabinet seam")
+ expect(view._parts.smoke.visible,"overload emits rising smoke")
+ var puff:Node3D=view._parts.smoke.get_child(0)
+ var smoke_pose:=puff.transform
+ view.apply_time(PunchMachineView.SETTLE_AT+.45)
+ expect(puff.position.y>smoke_pose.origin.y,"smoke rises from cabinet")
+ view.apply_time(.1);view.apply_time(PunchMachineView.SETTLE_AT+.27)
+ expect(puff.transform==smoke_pose,"reverse seek restores smoke and bursts")
+ view.begin({"steps":4,"details":{"score":400,"overload":false}},1)
+ view.apply_time(1.2)
+ expect(not view._parts.smoke.visible and not view._parts.sparks.visible,"regular result resets all fault effects")
  var tris:=0
  for node:Node in view._root.find_children("*","MeshInstance3D",true,false):tris+=(node as MeshInstance3D).mesh.get_faces().size()/3
  expect(tris<=6000,"model fits L6000 triangle budget")

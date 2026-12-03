@@ -101,3 +101,7 @@ Post-merge full overlap audit completed with the same9 known Waiting/Revenge and
 - Replaced DICE_PUNCH temporary2D stage with native low-poly3D cabinet, hanging leather bag, glove strike, three-digit LED, coin slot/vents, overload lamps/electricity. Existing power/score rules and timings unchanged.
 - Same procedural mesh route as four prior v140 tools; Blender bridge unavailable, no Blender scene touched.1824tris/6000; zero new textures/model downloads;630x450viewport for420x300display, MSAA2X,32x32parking.
 - PUNCH_3D_OK50checks (backward75degree swing, actual vertices below canopy, score/overload/reverse seek/result immutability/presenter/parking) and WEB_3D_BUDGET_OK169. Native muted preview output/punch-machine-v01/preview.webp reviewed. next only.
+
+## 2026-12-03 — Punch machine fault sparks and smoke
+- User: failure should have irregular sparks and rising smoke. Removed6-fold decorative bolts. Added short jagged arcs from5cabinet seams with6authored unequal pulse intervals/gaps; soft procedural cloud smoke rises/expands from vent/top seam. Only overload, result/score/timing unchanged.
+- 1540tris (was1824), zero new textures/models/downloads, fixed6smoke quads. Deterministic seek/reset; normal roll clears effects. PUNCH_3D_OK57checks. Native muted render output/punch-machine-v02/preview.webp reviewed; smoke shader refined from stripes to soft cloud noise. next only.

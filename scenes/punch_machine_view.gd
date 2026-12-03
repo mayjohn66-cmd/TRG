@@ -75,8 +75,7 @@ func apply_time(t: float) -> void:
   var mat:=lamp.material_override as StandardMaterial3D
   mat.albedo_color=Color("ff333d") if blink else Color("782833")
   mat.emission_enabled=blink;mat.emission=Color("ff333d")
- _parts.sparks.visible=_overload and settled
- _parts.sparks.scale=Vector3.ONE*(.92+.08*sin(t*53))
+ preload("res://scenes/punch_machine_fault_fx.gd").apply(_parts,t-SETTLE_AT,_overload and settled)
  _root.position.x=sin(t*101)*.035*(1-smoothstep(HIT_AT,HIT_AT+.18,t)) if t>=HIT_AT else 0.0
 
 

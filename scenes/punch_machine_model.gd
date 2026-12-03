@@ -44,9 +44,5 @@ static func build(root:Node3D) -> Dictionary:
  var fist:=ball(glove,"GloveKnuckles",.22,"d74045",Vector3.ZERO);fist.scale=Vector3(1,.90,1.23)
  ball(glove,"GloveThumb",.105,"b32b39",Vector3(-.17,-.04,0))
  box(glove,"GloveCuff",Vector3(.27,.22,.23),"f3dba7",Vector3(0,-.06,.24))
- var sparks:=Node3D.new();sparks.name="OverloadElectricity";root.add_child(sparks);p.sparks=sparks
- for i:int in 6:
-  var bolt:=Node3D.new();sparks.add_child(bolt);bolt.position=Vector3(-.36,1.67,.41);bolt.rotation.z=i*TAU/6
-  var a:=box(bolt,"BoltA",Vector3(.032,.19,.025),"80deed",Vector3(0,.31,0));a.rotation.z=.4
-  var b:=box(bolt,"BoltB",Vector3(.032,.15,.025),"fff1ae",Vector3(-.04,.45,0));b.rotation.z=-.45
+ p.merge(preload("res://scenes/punch_machine_fault_fx.gd").build(root))
  return p
