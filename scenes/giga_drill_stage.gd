@@ -24,6 +24,7 @@ var _pawns:Array[TextureRect]=[]
 var _pieces:Array[TextureRect]=[]
 var _spiral:Node2D
 var _board_context:=false
+var _board_ref:WeakRef
 
 func picture(texture:Texture2D,label:String) -> TextureRect:
  var node:=TextureRect.new();node.name=label;node.texture=texture
@@ -53,7 +54,7 @@ func setup(focus:Vector2,source_view:Vector2) -> void:
 func set_board_context(board:Node) -> void:
  _source_view=get_viewport_rect().size
  _focus=board.get_global_transform_with_canvas()*(board._surface_project(Vector2.ONE*.5)+board._off_center)
- _board_context=true
+ _board_context=true;_board_ref=weakref(board)
  _set_piece_art()
 
 func _set_piece_art() -> void:
@@ -80,6 +81,10 @@ static func drill_frame(time:float,view:Vector2,ground:Vector2) -> Rect2:
 func seek(time:float,view:Vector2) -> void:
  _time=time;size=view
  if _drill==null:return
+ if _board_ref!=null and _board_ref.get_ref()!=null:
+  var board:Node=_board_ref.get_ref()
+  _source_view=get_viewport_rect().size
+  _focus=board.get_global_transform_with_canvas()*(board._surface_project(Vector2.ONE*.5)+board._off_center)
  var ratio:=minf(view.x/1366.0,view.y/768.0)
  var ground:=_focus*view/_source_view
  var sky:=sky_alpha(time)

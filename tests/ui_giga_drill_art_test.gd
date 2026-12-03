@@ -54,6 +54,11 @@ func run() -> void:
   cut._spot_view=-1;cut._intro_view=t if t<STAGE.INTRO_SECONDS else -1;cut.set_time(t-STAGE.INTRO_SECONDS)
  expect(TurnSnapshot.capture(board.state).data==snapshot and board.state.rng.state==rng_before,"eruption never mutates board state or RNG")
  expect(board._board_surface.transform==surface_transform,"real board is not moved or damaged")
+ var original_position:=board.position
+ board.position+=Vector2(12,7)
+ cut._prelude._board_stage.seek(2.1,cut.size)
+ expect(cut._prelude._board_stage._focus.distance_to(expected+Vector2(12,7))<.01,"eruption tracks current board transform")
+ board.position=original_position
  var completed:=[0];cut.completed.connect(func() -> void:completed[0]+=1);cut.cancel();cut.cancel()
  expect(completed[0]==1 and not cut.active,"skip/reset completes once")
  cut.free();board.queue_free();await process_frame
