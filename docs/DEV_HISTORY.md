@@ -2291,6 +2291,12 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - **Lv.6 용암:** `BotTemper.LAVA`·`training_levels()`·`ai_level()`(AI·망치·게이지는 Lv.5)·`lava_unlocked()`. `MatchRules.for_difficulty(6)`. 놀이터 UI는 `ReleaseGate("1.4.0")`일 때만 캐러셀(1.3.x는 격자). **기록 코드 충돌:** 불닭 바이트는 불닭 5비트 + 9~11번째 법전 3비트로 이미 꽉 찼다(LAW_11이 마지막 자리) → Lv.6·12번째 법전부터는 선택 셋째 바이트(Lv.6이 없으면 예전 9자 코드 그대로).
 - **시험:** `test_v140_cards`(미믹·전기자석파·리로딩·총동원령·천원돌파·5초의 심판·Lv.6), `test_v140_tools`(펀치 확률·게이지), `test_player_save`(셋째 바이트), `ui_playground_carousel_test`(+배포 CI). 개수 시험: 카드 68종·덱 110장·도구 26·증강 115·교칙 11·범용 18. 번역 31줄.
 
+
+### 7.153-s 디스코드 웹후크 노출 사고 대응 (2026-12-03, 사용자 요청 "이건 지금 패치하자")
+- 경위: `scenes/feedback_modal.gd`의 `DISCORD_WEBHOOK_URL` 상수(2026-10-21 d411b747부터)가 공개 저장소에 그대로 있었다. 공개 GitHub를 훑는 봇이 찾아 `#웹게임-건의사항`에 @everyone "보안 알림"·서버 광고를 올리고 웹후크를 지우겠다고 했다. 대전 통계(`MatchTelemetry`)도 같은 웹후크를 썼다.
+- 대응: 코드에서 웹후크 주소 삭제 → `DISCORD_RELAY_URL`(빈 값 = 디스코드 건너뜀). 통계는 `TELEMETRY_WEBHOOK_URL`·중계 주소가 모두 비면 꺼진다. 웹 사이트는 GitHub Pages(정적)라 비밀값을 둘 곳이 없고 Vercel 배포는 꺼져 있어(402 DEPLOYMENT_DISABLED), 도메인이 이미 있는 Cloudflare에 올릴 Worker `tools/feedback_relay/worker.js`를 만들었다: Origin 허용 목록, `allowed_mentions.parse=[]` + 본문 @everyone/@here/역할 멘션 무력화, 600KB·1900자·embed 2개 제한, IP당 분당 8회, 웹후크는 Worker 비밀값. 설치 절차 `tools/feedback_relay/README.md`.
+- 시험: `tests/web/feedback_relay_test.mjs`(중계 동작 + `.gd`에 웹후크 주소가 있으면 실패, 배포 CI 단계), `test_match_telemetry`(주소 없으면 통계 꺼짐, `MatchTelemetry.test_url`).
+- 남은 일(사용자): 디스코드에서 옛 웹후크 삭제 · 새 웹후크 생성 · Worker 배포와 비밀값 등록 · Worker 주소를 `DISCORD_RELAY_URL`에 넣기. 옛 주소는 Git 기록에 남지만 웹후크를 지우면 쓸모없다.
 ## 부록 B. 초기 예외 규칙 해석 (v1~v3.2, `EDGE_CASE_SPEC.md`에서 옮김)
 
 > 이 부록의 규칙은 당시 기준이다. 24칸 순환 트랙, 세트 효과, 후퇴 눈금, 옛 법전 교칙 등은 이후 개편으로 바뀌었다.

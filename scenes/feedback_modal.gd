@@ -9,9 +9,12 @@ class_name FeedbackModal
 extends Control
 
 # --- 보낼 곳 설정 (개발자가 URL·항목 ID만 채워 넣는다. 비어 있는 곳은 건너뛴다) ---------------------------
-# 1) 디스코드 웹후크 URL (실시간 푸시 알림용). 짧은 미리보기는 메시지로, 전체 내용·스냅샷은 txt 첨부 파일로 보내 장문도 잘리지 않는다.
-#    주의: 웹 빌드는 누구나 내려받아 볼 수 있으므로 이 주소도 공개된다 (악용되면 디스코드에서 웹후크를 다시 만들어 바꿔 끼운다).
-const DISCORD_WEBHOOK_URL: String = "https://discord.com/api/webhooks/1562298513155686430/FLqE6H-njP7u0Cq6m4xbVsId7TRdC9Vz9L2jrVQewhqq9qrCHG49GuvgMtLXju0Q44fF"
+# 1) 디스코드 알림 중계 주소 (실시간 푸시 알림용). 짧은 미리보기는 메시지로, 전체 내용·스냅샷은 txt 첨부 파일로 보낸다.
+#    2026-12-03 보안 사고: 디스코드 웹후크 주소를 여기에 그대로 적어 공개 저장소·웹 빌드에 노출됐고, 자동 스캔 봇이 그 주소로 채널에 @everyone 글을 올렸다.
+#    웹 빌드는 누구나 내려받아 볼 수 있으므로 웹후크 주소는 절대 코드에 넣지 않는다. 대신 웹후크를 비밀값으로 가진 중계 서버
+#    (tools/feedback_relay/worker.js, Cloudflare Worker) 주소만 넣는다. 중계 주소는 공개돼도 되고, 중계가 멘션 차단·크기 제한·도배 제한을 건다.
+#    비어 있으면 디스코드 알림은 건너뛰고 구글 폼(아래)으로만 보낸다.
+const DISCORD_RELAY_URL: String = ""
 
 # 2) 구글 폼 연동 설정 (장문 무제한 수집 & 스프레드시트 자동 저장용)
 # 폼 "게임 플레이 평가 및 건의사항": 질문은 [유형(체크박스)]과 [내용(장문)] 두 개뿐이라 닉네임·보낸 곳·게임 로그는 내용 뒤에 붙인다.
@@ -79,7 +82,7 @@ var behavior_text: String = ""
 var picked_fun: Array[StringName] = []
 var picked_block: Array[StringName] = []
 ## 테스트가 바꿔 끼우는 주소 (기본은 위 상수).
-var webhook_url: String = DISCORD_WEBHOOK_URL
+var webhook_url: String = DISCORD_RELAY_URL
 var form_action_url: String = GOOGLE_FORM_ACTION_URL
 var form_view_url: String = GOOGLE_FORM_VIEW_URL
 ## 이번 전송에서 아직 끝나지 않은 요청 수와 성공한 곳들.

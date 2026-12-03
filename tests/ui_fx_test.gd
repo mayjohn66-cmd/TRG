@@ -1162,6 +1162,7 @@ func _test_match_report_is_sent_once() -> void:
 	var state: GameState = manager.state
 	var sent: Array[String] = []
 	MatchTelemetry.test_force_enabled = true
+	MatchTelemetry.test_url = "https://relay.example/hook"  # 중계 주소가 비어 있어도 전송 흐름을 시험한다 (2026-12-03 웹후크 제거)
 	MatchTelemetry.test_sender = func(_url: String, body: PackedByteArray, _type: String) -> void: sent.append(body.get_string_from_utf8())
 	var saved_rankings: Array[int] = state.rankings.duplicate()
 	var saved_reasons: Dictionary = state.rank_reasons.duplicate()
@@ -1250,6 +1251,7 @@ func _test_match_report_is_sent_once() -> void:
 	state.rankings.assign(saved_rankings)
 	state.rank_reasons = saved_reasons
 	MatchTelemetry.test_force_enabled = false
+	MatchTelemetry.test_url = ""
 	MatchTelemetry.test_sender = Callable()
 	_board._match_complete_sent = false
 

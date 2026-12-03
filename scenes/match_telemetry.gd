@@ -10,7 +10,8 @@ extends RefCounted
 
 ## 통계 알림 켜기/끄기.
 const ENABLE_MATCH_TELEMETRY: bool = true
-## 알림을 보낼 웹후크. 비워 두면 피드백 웹후크(FeedbackModal.DISCORD_WEBHOOK_URL)를 쓴다 (통계 전용 채널을 따로 쓰고 싶을 때 채운다).
+## 알림을 보낼 중계 주소. 비워 두면 피드백 중계(FeedbackModal.DISCORD_RELAY_URL)를 쓰고, 그것도 비어 있으면 통계를 보내지 않는다.
+## 디스코드 웹후크 주소를 직접 넣지 않는다 (웹 빌드에 그대로 노출된다 · 2026-12-03 보안 사고, FeedbackModal 주석 참고).
 const TELEMETRY_WEBHOOK_URL: String = ""
 const REQUEST_TIMEOUT_SECONDS: float = 10.0
 ## 증강 요약이 너무 길면 자른다 (디스코드 메시지는 2000자 한도).
@@ -20,12 +21,16 @@ const AUGMENT_SUMMARY_LIMIT: int = 300
 static var test_sender: Callable = Callable()
 ## 테스트에서 웹 빌드인 척하게 한다.
 static var test_force_enabled: bool = false
+## 테스트가 바꿔 끼우는 보낼 주소 (비어 있으면 위 상수들).
+static var test_url: String = ""
 ## 이번 접속(세션)에서 로비 입장을 이미 알렸다.
 static var _lobby_reported: bool = false
 
 
 static func webhook_url() -> String:
-	return TELEMETRY_WEBHOOK_URL if TELEMETRY_WEBHOOK_URL != "" else FeedbackModal.DISCORD_WEBHOOK_URL
+	if test_url != "":
+		return test_url
+	return TELEMETRY_WEBHOOK_URL if TELEMETRY_WEBHOOK_URL != "" else FeedbackModal.DISCORD_RELAY_URL
 
 
 ## 이 환경에서 알림을 보내는가: 설정이 켜져 있고, 웹후크 주소가 있고, 실제 웹 빌드(또는 테스트가 켠 경우)일 때만.
