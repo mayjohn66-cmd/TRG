@@ -62,7 +62,7 @@ func run() -> void:
 	expect(board.state.rng.state == rng and board.state.hands[1] == hand, "visuals leave gameplay untouched")
 	var fast := V140AugmentMotion.new()
 	root.add_child(fast)
-	fast.play(&"mobilize", "", 0.25)
+	fast.play(&"mobilize", 0.25)
 	fast.set_process(false)
 	for cue: Dictionary in fast.cues(&"mobilize"):
 		expect(float(cue.at) * 0.25 + Sfx._stream_for(cue.event).get_length() < fast.duration, "fast playback waits for sound tail")
@@ -85,7 +85,7 @@ func run() -> void:
 	board._play_v140_augment_effect(&"snap", fixtures[&"snap"])
 	await process_frame
 	expect(board._augment_hand_hold and board.get_node_or_null("AugmentActionMotion") != null, "live queue holds resolved hand UI")
-	expect(not board._roll_button.visible, "roll button cannot overlap effect caption")
+	expect(not board._roll_button.visible, "roll controls stay hidden during action")
 	board._reset_presentation()
 	for k: int in 3: await process_frame
 	expect(not board._augment_hand_hold and board.get_node_or_null("AugmentActionMotion") == null, "skip restores hand and frees action layer")

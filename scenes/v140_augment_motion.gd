@@ -6,8 +6,6 @@ const TIMES := {&"shared": 1.65, &"snap": 1.40, &"reload": 1.05, &"mobilize": 0.
 const ASH := preload("res://scenes/augment_card_ash.gdshader")
 const GAUNTLET := "res://assets/fx/augment_v140/gauntlet.png"
 const BUGLE := "res://assets/fx/augment_v140/bugle.png"
-const ICONS := {&"shared": "SUPER_20", &"snap": "SUPER_21", &"reload": "AUG_INST_RELOAD", &"mobilize": "AUG_INST_MOBILIZE"}
-const TITLES := {&"shared": "전원 공용 손패", &"snap": "핑거 스냅", &"reload": "리로딩", &"mobilize": "총동원령"}
 
 class CardFace extends Node2D:
 	var art: Texture2D
@@ -48,12 +46,10 @@ var deck := Vector2(1030, 510)
 var duration := 1.0
 var elapsed := 0.0
 var complete := false
-var caption := ""
 var jobs: Array[Dictionary] = []
 var _pace := 1.0
 var _audio := PresentationAudio.new()
 var _prop: Texture2D
-var _icon: Texture2D
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -76,9 +72,8 @@ func add_card(id: StringName, start: Vector2, end: Vector2, allowed: bool, index
 	add_child(card)
 	jobs.append({"node": card, "from": start, "to": end, "index": index, "reveal": allowed, "junk": id == &"JNK_CUKE"})
 
-func play(effect: StringName, text: String = "", pace: float = 1.0) -> void:
+func play(effect: StringName, pace: float = 1.0) -> void:
 	kind = effect
-	caption = text
 	_pace = maxf(0.1, pace)
 	duration = float(TIMES[effect]) * _pace
 	# Fast presentation settings may shorten motion, but never cut a cue's tail.
@@ -88,7 +83,6 @@ func play(effect: StringName, text: String = "", pace: float = 1.0) -> void:
 			duration = maxf(duration, float(cue.at) * _pace + stream.get_length() + 0.02)
 	elapsed = 0
 	complete = false
-	_icon = TextureCache.fetch("res://content_trickcal/illustrations/augments/%s.png" % ICONS[effect])
 	_prop = TextureCache.fetch(GAUNTLET if effect == &"snap" else BUGLE) if effect in [&"snap", &"mobilize"] else null
 	_audio.start(self, cues(effect))
 	show()
@@ -137,17 +131,6 @@ func _draw() -> void:
 	if complete: return
 	var p := clampf(elapsed / duration, 0, 1)
 	var fade := smoothstep(0, 0.08, p) * (1.0 - smoothstep(0.88, 1, p))
-	var title := L10n.t(str(TITLES[kind]))
-	var top := center + Vector2(0, -160)
-	var px := CardSkin.fit_title_px(title, 560, 48, 36, 24)
-	var width := CardSkin.FONT.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	_text(title, top - Vector2(width / 2, 0), px, Color(1, 1, 1, fade))
-	if caption != "":
-		var sub_width := CardSkin.FONT.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-		var sub_y := 151.0
-		if kind == &"snap" and jobs.size() > 12:
-			sub_y = minf(269, 113 + floorf((jobs.size() - 1) / 12.0) * 78)
-		_text(caption, center + Vector2(-sub_width / 2, sub_y), 24, Color(1, 0.94, 0.72, fade))
 	if kind == &"snap":
 		var snap := smoothstep(0.22, 0.29, p)
 		PaintedFx.stamp(self, _prop, center - Vector2(0, 64), Vector2(156, 188) * lerpf(0.88, 1, smoothstep(0, 0.16, p)), Color(1, 1, 1, fade), lerpf(-0.12, 0.06, snap))
@@ -165,12 +148,6 @@ func _draw() -> void:
 			var pulse := sin(clampf((p - k * 0.13) / 0.34, 0, 1) * PI)
 			var at := center + Vector2(107 + k * 13, -45 - k * 12)
 			draw_line(at, at + Vector2(16, -8), Color(1, 0.84, 0.4, pulse * fade), 4, true)
-	elif _icon != null:
-		PaintedFx.stamp(self, _icon, center + Vector2(-238, -155), Vector2(68, 68), Color(1, 1, 1, fade))
-
-func _text(text: String, at: Vector2, px: int, tint: Color) -> void:
-	draw_string_outline(CardSkin.FONT, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 8, Color(0.1, 0.06, 0.07, tint.a))
-	draw_string(CardSkin.FONT, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, tint)
 
 func cancel() -> void:
 	_audio.cancel()

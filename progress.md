@@ -125,3 +125,8 @@ Post-merge full overlap audit completed with the same9 known Waiting/Revenge and
 - Reload: presentation-only old-hand snapshot returns before this pick's real CardDrawFX jobs. Cucumber junk dissolves separately, never visually recycled. Mobilize: painted bugle signal precedes the existing real departure/landing jobs; surviving pawns' real ward appears afterward, with an awaited finish.
 - Authored transparent gauntlet/bugle props, dedicated short snap/bugle cues, outlined localized titles/captions, roll/hand UI held during action, generation-safe skip cleanup. No rule/RNG changes, no new 3D models; props 512px lossy .85+mips, total79,236B runtime.
 - Silent checks: augment49, cutin110, v140 rules170; native120-frame preview reviewed (`output/v140-augment-motion/preview.webp`,663,074B). Existing board shutdown RID/cache warnings remain separately tracked; this is not a global memory-clean claim. next only; dev/web unchanged.
+
+## 2026-12-04 — Match augment action overlays to other card motions
+
+- User correction supersedes the floating-title/caption choice above: removed all four augment action titles, count captions and title-side icons. Existing card face names, gameplay hand UI/logs, movement/dissolve/bugle cues remain.
+- Silent augment49 checks passed; native120-frame no-label preview reviewed (output/v140-augment-no-label/preview.webp,552,054B). next only.

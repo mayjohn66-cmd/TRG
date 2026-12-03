@@ -3680,7 +3680,6 @@ func _build_v140_augment_motion(kind: StringName, data: Dictionary) -> V140Augme
 	fx.size = DESIGN_SIZE
 	fx.center = _board_center() - Vector2(0, 24)
 	fx.deck = _draw_fx.deck_position if _draw_fx != null else fx.center + Vector2(270, 120)
-	var caption := ""
 	match kind:
 		&"shared":
 			var pool: Array = data.get("pool", [])
@@ -3691,7 +3690,6 @@ func _build_v140_augment_motion(kind: StringName, data: Dictionary) -> V140Augme
 					var end := fx.center + Vector2((index - (pool.size() - 1) * 0.5) * 55, 34)
 					fx.add_card(StringName(pool[index]) if index < pool.size() else &"", _v140_profile_point(owner), end if index < pool.size() else fx.deck, index < pool.size(), index)
 					index += 1
-			caption = L10n.tf("공용 손패 %d/%d", [pool.size(), SharedHand.POOL_LIMIT])
 		&"snap":
 			var burned: Dictionary = data.get("burned", {})
 			var index := 0
@@ -3701,7 +3699,6 @@ func _build_v140_augment_motion(kind: StringName, data: Dictionary) -> V140Augme
 					var end := fx.center + Vector2((index % 12 - 5.5) * 48, 53 + (index / 12) * 78)
 					fx.add_card(StringName(id), fx.center if data.get("public", false) else _v140_profile_point(owner), end, reveal, index)
 					index += 1
-			caption = L10n.tf("손패 %d장 소각", [index])
 		&"reload":
 			var player: int = int(data.get("player", local_player_id))
 			var source := fx.center if bool(data.get("public", false)) else _v140_profile_point(player)
@@ -3709,10 +3706,7 @@ func _build_v140_augment_motion(kind: StringName, data: Dictionary) -> V140Augme
 			for id: Variant in data.get("returned", []):
 				fx.add_card(StringName(id), source + Vector2(i * 12, 0), fx.deck, false, i)
 				i += 1
-			caption = L10n.tf("리로딩! %d장 교체!", [int(data.get("count", 0))])
-		&"mobilize":
-			caption = L10n.tf("출격할 말 %d개", [int(data.get("count", 0))])
-	fx.play(kind, caption, _motion_pace())
+	fx.play(kind, _motion_pace())
 	_refresh_roll_pad()
 	return fx
 
