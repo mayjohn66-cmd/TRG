@@ -229,6 +229,8 @@ func set_law_context(id: String, board_center: Vector2, avatar: StringName, winn
 		var board: Node = _spot_board.get_ref()
 		if board != null:
 			_prelude._hurricane.set_board_context(board)
+	if id == "LAW_11" and _spot_board != null and _spot_board.get_ref() != null:
+		_prelude._board_stage.set_board_context(_spot_board.get_ref())
 	_prelude.set_scene_palette(Color(str(THEME.paper(id))),Color(str(THEME.of(id)["ink"])))
 	var poster_ink:=_poster._pattern.material as ShaderMaterial
 	poster_ink.set_shader_parameter("paper_tone",Color(str(THEME.paper(id))))

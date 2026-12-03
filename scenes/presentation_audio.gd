@@ -118,9 +118,9 @@ static func victory_plan(id:String,offset:float,finale:float,confirm:bool) -> Ar
 				cues.append(cue(offset + RASHOMON.slam_at(index), &"rashomon_slam", -9.0 + index * 0.6))
 			cues.append(cue(offset + RASHOMON.IMPACT_AT, &"hero_impact", -8.0))
 			cues.append(cue(offset + RASHOMON.IMPACT_AT, &"rashomon_deflect", -7.0))
-		"LAW_11":  # 천원돌파 (1.4.0 M6, V1_4 9.7): 나선 합체 휘감김 → 치솟아 천장 돌파
+		"LAW_11":  # 천원돌파 (1.4.0 M6, V1_4 9.7): 중앙 진동 → 보드 돌파 → 로켓 상승 → 섬광 퇴장
 			cues.append(cue(offset + 0.10, &"giga_drill_charge", -9.0))
-			cues.append(cue(offset + GIGA_DRILL.MERGE_END, &"giga_drill_rise", -8.0))
+			cues.append(cue(offset + GIGA_DRILL.ROCKET_AT, &"giga_drill_rise", -8.0))
 			cues.append(cue(offset + GIGA_DRILL.IMPACT_AT, &"hero_impact", -8.0))
 			cues.append(cue(offset + GIGA_DRILL.IMPACT_AT, &"giga_drill_break", -7.0))
 		"LAW_09":
