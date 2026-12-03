@@ -1388,6 +1388,8 @@ func _bind_state() -> void:
 		_queue_law_gain.call_deferred(player_id, key, value, tile))
 	state.pawn_stepped.connect(_on_pawn_stepped)
 	state.pawn_warped.connect(_on_pawn_warped)
+	state.tile_event.connect(_on_tile_event)
+	state.spirit_triggered.connect(_on_spirit_triggered)
 	state.pawn_warped.connect(func(pawn_id: int, _from_tile: int, to_tile: int) -> void: _note_super({"kind": "teleport", "pawn": pawn_id, "tile": to_tile}))
 	state.pawn_captured.connect(_on_pawn_captured)
 	state.snapshot_restored.connect(func() -> void:
@@ -3596,13 +3598,15 @@ func _on_pawn_warped(pawn_id: int, _from_tile: int, _to_tile: int) -> void:
 		return
 	if view.has_meta("fx_script") and _fx_running(view):
 		return
+	# 원인(폭발 물약·불 정령) 뒤에 이어지는 워프는 그 원인 연출과 앞선 처치 연출 뒤에 선다 (HANDOFF-058)
+	var queue_warp: Callable = _enqueue_after_kills if _follow_up_pawns.has(pawn_id) else enqueue_step
 	if _is_stage_warp(_from_tile, _to_tile):
-		enqueue_step(_stage_warp.bind(pawn_id, _from_tile, _to_tile), pawn_id)
+		queue_warp.call(_stage_warp.bind(pawn_id, _from_tile, _to_tile), pawn_id)
 		return
 	var opts: Dictionary = _take_hint(pawn_id)
 	var merged: Dictionary = {"arc": 46.0, "peak": 1.35, "dur": 0.55}
 	merged.merge(opts, true)
-	enqueue_step(_play_warp_glide.bind(pawn_id, _pawn_position(pawn), _depth_scale(tile_norm(pawn.current_tile_idx).y), merged), pawn_id)
+	queue_warp.call(_play_warp_glide.bind(pawn_id, _pawn_position(pawn), _depth_scale(tile_norm(pawn.current_tile_idx).y), merged), pawn_id)
 
 
 ## 큐의 한 단계: 사출된 말을 최종 위치(출발선)로 보내는 연출(장외 홈런 등)을 재생하고 끝날 때까지 기다린다.
@@ -3854,39 +3858,45 @@ const POTION_COLORS: Dictionary = {
 }
 
 
-## 마녀의 가마솥에서 끓인 물약: 로그를 남기고 짧은 끓이기 연출(가마솥 보글보글 → 물약 병 → 이름·효과 → 말 위 배지)을 보여 준다 (벨라티엔 왕국).
-## 정령산: 정령 칸의 효과를 받았다 (불·물·바람은 딱 멈춰서, 땅은 지나가다 멈춰서). 기록 한 줄 + 그 칸 위에 정령 이름이 떠오른다.
-func _spirit_feedback(data: Dictionary) -> void:
-	var spirit: StringName = StringName(str(data.get("spirit", "")))
-	if spirit == &"" or not _pawn_views.has(int(data["pawn_id"])):
+## 도착 칸 효과의 원인 공개 (HANDOFF-058 원인 → 이동 → 결과): 엔진이 효과를 정한 순간 부른다. 이미 큐에 선 걸음(이 칸까지) 뒤,
+## 이어지는 추가 이동·워프·도착 칸 처치보다 앞에 창을 세운다. 추가 이동이 있으면 그 말의 걸음은 이 연출 뒤에 선다 (_follow_up_pawns).
+func _on_tile_event(pawn_id: int, tile: int, kind: StringName, info: Dictionary) -> void:
+	var pawn: PlayerPawn = state.get_pawn(pawn_id)
+	if pawn == null:
 		return
-	var pawn: PlayerPawn = state.get_pawn(int(data["pawn_id"]))
-	var owner_id: int = pawn.owner_id if pawn != null else manager.current_player_id()
+	var owner_id: int = pawn.owner_id
+	var show: bool = _fx_on() and _pawn_views.has(pawn_id)
+	match kind:
+		&"vending":
+			var drink: StringName = info.get("drink", &"")
+			_log_line("[자판기] P%d: %s! %s" % [owner_id, L10n.t(VendingDrinks.name_of(drink)), L10n.t(VendingDrinks.text_of(drink))], Color("ff8f7a"))
+			if drink == &"soda":
+				_follow_up_pawns[pawn_id] = true
+			if show:
+				_enqueue_after_kills(func() -> void: await _play_vending_pull(tile, drink), pawn_id)
+		&"cauldron":
+			var potion: StringName = info.get("potion", &"")
+			var good: bool = WitchPotions.is_good(potion)
+			_log_line("[마녀의 가마솥] P%d: %s! %s" % [owner_id, L10n.t(WitchPotions.name_of(potion)), L10n.t(WitchPotions.text_of(potion))], Color("b197fc") if good else Color("ff8787"))
+			if WitchPotions.follow_up_steps(potion) != 0:
+				_follow_up_pawns[pawn_id] = true
+			if show:
+				_enqueue_after_kills(func() -> void: await _play_cauldron_brew(tile, potion), pawn_id)
+
+
+## 정령산 정령이 깨어난 순간 (불·물·바람은 딱 멈춰서, 땅은 지나가다 멈춰서): 기록 한 줄 + 그 칸 위에 정령 이름. 바람(+1)·불(-1)의 이동은 이 뒤에 선다.
+func _on_spirit_triggered(pawn_id: int, tile: int, spirit: StringName) -> void:
+	var pawn: PlayerPawn = state.get_pawn(pawn_id)
+	if pawn == null or spirit == &"":
+		return
 	var spirit_def: Dictionary = MountainSpirits.def_of(spirit)
-	_record(owner_id, "[%s] %s" % [L10n.t(MountainSpirits.name_of(spirit)), L10n.t(MountainSpirits.text_of(spirit))], "", true)
-	if pawn == null or not _fx_on():
+	_record(pawn.owner_id, "[%s] %s" % [L10n.t(MountainSpirits.name_of(spirit)), L10n.t(MountainSpirits.text_of(spirit))])
+	if spirit == MountainSpirits.WIND or spirit == MountainSpirits.FIRE:
+		_follow_up_pawns[pawn_id] = true
+	if not _fx_on() or not _pawn_views.has(pawn_id):
 		return
-	var tile: int = int(data.get("spirit_tile", pawn.current_tile_idx))
-	_enqueue_late(func() -> void:
-		await _await_tween(_floating_badge(_tile_center(tile) + _pawn_layer.position + Vector2(0, -46), "%s!" % L10n.t(MountainSpirits.name_of(spirit)), spirit_def["color"], 22)))
-
-
-func _cauldron_feedback(data: Dictionary) -> void:
-	var potion: StringName = data.get("cauldron_potion", &"")
-	if potion == &"" or not _pawn_views.has(int(data["pawn_id"])):
-		return
-	var pawn: PlayerPawn = state.get_pawn(int(data["pawn_id"]))
-	var owner_id: int = pawn.owner_id if pawn != null else manager.current_player_id()
-	var good: bool = WitchPotions.is_good(potion)
-	_log_line("[마녀의 가마솥] P%d: %s! %s" % [owner_id, L10n.t(WitchPotions.name_of(potion)), L10n.t(WitchPotions.text_of(potion))], Color("b197fc") if good else Color("ff8787"))
-	if pawn == null or not _fx_on():
-		return
-	# 물약을 마신 자리 (신속·폭발 물약은 이어서 움직이므로 경로에서 가마솥 칸을 찾는다)
-	var tile: int = pawn.current_tile_idx
-	for step: Variant in data.get("path", []):
-		if BoardSpec.cauldron_tiles.has(int(step)):
-			tile = int(step)
-	_enqueue_late(func() -> void: await _play_cauldron_brew(tile, potion))
+	_enqueue_after_kills(func() -> void:
+		await _await_tween(_floating_badge(_tile_center(tile) + _pawn_layer.position + Vector2(0, -46), "%s!" % L10n.t(MountainSpirits.name_of(spirit)), spirit_def["color"], 22)), pawn_id)
 
 
 ## 가마솥 끓이기 연출 한 번 (약 2.6초): 자판기 창과 같은 크기의 창에 가마솥이 끓고 물약 병이 솟은 뒤, 물약 이름과 효과가 크게 보이고 배지가 말 위로 올라간다.
@@ -3970,20 +3980,6 @@ func _play_cauldron_brew(tile: int, potion: StringName) -> void:
 const VENDING_CAN_COLORS: Dictionary = {
 	&"energy": Color("ffd43b"), &"coffee": Color("a9744f"), &"soda": Color("4dabf7"), &"ion": Color("63e6be"), &"milk": Color("f1f3f5"),
 }
-
-
-## 자판기에서 뽑은 음료수: 로그를 남기고 짧은 뽑기 연출(자판기 등장 → 캔 툭 → 음료 이름 → 버프 배지)을 보여 준다 (모나티엄 도시).
-func _vending_feedback(data: Dictionary) -> void:
-	var drink: StringName = data.get("vending_drink", &"")
-	if drink == &"" or not _pawn_views.has(int(data["pawn_id"])):
-		return
-	var pawn: PlayerPawn = state.get_pawn(int(data["pawn_id"]))
-	var owner_id: int = pawn.owner_id if pawn != null else manager.current_player_id()
-	_log_line("[자판기] P%d: %s! %s" % [owner_id, L10n.t(VendingDrinks.name_of(drink)), L10n.t(VendingDrinks.text_of(drink))], Color("ff8f7a"))
-	if pawn == null or not _fx_on():
-		return
-	var tile: int = pawn.current_tile_idx
-	_enqueue_late(func() -> void: await _play_vending_pull(tile, drink))
 
 
 ## 자판기 뽑기 연출 한 번 (약 2.5초): 일기토 룰렛 창과 같은 크기(560x360)의 창이 화면 가운데에 떠서, 자판기에서 캔이 툭 떨어지고
@@ -12944,9 +12940,6 @@ func _on_event(kind: StringName, data: Dictionary) -> void:
 			_log_move(data)
 			_start_beat(BEAT_AFTER_MOVE)
 			_bakery_feedback(data)
-			_vending_feedback(data)
-			_cauldron_feedback(data)
-			_spirit_feedback(data)
 			_corner_buff_feedback(data)
 			if bool(data.get("jailed", false)) and (data.get("path", []) as Array).is_empty():
 				_announce_move_failed("무인도 탈출 실패!", manager.current_player_id(), "짝수 눈금이 나와야 탈출할 수 있습니다")

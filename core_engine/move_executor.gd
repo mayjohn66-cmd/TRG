@@ -616,6 +616,7 @@ static func _resolve_landing(state: GameState, mover: PlayerPawn, ctx: RuleConte
 	if tile.tile_type == TileNode.TileType.VENDING and _primary_move(ctx) and not mover.is_finished and not mover.is_imprisoned:
 		var drink: StringName = VendingDrinks.pick(state)  # 모나티엄 도시 자판기: 딱 멈추면 음료수 한 캔 (랜덤 버프)
 		VendingDrinks.apply(state, mover, drink, report)
+		state.tile_event.emit(mover.entity_id, mover.current_tile_idx, &"vending", {"drink": drink})
 		if drink == &"soda":
 			soda_steps = VendingDrinks.SODA_STEPS
 	var spirit_steps: int = 0  # 정령산 정령의 이어지는 이동: +1 = 바람(앞으로), -1 = 불(뒤로)
@@ -643,6 +644,7 @@ static func _resolve_landing(state: GameState, mover: PlayerPawn, ctx: RuleConte
 	if tile.tile_type == TileNode.TileType.CAULDRON and _primary_move(ctx) and not mover.is_finished and not mover.is_imprisoned:
 		var potion: StringName = WitchPotions.pick(state)  # 벨라티엔 왕국 마녀의 가마솥: 딱 멈추면 물약이 끓는다 (좋은 것 3종 + 나쁜 것 2종)
 		WitchPotions.apply(state, mover, potion, report)
+		state.tile_event.emit(mover.entity_id, mover.current_tile_idx, &"cauldron", {"potion": potion})
 		potion_steps = WitchPotions.follow_up_steps(potion)
 	_resolve_captures(state, mover, ctx, report)
 	if mover.is_finished:

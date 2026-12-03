@@ -98,6 +98,9 @@ signal haunt_boost_set(player_id: int)  ## 방해령 허리케인 포스 제정:
 ## v1.1 현상금 수배서: 수배된 말을 잡아 현상금을 받았다.
 signal bounty_claimed(hunter: int, pawn_id: int, steps: int)
 signal spirits_shifted  ## 정령산: 정령 칸의 정령을 다시 배치했다 (판 시작·매 라운드)
+## 도착 칸 효과가 정해진 순간 (자판기 음료·가마솥 물약). 화면은 이 원인을 먼저 보여 준 뒤에 이어지는 이동·처치를 재생한다
+## (HANDOFF-058 원인 선행: 신호는 효과의 이동보다 먼저 나간다). kind: &"vending"·&"cauldron", info: 종류별 내용.
+signal tile_event(pawn_id: int, tile: int, kind: StringName, info: Dictionary)
 signal spirit_triggered(pawn_id: int, tile: int, spirit: StringName)  ## 정령산: 말이 정령 칸의 효과를 받았다 (불·물·바람은 도착, 땅은 지나가다 멈춤)
 
 var board: BoardGraph = BoardGraph.new()

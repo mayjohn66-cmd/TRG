@@ -2256,6 +2256,11 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - 고침: `PawnToken.flat_shell` — `MainBoard._token_in`(UI 칸 전용)이 켠다. 켜지면 유리 층을 z 0으로 두고 뒤 유리는 끈다 (z -1이면 칸 배경 밑으로 숨기만 한다). 보드 위 말은 앞뒤 유리 그대로.
 - 시험: `ui_shield_test` — 독 카드의 수은 말 거품 층 z 0, 뒤 유리 꺼짐, 배지가 말보다 뒤 순서(위에 그림), 보드 말은 z 1 유지.
 
+### 7.153-v 원인 선행 · 결과 후행: 자판기·가마솥·정령 (HANDOFF-058, 사용자 제보 "지금 바로 2칸 전진이 먼저 가서 잡고 나중에 알림")
+- 원인: 자판기·가마솥 창과 정령 배지를 이동이 다 끝난 뒤(`move_resolved`)에 `_enqueue_late`로 세웠다. 탄산음료·신속 물약·바람 정령의 추가 이동 걸음과 도착 칸 처치는 그보다 먼저 큐에 서 있어서, 화면에서는 말이 +2칸 가서 적을 날린 뒤에야 "+2칸 전진"이 떴다.
+- 고침: 엔진이 음료·물약을 정한 순간 `GameState.tile_event(pawn, tile, kind, info)`를 낸다 (정령은 원래 있던 `spirit_triggered`). 화면은 그 순간 창·배지를 `_enqueue_after_kills`로 세우고 추가 이동이 있으면 `_follow_up_pawns`에 표시해, 이어지는 걸음·워프(`_on_pawn_warped`도 같은 규칙)가 원인 연출과 앞선 처치 뒤에 서게 한다 — 부스터 발판·점프 부스트와 같은 방식. 판정·난수 순서는 그대로 (신호만 추가).
+- 시험: `ui_cause_order_test` (실제 판 · 연출 켬): 탄산음료·신속 물약·바람 정령마다 원인이 뜰 때 말은 효과 칸·적은 제자리, 추가 이동은 원인 뒤, 처치는 이동 뒤. 고치기 전 코드로는 9건 실패. 시험용으로 `VendingDrinks.forced`·`WitchPotions.forced`(난수는 똑같이 소비).
+
 ## 부록 B. 초기 예외 규칙 해석 (v1~v3.2, `EDGE_CASE_SPEC.md`에서 옮김)
 
 > 이 부록의 규칙은 당시 기준이다. 24칸 순환 트랙, 세트 효과, 후퇴 눈금, 옛 법전 교칙 등은 이후 개편으로 바뀌었다.

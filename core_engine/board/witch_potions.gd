@@ -46,8 +46,13 @@ static func is_good(id: StringName) -> bool:
 	return bool(def_of(id).get("good", false))
 
 
+## 시험용: 비어 있지 않으면 끓인 물약을 이것으로 바꾼다 (난수는 똑같이 하나 쓴다).
+static var forced: StringName = &""
+
+
 static func pick(state: GameState) -> StringName:
-	return POTIONS[state.rng.randi_range(0, POTIONS.size() - 1)]["id"]
+	var potion: StringName = POTIONS[state.rng.randi_range(0, POTIONS.size() - 1)]["id"]
+	return forced if forced != &"" else potion
 
 
 ## 물약을 마셔 즉시 적용되는 효과 (전진·후진은 follow_up_steps로 호출한 쪽이 이어서 처리한다).
