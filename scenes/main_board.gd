@@ -527,6 +527,7 @@ var _dock: Control = null
 ## 손패는 평소 우측 하단에 작은 카드 일렬로 접혀 있고, 누르면 아래 _dock(부채꼴 큰 카드)이 펼쳐진다 (2026-11 배치 개편).
 var _hand_stack: Control = null
 var _hand_open: bool = false
+var _augment_hand_hold := false
 var _hand_prev_count: int = 0
 var _dock_player: int = -1
 var _debug_toggle: Button = null
@@ -1595,11 +1596,11 @@ func _bind_state() -> void:
 		for owner: Variant in burned.keys():
 			total += (burned[owner] as Array).size()
 		_log_line("[핑거 스냅] 딱! 손패 %d장이 재가 되어 흩어졌습니다" % total, Color("ffa94d"))
-		_fx_when_announced(_play_v140_cutin.bind(&"snap", L10n.tf("손패 %d장 소각", [total])))
-		_record(-1, "핑거 스냅! 손패 %d장이 사라졌습니다" % total, "", true))  # 섬광·소리는 컷인(V140Cutin snap)이 낸다
-	state.shared_hand_merged.connect(func(_counts: Dictionary, pool_size: int) -> void:
+		_fx_when_announced(_play_v140_augment_effect.bind(&"snap", {"burned": burned.duplicate(true), "public": SharedHand.active(state)}))
+		_record(-1, "핑거 스냅! 손패 %d장이 사라졌습니다" % total, "", true))  # 소각 장면이 스냅 소리를 정확한 시점에 낸다.
+	state.shared_hand_merged.connect(func(counts: Dictionary, pool_size: int) -> void:
 		_log_line("[전원 공용 손패] 모두의 손패가 공용 손패 %d장으로 합쳐졌습니다 (최대 %d장)" % [pool_size, SharedHand.POOL_LIMIT], Color("ffd43b"))
-		_fx_when_announced(_play_v140_cutin.bind(&"shared", L10n.tf("공용 손패 %d/%d", [pool_size, SharedHand.POOL_LIMIT]))))
+		_fx_when_announced(_play_v140_augment_effect.bind(&"shared", {"counts": counts.duplicate(true), "pool": (state.hands[state.active_players(state.player_ids)[0]] as Array).duplicate(), "order": SharedHand.worst_first(state).duplicate()})))
 	state.card_burned.connect(func(player_id: int, card_id: StringName, tile: int) -> void:
 		var burned_card: BaseCard = CardRegistry.get_card(card_id)
 		var burned_name: String = burned_card.display_name if burned_card != null else String(card_id)
@@ -3671,6 +3672,68 @@ func _play_rations_fx(pawn_id: int, player: int) -> void:
 
 
 ## 1.4.0 카드·초증강 전용 컷인 (V140Cutin): 연출 큐 한 단계로 재생하고 끝날 때까지 기다린다.
+## Build only resolved visual jobs; never draw, burn, move or reroll gameplay here.
+func _build_v140_augment_motion(kind: StringName, data: Dictionary) -> V140AugmentMotion:
+	var fx := V140AugmentMotion.new()
+	fx.name = "AugmentActionMotion"
+	add_child(fx)
+	fx.size = DESIGN_SIZE
+	fx.center = _board_center() - Vector2(0, 24)
+	fx.deck = _draw_fx.deck_position if _draw_fx != null else fx.center + Vector2(270, 120)
+	var caption := ""
+	match kind:
+		&"shared":
+			var pool: Array = data.get("pool", [])
+			var counts: Dictionary = data.get("counts", {})
+			var index := 0
+			for owner: int in data.get("order", []):
+				for k: int in int(counts.get(owner, 0)):
+					var end := fx.center + Vector2((index - (pool.size() - 1) * 0.5) * 55, 34)
+					fx.add_card(StringName(pool[index]) if index < pool.size() else &"", _v140_profile_point(owner), end if index < pool.size() else fx.deck, index < pool.size(), index)
+					index += 1
+			caption = L10n.tf("공용 손패 %d/%d", [pool.size(), SharedHand.POOL_LIMIT])
+		&"snap":
+			var burned: Dictionary = data.get("burned", {})
+			var index := 0
+			for owner: int in burned:
+				var reveal := bool(data.get("public", false)) or owner == local_player_id or not (ai_mode or net != null)
+				for id: Variant in burned[owner]:
+					var end := fx.center + Vector2((index % 12 - 5.5) * 48, 53 + (index / 12) * 78)
+					fx.add_card(StringName(id), fx.center if data.get("public", false) else _v140_profile_point(owner), end, reveal, index)
+					index += 1
+			caption = L10n.tf("손패 %d장 소각", [index])
+		&"reload":
+			var player: int = int(data.get("player", local_player_id))
+			var source := fx.center if bool(data.get("public", false)) else _v140_profile_point(player)
+			var i := 0
+			for id: Variant in data.get("returned", []):
+				fx.add_card(StringName(id), source + Vector2(i * 12, 0), fx.deck, false, i)
+				i += 1
+			caption = L10n.tf("리로딩! %d장 교체!", [int(data.get("count", 0))])
+		&"mobilize":
+			caption = L10n.tf("출격할 말 %d개", [int(data.get("count", 0))])
+	fx.play(kind, caption, _motion_pace())
+	_refresh_roll_pad()
+	return fx
+
+
+func _play_v140_augment_effect(kind: StringName, data: Dictionary = {}) -> void:
+	if not _fx_on(): return
+	var generation := _fx_generation
+	_augment_hand_hold = kind != &"mobilize"
+	_apply_hand_layout()
+	var fx := _build_v140_augment_motion(kind, data)
+	while generation == _fx_generation and is_instance_valid(fx) and not fx.complete:
+		await get_tree().process_frame
+	if is_instance_valid(fx):
+		fx.cancel()
+		fx.queue_free()
+	if generation == _fx_generation:
+		_augment_hand_hold = false
+		_apply_hand_layout()
+		_refresh_roll_pad()
+
+
 func _play_v140_cutin(kind: StringName, text: String = "") -> void:
 	if not _fx_on():
 		return
@@ -5477,8 +5540,8 @@ func _on_utility_picked(player_id: int, augment_id: StringName) -> void:
 		if entry.get("kind", "") == "shield":
 			_refresh_pawn_protection(int(entry["pawn_id"]))
 		if entry.get("kind", "") == "reload":  # 리로딩 (1.4.0 M6): "리로딩! N장 교체!"
-			text = L10n.tf("리로딩! %d장 교체!", [int(entry["count"])])
-			Sfx.play(&"card_impact", -6.0)
+			_reload_sequence(player_id, entry)
+			return
 		if entry.get("kind", "") == "mobilize":  # 총동원령 (1.4.0 M6): [① 총동원령! 콜아웃] → [② 출격 워프] → [③ 출격한 말 둘레에 청록 보호막 링]
 			_mobilize_sequence(player_id, augment_id, text, entry["pawns"])
 			return
@@ -5494,21 +5557,36 @@ func _on_utility_picked(player_id: int, augment_id: StringName) -> void:
 		_floating_badge(at, text, AugmentRegistry.get_def(augment_id).display_color(), 26)
 
 
-## 총동원령 (HANDOFF-058 · UX-04 원인 선행): 출격 워프는 엔진이 증강을 적용할 때 이미 이 고르기 몫으로 미뤄 세웠다 (_draft_deferred).
-## 콜아웃을 그 워프들 앞에 끼워 넣고, 보호막 링은 워프 뒤에 둔다. 드래프트 밖(시험)이면 같은 순서로 바로 큐에 세운다.
-func _mobilize_sequence(player_id: int, augment_id: StringName, text: String, pawn_ids: Array) -> void:
-	var color: Color = AugmentRegistry.get_def(augment_id).display_color()
+## Reload's old hand returns before this pick's real replacement draw jobs.
+func _reload_sequence(player_id: int, entry: Dictionary) -> void:
+	var data := entry.duplicate(true)
+	data["player"] = player_id
+	var intro := _play_v140_augment_effect.bind(&"reload", data)
+	if _draft_in_progress():
+		var first := _draft_deferred.size()
+		for i: int in _draft_deferred.size():
+			if int(_draft_deferred[i].get("pick", -1)) == _pick_serial:
+				first = i
+				break
+		_draft_deferred.insert(first, {"step": intro, "pawn": -1, "pick": _pick_serial})
+	else:
+		enqueue_step(intro)
+
+
+## UX-04: bugle -> the engine's queued warps/landing -> surviving pawns' actual shields.
+func _mobilize_sequence(player_id: int, _augment_id: StringName, _text: String, pawn_ids: Array) -> void:
 	var callout: Callable = func() -> void:
 		_refresh_status_stamps(player_id)
-		if text != "" and _fx_on():
-			await _await_tween(_floating_badge(_board_center(), text, color, 26))
+		await _play_v140_augment_effect(&"mobilize", {"player": player_id, "count": pawn_ids.size()})
 	var rings: Callable = func() -> void:
+		var survivors := 0
 		for id: Variant in pawn_ids:
-			_refresh_pawn_protection(int(id))
 			var launched: PlayerPawn = state.get_pawn(int(id))
-			if launched != null and launched.has_left_start and _fx_on():
-				_impact_ring(_pawn_layer.position + _tile_center(launched.current_tile_idx), Color("38d9a9"), 44.0)
-		Sfx.play(&"good", -5.0)
+			if launched != null and launched.has_left_start and not launched.is_finished and launched.ward:
+				_refresh_pawn_protection(int(id))
+				survivors += 1
+		if survivors > 0 and _fx_on():
+			await _await_seconds(0.42 * _motion_pace())
 	_refresh_tiles()
 	if not _fx_on():
 		callout.call()
@@ -6524,13 +6602,13 @@ func _apply_hand_layout() -> void:
 		return
 	_apply_touch_layout()
 	var has_cards: bool = state != null and not (state.hands[_dock_owner()] as Array).is_empty()
-	_dock.visible = _hand_open and has_cards
-	_hand_stack.visible = has_cards and not _hand_open
+	_dock.visible = _hand_open and has_cards and not _augment_hand_hold
+	_hand_stack.visible = has_cards and not _hand_open and not _augment_hand_hold
 	if _pawn_bar != null:
 		_pawn_bar.visible = not _hand_open
 	var shared_notice: Control = get_node_or_null("SharedHandNotice") as Control
 	if shared_notice != null:
-		shared_notice.visible = SharedHand.active(state) and not _hand_open  # 겹침 조율: 펼친 손패 부채를 가리지 않는다 (접은 더미 위에만)
+		shared_notice.visible = SharedHand.active(state) and not _hand_open and not _augment_hand_hold  # 겹침 조율: 펼친 손패 부채를 가리지 않는다 (접은 더미 위에만)
 
 
 ## 터치 모드면 접힌 손패의 누르는 영역을 위로 넓히고 기물 독을 키운다 (바닥을 기준으로 위쪽으로만 커진다). 반복 호출해도 같다.
@@ -9001,6 +9079,8 @@ func _hammer_choice_open() -> bool:
 
 
 func _roll_view_allowed() -> bool:
+	var augment_stage := get_node_or_null("AugmentActionMotion") as V140AugmentMotion
+	if augment_stage != null and not augment_stage.complete: return false
 	if _choice_overlay!=null or _result_overlay!=null or _zoom_view!=null:return false
 	if _hammer_choice_open():return false  # 2026-11-05 제보: 리볼버에 강화를 쓰면 강화 창과 리볼버 패드가 겹쳤다
 	if manager.is_game_over or not (manager.current_state == TurnManager.State.PHASE_TURN_BEGIN or manager.current_state == TurnManager.State.PHASE_ROLL_WAIT):
@@ -10240,6 +10320,10 @@ func _enqueue_batch(entries: Array[Dictionary]) -> void:
 
 ## 연출 큐를 비우고 재생 중인 러너를 멈춘다 (판 초기화·되감기·테스트 정리용). 이미 시작된 트윈은 건드리지 않는다.
 func _reset_presentation() -> void:
+	var augment_stage := get_node_or_null("AugmentActionMotion") as V140AugmentMotion
+	if augment_stage != null: augment_stage.cancel()
+	_augment_hand_hold = false
+	_apply_hand_layout()
 	_v140_skill_opened.clear()
 	if _choice_overlay is V140DirectControl: _close_choice()
 	_close_tool_pick()
@@ -10367,6 +10451,8 @@ func _reset_presentation() -> void:
 	_rocket_target.clear()
 	_is_playing_presentation = false
 	_pawn_pending.clear()
+	if augment_stage != null and _roll_button != null:
+		_refresh_roll_pad()
 
 
 ## 처치 연출(컷신·장외 사출)은 같은 행동의 이동·발판 연출이 모두 끝난 뒤에 재생한다: 엔진은 한 번에 방송하므로 프레임 끝에 큐 맨 뒤로 보낸다.

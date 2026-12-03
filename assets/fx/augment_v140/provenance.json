@@ -1,0 +1,18 @@
+[
+  {
+    "path": "assets/fx/augment_v140/gauntlet.png",
+    "source_generation": "exec-995a4928-7e8e-4a58-96db-7379e7c2b644.png",
+    "sha256": "f056b193c34d07544ab15f67c8dacf8807ff0449308b321761823179c7c0f471",
+    "runtime_max": 512,
+    "reference": "existing approved augment icon",
+    "method": "native image generation, transparent prop"
+  },
+  {
+    "path": "assets/fx/augment_v140/bugle.png",
+    "source_generation": "exec-fad05cd1-72d9-4495-afe1-8120966c27a1.png",
+    "sha256": "09d231128afc2bdc61eb256339c9fac9eb79ada585e16a4ed51254df318fc11e",
+    "runtime_max": 512,
+    "reference": "existing approved augment icon",
+    "method": "native image generation, transparent prop"
+  }
+]

@@ -119,3 +119,9 @@ Post-merge full overlap audit completed with the same9 known Waiting/Revenge and
 - User: only an occasional single digit should look broken, then proceed. Removed full-row ghost/jitter/LED color blink. Three sparse45ms pulses remove small strokes within middle/left/right digit individually; others and actual999 remain intact.
 - Next unfinished art: native DICE_PUNCH icon replaced geometric placeholder, matching red/cream3D machine/black hanging bag and polished existing icon family.512px lossy.85+mips,37,204Bctex; source/old placeholder/provenance preserved. Shared existing icon path retained.
 - PUNCH_3D_OK70checks,1988tris; native muted output/punch-machine-v04/preview.webp reviewed. next only.
+## 2026-12-04 — Four new augment action presentations
+
+- Shared Hand: worst-first resolved hand counts fly from each player into the ten-card public fan; overflow returns unseen to deck. Finger Snap: exact resolved burned IDs gather and dissolve; remote hands never load front art; public pool is processed once by the unchanged engine.
+- Reload: presentation-only old-hand snapshot returns before this pick's real CardDrawFX jobs. Cucumber junk dissolves separately, never visually recycled. Mobilize: painted bugle signal precedes the existing real departure/landing jobs; surviving pawns' real ward appears afterward, with an awaited finish.
+- Authored transparent gauntlet/bugle props, dedicated short snap/bugle cues, outlined localized titles/captions, roll/hand UI held during action, generation-safe skip cleanup. No rule/RNG changes, no new 3D models; props 512px lossy .85+mips, total79,236B runtime.
+- Silent checks: augment49, cutin110, v140 rules170; native120-frame preview reviewed (`output/v140-augment-motion/preview.webp`,663,074B). Existing board shutdown RID/cache warnings remain separately tracked; this is not a global memory-clean claim. next only; dev/web unchanged.

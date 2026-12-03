@@ -217,6 +217,7 @@ static func apply(effect: StringName, state: GameState, player_id: int) -> Dicti
 static func _apply_reload(state: GameState, player_id: int) -> Dictionary:
 	var hand: Array = state.hands[player_id]
 	var count: int = hand.size()
+	var returned: Array = hand.duplicate()  # Presentation snapshot before the real replacement draws.
 	for card_id: Variant in hand:
 		if StringName(card_id) != &"JNK_CUKE":
 			state.card_deck.push_front(StringName(card_id))
@@ -227,7 +228,7 @@ static func _apply_reload(state: GameState, player_id: int) -> Dictionary:
 		if card_id == &"":
 			break
 		drawn.append(CardRegistry.get_card(card_id).display_name)
-	state.utility_fx.append({"kind": "reload", "player_id": player_id, "count": drawn.size()})
+	state.utility_fx.append({"kind": "reload", "player_id": player_id, "count": drawn.size(), "returned": returned, "public": SharedHand.active(state)})
 	return {"ok": true, "text": "리로딩! %d장 교체 (%s)" % [drawn.size(), ", ".join(drawn)]}
 
 

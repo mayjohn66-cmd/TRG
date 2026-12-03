@@ -21,6 +21,8 @@ const POOL_SIZE: int = 12
 
 ## 이벤트 -> (설명, 파일 이름에 들어 있으면 쓰는 키워드들). 파일 이름이 이벤트 이름으로 시작하면(예: hop_01.ogg) 그것이 우선이고, 없으면 키워드(Kenney 팩 이름 등)로 찾는다.
 const EVENTS: Dictionary = {
+	&"augment_snap": ["finger snap", ["augment-snap"]],
+	&"mobilize_call": ["mobilize bugle", ["mobilize-call"]],
 	&"dart_throw": ["dart throw", ["dart-throw"]],
 	&"dart_hit": ["dart hit", ["dart-hit"]],
 	&"dart_bull": ["dart bull", ["dart-bull"]],
@@ -136,6 +138,8 @@ const ALIASES: Dictionary = {
 ## 파일이 없는 이벤트를 코드로 합성하는 방법. 마디(segment)마다 [시작초, 길이초, 시작Hz, 끝Hz, 파형, 음량, 잡음비율(0~1)] 이고,
 ## 파형은 sine/tri/square/noise. 소리 크기는 마디 안에서 지수로 줄어든다 (decay는 클수록 빨리 사라짐).
 const SYNTH: Dictionary = {
+	&"augment_snap": [[0.0,0.025,1400,400,"tri",0.36,0.5,9.0],[0.002,0.055,0,0,"noise",0.33,1.0,8.0]],
+	&"mobilize_call": [[0.0,0.14,392,392,"tri",0.24,0.04,1.0],[0.15,0.14,523,523,"tri",0.23,0.04,1.0],[0.30,0.25,659,659,"tri",0.22,0.04,2.0]],
 	&"paper_unfold": [[0.0,0.13,0.0,0.0,"noise",0.28,1.0,3.0],[0.04,0.09,1050.0,620.0,"tri",0.10,0.7,5.0]],
 	&"wrapper_tear": [[0.0,0.18,0.0,0.0,"noise",0.36,1.0,4.0],[0.025,0.065,2100.0,950.0,"tri",0.13,0.7,6.0]],
 	&"cookie_crack": [[0.0,0.035,0.0,0.0,"noise",0.56,1.0,8.0],[0.003,0.065,1350.0,410.0,"tri",0.28,0.5,7.0],[0.055,0.045,0.0,0.0,"noise",0.20,1.0,7.0]],
