@@ -165,6 +165,21 @@ func _run() -> void:
 	_expect(_board._tip_title.text.contains("보호막 있음") and not _board._tip_title.text.contains("방어막 깨짐"), "white stone with surviving ward has an accurate tooltip")
 	_expect(L10n.translate_text("보호막 있음", "en") == "Shield active", "English protection status")
 	_expect(L10n.translate_text("보호막 있음", "ja") == "バリアあり", "Japanese protection status")
+	# 기물 독 카드 안의 수은 가드 거품은 z_index로 떠서 [리벤지 +N칸 대기중] 배지·위에 열린 창을 뚫고 그려지면 안 된다 (2026-12 제보)
+	var dock := Button.new()
+	dock.size = MainBoard.SLOT_SIZE
+	root.add_child(dock)
+	plain.mercury = true
+	var docked: PawnToken = _board._token_in(dock, plain, Color.RED, Vector2(MainBoard.SLOT_SIZE.x / 2.0, 44), 1.28)
+	_expect(docked._shield_shell != null and docked._shield_shell.visible, "docked mercury pawn shows its shell")
+	for layer: ColorRect in docked._shield_shell._layers:
+		_expect(layer.z_index == 0, "docked shell layer %s does not float above the card's badge" % layer.name)
+	_expect(not (docked._shield_shell.get_node("GlassBack") as ColorRect).visible, "back glass is off in a UI slot")
+	_board._paint_revenge_glow(dock, true, 6)
+	_expect(dock.get_node("RevengeBadge").get_index() > docked.get_index(), "revenge badge draws after (over) the docked pawn")
+	_expect((ward_token._shield_shell.get_node("GlassFront") as ColorRect).z_index == 1, "board tokens keep the layered glass")
+	plain.mercury = false
+	dock.queue_free()
 	for failure: String in _failures: printerr("FAIL ", failure)
 	_board.free()
 	print("PAWN_SHIELD_OK: ", _checks, " checks, ", _failures.size(), " failures")

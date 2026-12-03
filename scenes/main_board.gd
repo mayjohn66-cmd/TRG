@@ -5137,6 +5137,7 @@ func _token_in(parent: Control, pawn: PlayerPawn, color: Color, position_in_pare
 		parent.add_child(token)
 	token.position = position_in_parent
 	token.scale = Vector2.ONE * token_scale
+	token.flat_shell = true  # UI 칸: 보호막 유리가 리벤지 배지·위에 열린 창을 뚫고 그려지지 않게
 	token.configure(pawn, color)
 	return token
 

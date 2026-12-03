@@ -35,6 +35,9 @@ var _necklace_signal_tween: Tween
 var shield_motion: bool = true
 ## 눈먼 자의 도시: 회색 기본말과 머리 위 물음표로 표시한다.
 var blind: bool = false
+## UI 칸(기물 독·프로필) 안의 말: 보호막 유리를 z_index로 띄우지 않는다. 띄우면 같은 칸의 리벤지 불꽃·배지나
+## 칸 위에 열린 창을 거품이 뚫고 그려졌다 (2026-12 제보 "수은 가드가 뚫고 나온다"). 뒤 유리는 칸 배경 밑으로 숨으므로 끈다.
+var flat_shell: bool = false
 ## 머리 위 상태 칩.
 var peace_mark: bool = false
 var agitation_mark: bool = false
@@ -134,6 +137,7 @@ func _sync_shield(animate: bool) -> void:
 	elif pawn.kind == GameEnums.PawnKind.GO or pawn.kind == GameEnums.PawnKind.YUT or pawn.kind == GameEnums.PawnKind.JANGGI:
 		height = 20.0
 	_shield_shell.fit_body(height, mini(pawn.carried.size(), 3), float(pawn.entity_id))
+	_shield_shell.set_flat(flat_shell)
 	_shield_shell.set_mercury(pawn.mercury, has_protection())
 	_shield_shell.set_active(has_protection(), animate and not pawn.is_finished)
 	if blind:
@@ -213,6 +217,12 @@ class ShieldShell extends Node2D:
 			layer.size = radius * 2.28
 		for glass: ShaderMaterial in _materials:
 			glass.set_shader_parameter("phase", seed_value * 0.71)
+
+	func set_flat(value: bool) -> void:
+		for layer: ColorRect in _layers:
+			var front: bool = layer.name == "GlassFront"
+			layer.z_index = 0 if value else (1 if front else -1)
+			layer.visible = front or not value
 
 	func _parameter(key: StringName, value: float) -> void:
 		for glass: ShaderMaterial in _materials:
