@@ -28,10 +28,8 @@ static func build(root:Node3D) -> Dictionary:
  var led:=Label3D.new();led.name="ScoreLED";led.text="000";led.font_size=72;led.pixel_size=.0033
  led.position=Vector3(-.36,1.67,.381);led.modulate=Color("ffcf62");led.outline_size=0;led.no_depth_test=false
  root.add_child(led);p.led=led
- var ghost:=Label3D.new();ghost.name="FaultDigitGhost";ghost.text="000";ghost.font_size=72;ghost.pixel_size=.0033
- ghost.position=Vector3(-.345,1.675,.380);ghost.modulate=Color(.5,.9,1,.45);ghost.outline_size=0;root.add_child(ghost);p.led_ghost=ghost
- var cuts:=Node3D.new();cuts.name="DigitSignalBreaks";root.add_child(cuts);p.led_cuts=cuts
- for i:int in 2:box(cuts,"ScanBreak%d"%i,Vector3(.63,.009,.006),"101b22",Vector3(-.36,1.63+i*.09,.389))
+ var cuts:=Node3D.new();cuts.name="SingleDigitBreak";root.add_child(cuts);p.led_cuts=cuts
+ for i:int in 2:box(cuts,"MissingStroke%d"%i,Vector3(.105,.011,.006),"101b22",Vector3(0,-.018+i*.05,.389))
  var lamps:Array[MeshInstance3D]=[]
  for i:int in 2:
   box(root,"LampSocket%d"%i,Vector3(.18,.12,.09),"253039",Vector3(-.62+i*.52,1.32,.34))

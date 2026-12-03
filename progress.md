@@ -110,3 +110,8 @@ Post-merge full overlap audit completed with the same9 known Waiting/Revenge and
 - User: slightly break999display and refine weak glove. Added five35ms fault-only scan breaks/offset ghost/small jitter; actual digits remain999, readable between pulses, normal results reset.
 - Replaced ball/cube glove with shaped leather shell, folded thumb, padded cuff/piping/closed wrist finish and palm seams. Side orientation reveals boxing silhouette. Existing hit timing and result rules unchanged.
 - PUNCH_3D_OK67 checks;1988tris/6000, zero textures. Muted native output/punch-machine-v03/preview.webp and glove_detail.png inspected. next only.
+
+## 2026-12-03 — Single damaged digit and next punch icon art
+- User: only an occasional single digit should look broken, then proceed. Removed full-row ghost/jitter/LED color blink. Three sparse45ms pulses remove small strokes within middle/left/right digit individually; others and actual999 remain intact.
+- Next unfinished art: native DICE_PUNCH icon replaced geometric placeholder, matching red/cream3D machine/black hanging bag and polished existing icon family.512px lossy.85+mips,37,204Bctex; source/old placeholder/provenance preserved. Shared existing icon path retained.
+- PUNCH_3D_OK70checks,1988tris; native muted output/punch-machine-v04/preview.webp reviewed. next only.

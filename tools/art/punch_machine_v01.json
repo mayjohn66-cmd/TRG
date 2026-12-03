@@ -33,7 +33,7 @@
     "sound cue timing",
     "skip/reverse seek"
   ],
-  "preview": "output/punch-machine-v03/preview.webp",
+  "preview": "output/punch-machine-v04/preview.webp",
   "fault_fx_v2": {
     "source": [
       "scenes/punch_machine_fault_fx.gd",
@@ -63,5 +63,21 @@
     "preview": "output/punch-machine-v03/preview.webp",
     "closeup": "output/punch-machine-v03/glove_detail.png",
     "new_textures": 0
+  },
+  "single_digit_v4": "User supersedes v3 full-row glitch: no ghost/jitter/full LED blink. Three45ms sparse stroke-loss pulses, middle/left/right individually;0.105wide cuts narrower than0.151digit spacing. Actual999 unchanged, warning lamps/sparks/smoke retained.",
+  "icon_v1": {
+    "generation": "exec-e42dae18-2a20-459f-b38a-53fe6e4f6ae2.png",
+    "source_sha256": "d438d83ec27f451ac795bb52b5bc757a059c12e51b323e6ff41ca99ecf7da888",
+    "runtime": "content_trickcal\\illustrations\\dice\\DICE_PUNCH.png",
+    "runtime_sha256": "3a8f92eaa7149c8ef01341034f3173ca33535b873109f0bb57275b7162218f13",
+    "size": [
+      512,
+      512
+    ],
+    "ctex_bytes": 37204,
+    "style_reference": "LAW_01 icon",
+    "design_reference": "output/punch-machine-v03/phase_000.png",
+    "prompt": "Compact red/cream arcade punching machine, connected black pear bag,3blank gold LED bars, two warning lamps, coin slot; polished chunky hand-painted dark-indigo augment icon matching LAW_01, no text, clear margins.",
+    "normalization": "Godot Lanczos512,lossy.85+mips/512cap; source and previous placeholder preserved in output/punch-machine-v04/source"
   }
 }
