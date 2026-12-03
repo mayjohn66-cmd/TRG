@@ -1,0 +1,177 @@
+{
+  "date": "2026-12-03",
+  "branch": "next",
+  "generator": "built-in image_gen",
+  "policy": "Preserve native source pixels; 640px card / 256px icon lossy 0.85 mipmapped imports. No official reference images copied into game repository.",
+  "mimic_visibility": "Eru icon for installer; supply chest disguise for others unchanged.",
+  "assets": [
+    {
+      "path": "assets/cards/ACT_28.png",
+      "source": "output\\new-card-illustrations-v01\\ACT_28-v02.png",
+      "sha256": "fc73cc5630566230d2649cbcbc675ddbdf1f710155408da3c2fc2111c44caa0b",
+      "import_limit": 640
+    },
+    {
+      "path": "assets/cards/ACT_31.png",
+      "source": "output\\new-card-illustrations-v01\\ACT_31.png",
+      "sha256": "9ace19d6978397b7f830feb49fcb9e4357e984f948abb49b65155133deeee457",
+      "import_limit": 640
+    },
+    {
+      "path": "assets/cards/ACT_32.png",
+      "source": "output\\new-card-illustrations-v01\\ACT_32.png",
+      "sha256": "7b70961318298b4c55b93bf3b22f0c152b0858a0a2d2533e1413daac8675fad1",
+      "import_limit": 640
+    },
+    {
+      "path": "assets/cards/ACT_36.png",
+      "source": "output\\new-card-illustrations-v01\\ACT_36.png",
+      "sha256": "ac46e6bca8e2ceb9c1bbc34bc5738e18dab8e60e74defd8223b6806239c4be1d",
+      "import_limit": 640
+    },
+    {
+      "path": "assets/cards/CNT_16.png",
+      "source": "output\\new-card-illustrations-v01\\CNT_16.png",
+      "sha256": "4345bb8607ac18231d6fc7e0638a6068a45ad5560589b17d47bda74fc5ecc284",
+      "import_limit": 640
+    },
+    {
+      "path": "assets/cards/TRP_11.png",
+      "source": "output\\new-card-illustrations-v01\\TRP_11.png",
+      "sha256": "00f281324c0bdc67fe2444b761e09f2ea2777d8f5221bc18a3e1a90bd26bf5b4",
+      "import_limit": 640
+    },
+    {
+      "path": "assets/cards/TRP_12.png",
+      "source": "output\\new-card-illustrations-v01\\TRP_12-v04-redrawn.png",
+      "sha256": "42a5c1545424915065fb41939d10f15da2321ca2e24c2b8e940e3856998c078d",
+      "import_limit": 640
+    },
+    {
+      "path": "assets/cards/TRP_13.png",
+      "source": "output\\new-card-illustrations-v01\\TRP_13.png",
+      "sha256": "5d6b237a83c23a925a878c8fdad53514ebe8188db98730c6527dafb65d5198f7",
+      "import_limit": 640
+    },
+    {
+      "path": "assets/cards/SUM_05.png",
+      "source": "output\\new-card-illustrations-v01\\SUM_05.png",
+      "sha256": "f4ad6c13414af0e009922bb47e6c52b3bfbac621d77c8c1cd01a3686745631aa",
+      "import_limit": 640
+    },
+    {
+      "path": "assets/cards/ACT_09A.png",
+      "source": "output\\duel-cards-v04\\ACT_09A.png",
+      "sha256": "f783d231249f16b6043186fe5b5d45657cfc9fda94ace02d8cfc613096a5de84",
+      "import_limit": 640
+    },
+    {
+      "path": "assets/cards/ACT_09B.png",
+      "source": "output\\duel-cards-v02\\source\\ACT_09B.png",
+      "sha256": "ee02676705eb85aa9cabf5be0f4ef62540bcca312dd62b94d3e27b2d865c7da0",
+      "import_limit": 640
+    },
+    {
+      "path": "assets/cards/ACT_09C.png",
+      "source": "output\\duel-cards-v02\\source\\ACT_09C.png",
+      "sha256": "3a0d9b656fe0d6d09ef7ee92044d5e6a3f9d5cc5c633237adf3d7a46151c6ac9",
+      "import_limit": 640
+    },
+    {
+      "path": "assets/cards/ACT_09D.png",
+      "source": "output\\duel-cards-v02\\source\\ACT_09D.png",
+      "sha256": "a2c0a62318d3c91a22b57cc3e241e9cdc1bbe31ce0a3e96517323d262ade5d64",
+      "import_limit": 640
+    },
+    {
+      "path": "assets/cards/ACT_09E.png",
+      "source": "output\\duel-cards-v03\\ACT_09E.png",
+      "sha256": "d3e424ca5af82b09d9cf0540d20c5751ccd37835681eeaaa9edd1e380722df35",
+      "import_limit": 640
+    },
+    {
+      "path": "assets/cards/ACT_09F.png",
+      "source": "output\\duel-cards-v02\\source\\ACT_09F.png",
+      "sha256": "810d7903d23ac6f949cc3d4e435fae2671a23f7c30b00843dc086c8d410d1d00",
+      "import_limit": 640
+    },
+    {
+      "path": "assets/cards/ACT_09G.png",
+      "source": "output\\duel-cards-v02\\source\\ACT_09G.png",
+      "sha256": "19e257d396a2928406946e350f0eb5bb8506c27c60ae9945e54e445664f209fc",
+      "import_limit": 640
+    },
+    {
+      "path": "content_trickcal/illustrations/augments/SUPER_20.png",
+      "source": "output\\augment-icons-v01\\source\\SUPER_20.png",
+      "sha256": "333ebb2d2c393742246c42e90c5c044d2e081e90b1fdb4b6a453a1ccc5489498",
+      "import_limit": 256
+    },
+    {
+      "path": "content_trickcal/illustrations/augments/SUPER_21.png",
+      "source": "output\\augment-icons-v01\\source\\SUPER_21.png",
+      "sha256": "a989dc8d81fdb62e131aa2205872b68d8f6841cb416c677ab5eaf4b73f199718",
+      "import_limit": 256
+    },
+    {
+      "path": "content_trickcal/illustrations/augments/AUG_INST_RELOAD.png",
+      "source": "output\\augment-icons-v01\\source\\AUG_INST_RELOAD.png",
+      "sha256": "337b2e8fb820a09fc297fe277ced9916c8459c71e0a1aaf0498341689f9c7569",
+      "import_limit": 256
+    },
+    {
+      "path": "content_trickcal/illustrations/augments/AUG_INST_MOBILIZE.png",
+      "source": "output\\augment-icons-v01\\source\\AUG_INST_MOBILIZE.png",
+      "sha256": "f3e57a8f48b0e6c98b20b7f20f109e57e9756918836bd45311e05f8b1719cbaf",
+      "import_limit": 256
+    },
+    {
+      "path": "content_trickcal/illustrations/dice/DICE_CROC.png",
+      "source": "output\\tool-law-icons-v01\\source\\DICE_CROC.png",
+      "sha256": "d45fb859a59f657ade238cca97eb176636e7e8ee73b271d1e4755e99be66de57",
+      "import_limit": 256
+    },
+    {
+      "path": "content_trickcal/illustrations/dice/DICE_FUKUBIKI.png",
+      "source": "output\\tool-law-icons-v01\\source\\DICE_FUKUBIKI.png",
+      "sha256": "8014bff03e6e9a9c83f50e8bbc5f544e16a2ae51428bc7654f4b30756ea09c27",
+      "import_limit": 256
+    },
+    {
+      "path": "content_trickcal/illustrations/dice/DICE_SODA.png",
+      "source": "output\\tool-law-icons-v01\\source\\DICE_SODA.png",
+      "sha256": "7f0f9b78995604277ca00cc77263e76b4fc57491fe1da2a642bdbc36cb1d3fb2",
+      "import_limit": 256
+    },
+    {
+      "path": "content_trickcal/illustrations/dice/DICE_KARAOKE.png",
+      "source": "output\\tool-law-icons-v01\\source\\DICE_KARAOKE.png",
+      "sha256": "97aef03d750976fd0e25abaed18d3a168a701f5dd0a35c6e52da427562f0553e",
+      "import_limit": 256
+    },
+    {
+      "path": "content_trickcal/illustrations/laws/LAW_10.png",
+      "source": "output\\tool-law-icons-v01\\source\\LAW_10.png",
+      "sha256": "381271d65ad84efb1d2b50ce55241d434a4a5ccdd4224c5786b05362cbbc2fb2",
+      "import_limit": 256
+    },
+    {
+      "path": "assets/board/traps/TRP_12.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-47ca8b77-e77c-40c6-9a3b-78a4986db81b.png",
+      "sha256": "32d86acf806265e0c766b67105c4ece1c2d89892a029244e50dfbec49f32a15a",
+      "import_limit": 256
+    },
+    {
+      "path": "assets/board/traps/TRP_13.png",
+      "source": "output\\board-install-icons-v01\\source\\TRP_13.png",
+      "sha256": "a1652f9fc12df323e2bbecf6780583b86b5642548d363e530a686243333b3588",
+      "import_limit": 256
+    },
+    {
+      "path": "assets/board/traps/SUPPLY_BOX.png",
+      "source": "output\\board-install-icons-v01\\source\\SUPPLY_BOX.png",
+      "sha256": "f4fcbbd19fc44c5af1fa9c835e9e05e2497cd619bf19c0b19a9ba3d481b0e779",
+      "import_limit": 256
+    }
+  ]
+}

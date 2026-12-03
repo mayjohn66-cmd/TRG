@@ -1,11 +1,12 @@
-## 1.4.0 생떼 카드·초증강 전용 컷인 (V1_4 9.4 · 9.5). 화면 한가운데에 짧게 (0.9~1.3초) 떴다 사라진다. 그림 파일 없이 도형·글자로 그린다.
+## 1.4.0 카드·초증강 컷인. 카드·도감과 같은 삽화를 사용하고 연출 시각만으로 재생한다.
 ## 결정론적: 보이는 모습은 시각 t만으로 정해진다 (seek). play()는 스스로 시계를 돌리고 다 끝나면 complete가 된다.
 ## kind: mimic(변신!) · rollback(서버 롤백) · shadow(그림자 분신술) · planned(계획대로) · reverse(역주행 표지판) · shared(전원 공용 손패) · snap(핑거 스냅)
 class_name V140Cutin
 extends Control
 
-const DURATIONS: Dictionary = {&"mimic": 1.05, &"rollback": 1.05, &"shadow": 0.95, &"planned": 1.25, &"reverse": 0.95, &"shared": 1.15, &"snap": 1.15}
-const TITLES: Dictionary = {&"mimic": "변신!", &"rollback": "롤백 중…", &"shadow": "그림자 분신술!", &"planned": "계획대로…", &"reverse": "띠용!", &"shared": "공용 손패!", &"snap": "딱!"}
+const DURATIONS: Dictionary = {&"mimic": 1.05, &"rollback": 1.05, &"shadow": 0.95, &"planned": 1.25, &"reverse": 0.95, &"shared": 1.15, &"snap": 1.15, &"trap_mimic": 1.05, &"emp": 0.95, &"nuke_warning": 0.95, &"truck": 0.95}
+const TITLES: Dictionary = {&"mimic": "변신!", &"rollback": "서버 롤백", &"shadow": "그림자 분신술", &"planned": "계획대로…", &"reverse": "역주행 표지판", &"shared": "공용 손패!", &"snap": "딱!", &"trap_mimic": "미믹이었다!", &"emp": "전기자석파", &"nuke_warning": "핵폭탄이 감지되었습니다", &"truck": "이세계 트럭"}
+const CARD_ART: Dictionary = {&"mimic": &"ACT_28", &"rollback": &"ACT_31", &"shadow": &"ACT_32", &"planned": &"CNT_16", &"reverse": &"TRP_11", &"trap_mimic": &"TRP_12", &"emp": &"TRP_13", &"nuke_warning": &"ACT_36", &"truck": &"SUM_05"}
 const INK := Color("1b1420")
 const FONT: Font = preload("res://assets/fonts/game_ui_font.tres")
 
@@ -16,6 +17,7 @@ var elapsed := 0.0
 var duration := 1.0
 var complete := false
 var _audio := PresentationAudio.new()
+var _art: Texture2D
 
 
 func _init() -> void:
@@ -32,6 +34,7 @@ static func sound_cues(effect: StringName) -> Array[Dictionary]:
 			cues.append(PresentationAudio.cue(0.35, &"warp", -6.0))
 		&"rollback":
 			cues.append(PresentationAudio.cue(0.05, &"toy_click", -8.0))
+			cues.append(PresentationAudio.cue(0.39, &"slam", -7.0))
 			cues.append(PresentationAudio.cue(0.55, &"warp", -5.0))
 		&"shadow":
 			cues.append(PresentationAudio.cue(0.08, &"slam", -9.0))
@@ -48,15 +51,26 @@ static func sound_cues(effect: StringName) -> Array[Dictionary]:
 			cues.append(PresentationAudio.cue(0.60, &"ticket_join", -5.0))
 		&"snap":
 			cues.append(PresentationAudio.cue(0.18, &"slam", -3.0))
+		&"trap_mimic":
+			cues.append(PresentationAudio.cue(0.28, &"cover_rip", -7.0))
+			cues.append(PresentationAudio.cue(0.42, &"slam", -7.0))
+		&"emp":
+			cues.append(PresentationAudio.cue(0.12, &"warp", -7.0))
+		&"nuke_warning":
+			cues.append(PresentationAudio.cue(0.15, &"toy_click", -7.0))
+		&"truck":
+			cues.append(PresentationAudio.cue(0.18, &"dash", -8.0))
 	return cues
 
 
 func play(effect: StringName, text: String = "", pace: float = 1.0) -> void:
 	kind = effect
+	_art = TextureCache.fetch(CardSkin.art_path(CARD_ART[effect])) if CARD_ART.has(effect) else null
 	caption = text
 	duration = float(DURATIONS.get(effect, 1.0)) * maxf(pace, 0.1)
 	elapsed = 0.0
 	complete = false
+	show()
 	_audio.start(self, sound_cues(effect))
 	set_process(true)
 	queue_redraw()
@@ -99,6 +113,9 @@ func _draw() -> void:
 	var fade := smoothstep(0.0, 0.08, p) * (1.0 - smoothstep(0.85, 1.0, p))
 	var center := size * 0.5
 	var unit := minf(size.x / 1366.0, size.y / 768.0)
+	if _art != null:
+		_draw_illustrated(center, p, fade, unit)
+		return
 	# 띠: 화면을 가로지르는 색 띠 (카드 종류 색)
 	var band_color: Color = {&"mimic": Color("f783ac"), &"rollback": Color("15aabf"), &"shadow": Color("495057"), &"planned": Color("212529"),
 		&"reverse": Color("845ef7"), &"shared": Color("f59f00"), &"snap": Color("7048e8")}.get(kind, Color.GRAY)
@@ -130,6 +147,88 @@ func _draw() -> void:
 		var sub_pos := center + Vector2(-36, 66) * unit
 		draw_string_outline(FONT, sub_pos, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, int(28 * unit), int(8 * unit), Color(INK, fade))
 		draw_string(FONT, sub_pos, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, int(28 * unit), Color("fff3bf", fade))
+
+
+## Shared source pixels; only framing, reveal timing and small accents differ by card.
+func _draw_illustrated(center: Vector2, p: float, alpha: float, u: float) -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.05, 0.08, 0.58 * alpha))
+	var enter := 1.0 - pow(1.0 - smoothstep(0.0, 0.19, p), 3.0)
+	var offset := Vector2(-24.0 * (1.0 - enter), 0.0)
+	if kind == &"rollback":
+		var hit := 1.0 - smoothstep(0.37, 0.56, p)
+		if p >= 0.37:
+			offset += Vector2(sin(p * 140.0) * 5.0, cos(p * 113.0) * 3.0) * hit
+	elif kind == &"truck":
+		offset.x += lerpf(-36.0, 0.0, smoothstep(0.0, 0.65, p))
+	var box := Rect2(center + (Vector2(-414, -159) + offset) * u, Vector2(424, 318) * u)
+	var frame := CardSkin.style(Color("fff8e7"), Color("5c414b"), maxi(1, roundi(3 * u)), roundi(14 * u))
+	frame.bg_color.a = alpha
+	frame.border_color.a = alpha
+	draw_style_box(frame, box.grow(6 * u))
+	if kind == &"shadow":
+		# Original first, then the two already painted clones emerge; no duplicate full cards.
+		for section: int in 3:
+			var start: float = [0.12, 0.0, 0.24][section]
+			var reveal := smoothstep(start, start + 0.18, p)
+			var x0: float = [0.0, 0.29, 0.71][section]
+			var x1: float = [0.29, 0.71, 1.0][section]
+			draw_texture_rect_region(_art, Rect2(box.position + Vector2(box.size.x * x0, 0), Vector2(box.size.x * (x1 - x0), box.size.y)), Rect2(Vector2(_art.get_width() * x0, 0), Vector2(_art.get_width() * (x1 - x0), _art.get_height())), Color(1, 1, 1, alpha * reveal))
+	else:
+		var reveal := smoothstep(0.20, 0.42, p) if kind == &"trap_mimic" else 1.0
+		draw_texture_rect(_art, box, false, Color(1, 1, 1, alpha * reveal))
+	if kind == &"mimic":
+		# A brief pencil-like diagonal reveal travels across the copied card, not a jelly morph.
+		var stroke := smoothstep(0.18, 0.55, p)
+		var tip := box.position + box.size * Vector2(0.40 + 0.15 * stroke, 0.78)
+		draw_line(tip - Vector2(16, -3) * u, tip, Color(1, 0.93, 0.72, alpha * sin(stroke * PI)), 3 * u, true)
+	elif kind == &"planned":
+		var shine := sin(smoothstep(0.15, 0.42, p) * PI) * alpha
+		for eye: Vector2 in [Vector2(0.33, 0.61), Vector2(0.58, 0.53)]:
+			var at := box.position + box.size * eye
+			draw_line(at - Vector2(10, 0) * u, at + Vector2(10, 0) * u, Color(1, 1, 1, shine), 2 * u, true)
+			draw_line(at - Vector2(0, 8) * u, at + Vector2(0, 8) * u, Color(1, 1, 1, shine), 2 * u, true)
+	elif kind == &"trap_mimic" and p < 0.42:
+		var reveal := smoothstep(0.20, 0.42, p)
+		var prop := TextureCache.fetch("res://assets/board/traps/SUPPLY_BOX.png")
+		if prop != null:
+			draw_texture_rect(prop, Rect2(box.get_center() - Vector2(70, 70) * u, Vector2(140, 140) * u), false, Color(1, 1, 1, alpha * (1.0 - reveal)))
+	elif kind == &"emp":
+		for side: int in [-1, 1]:
+			var wave := smoothstep(0.12, 0.65, p)
+			var points := PackedVector2Array()
+			for i: int in 8:
+				points.append(box.get_center() + Vector2(side * (72 + i * 17) * wave, sin(i * 2.3) * 12) * u)
+			draw_polyline(points, Color(0.7, 1, 1, alpha * (1.0 - wave)), 3 * u, true)
+	var right := center + Vector2(43, -54) * u
+	var title := L10n.t(str(TITLES[kind]))
+	_draw_copy(title, right, 370 * u, 44 * u, Color(1, 1, 1, alpha), u)
+	if caption != "":
+		_draw_copy(caption, right + Vector2(0, 100) * u, 370 * u, 28 * u, Color(1, 0.95, 0.74, alpha), u)
+
+
+func _draw_copy(text: String, at: Vector2, width: float, font_px: float, tint: Color, u: float) -> void:
+	var px := maxi(12, roundi(font_px))
+	var line := ""
+	var y := at.y
+	for word: String in text.split(" "):
+		var candidate := (line + " " + word) if line != "" else word
+		if line != "" and FONT.get_string_size(candidate, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
+			_ink_line(line, Vector2(at.x, y), px, tint, u)
+			y += px * 1.25
+			line = ""
+		if line != "": line += " "
+		for ch: String in word:
+			if line != "" and FONT.get_string_size(line + ch, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
+				_ink_line(line, Vector2(at.x, y), px, tint, u)
+				y += px * 1.25
+				line = ""
+			line += ch
+	_ink_line(line, Vector2(at.x, y), px, tint, u)
+
+
+func _ink_line(text: String, at: Vector2, px: int, tint: Color, u: float) -> void:
+	draw_string_outline(FONT, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, maxi(2, roundi(8 * u)), Color(INK, tint.a))
+	draw_string(FONT, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, tint)
 
 
 func _card(at: Vector2, w: float, rotation: float, fill: Color, alpha: float) -> void:

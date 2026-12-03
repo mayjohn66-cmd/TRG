@@ -1708,24 +1708,16 @@ func _bind_state() -> void:
 			_fx_hint_bonus = maxf(_fx_hint_bonus, 0.4)
 			if id == "TRP_11":
 				_fx_when_announced(_play_v140_cutin.bind(&"reverse", L10n.t("남은 이동이 거꾸로!")))
-			if id == "TRP_12":  # 미믹 상자 (1.4.0 M6): 상자가 쩍 벌어지며 보라 이빨
-				_fx_when_announced(func() -> void:
-					Sfx.play(&"slam", -3.0)
-					_impact_ring(trap_pos, Color("7048e8"), 70.0)
-					_burst_shards(trap_pos + Vector2(0, -16), Color("e64980"), 20)
-					_floating_badge(trap_pos + (_pawn_layer.position if _pawn_layer != null else Vector2.ZERO) + Vector2(0, -52), L10n.t("미믹이었다!"), Color("b197fc"), 28))
-			elif id == "TRP_13":  # 전기자석파 (1.4.0 M6): 노란 번개 링 + 다음 굴림 -2
-				_fx_when_announced(func() -> void:
-					Sfx.play(&"warp", -4.0)
-					_impact_ring(trap_pos, Color("f59f00"), 56.0)
-					get_tree().create_timer(0.12 * _motion_pace()).timeout.connect(_impact_ring.bind(trap_pos, Color("f59f00"), 40.0))
-					_floating_badge(trap_pos + (_pawn_layer.position if _pawn_layer != null else Vector2.ZERO) + Vector2(0, -52), L10n.tf("찌릿! 다음 굴림 -%d", [CardRegistry.param(&"TRP_13", TrapMagnet.PENALTY)]), Color("ffd43b"), 28))
+			if id == "TRP_12":  # 위장 해제 후 에루가 튀어나온다. 설치할 때는 상대에게 정체를 누설하지 않는다.
+				_fx_when_announced(_play_mimic_trap.bind(trap_pos))
+			elif id == "TRP_13":
+				_fx_when_announced(_play_v140_cutin.bind(&"emp", L10n.tf("찌릿! 다음 굴림 -%d", [CardRegistry.param(&"TRP_13", TrapMagnet.PENALTY)])))
 			_fx_when_announced(func() -> void:
-				if id != "TRP_09":
+				if id not in ["TRP_09", "TRP_11", "TRP_12", "TRP_13"]:
 					Sfx.play(&"trap")
-				screen_shake(8.0, 0.25)
-				_impact_ring(trap_pos, Color("ff6b6b"), 56.0)
-				_burst_shards(trap_pos, Color("ff8787"), 14)
+					screen_shake(8.0, 0.25)
+					_impact_ring(trap_pos, Color("ff6b6b"), 56.0)
+					_burst_shards(trap_pos, Color("ff8787"), 14)
 				if not trap_ejected:
 					get_tree().create_timer(0.25).timeout.connect(func() -> void:
 						_profile_react(trapped_owner, false)))
@@ -3667,6 +3659,33 @@ func _play_v140_cutin(kind: StringName, text: String = "") -> void:
 	if is_instance_valid(cutin):
 		cutin.cancel()
 		cutin.queue_free()
+
+
+func _play_mimic_trap(at: Vector2) -> void:
+	var generation: int = _fx_generation
+	await _play_v140_cutin(&"trap_mimic")
+	if generation != _fx_generation or not _fx_on() or not is_instance_valid(_pawn_layer):
+		return
+	var eru := Sprite2D.new()
+	eru.texture = TextureCache.fetch("res://assets/board/traps/TRP_12.png")
+	if eru.texture == null:
+		eru.free()
+		return
+	_pawn_layer.add_child(eru)
+	eru.z_index = 78
+	eru.position = at - Vector2(0, 24)
+	var full := Vector2.ONE * (82.0 / eru.texture.get_width())
+	eru.scale = full * Vector2(0.55, 0.25)
+	var motion := eru.create_tween()
+	motion.tween_property(eru, "scale", full, 0.16 * _motion_pace()).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	motion.tween_property(eru, "scale", full * Vector2(1.13, 0.68), 0.12 * _motion_pace())
+	motion.tween_property(eru, "scale", full, 0.12 * _motion_pace())
+	motion.tween_property(eru, "modulate:a", 0.0, 0.14 * _motion_pace())
+	while generation == _fx_generation and is_instance_valid(eru) and motion.is_running():
+		await get_tree().process_frame
+	if is_instance_valid(eru):
+		motion.kill()
+		eru.queue_free()
 
 
 func _play_expansion_card_fx(kind: StringName, start: Vector2, end: Vector2, contacts: PackedVector2Array = PackedVector2Array(), extent: Vector2 = Vector2.ZERO) -> void:
@@ -14006,6 +14025,11 @@ func _on_event(kind: StringName, data: Dictionary) -> void:
 					_fx_when_announced(_play_v140_cutin.bind(&"rollback", ""))
 				elif card_id == &"ACT_32":
 					_fx_when_announced(_play_v140_cutin.bind(&"shadow", L10n.t("이번 굴림을 말 2개에 나눠요")))
+				elif card_id == &"ACT_36":
+					_announce_gate(ATTACK_TAG, "공격!", "", PLAYER_COLORS[player], _make_card_preview(card_id), 1.1, {"key": "attack", "sub": _player_name(player)})
+					_fx_when_announced(_play_v140_cutin.bind(&"nuke_warning"))
+				elif card_id == &"SUM_05":
+					_fx_when_announced(_play_v140_cutin.bind(&"truck"))
 				elif card_id == &"ACT_25":
 					_play_appease_release(player)
 				elif card_id == &"ACT_23":

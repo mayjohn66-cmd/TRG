@@ -1,5 +1,14 @@
 # 크레딧 (외부 소재 출처)
 
+## 1.4 카드·아이콘 생성 아트 (2026-12-03)
+
+카드 16종과 증강·도구·법전·설치 아이콘 12종은 built-in `image_gen`으로 제작한 팬게임용 그림입니다. 원작 캐릭터 디자인의 권리는 에피드게임즈에 있습니다. 참조한 공개 원작 이미지는 게임 저장소에 복사하지 않았으며, 적용 경로·원본 해시는 `tools/art/v140_cards_icons_v01.json`에 기록했습니다.
+
+- 기본 캐릭터 외형: [가게더 캐릭터 도감](https://gagether.wiki/ko/games/trickcal/characters?region=kr)의 스피키·페스타·모모·레이지·힐데·벨벳·셀리네 항목 및 [마에스트로 2호 도감](https://wiki.cheeky.tsuncloud.com/korea/apostles/maestromk2). 도감 연결 원본은 `cheeky.tsuncloud.com`의 공개 `heroicons` 이미지입니다.
+- 에루 외형: [공식 일본 계정 우이 소개](https://x.com/trickcal_jp/status/2044672139840696809). 미믹 카드와 설치 아이콘은 에루의 입 지퍼·분홍 볼·노란 옷을 참고했습니다.
+- 일기토 캐릭터: [루포 기본 외형](https://wikiwiki.jp/thetrickal/%E3%83%AB%E3%83%9D), [베니 외형](https://gamewith.jp/trickcal/517602), [공식 일본 계정](https://x.com/trickcal_jp)의 티그 소개 그림(`HMxH1N2agAA4lfK.jpg`). 루포의 도둑 카드 전용 눈가 장식은 기본 외형에 적용하지 않습니다.
+- 사용자가 제공한 에루 장면은 미믹 카드의 자세 참고이며, 셀리네 한 명이 반쯤 삼켜진 장면으로 새로 그렸습니다. ‘계획대로’는 데스노트의 유명 장면을 힐데로 패러디한 표정 연출입니다.
+
 ## 오디오
 
 | 파일 | 출처 | 제작자 | 라이선스 |
