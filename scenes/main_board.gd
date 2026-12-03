@@ -1159,6 +1159,7 @@ func _show_first_match_tip() -> void:
 		return
 	var old: Node = get_node_or_null("FirstMatchTip")
 	if old != null:
+		old.name = "FirstMatchTipOld"  # 같은 이름으로 새로 붙이면 이름이 바뀌어 찾을 수 없다
 		old.queue_free()
 	var canvas := CanvasLayer.new()
 	canvas.name = "FirstMatchTip"
@@ -1191,11 +1192,16 @@ func _show_first_match_tip() -> void:
 	row.add_child(text)
 	var view: Vector2 = get_viewport_rect().size
 	panel.reset_size()
-	panel.position = Vector2((view.x - panel.size.x) / 2.0, 56.0)
+	# 겹침 조율(위쪽 가운데 띠): Lv.6 용암 규칙 배너가 떠 있으면 그 아래로 내린다
+	var tip_y: float = 62.0
+	var lava: Control = get_node_or_null("LavaRulesBanner") as Control
+	if lava != null and lava.visible:
+		tip_y = lava.position.y + lava.size.y + 8.0
+	panel.position = Vector2((view.x - panel.size.x) / 2.0, tip_y - 6.0)
 	panel.modulate.a = 0.0
 	var tween: Tween = panel.create_tween()
 	tween.tween_property(panel, "modulate:a", 1.0, 0.4)
-	tween.parallel().tween_property(panel, "position:y", 62.0, 0.4).from(40.0).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(panel, "position:y", tip_y, 0.4).from(tip_y - 22.0).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_interval(FIRST_MATCH_TIP_SECONDS)
 	tween.tween_property(panel, "modulate:a", 0.0, 0.6)
 	tween.tween_callback(canvas.queue_free)
@@ -6248,7 +6254,7 @@ func _refresh_shared_hand_notice(count: int) -> void:
 	if state.rulebook.active_laws_queue.any(func(law: LawResource) -> bool: return law.law_id == SpecialVictory.HURRICANE_LAW):
 		text += " · " + L10n.t("방해령 허리케인 포스 판정 보류")
 	notice.text = text
-	notice.visible = true
+	notice.visible = not _hand_open  # 펼친 손패 부채 위에는 띄우지 않는다
 	var view: Vector2 = get_viewport_rect().size
 	# 좁은 화면: 기물 독 오른쪽 끝부터 화면 끝까지만 쓰고 넘치면 두 줄로 접는다
 	var room: float = maxf(view.x - (_pawn_bar.position.x + _pawn_bar.size.x) - 16.0, 220.0) if _pawn_bar != null else view.x - 16.0
@@ -6328,6 +6334,9 @@ func _apply_hand_layout() -> void:
 	_hand_stack.visible = has_cards and not _hand_open
 	if _pawn_bar != null:
 		_pawn_bar.visible = not _hand_open
+	var shared_notice: Control = get_node_or_null("SharedHandNotice") as Control
+	if shared_notice != null:
+		shared_notice.visible = SharedHand.active(state) and not _hand_open  # 겹침 조율: 펼친 손패 부채를 가리지 않는다 (접은 더미 위에만)
 
 
 ## 터치 모드면 접힌 손패의 누르는 영역을 위로 넓히고 기물 독을 키운다 (바닥을 기준으로 위쪽으로만 커진다). 반복 호출해도 같다.
@@ -10445,6 +10454,9 @@ func _show_roll_formula_chip(text: String) -> void:
 	add_child(chip)
 	chip.reset_size()
 	chip.position = _board_center() + Vector2(-chip.size.x * 0.5, -12.0)
+	# 겹침 조율(판 가운데 띠): 결과 배너가 아직 떠 있으면 그 아래에 붙인다 (배너 → 식 순서로 읽힌다)
+	if _center_banner != null and _center_banner.visible and _center_banner.modulate.a > 0.05:
+		chip.position.y = maxf(chip.position.y, _center_banner.position.y + _center_banner.size.y + 8.0)
 	chip.modulate.a = 0.0
 	var tween := chip.create_tween()
 	tween.tween_property(chip, "modulate:a", 1.0, 0.15)
@@ -11400,6 +11412,7 @@ const LAVA_RULES_SECONDS: float = 4.0
 func _show_lava_rules() -> void:
 	var old: Node = get_node_or_null("LavaRulesBanner")
 	if old != null:
+		old.name = "LavaRulesBannerOld"
 		old.queue_free()
 	var banner := PanelContainer.new()
 	banner.name = "LavaRulesBanner"

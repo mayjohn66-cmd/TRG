@@ -6,6 +6,7 @@ extends SceneTree
 #       UX-06: 못 쓰는 카드는 가운데 한 줄 사유, 타일 고르기 바에 제외 조건 + [취소], 공용 손패 동안 손패 위 안내 줄.
 #       UX-07: 다단계 도구를 쓰는 중 남은 3초 안이면 [시간 초과 시 현재 N칸 확정].
 #       UX-08: 역주행 말 [재완주 필요] 칩 · Lv.6 용암 규칙 배너 · 온라인 [AI 대타] 이름.
+#       겹침 조율: 용암 배너 아래로 첫 판 팁, 결과 배너 아래로 굴림 식 칩.
 #       UX-02: 방어 카드를 쥐고도 팝업 없이 날아간 말 위에 이유 꼬리표(UndefendedTag)가 뜬다.
 
 var board: MainBoard = null
@@ -46,6 +47,7 @@ func _run() -> void:
 	await _ux06_guides()
 	await _ux07_timeout_notice()
 	await _ux08_hidden_states()
+	await _overlap_coordination()
 	board.queue_free()
 	await process_frame
 	if failures.is_empty():
@@ -164,6 +166,12 @@ func _ux06_guides() -> void:
 	board._refresh_hands()
 	var notice: Label = board.get_node_or_null("SharedHandNotice") as Label
 	expect(notice != null and notice.visible and notice.text.contains("공용 손패") and notice.text.contains("보류"), "UX-06: 공용 손패 안내 줄 [%s]" % (notice.text if notice != null else "없음"))
+	board.state.hands[player].append(&"ACT_04")
+	board._hand_open = true
+	board._refresh_hands()
+	expect(notice != null and not notice.visible, "겹침 조율: 손패를 펼치면 공용 손패 안내 줄을 숨긴다")
+	board._hand_open = false
+	board.state.hands[player].clear()
 	board.state.super_status.erase(SharedHand.KEY)
 	board._refresh_hands()
 	expect(notice == null or not notice.visible, "UX-06: 공용 손패가 풀리면 안내 줄을 숨긴다")
@@ -229,3 +237,26 @@ func _ux08_hidden_states() -> void:
 			banner_text += (label as Label).text
 	expect(banner_text.contains("Lv.6 용암") and banner_text.contains("함정 비공개"), "UX-08: 용암 규칙 배너 [%s]" % banner_text)
 	expect(MainBoard.profile_sub_name("모모") == "[AI 대타] 모모", "UX-08: AI 대타 이름 [%s]" % MainBoard.profile_sub_name("모모"))
+
+
+func _overlap_coordination() -> void:
+	board.instant_roll_for_test = false
+	board._show_lava_rules()
+	var lava: Control = board.get_node_or_null("LavaRulesBanner") as Control
+	board._show_first_match_tip()
+	await process_frame
+	var tip: CanvasLayer = board.get_node_or_null("FirstMatchTip") as CanvasLayer
+	if lava != null and tip != null:
+		var panel: Control = tip.get_child(0) as Control
+		for _frame: int in 40:
+			await process_frame
+		expect(panel.position.y >= lava.position.y + lava.size.y, "겹침 조율: 첫 판 팁이 용암 배너 아래 (팁 %.0f, 배너 끝 %.0f)" % [panel.position.y, lava.position.y + lava.size.y])
+		tip.queue_free()
+	else:
+		expect(false, "겹침 조율: 용암 배너·첫 판 팁이 만들어진다")
+	board._show_center_banner("시험 결과\n6칸 확정", Color.WHITE)
+	board._show_roll_formula_chip("기본 5 + 템포 업 2 = 총 7칸 이동")
+	var chip: Control = board.get_node_or_null("RollFormulaChip") as Control
+	var banner_bottom: float = board._center_banner.position.y + board._center_banner.size.y
+	expect(chip != null and chip.position.y >= banner_bottom, "겹침 조율: 식 칩이 결과 배너 아래 (칩 %.0f, 배너 끝 %.0f)" % [chip.position.y if chip != null else -1.0, banner_bottom])
+	board.instant_roll_for_test = true
