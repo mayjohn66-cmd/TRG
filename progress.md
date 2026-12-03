@@ -96,3 +96,8 @@ Post-merge full overlap audit completed with the same9 known Waiting/Revenge and
 - Next pending art step: replaced LAW_11 geometric placeholder with native generated golden helix/green energy/three pawns icon matching LAW_01. Same existing resource path feeds augment/detail art;512px lossy .85+mips. Source/backup/provenance retained.
 - GIGA_ART_OK116 checks; native muted PC/mobile preview output/giga-drill-v06/preview.webp. No new model. next only.
 - Integration: merged concurrent github/next825770a7 (HUD/causal-order/UX changes) via a9958174; post-merge GIGA_ART_OK116. LAW_11 imported texture51,904B. Existing shared AugmentArt.law_candidates path supplies selection/detail icon.
+
+## 2026-12-03 — Next step: arcade punch machine
+- Replaced DICE_PUNCH temporary2D stage with native low-poly3D cabinet, hanging leather bag, glove strike, three-digit LED, coin slot/vents, overload lamps/electricity. Existing power/score rules and timings unchanged.
+- Same procedural mesh route as four prior v140 tools; Blender bridge unavailable, no Blender scene touched.1824tris/6000; zero new textures/model downloads;630x450viewport for420x300display, MSAA2X,32x32parking.
+- PUNCH_3D_OK50checks (backward75degree swing, actual vertices below canopy, score/overload/reverse seek/result immutability/presenter/parking) and WEB_3D_BUDGET_OK169. Native muted preview output/punch-machine-v01/preview.webp reviewed. next only.

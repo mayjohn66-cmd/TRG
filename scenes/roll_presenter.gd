@@ -169,7 +169,7 @@ var _icecream_view: IceCreamView = null
 var _cookie_view: FortuneCookieView = null
 ## 1.4.0 판정 도구 4종 (악어·후쿠비키·탄산캔·노래방) 결과 무대 하나를 돌려 쓴다.
 var _v140_view: V140ToolView = null
-var _punch_view: PunchMachineView = null  ## 펀치 머신 (1.4.0 M6) 임시 2D 무대
+var _punch_view: PunchMachineView = null  ## 펀치 머신 (1.4.0 M6) 경량 3D 무대
 var _capsule_view: CapsuleGachaView = null
 var _pirate_view: PirateBarrelView = null
 var _scratch_view: ScratchTicketView = null

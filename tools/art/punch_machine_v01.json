@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "tool": "DICE_PUNCH",
+  "source": ["scenes/punch_machine_model.gd", "scenes/punch_machine_view.gd"],
+  "method": "Godot native low-poly meshes, same geometry helpers as v140 tool family. No Blender bridge advertised in this session; no Blender scene modified.",
+  "triangles": 1824,
+  "budget_triangles": 6000,
+  "new_textures": 0,
+  "new_model_download_bytes": 0,
+  "viewport": [630, 450],
+  "display": [420, 300],
+  "parking": [32, 32],
+  "msaa": "2X",
+  "behavior": "Existing begin/apply_time/settled contract; hit .25,75degree backward bag swing, LED count .55, settle .85, total1.55. Power changes only recoil, never score. Overload warnings/electricity only on overload result.",
+  "preserved": ["probabilities", "steps", "power gauge", "Full Power passive", "caption", "sound cue timing", "skip/reverse seek"],
+  "preview": "output/punch-machine-v01/preview.webp"
+}
