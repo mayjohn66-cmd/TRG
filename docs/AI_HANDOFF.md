@@ -41,7 +41,7 @@
 
 | ID | 우선순위 | 상태 | 대상 역할 | 대상 브랜치 | 요약 |
 |---|---|---|---|---|---|
-| **`HANDOFF-078`** | `P1` | `대기(TODO)` | 2D 아트 · UI AI | `next` | **`1.4.0` 도전과제 30종 통일 2D 배지 아이콘 (`ACH_01~30` + `ACH_HIDDEN_LOCK` 31장) 제작 및 스팀식 흑백/봉인 렌더링 연결** — 굵은 갈색 외곽선·글자 0 통일 화풍(`256px`, 합계 `≤ 500 KB`), 미달성 공용 흑백 셰이더(`0 KB`), 오버레이·토스트 공용 `AchievementArt` 연결 (`ReleaseGate("1.4.0")`) |
+| **`HANDOFF-078`** | `P1` | `검토요청(REVIEW)` — next `cff005f6` 구현 완료 | 2D 아트 · UI AI | `next` | **`1.4.0` 도전과제 30종 통일 2D 배지 아이콘 (`ACH_01~30` + `ACH_HIDDEN_LOCK` 31장) 제작 및 스팀식 흑백/봉인 렌더링 연결** — 굵은 갈색 외곽선·글자 0 통일 화풍(`256px`, 합계 `≤ 500 KB`), 미달성 공용 흑백 셰이더(`0 KB`), 오버레이·토스트 공용 `AchievementArt` 연결 (`ReleaseGate("1.4.0")`) |
 | **`HANDOFF-073`** | `P1` | `검토요청(REVIEW)` — `next` `6710b0e5` 구현 완료 | 개발 · UI AI | `next` | **`1.4.0` 스팀식 도전과제 시스템 (30종 · 실시간 달성 토스트 · `PlayerSave` 기록 백업/복구 통합)** — 칭호 없는 순수 스팀식 업적 수집(`ACH_01~30` + 히든 3종), 비차단 실시간 토스트(인게임 상단 중앙 / 로비·결과 우하단), 30비트 비트마스크 백업 코드 통합 & 구형 코드 하위 호환 (`Q1~Q8` 전원 기본값 확정, `ReleaseGate("1.4.0")`) |
 | **`HANDOFF-059`** | `P1` | `검토요청(REVIEW)` | 개발 · UI AI | `next` | **인게임 HUD 트릭컬 크림·민트 전면 통일(`HUD-01~04`) & 전 구간 파이프라인 UX 혼동 방지 8종(`UX-01~08`)** — 구형 다크 HUD 4종 크림화, `[굴리기]` 골드 버튼·`POWER` 게이지 밀착/겹침 해소, 보드·덱 접촉 그림자·턴 리본, 이동 합산 식·방어 불가 사유·`계획대로` 버튼명·공개 정지 미리보기 등 일괄 보강 |
 | **`HANDOFF-058`** | `P0` | `검토요청(REVIEW)` | 개발 AI | `next` · `dev` | **전 구간 연출 인과 순서 교정 — `원인 선행 → 이동 → 도착/처치` 불변식 적용** (`지금 바로 2칸 전진` 등 즉발/보너스/강제 이동·발판·증강·패시브·함정이 미리 계산돼 선이동·선처치 후 나중에 알림이 뜨는 스포일러 전면 차단) |
@@ -60,7 +60,7 @@
 ### `[HANDOFF-078]` `1.4.0` 도전과제 30종 통일 2D 배지 아이콘 제작 & 스팀식 흑백/봉인 렌더링 연결
 
 - **대상 역할 / 브랜치:** 2D 아트 · UI AI (`assets/ui/trickcal/achievements/` · `AchievementArt` · `AchievementOverlay` · `AchievementToast`) / **`next` 전용 (`ReleaseGate("1.4.0")`)**
-- **우선순위 / 상태:** `높음(P1)` / `대기(TODO)` — 사용자 확정 (`2026-12-05`, 기존 에셋 혼용 대신 **30종 전체 통일 화풍** 우선)
+- **우선순위 / 상태:** `높음(P1)` / `검토요청(REVIEW)` — `next cff005f6` 구현 완료 — 사용자 확정 (`2026-12-05`, 기존 에셋 혼용 대신 **30종 전체 통일 화풍** 우선)
 - **전달 내용 (31종 개별 모티브 표 및 상세 규격은 [`V1_4_UPDATE_PLAN.md` 11.3절](V1_4_UPDATE_PLAN.md#113-도전과제-30종-통일-2d-배지-아이콘--스팀식-상태-표현-규격-handoff-078-2026-12-05-확정) 준수):**
   1. **통일 2D 배지 31장 제작 (`ACH_01.png` ~ `ACH_30.png` + `ACH_HIDDEN_LOCK.png`):**
      - **화풍 통일:** 기존 도감 장 아이콘(`rulebook/v05`)·확정 법전 아이콘 계열과 맞춘 **굵은 짙은 갈색 외곽선(`#3B2A1E`) · 둥근 트릭컬 셀 채색 · 상좌광 · 글자 없는(텍스트 0) 단일 정사각 라운드 훈장 배지**.
@@ -78,6 +78,9 @@
   - 31종 텍스처 존재·`256px` 상한·`≤ 500 KB` 합계·미달성 흑백 셰이더 적용·히든 미달성 시 실제 텍스처 비노출·오버레이/토스트 동일 텍스처 일치를 검증하는 테스트 + PC/모바일 실기 검수 스크린샷 첨부 + 기존 `test_achievements` · `ui_achievements_test` 통과.
 
 ---
+
+- **구현 완료 (2026-12-05):** native 31종 개별 생성 및 공통 테두리, `AchievementArt`로 목록/토스트 공용 연결. 미달성은 saturation0/brightness0.82/alpha0.78, 미달성 히든은 공통 봉인만 읽으며 실제3종은 개별파일 lazy-load로 비공개 보장. 최종 next `9b06fd84`: 컴파일 그림494KB는 메뉴본체에 보존하여 선택형 game.pck 다운로드 전에도 업적창/토스트에 표시; 출처원본31장은 제외. `ui_achievement_art_test`244checks·기존UI96checks 통과.
+- **표시·용량 구현:** 최종256px캔버스는 공통256px테두리+개별150px중앙(원래176/256표시비율)으로 컴파일하며58px/72px표시의3배 이상 샘플링 유지. 31종+테두리 합계 **494,290B**(손실0.85/밉맵/알파경계). 원본31PNG와 source/prompt/hash는 `assets/ui/trickcal/achievements/`에 보존하고 웹에서는 제외. runtime은 `achievement_runtime/`, 재현은 `pack_achievement_badges.gd`. [전체31종](visual/spec_media/achievement_badges_all_20261205.png) · [실제UI](visual/spec_media/achievement_badges_ui_20261205.png) · [4상태비교](visual/spec_media/achievement_badges_states_20261205.png).
 
 ### `[HANDOFF-073]` `1.4.0` 스팀식 도전과제 시스템 (30종 · 실시간 토스트 · `PlayerSave` 기록 백업/복구 통합)
 
@@ -706,3 +709,7 @@
 | **`[HANDOFF-077]`** 방 규칙·밴 설정 공통 크림/초록 스킨 통일 | 2026-12-05 | `next` · `docs` | 방 규칙 화살표·초기화, 좁은 화면 탭, 카드/증강 밴 탭, 밴/해제와 필터 버튼을 UiSkin/공통 선택 스킨으로 통일. 보통 크림·선택 진한 초록/밝은 글자·호버 강조·누름 음영. 제목/검색/구역/스크롤바도 같은 브랜드 초록·크림·민트 팔레트. SettingsControlArt.selection_button을 음소거와 공유하고 기존 mute API 유지.50×48 화살표·기존 창/버튼 크기·10px스크롤 간격·예약 문구 높이·반응형2열/탭 유지. 검색·밴·저장·리셋 동작 불변, 새 그림/패널/설정 추가 없음. | `next` **`a9fa456c`**. `ROOM_RULES_STABLE_GEOMETRY_OK`:ko/en/ja×1366×868/720×502에서 모든 옵션·밴·검색 반복 검사 통과. 공통 설정29checks 및 GLOBAL_BUTTON_FEEDBACK_OK 통과. [PC 밴 선택 예시](visual/spec_media/room_rules_unified_20261205.png) · [좁은 영문 탭](visual/spec_media/room_rules_unified_narrow_en_20261205.png) native 무음 검수. 기획서7.3공통 스킨 규정 추가. bitmap/3D 신규자산0, dev/web 미변경. |
 
 | **`[HANDOFF-079]`** 1.4 미완료 연출 4곳 보강 | 2026-12-05 | `next` · `docs` | 유령 늪: 임시 도형 스피키/유령을 실제 캐릭터 그림으로 교체(스피키 신규 투명2D, 셰이디 기존 본체 fullbody 재사용, 림 원화 출처 기록). 차원문 공통 설명 모달 제거, 6효과를 취소표식·손패 흡입·실제 말 포탈 교환·목적지 링·봉투·보호 링으로 구분. 실제 보상 드로우 전에 차원문이 공개되며 결과카드 임의 생성 없음. 스피키 재잠복은 네 호박밭 순차 흔들림/연기로 위치 비공개 유지. 공용 손패 해제: 엔진의 실제 수령/초과덱 복귀 순서를 반환해 공용 앞면→수령 시 뒷면 비행 연결. 스톱워치: 크림·초록·골드 외형 + live 숫자/2초 블라인드/양측 기록 유지, 비율·좁은 무대 대응. 업적 전용음: 독자 CC0 합성 0.78s·24kHz mono OGG4,692B. | `next` **`647bdd22`**. 집중 UI48checks·기존 증강49checks·유령늪268assertions·초증강42assertions·UI_ACHIEVEMENTS96checks 통과(무음). 스킵 시 팝업/포탈 삭제 및 교환 말 크기 복원, RNG/손패 불변 검증. [스톱워치 결과](visual/spec_media/v140_finish_stopwatch_20261205.png) · [스피키](visual/spec_media/v140_finish_speaki_20261205.png). 신규텍스처3종 max512/손실0.85/mips 합계169,524B; 정확한 원본/생성ID/hash는 provenance, 음원은 재생성 스크립트/manifest/CREDITS. 빠른 배속에도 새 기믹 사운드 꼬리 대기. 기존 종료 RID/cache 경고는 별도이며 전역 무누수 판정 아님. **새 HANDOFF-078 업적 배지31종은 별도 대기 유지**, dev/web 미변경. |
+
+| **`[HANDOFF-078]`** 도전과제 통일 배지31종 제작·연결 완료 | 2026-12-05 | `next` · `docs` | 개별 native 2D 배지30종+히든봉인1종. 동일 갈색 외곽·금테·상좌광, 카테고리 배색. `AchievementArt`가 목록72px/토스트58px 동일이미지 참조. 미달성 공용흑백셰이더, 히든은 봉인외실제그림 미로드. 최종256px캔버스를 공유테두리256px+개별중앙150px로 구성하여494,290B, 원본출처/프롬프트/hash 보존·웹원본제외. | `next cff005f6`, 최종 `9b06fd84`. ART244checks·UI96checks 통과. 배지494KB는 메뉴본체에 포함해 game.pck 완료 전에도 표시, source31PNG제외/compiled32텍스처본체경로검사 ACHIEVEMENT_EXPORT_OK. [전체](visual/spec_media/achievement_badges_all_20261205.png) · [상태](visual/spec_media/achievement_badges_states_20261205.png). native 무음검수, dev/web 미변경. |
+
+| **`[HANDOFF-080]`** 1.4 효과음 큐·음원 누락 점검/OGG 마감 | 2026-12-05 | `next` · `docs` | 등록 목록에서는 핑거스냅/총동원령 전용파일2종 누락, 실제 큐 대조에서는 등록밖 합성폴백12종 추가 확인(무음 아님). 기존 독자합성14종을 그대로 OGG화하고 스톱워치2초블라인드 전환음1종 새 연결. 총15종70,627B,24kHzmonoVorbisq1/CC0,원본·결과hash/음량·재현스크립트 기록. 스톱워치 경계1회발동·재시작reset·결과/취소후무음 검증. | 기능 `cff005f6`, 펀치overload분기검사 보완 `7da8b0d6`. 신규5도구의 정상/특수결과, 카드/증강/30필살기/승리큐 및 등록전체 **539checks·120streams·0failures**. SFX_ASSETS_OK120·증강49checks·도전과제UI96checks 통과. 소리켜기 없는 Dummy테스트. 기획효과/RNG/락스텝/입력변경 없음. 기존 종료RID/cache/인증서경고는 별도추적, dev/web 미변경. |
