@@ -130,3 +130,8 @@ Post-merge full overlap audit completed with the same9 known Waiting/Revenge and
 
 - User correction supersedes the floating-title/caption choice above: removed all four augment action titles, count captions and title-side icons. Existing card face names, gameplay hand UI/logs, movement/dissolve/bugle cues remain.
 - Silent augment49 checks passed; native120-frame no-label preview reviewed (output/v140-augment-no-label/preview.webp,552,054B). next only.
+## 2026-12-04 — New tool input UI illustration pass
+
+- User selected v1.4 tool controls first. Added four text-free native instruction pictograms (tooth press / clockwise crank / shaking can / microphone), matching existing rounded forest-green/cream/gold UI art. Original PNGs preserved;256px lossy.85+mips, total76,600B runtime; no model changes.
+- Kept existing model areas, panel dimensions and220x52 action button rectangles. Put guidance into a small cream backing in the original right column; concise live ko/en/ja text; compact height prioritizes the text. Guide disappears during results, which retain outlined text. Physical-hit hover/focus now rounded warm highlights; pressed state has a darker inset shadow. Common action button skin retained.
+- Silent `ui_v140_direct_control_test`:123 checks passed, including tooth ID selection, crank mouse/touch drag, same-viewport reveal, cashout and live board queue. Native four-tool Korean desktop and English390px-height captures inspected, stored under output/v140-tool-ui-final and output/v140-tool-ui-mobile-en. Existing shutdown RID/cache warnings remain separate from this visual pass. next only.

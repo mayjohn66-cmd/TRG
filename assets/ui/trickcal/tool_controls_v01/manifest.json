@@ -1,0 +1,46 @@
+[
+  {
+    "name": "press_tooth",
+    "source_generation": "exec-dc290f32-73c6-4bff-a7cd-2998f75c46b7.png",
+    "sha256": "9221b8e8430d77093b97b36222858926291c9e1383caac0351cb454c46f5f667",
+    "subject": "Single tooth pressed by a golden downward arrow",
+    "method": "built-in image_gen, transparent alpha",
+    "style_reference": "assets/ui/trickcal/rulebook/UI_RULE_FAIR_ROLL.png",
+    "runtime_max": 256,
+    "lossy_quality": 0.85,
+    "mipmaps": true
+  },
+  {
+    "name": "turn_crank",
+    "source_generation": "exec-4a57ae13-f4c7-4a9b-83b0-597c87179f69.png",
+    "sha256": "05b5350318b03875f2534da031aae23da3a05e95122b6330ee6a48a54852fe3e",
+    "subject": "L-shaped crank with clockwise arrow",
+    "method": "built-in image_gen, transparent alpha",
+    "style_reference": "assets/ui/trickcal/rulebook/UI_RULE_FAIR_ROLL.png",
+    "runtime_max": 256,
+    "lossy_quality": 0.85,
+    "mipmaps": true
+  },
+  {
+    "name": "shake_can",
+    "source_generation": "exec-a019c17f-5485-46b1-a4d9-2752b596ffae.png",
+    "sha256": "bbd46f3b6bc6fe7f4bd496a458d1799232d477318ff256c6d7f42815b128a7d8",
+    "subject": "Green can with side shaking marks",
+    "method": "built-in image_gen, transparent alpha",
+    "style_reference": "assets/ui/trickcal/rulebook/UI_RULE_FAIR_ROLL.png",
+    "runtime_max": 256,
+    "lossy_quality": 0.85,
+    "mipmaps": true
+  },
+  {
+    "name": "sing_mic",
+    "source_generation": "exec-a7b3f3a8-e760-44cd-8a32-64c65afe422c.png",
+    "sha256": "7f1ca0dc7889044753550ee799fc4dfff9df7ea9b753bd7dc745629c8f859d48",
+    "subject": "Microphone and one music note",
+    "method": "built-in image_gen, transparent alpha",
+    "style_reference": "assets/ui/trickcal/rulebook/UI_RULE_FAIR_ROLL.png",
+    "runtime_max": 256,
+    "lossy_quality": 0.85,
+    "mipmaps": true
+  }
+]
