@@ -46,3 +46,11 @@
 ## 도전과제 전용 차임 (2026-12-05)
 
 `achievement_unlock_01.ogg`: TRG 프로젝트 독자 합성, CC0-1.0. 외부 샘플 없음. `tools/audio/build_achievement_chime.py`로 재생성. 0.78s · mono · 24kHz · Vorbis q1 · 4,692B. 기존 good 차임 임시 연결을 대체합니다.
+
+## 1.4 폴백 음원 마감 (2026-12-05)
+
+다음15종은 기존 `Sfx.SYNTH` 독자 합성음(CC0-1.0)을 재현해24kHz모노Vorbis q1로 정리했습니다. `stopwatch_hide`는 숫자 가림 순간에 새로 연결한 짧은 하강음입니다. 외부 샘플은 쓰지 않았습니다. 초단음은 안전한 Vorbis 임포트를 위해160ms까지 무음 패딩하며 실제 소리 길이는 유지합니다.
+
+`augment_snap`, `mobilize_call`, `stopwatch_hide`, `paper_unfold`, `cover_rip`, `trpg_slash`, `trpg_fireball`, `trpg_arrow`, `trpg_stealth`, `icecream_snap`, `rashomon_slam`, `rashomon_deflect`, `giga_drill_charge`, `giga_drill_rise`, `giga_drill_break`
+
+재현: `export_v140_synth.gd` → `master_v140_synth.py`. 파일별 원본/결과 해시·음량·포맷은 manifest에 기록합니다.

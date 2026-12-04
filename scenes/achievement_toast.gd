@@ -140,8 +140,13 @@ static func build_card(id: StringName) -> Control:
 	return card
 
 
-## 업적 아이콘: 달성은 금색 ★, 진행형은 ◆, 미달성 ○, 히든 ?. (글자 없는 단순 기호라 따로 그림이 필요 없다)
+## Both toast and gallery use the same badge art/state renderer; symbols remain a missing-resource fallback.
 static func icon(id: StringName, unlocked: bool, edge: float) -> Control:
+	var art := AchievementArt.icon(id, unlocked, edge)
+	if art != null: return art
+	return _symbol_icon(id, unlocked, edge)
+
+static func _symbol_icon(id: StringName, unlocked: bool, edge: float) -> Control:
 	var panel := PanelContainer.new()
 	panel.name = "Icon"
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE

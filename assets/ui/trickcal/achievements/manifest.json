@@ -1,0 +1,468 @@
+{
+  "date": "2026-12-05",
+  "generator": "built-in image_gen, one call per badge",
+  "source_pixels": "unaltered; runtime scaling only via Godot import",
+  "assets": [
+    {
+      "id": "ACH_01",
+      "path": "assets/ui/trickcal/achievements/ACH_01.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-5dc899dc-787c-4e0c-ae76-1faec3db09c4.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_01.png",
+      "sha256": "b0f4b45789de77adc5017f4134d3a2983bc282ad4c57d15c237fa769fae95c23",
+      "prompt": "First-victory crown and laurel. Match rulebook/v05/lawbook.png style.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_02",
+      "path": "assets/ui/trickcal/achievements/ACH_02.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-0a07ab15-c182-40dc-b505-138a935f9c24.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_02.png",
+      "sha256": "0484d9e148c618ce923099a406ae03ca28354b34ec53c296883f8957552ff85c",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Mint backing. One small ivory board-game pawn flying up a curved comet-like arc after a coral impact flash: clearly a launched pawn, no people. Preserve the reference's exact frame proportions and visual weight. The badge occupies only the central 80% of the square image, with clear transparent gutters.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_03",
+      "path": "assets/ui/trickcal/achievements/ACH_03.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-79716b79-c7b4-4477-94f9-99984a046e52.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_03.png",
+      "sha256": "c45fa59aa1475092e955c5b2c61d3245223852b49511d3ea8b801f14fa79d460",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Mint backing. Exactly TWO round ivory-and-coral board pawns stacked one on top of the other, piggyback board-game token emblem. Preserve the reference's exact frame proportions and visual weight. The badge occupies only the central 80% of the square image, with clear transparent gutters.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_04",
+      "path": "assets/ui/trickcal/achievements/ACH_04.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-b039e328-86bc-443b-b690-be4b2ce98f91.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_04.png",
+      "sha256": "87a9ff774a119e975dd3c7abb686ce25867d9e75344c10a8e0298e17c1034d4f",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Mint backing. A single rounded blue knight shield deflecting a compact golden impact spark. Bold clear shield silhouette. Preserve the reference's exact frame proportions and visual weight. The badge occupies only the central 80% of the square image, with clear transparent gutters.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_05",
+      "path": "assets/ui/trickcal/achievements/ACH_05.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-28871ada-a089-4e82-89ae-69f22312d91f.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_05.png",
+      "sha256": "a2d4196b062fc54a050dfe3392d2227958939e71900551cf6087ece39760d289",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Mint backing. Two crossed short rounded duel pennant flags, coral and mint, with a small gold victory ribbon, no writing. Preserve the reference frame proportions. Badge occupies central 80% of square, transparent gutters.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_06",
+      "path": "assets/ui/trickcal/achievements/ACH_06.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-b7240317-946b-4a4a-be6d-772c504c7431.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_06.png",
+      "sha256": "f02b78fbbc951a31937890e38449e1dc7efe29090eda6f81c591b7897da6dbe2",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Mint backing. A small compass on a folded board-game map, encircled by exactly five jewel dots in five colors. Preserve the reference frame proportions. Badge occupies central 80% of square, transparent gutters.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_07",
+      "path": "assets/ui/trickcal/achievements/ACH_07.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-d446d945-2270-4fc8-bf56-2725c1a7f7f5.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_07.png",
+      "sha256": "6326ce014b0c6df13de8c9b7b9d225b10d252bd4ab1440c0a6a0573f27dac4bb",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Warm red-orange backing. One RED ramen bowl, wooden chopsticks over top and a playful mild orange flame rising from noodles. Preserve the reference frame proportions. Badge occupies central 80% of square, transparent gutters.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_08",
+      "path": "assets/ui/trickcal/achievements/ACH_08.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-5484c4d0-8447-4a5a-85d6-344935c39971.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_08.png",
+      "sha256": "1ed45a6109847aa3699686cbbaa403a7a60c5308ca01f5727f1817847d5aced9",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Deep red backing. One BLACK ramen bowl, a prominent RED CHILI and tall crimson flame from the noodles; hotter and darker than mild ramen. Preserve the reference frame proportions. Badge occupies central 80% of square, transparent gutters.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_09",
+      "path": "assets/ui/trickcal/achievements/ACH_09.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-19d83807-1ee5-4607-9c05-9c16c7959e90.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_09.png",
+      "sha256": "d7aafec9dbc16ea9a683277423ffc8e29b094b5ac3ac77d09c1959694e3004b3",
+      "prompt": "Edit only the flat mint-green enamel BACKING INSIDE this badge's gold frame to very dark obsidian-purple (#282130) with the same broad upper-left highlight in muted purple. Preserve the gold frame, crown made of cracked obsidian, glowing yellow lava cracks, orange flames, outline style, proportions, transparent background and all other details exactly. No new objects, no text. Change only the mint field to obsidian-purple.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_10",
+      "path": "assets/ui/trickcal/achievements/ACH_10.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-b8e03514-2a22-4703-ac4d-88c9bb369c1d.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_10.png",
+      "sha256": "432b57533bea16ecbedf065b839f884bc8ca316dee24caec4bb5a7cc5a114926",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Red backing. Exactly four tiny ivory board pawns in a row passing a compact black-and-cream checkered finish flag. Keep all four silhouettes distinct. Preserve frame shape and gold trim exactly. Badge central 80%, transparent margins.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_11",
+      "path": "assets/ui/trickcal/achievements/ACH_11.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-9fa703a9-4082-4d57-9c05-47893248f836.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_11.png",
+      "sha256": "5f7fc381748b08f83d56d481c8fedaa2a6310cee2d73635b97801eec77d8b587",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Royal navy backing. One thick closed royal-navy law book with a gold seal clasp and cream page block; no letters. Preserve frame shape and gold trim exactly. Badge central 80%, transparent margins.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_12",
+      "path": "assets/ui/trickcal/achievements/ACH_12.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-348377ce-0415-4008-9dbf-9ca9919f1ab6.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_12.png",
+      "sha256": "e8204e4b62b4e287a77f1591bc6b6eecf593f7c4b5ed31e3e2c0bbdb9ebc7b1b",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Royal navy backing. One smiling jack-o-lantern pumpkin, orange light shining from two carved eyes and smiling mouth. Preserve frame shape and gold trim exactly. Badge central 80%, transparent margins.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_13",
+      "path": "assets/ui/trickcal/achievements/ACH_13.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-59e5b572-d1d3-4f03-8ba5-29664161dbf9.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_13.png",
+      "sha256": "ad895fc85b415a7cbdd437a039cce85b0b2b77904066dd87f6f7d75e79e1feb2",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Royal navy backing. One imposing closed Japanese Rashomon double gate with a round demon-face carved crest and dark red aura. Readable frontal gate, not a character. IMPORTANT: replace reference mint enamel interior with ROYAL NAVY BLUE. Keep the rounded square gold frame unchanged, badge central80%, transparent margins.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_14",
+      "path": "assets/ui/trickcal/achievements/ACH_14.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-2c24470d-5d6c-4671-8d0c-106c3b182002.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_14.png",
+      "sha256": "605409c2d4fd056582d4147bef6e999888985ba7fb4f2f9357223e91b83ff7f8",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Royal navy backing. One golden conical spiral DRILL launching vertically upward wrapped in one green spiral energy trail. IMPORTANT: replace reference mint enamel interior with ROYAL NAVY BLUE. Keep the rounded square gold frame unchanged, badge central80%, transparent margins.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_15",
+      "path": "assets/ui/trickcal/achievements/ACH_15.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-62a46c94-d8b5-4d33-b213-4e864a91efdf.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_15.png",
+      "sha256": "0a0276f2151ea86ee7693a3d96dcda2004061d9548137685bcb1937c4294a46c",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Royal navy backing. One luminous triangular alchemy sigil with exactly three small ivory pawn symbols at its three corners. IMPORTANT: replace reference mint enamel interior with ROYAL NAVY BLUE. Keep the rounded square gold frame unchanged, badge central80%, transparent margins.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_16",
+      "path": "assets/ui/trickcal/achievements/ACH_16.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-6c610829-57ec-4a54-adb4-8364af510262.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_16.png",
+      "sha256": "741ff7cb0b5fdf19e2423398c56bdeafea872a9bcae9ada1d3656b8207545a9e",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Royal navy backing. A splendid gold crown floating immediately over ONE open law book, a few bright star glints. Top rank medal. IMPORTANT: replace reference mint enamel interior with ROYAL NAVY BLUE. Keep the rounded square gold frame unchanged, badge central80%, transparent margins.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_17",
+      "path": "assets/ui/trickcal/achievements/ACH_17.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-1210a0b1-1986-4969-9c29-100b14be4497.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_17.png",
+      "sha256": "87b92c18ed73f7af490a0e407e0717fa91781c4665d0fde3f4638bf2e46f3daf",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Sky-blue backing. One RED BOXING GLOVE striking an arcade punch bag with a small yellow lightning spark. Simplified chunky readable. IMPORTANT use the stated SKY BLUE or PURPLE interior color, replacing reference mint. Same gold frame, badge central80%, transparent gutters.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_18",
+      "path": "assets/ui/trickcal/achievements/ACH_18.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-25acf3d4-9f31-433e-8042-30a123377ec5.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_18.png",
+      "sha256": "a97e6d9ae4842f435851b51e93c6b380d84f647da5a8bf8d82f67ddb16134d35",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Sky-blue backing. A gold-rimmed analog STOPWATCH, its pointer precisely upright, with one sparkle at the top. Blank dial without letters or numerals. IMPORTANT use the stated SKY BLUE or PURPLE interior color, replacing reference mint. Same gold frame, badge central80%, transparent gutters.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_19",
+      "path": "assets/ui/trickcal/achievements/ACH_19.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-cde53fbd-37ee-432f-b080-0e0bd4943f67.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_19.png",
+      "sha256": "6bf4af73e496a5447ccb12f954c8e79529346553066dbd6732c09ca2d4e636d9",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Purple backing. A cute green crocodile TOY open jaw with white teeth beside a bubbling soda can, a compact combined thrill emblem. No text on can. IMPORTANT use the stated SKY BLUE or PURPLE interior color, replacing reference mint. Same gold frame, badge central80%, transparent gutters.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_20",
+      "path": "assets/ui/trickcal/achievements/ACH_20.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-a4dbb82f-346f-4c36-9e82-1b09ac417cad.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_20.png",
+      "sha256": "e198f21cf1e9707c8a473f17f049d6b97b63755f5f98d85fab5e9b067225f95a",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Purple backing. A pair of mischievous dark glasses with one bright lens glint over exactly three blank playing cards in a fan. IMPORTANT use the stated SKY BLUE or PURPLE interior color, replacing reference mint. Same gold frame, badge central80%, transparent gutters.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_21",
+      "path": "assets/ui/trickcal/achievements/ACH_21.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-051c0f8f-9b58-48f8-91a1-e15e175b5b36.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_21.png",
+      "sha256": "8d5afab4b5ea838e28f5f5cf87e79fd251a502d4b365cb4570f31c9964a7ed4e",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Coral backing. A simple open wooden SUPPLY CHEST revealing a row of chunky white mimic teeth and a shiny tongue, playful not scary. IMPORTANT replace mint field with stated CORAL, PURPLE or SKY BLUE. Retain reference gold frame. Badge central80%, transparent gutters.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_22",
+      "path": "assets/ui/trickcal/achievements/ACH_22.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-797379f5-e2da-4cb1-986e-ec2ba6c3f138.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_22.png",
+      "sha256": "2415c516b91021be78856dcac6d66adebf1adca0889ac628e3151082867c8f2b",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Purple backing. One golden armored gauntlet making a finger-snap gesture with a tiny purple flash and a few dissolving card flakes. Exactly FOUR digits including thumb, simplified clear gauntlet. IMPORTANT replace mint field with stated CORAL, PURPLE or SKY BLUE. Retain reference gold frame. Badge central80%, transparent gutters.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_23",
+      "path": "assets/ui/trickcal/achievements/ACH_23.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-2e83bb80-bfff-450a-97b9-c241fab5a8bf.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_23.png",
+      "sha256": "a9d45ed61714c7f2180b8d2cf086013d3216a21fa0d2e132e4661f1af2bdbca7",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Coral backing. One short power gauge filled all the way to its red end, crossed diagonally by a chunky golden lightning bolt. No numbers or text. IMPORTANT replace mint field with stated CORAL, PURPLE or SKY BLUE. Retain reference gold frame. Badge central80%, transparent gutters.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_24",
+      "path": "assets/ui/trickcal/achievements/ACH_24.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-0ab9fa3f-783c-4a83-b80e-f02816ec6730.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_24.png",
+      "sha256": "c4e58de3b3394b6101e1df37d42758bf02eb73100d5747293169c7ea120af281",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Sky-blue backing. One thick GOLD ARROW rising from the bottom and curving sharply upward to catch a small crown at the top. Simple comeback emblem. IMPORTANT replace mint field with stated CORAL, PURPLE or SKY BLUE. Retain reference gold frame. Badge central80%, transparent gutters.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_25",
+      "path": "assets/ui/trickcal/achievements/ACH_25.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-8ded2904-6005-4a25-b085-6d059978d5a4.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_25.png",
+      "sha256": "826f514c825a60a4b6ef9e5e5b9fa842b06c365168f2502bdc090b285b7dc1bb",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Bronze backing. One red medal ribbon behind two crossed short swords, with a gold star at their crossing. Bronze veteran combat medal. IMPORTANT change enamel interior to the stated BRONZE/SILVER/GOLD/VIOLET color (not mint). Same rounded square gold frame. Central80%, transparent margins.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_26",
+      "path": "assets/ui/trickcal/achievements/ACH_26.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-0e6b56a6-ad56-49f5-b8ee-cde57b4a3249.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_26.png",
+      "sha256": "0e6bdcba5bb38f1c96405aa5534836edd9870ff3bac09b566a3e2d5d1ece3217",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Silver backing. One blue fortress-shaped SHIELD encircled by gold laurel leaves and a pale blue protective ring. IMPORTANT change enamel interior to the stated BRONZE/SILVER/GOLD/VIOLET color (not mint). Same rounded square gold frame. Central80%, transparent margins.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_27",
+      "path": "assets/ui/trickcal/achievements/ACH_27.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-4ee6b4eb-5d5d-4880-af11-31412c853b97.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_27.png",
+      "sha256": "50aa9276b1777495ba55dcb63bccdd580d1be17a220cb157987deca68a70b853",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Gold backing. Three chunky golden lightning branches crossing three compact coral impact bursts, a readable triple-hit combat medal. IMPORTANT change enamel interior to the stated BRONZE/SILVER/GOLD/VIOLET color (not mint). Same rounded square gold frame. Central80%, transparent margins.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_28",
+      "path": "assets/ui/trickcal/achievements/ACH_28.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-b436f63f-7b2b-4481-b0f1-804a7ff55bef.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_28.png",
+      "sha256": "dd6bcc8727455cba48dbaca74c82b1e0629a91840cab9c389f1a5b69cf747081",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Playful violet backing. A mischievous cute pale ghost silhouette springing from orange pumpkin foliage with one oversized comic sweat drop. No recognizable copyrighted human face needed. IMPORTANT change enamel interior to the stated BRONZE/SILVER/GOLD/VIOLET color (not mint). Same rounded square gold frame. Central80%, transparent margins.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_29",
+      "path": "assets/ui/trickcal/achievements/ACH_29.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-ae4baba7-1a27-4daf-b1ea-10b7337c1b79.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_29.png",
+      "sha256": "59b4cd004d29259781382f20a686e60ae5bc6416d94905c5de30e7492ceb3078",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Playful sky-blue backing. One WHITE small box TRUCK driving toward viewer, bright headlights and a small sparkling violet portal behind. No letters no logo. IMPORTANT change mint enamel to stated sky-blue, slate-purple or cream. Same rounded square gold frame, central80%, transparent gutters.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_30",
+      "path": "assets/ui/trickcal/achievements/ACH_30.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-983ba942-2d40-4503-b50b-463c153ff460.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_30.png",
+      "sha256": "008c0f57d953114006db2b45b7b25f231457e93582d5f43089955dff7d2be0a8",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Playful slate-purple backing. One ivory die cracked into two halves under a small dark raincloud, one tilted comic sweat drop. Die pips are permitted, no numbers. IMPORTANT change mint enamel to stated sky-blue, slate-purple or cream. Same rounded square gold frame, central80%, transparent gutters.",
+      "import_limit": 256
+    },
+    {
+      "id": "ACH_HIDDEN_LOCK",
+      "path": "assets/ui/trickcal/achievements/ACH_HIDDEN_LOCK.png",
+      "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-b0bfa5ec-d9dd-4da5-a5be-410b0869cbde.png",
+      "original_backup": "C:\\Users\\john9\\Documents\\Codex\\2026-10-16\\new-chat\\output\\achievements-v01\\ACH_HIDDEN_LOCK.png",
+      "sha256": "9ea8881103437ac15ea172620d9f4748aef2bc717720e1c7f4d9d087ba70d339",
+      "prompt": "Match this achievement badge as a coordinated set: same rounded-square gold medal frame silhouette, 10% transparent margin, thick dark brown #3B2A1E outlines, cute rounded 2D cel shaded forms, broad upper-left cream highlights, uncluttered center, readable at 58 pixels. No text/letters/digits/scenery. Exactly ONE isolated badge, no sheet. Cream backing with the same gold frame. One rounded cream-and-brown sealed PADLOCK centered. A single golden QUESTION MARK engraved into the lock as an icon, no other text. Secret sealed achievement badge. IMPORTANT change mint enamel to stated sky-blue, slate-purple or cream. Same rounded square gold frame, central80%, transparent gutters.",
+      "import_limit": 256
+    }
+  ],
+  "shared_frame": {
+    "source": "C:\\Users\\john9\\.codex\\generated_images\\01a142bd-ab11-7f42-8e21-7a03de077bd3\\exec-ff66e446-d6b3-496e-a78d-74bb3f41a345.png",
+    "prompt": "Create a reusable GAME UI FRAME by editing the reference. Preserve the exact rounded-square GOLD BORDER and its dark brown outlines, warm cel shading, upper-left cream highlight, same size and 10% transparent outside margins. REMOVE ALL CONTENT INSIDE: remove crown, leaves, stars, and ALL mint-green enamel. The entire INNER WINDOW must be a fully TRANSPARENT rounded-square HOLE, like an empty picture frame or hollow gold rim. Gold frame and brown edge only. Both outside and center are transparent. Front-facing, symmetric, square canvas. Absolutely no objects, no symbols, no colored background, no text. The frame will be placed over the original badge centers in the game.",
+    "sha256": "25943345314182841ac1e9322f8e056d376b87470547ada7eea059477ec7100d"
+  },
+  "runtime": {
+    "logical_canvas": [
+      256,
+      256
+    ],
+    "display_edges": [
+      72,
+      58
+    ],
+    "compile": "tools/art/pack_achievement_badges.gd: native 256px sampling, center Rect(40,40,176,176) compiled to150px; same 176/256 display proportion, 256px shared frame overlaid. No recoloring or repainting by script. Each secret stays separate, not in a shared atlas.",
+    "lossy_quality": 0.85,
+    "mipmaps": true,
+    "total_texture_bytes": 494290,
+    "textures": [
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_01.png",
+        "sha256": "61562e1c9e49d8c725d75881dabcd9e0404a0bc50988dcbdb7bb2327aef2e8f7",
+        "runtime_bytes": 18622
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_02.png",
+        "sha256": "95b752a9f428f29f98c21aef936e8886d274369ce27e86f8e139343300ce0020",
+        "runtime_bytes": 14588
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_03.png",
+        "sha256": "5685b5e19b2bdd1e50a77b13ec680312b17f913966776c9a7b479212f1519302",
+        "runtime_bytes": 12516
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_04.png",
+        "sha256": "b174a1ab242def34da3dba438f11206149b6b4cc10049bb293dea85c04bea8fd",
+        "runtime_bytes": 15038
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_05.png",
+        "sha256": "20c8879f9d7998414e8ff907c86d6c96374331dc36537047277927f691942977",
+        "runtime_bytes": 15144
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_06.png",
+        "sha256": "51d6b9b44ed31d14643aa5c3f822b822de3265249ee76f097e1ea169f8850b8b",
+        "runtime_bytes": 17518
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_07.png",
+        "sha256": "208857e49e107160cf91cb2d7687b11ac39c108edf7636037b229dac96ddc0a3",
+        "runtime_bytes": 15290
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_08.png",
+        "sha256": "660d2f91deb4807cd714a380312f650fd3aba54061ac840a5991d7c4f248e1c5",
+        "runtime_bytes": 15776
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_09.png",
+        "sha256": "457c3a326a5155ae356fac14cea52435eb02d0ce011a0d73b72bb5af8a7b7470",
+        "runtime_bytes": 13998
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_10.png",
+        "sha256": "f28ad90de34fa33c08e86f60000b3360af1a261a452db2ee9c73676f7610632f",
+        "runtime_bytes": 12480
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_11.png",
+        "sha256": "6f6c784890e5b9e29b715a15d75db34fbd76c3351642edf0c595e3a6b3deedcb",
+        "runtime_bytes": 13208
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_12.png",
+        "sha256": "c1bbdaf9aab3b83dddf253955d8a1220a597fc32b5b6086cbcbdef5152737685",
+        "runtime_bytes": 14026
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_13.png",
+        "sha256": "8ae8fb1e2d0b1dfe3e3c2ca4573c3e2d185d7b8e6efffd01c19b103d4dba59f3",
+        "runtime_bytes": 18180
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_14.png",
+        "sha256": "30e06f96efd293af4be6b9f68d3f6276ac99d1fd769a9316dd3ad9d48bf427a1",
+        "runtime_bytes": 14796
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_15.png",
+        "sha256": "c84a58704295b7866a34350bf9ac3f5a8380c013f110455854e56787fae77954",
+        "runtime_bytes": 12366
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_16.png",
+        "sha256": "b2dbe19480f917c655248109cd99d6501e0af6f1f2ff4042044f1e9063152791",
+        "runtime_bytes": 13758
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_17.png",
+        "sha256": "7b7540c3958aae49a9b7dd9287fb025165372024dbbab33e4c8cdc66c2989530",
+        "runtime_bytes": 17272
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_18.png",
+        "sha256": "8608310c65747ee96766e2c08a69fd92c451055ed737f7e3319c92c72c49bf08",
+        "runtime_bytes": 18888
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_19.png",
+        "sha256": "90af757c9459f6aa7a6d7508f39acd3108075acbda85b6325dee4551d8d86e13",
+        "runtime_bytes": 17814
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_20.png",
+        "sha256": "d6522120818da89a15961a12fe1fd458066c3928f1d91aed5cc590b7b519d940",
+        "runtime_bytes": 13916
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_21.png",
+        "sha256": "0d19427145c5ac01af8a2a6e6dab24d69d945321c08fcb0077ef52dbcc295e25",
+        "runtime_bytes": 16728
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_22.png",
+        "sha256": "7d56e3c8dc19e70134029b00a850064d9ff2cb900b8bc6ef939c9945b562340b",
+        "runtime_bytes": 14802
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_23.png",
+        "sha256": "3f79f80e6a9729edc5664b31817cb98d30c11607f9e945c2148f51e31a87f0f5",
+        "runtime_bytes": 14206
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_24.png",
+        "sha256": "0ec7d15c56eccf437c74b8db7ebeca3c9a2eef207e330288e25b54ceab90064c",
+        "runtime_bytes": 13764
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_25.png",
+        "sha256": "ad0a075afbac441672ef3425eed096f41331962e93a59cbcb15d2b00b259fc16",
+        "runtime_bytes": 18738
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_26.png",
+        "sha256": "dcdbca572dfff991cf8c1f3155bd59ac174ce7a92d3840c64b60571bae1de020",
+        "runtime_bytes": 19798
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_27.png",
+        "sha256": "d8f3a69212ca94bb958cece0f55ef5afc69bcb5d43a526617c7e5dc55107407f",
+        "runtime_bytes": 16698
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_28.png",
+        "sha256": "22383d606c4ac86278698c908b7c16d143271d4bbe477f3e309fa0a6e34f8279",
+        "runtime_bytes": 16948
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_29.png",
+        "sha256": "71e9c979234613440a438bf2aa3a725b3b7272c10c0c64039d8ede79e3c47de6",
+        "runtime_bytes": 16002
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_30.png",
+        "sha256": "968124617edfe15a70324285e6f0a9d336646eaa7e35fac523625f3c9974e290",
+        "runtime_bytes": 12778
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/ACH_HIDDEN_LOCK.png",
+        "sha256": "ac117fed5e16c7cb57f7582a5286b7524bbca2fb41c058b89c36042c158d37e3",
+        "runtime_bytes": 11754
+      },
+      {
+        "path": "assets/ui/trickcal/achievement_runtime/frame.png",
+        "sha256": "25943345314182841ac1e9322f8e056d376b87470547ada7eea059477ec7100d",
+        "runtime_bytes": 16880
+      }
+    ],
+    "export_excludes": "assets/ui/trickcal/achievements/* (authoring originals); achievement_runtime contains final game textures."
+  }
+}

@@ -158,3 +158,7 @@ Post-merge full overlap audit completed with the same9 known Waiting/Revenge and
 ### 2026-12-05 — 1.4 미완료 연출 4곳 마감
 
 유령 늪 실제 캐릭터/효과별 동작·전 발판 재잠복 흔들림, 공용 손패 종료 시 실제 수령 순서 재분배, 그림 기반 스톱워치/실시간 숫자, 독자 업적 전용 OGG 연결. `next` 전용, dev/web 미변경. 출처와 runtime 예산은 `assets/fx/swamp_v140/provenance.json`, 집중검사는 `tests/ui_v140_finish_test.gd`, native 캡처는 `tests/capture_v140_finish.gd`. HANDOFF-079에 상세 기록.
+
+### 2026-12-05 — 도전과제31종 배지·1.4효과음 연결 마감
+
+HANDOFF-078 구현: 통일 배지31종(최종256px조립, 공통테두리+개별중앙), 목록72px/토스트58px공유, 흑백셰이더/히든봉인 비공개로드, 원본/프롬프트/hash 보존·웹원본제외. 이미지494,290B. 1.4 큐 대조 후 합성폴백15종OGG화 및 스톱워치2초가림효과음1회호출 추가. 새 동작/게임판정/RNG변경없음. 관련검사와 native무음캡처는 `ui_achievement_art_test`/`ui_v140_sfx_audit`/`capture_achievement_art`를 참조. next/docs전용.

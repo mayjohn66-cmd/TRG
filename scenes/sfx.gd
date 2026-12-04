@@ -21,7 +21,20 @@ const POOL_SIZE: int = 12
 
 ## 이벤트 -> (설명, 파일 이름에 들어 있으면 쓰는 키워드들). 파일 이름이 이벤트 이름으로 시작하면(예: hop_01.ogg) 그것이 우선이고, 없으면 키워드(Kenney 팩 이름 등)로 찾는다.
 const EVENTS: Dictionary = {
+	&"giga_drill_break": ["giga drill break", ["giga-drill-break"]],
+	&"giga_drill_rise": ["giga drill rise", ["giga-drill-rise"]],
+	&"giga_drill_charge": ["giga drill charge", ["giga-drill-charge"]],
+	&"rashomon_deflect": ["rashomon deflect", ["rashomon-deflect"]],
+	&"rashomon_slam": ["rashomon slam", ["rashomon-slam"]],
+	&"icecream_snap": ["icecream snap", ["icecream-snap"]],
+	&"trpg_stealth": ["trpg stealth", ["trpg-stealth"]],
+	&"trpg_arrow": ["trpg arrow", ["trpg-arrow"]],
+	&"trpg_fireball": ["trpg fireball", ["trpg-fireball"]],
+	&"trpg_slash": ["trpg slash", ["trpg-slash"]],
+	&"cover_rip": ["cover rip", ["cover-rip"]],
+	&"paper_unfold": ["paper unfold", ["paper-unfold"]],
 	&"augment_snap": ["finger snap", ["augment-snap"]],
+	&"stopwatch_hide": ["blind stopwatch display off", ["stopwatch-hide"]],
 	&"mobilize_call": ["mobilize bugle", ["mobilize-call"]],
 	&"dart_throw": ["dart throw", ["dart-throw"]],
 	&"dart_hit": ["dart hit", ["dart-hit"]],
@@ -140,6 +153,7 @@ const ALIASES: Dictionary = {
 ## 파형은 sine/tri/square/noise. 소리 크기는 마디 안에서 지수로 줄어든다 (decay는 클수록 빨리 사라짐).
 const SYNTH: Dictionary = {
 	&"augment_snap": [[0.0,0.025,1400,400,"tri",0.36,0.5,9.0],[0.002,0.055,0,0,"noise",0.33,1.0,8.0]],
+	&"stopwatch_hide": [[0.0,0.065,920,460,"sine",0.25,0.0,5.0]],
 	&"mobilize_call": [[0.0,0.14,392,392,"tri",0.24,0.04,1.0],[0.15,0.14,523,523,"tri",0.23,0.04,1.0],[0.30,0.25,659,659,"tri",0.22,0.04,2.0]],
 	&"paper_unfold": [[0.0,0.13,0.0,0.0,"noise",0.28,1.0,3.0],[0.04,0.09,1050.0,620.0,"tri",0.10,0.7,5.0]],
 	&"wrapper_tear": [[0.0,0.18,0.0,0.0,"noise",0.36,1.0,4.0],[0.025,0.065,2100.0,950.0,"tri",0.13,0.7,6.0]],

@@ -13,6 +13,8 @@ var clock := -1.0
 var stopped: Dictionary = {}  ## seat -> 멈춘 값(1/100초)
 var result: Dictionary = {}
 var body_art: Texture2D
+var _blind_sound := false
+var _active := false
 
 
 func _ready() -> void:
@@ -22,12 +24,17 @@ func _ready() -> void:
 
 func start() -> void:
 	clock = 0.0
+	_blind_sound = false
+	_active = true
 	stopped.clear()
 	result = {}
 	queue_redraw()
 
 
 func sync_clock(at: float) -> void:
+	if _active and at * 100.0 >= DuelRules.STOPWATCH_BLIND and not _blind_sound and result.is_empty():
+		_blind_sound = true
+		Sfx.play(&"stopwatch_hide", -13.0)
 	clock = at
 	queue_redraw()
 
@@ -39,11 +46,13 @@ func stop(seat: int, value: int) -> void:
 
 
 func show_result(data: Dictionary) -> void:
+	_active = false
 	result = data.duplicate(true)
 	queue_redraw()
 
 
 func cancel() -> void:
+	_active = false
 	clock = -1.0
 	stopped.clear()
 	result = {}
