@@ -103,10 +103,14 @@ static func load_sprite(paths: Array[String]) -> Dictionary:
 
 ## Native cutouts can have 1/255 alpha specks far from the real silhouette.
 ## Measure visible pixels once, with 2 source-pixel AA padding; keep PNG intact.
+## 최적화 (1.4.0): RGBA8 그림은 알파 바이트를 가장자리에서 안쪽으로만 훑는다 (위·아래 줄 → 그 사이 왼쪽·오른쪽 열).
+## 모든 픽셀을 get_pixel로 훑던 것은 512px 그림 하나에 15ms 남짓 걸려, 증강으로 기물이 진화한 순간 프레임이 멈칫했다. 결과는 같다.
 static func visible_region(image: Image) -> Rect2i:
 	var size: Vector2i = image.get_size()
 	if image.detect_alpha() == Image.ALPHA_NONE:
 		return Rect2i(Vector2i.ZERO,size)
+	if image.get_format() == Image.FORMAT_RGBA8:
+		return _visible_region_rgba8(image)
 	var minimum: Vector2i = size
 	var maximum := Vector2i(-1,-1)
 	for y: int in size.y:
@@ -117,3 +121,62 @@ static func visible_region(image: Image) -> Rect2i:
 	if maximum.x < 0:
 		return Rect2i()
 	return Rect2i(minimum,maximum-minimum+Vector2i.ONE).grow(2).intersection(Rect2i(Vector2i.ZERO,size))
+
+
+## 알파 바이트 21 이상 = get_pixel().a >= 0.08 (20/255 = 0.078, 21/255 = 0.082).
+const _ALPHA_MIN_BYTE: int = 21
+
+
+static func _visible_region_rgba8(image: Image) -> Rect2i:
+	var size: Vector2i = image.get_size()
+	# 엔진이 알파 > 0 인 범위를 빠르게 구해 준다. 0.08 이상인 점은 반드시 이 안에 있으므로 이 안만 훑는다.
+	var used: Rect2i = image.get_used_rect()
+	if used.size.x <= 0 or used.size.y <= 0:
+		return Rect2i()
+	var data: PackedByteArray = image.get_data()
+	var stride: int = size.x * 4
+	var x0: int = used.position.x
+	var x1: int = used.end.x
+	var top: int = -1
+	for y: int in range(used.position.y, used.end.y):
+		if _row_visible(data, y * stride, x0, x1):
+			top = y
+			break
+	if top < 0:
+		return Rect2i()
+	var bottom: int = top
+	for y: int in range(used.end.y - 1, top, -1):
+		if _row_visible(data, y * stride, x0, x1):
+			bottom = y
+			break
+	var left: int = x0
+	for x: int in range(x0, x1):
+		if _column_visible(data, stride, x, top, bottom):
+			left = x
+			break
+	var right: int = left
+	for x: int in range(x1 - 1, left, -1):
+		if _column_visible(data, stride, x, top, bottom):
+			right = x
+			break
+	return Rect2i(Vector2i(left, top), Vector2i(right - left + 1, bottom - top + 1)).grow(2).intersection(Rect2i(Vector2i.ZERO,size))
+
+
+static func _row_visible(data: PackedByteArray, row_start: int, from_x: int, to_x: int) -> bool:
+	var i: int = row_start + from_x * 4 + 3
+	var stop: int = row_start + to_x * 4
+	while i < stop:
+		if data[i] >= _ALPHA_MIN_BYTE:
+			return true
+		i += 4
+	return false
+
+
+static func _column_visible(data: PackedByteArray, stride: int, x: int, top: int, bottom: int) -> bool:
+	var i: int = top * stride + x * 4 + 3
+	var stop: int = bottom * stride + x * 4 + 3
+	while i <= stop:
+		if data[i] >= _ALPHA_MIN_BYTE:
+			return true
+		i += stride
+	return false

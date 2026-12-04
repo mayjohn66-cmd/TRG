@@ -32,7 +32,9 @@ var _angry: Texture2D = null
 var _fragments: Array[Dictionary] = []
 
 func _ready() -> void:
-	_angry = load(ANGRY_PATH)
+	# 큰 시트는 이 종목(스피키 룰렛) 무대가 실제로 보일 때 읽는다 (최적화, 1.4.0).
+	# 결투장은 종목과 상관없이 무대를 모두 만들어 두므로, 여기서 읽으면 어떤 결투든 열 때마다 100ms 넘게 멈칫했다.
+	visibility_changed.connect(_ensure_angry)
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	for index: int in 5:
@@ -56,6 +58,10 @@ func _ready() -> void:
 		buttons.append(button)
 	resized.connect(_layout_buttons)
 	_layout_buttons()
+
+func _ensure_angry() -> void:
+	if _angry == null and is_visible_in_tree():
+		_angry = load(ANGRY_PATH)
 
 func _button_at(index: int) -> Vector2:
 	return Vector2(64.0 + float(index) * (size.x - 128.0) / 4.0, size.y - 54.0)
@@ -177,7 +183,8 @@ func _draw() -> void:
 		var appear := progress * progress * (3.0 - 2.0 * progress)
 		var extent := Vector2(232, 232) * lerpf(0.58, 1.0, appear)
 		var at := center + Vector2(0, 4 + (1.0 - appear) * 24.0)
-		draw_texture_rect_region(_angry, Rect2(at - extent / 2.0, extent), Rect2(Vector2((frame % 10) * 256, floori(float(frame) / 10.0) * 256), Vector2(256, 256)), Color(1, 1, 1, appear))
+		_ensure_angry()
+		if _angry != null: draw_texture_rect_region(_angry, Rect2(at - extent / 2.0, extent), Rect2(Vector2((frame % 10) * 256, floori(float(frame) / 10.0) * 256), Vector2(256, 256)), Color(1, 1, 1, appear))
 		if t < 0.7:
 			_text("펑!", center + Vector2(132, -58), 35, Color("a55537"))
 	if not result_text.is_empty(): _text(result_text, Vector2(size.x / 2.0, 247), 25, Color("9b403f"))

@@ -37,6 +37,34 @@ var _voice_token := 0
 var _panels: Array[CutPanel] = []
 var _band: Control = null
 var _band_home: Vector2 = Vector2.ZERO
+
+
+## 하프톤 점 여러 개를 삼각형 묶음 하나로 그린다 (최적화, 1.4.0).
+## 점마다 draw_circle을 부르면 점 하나가 그리기 호출 하나가 되어, 오프닝 컷 4장에 호출이 5천 번 넘게 나와 멈칫했다.
+## 점은 반지름 6px 이하라 12각형이면 원과 구별되지 않는다.
+const DOT_SEGMENTS: int = 12
+static func draw_dots(item: CanvasItem, centers: PackedVector2Array, radii: PackedFloat32Array, color: Color) -> void:
+	if centers.is_empty():
+		return
+	var points := PackedVector2Array()
+	var indices := PackedInt32Array()
+	var ring: Array[Vector2] = []
+	for k: int in DOT_SEGMENTS:
+		var angle: float = TAU * float(k) / float(DOT_SEGMENTS)
+		ring.append(Vector2(cos(angle), sin(angle)))
+	for i: int in centers.size():
+		var base: int = points.size()
+		points.append(centers[i])
+		for k: int in DOT_SEGMENTS:
+			points.append(centers[i] + ring[k] * radii[i])
+		for k: int in DOT_SEGMENTS:
+			indices.append(base)
+			indices.append(base + 1 + k)
+			indices.append(base + 1 + (k + 1) % DOT_SEGMENTS)
+	var colors := PackedColorArray()
+	colors.resize(points.size())
+	colors.fill(color)
+	RenderingServer.canvas_item_add_triangle_array(item.get_canvas_item(), indices, points, colors)
 ## 연출 속도 배율(설정의 연출 속도, 1~1.4배): 컷 등장·유지 시간에만 곱한다. 띠와 부제는 읽히는 시간을 지키려 그대로 둔다.
 var _k: float = 1.0
 
@@ -67,24 +95,31 @@ class CutPanel extends Control:
 		var step: float = 17.0
 		var y: float = step * 0.5
 		var row: int = 0
+		var centers := PackedVector2Array()
+		var radii := PackedFloat32Array()
 		while y < size.y:
 			var x: float = step * 0.5 + (step * 0.5 if row % 2 == 1 else 0.0)
 			while x < size.x:
 				var p := Vector2(x, y)
 				if Geometry2D.is_point_in_polygon(p, poly):
-					var radius: float = lerpf(0.6, 5.2, pow(y / size.y, 1.4))
-					draw_circle(p, radius, dot)
+					centers.append(p)
+					radii.append(lerpf(0.6, 5.2, pow(y / size.y, 1.4)))
 				x += step
 			y += step * 0.866
 			row += 1
+		OpeningSequence.draw_dots(self, centers, radii, dot)
 		# Short broken ink strokes keep some printed texture behind the portraits.
+		var strokes := PackedVector2Array()
 		for index: int in range(4, roundi(size.x), 5):
 			var jitter: float = sin(index * 12.91)
 			var x: float = float(index) + jitter * 1.8
 			var top: float = maxf(0.0, size.y * (1.0 - x / slant)) if not first else 0.0
 			var bottom: float = minf(size.y, size.y * (size.x - x) / slant) if not last else size.y
 			var y_start: float = lerpf(top, bottom, 0.18 + jitter * 0.12)
-			draw_line(Vector2(x, y_start), Vector2(x, lerpf(y_start, bottom, 0.49 + jitter * 0.23)), Color(INK, 0.24), 1.0)
+			strokes.append(Vector2(x, y_start))
+			strokes.append(Vector2(x, lerpf(y_start, bottom, 0.49 + jitter * 0.23)))
+		if not strokes.is_empty():
+			draw_multiline(strokes, Color(INK, 0.24), 1.0)  # 선 수십 개를 한 번에 그린다
 
 	func _ready() -> void:
 		var poly := polygon()
@@ -137,12 +172,16 @@ class StartBand extends Control:
 		draw_rect(Rect2(8, 10, size.x, size.y), INK)
 		draw_rect(Rect2(Vector2.ZERO, size), Color("f9cb51"))
 		draw_rect(Rect2(0, 6, size.x, size.y - 12), Color("f5d77e"))
+		var centers := PackedVector2Array()
+		var radii := PackedFloat32Array()
 		for x: int in range(12, roundi(size.x), 13):
 			var edge: float = absf(float(x) / size.x * 2.0 - 1.0)
 			for y: int in range(11, roundi(size.y), 12):
 				var radius: float = smoothstep(0.36, 1.0, edge) * (2.2 + 1.4 * absf(float(y) / size.y - 0.5))
 				if radius > 0.0:
-					draw_circle(Vector2(x + (6 if y % 24 < 12 else 0), y), radius, Color(0.42, 0.17, 0.07, 0.30))
+					centers.append(Vector2(x + (6 if y % 24 < 12 else 0), y))
+					radii.append(radius)
+		OpeningSequence.draw_dots(self, centers, radii, Color(0.42, 0.17, 0.07, 0.30))
 		draw_line(Vector2(0, 3), Vector2(size.x, 3), INK, 6, true)
 		draw_line(Vector2(0, size.y - 3), Vector2(size.x, size.y - 3), INK, 6, true)
 
