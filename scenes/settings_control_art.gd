@@ -51,7 +51,7 @@ static func slider(item: HSlider) -> void:
 static func mute(item: Button) -> void:
 	UiSkin.button(item,false,8,3)
 	for state: String in ["pressed", "hover_pressed"]:
-		var box := UiSkin.surface(Color("4e9871") if state == "pressed" else Color("61aa80"),Color("4b7145"),1,12,0,3)
+		var box := UiSkin.surface(Color("2f7354") if state == "pressed" else Color("357c5a"),Color("4b7145"),1,12,0,3)
 		box.content_margin_left = 8
 		box.content_margin_right = 8
 		item.add_theme_stylebox_override(state,box)
