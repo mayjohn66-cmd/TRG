@@ -31,6 +31,15 @@ func _run() -> void:
 	for seat: int in _board.state.player_ids:
 		if seat!=player:_board.state.hands[seat]=[]
 	_board._refresh_all();await settle()
+	# 최적화(1.4.0): 조건이 같으면 손패 카드·접힌 미니 카드를 다시 만들지 않고, 손패가 바뀌면 다시 만든다
+	var reused_views:=_board._dock.get_children();var reused_minis:=_board._hand_stack.get_children()
+	_board._refresh_all();await settle()
+	_expect(_board._dock.get_children()==reused_views and _board._hand_stack.get_children()==reused_minis,"hand views are reused when nothing changed")
+	_expect(_board._dock.get_children().all(func(view: Node)->bool:return view.get_meta("rest_modulate")==(view as Control).modulate),"each hand card remembers its resting tint for drag release")
+	(_board.state.hands[player] as Array).append(&"ACT_04");_board._refresh_all();await settle()
+	var live_views:=_board._dock.get_children().filter(func(view: Node)->bool:return not view.is_queued_for_deletion())
+	_expect(live_views.size()==3 and not live_views.has(reused_views[0]),"hand views rebuild when the hand changes")
+	(_board.state.hands[player] as Array).pop_back();_board._refresh_all();await settle()
 	print("HOTFIX_STAGE_SETUP phase=",_board.manager.current_state," busy=",_board._ui_busy()," intro=",_board._intro_blocks()," disabled=",_board._roll_button.disabled," visible=",_board._roll_button.visible)
 	_expect(not _board._stage_pinball.visible,"pinball cannot cover the board at turn start")
 	_expect(_board._roll_button.visible and not _board._roll_button.disabled,"explicit pinball preparation button available")

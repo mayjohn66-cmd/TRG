@@ -516,6 +516,9 @@ var _tip_pinned: bool = false
 var _tip_anchor: Vector2 = Vector2.ZERO
 var _zoom_view: PanelContainer = null
 var _pinball_ready_key: String = ""
+## 손패 카드·접힌 손패를 마지막으로 만든 조건 (같으면 다시 만들지 않는다, 최적화 1.4.0).
+var _hand_view_key: Array = []
+var _hand_stack_key: Array = []
 var _hold_card: PanelContainer = null  ## 포인터가 영역 안에 있어 올라온 채 유지 중인 손패 카드
 var _zoom_key: String = ""
 var _drag_press: Dictionary = {}
@@ -775,6 +778,8 @@ var _pirate_moved: float = 0.0
 var _pirate_idle: PirateBarrelView = null
 ## 3D 도구 화면 미리 그려 두기 (1.3.1): 판 시작 ~ 4라운드 전 한가할 때 하나씩, 판이 끝나면 지운다.
 var _warmup: ToolWarmup = null
+## 증강 드래프트 동안 미리 읽어 둘 진화 기물 그림 [kind, unit] (최적화 1.4.0, 한 프레임에 하나).
+var _pawn_art_warm: Array = []
 var _pirate_drag: bool = false
 ## 텍사스 홀덤 교환 창 (1.3.1): 받은 5장 중 바꿀 카드를 골라 교환하거나 그대로 확정한다.
 var _holdem_exchange: HoldemExchangePanel = null
@@ -950,6 +955,8 @@ func _process(delta: float) -> void:
 	if manager == null or manager.state == null or state == null:
 		return
 	_sync_v140_control()
+	if not _pawn_art_warm.is_empty():
+		_warm_next_pawn_art()
 	if not manager.is_game_over:
 		_phase_label.text = _phase_text()
 	_drop_stale_target_pick()
@@ -6465,8 +6472,6 @@ func _play_victory_cutscene(player_id: int, rank_no: int, reason: StringName) ->
 
 
 func _refresh_hands() -> void:
-	for child: Node in _dock.get_children():
-		child.queue_free()
 	# AI 모드: 하단 독에는 사람(P1)의 손패만 앞면으로 보인다 (봇의 손패는 장수만 프로필 카드에 표시).
 	var player_id: int = local_player_id if ai_mode else manager.current_player_id()
 	if player_id != _dock_player:
@@ -6480,11 +6485,22 @@ func _refresh_hands() -> void:
 	_refresh_hand_stack(player_id)
 	_apply_hand_layout()
 	_refresh_shared_hand_notice(hand.size())
-	if hand.is_empty():
-		return
 	var count: int = hand.size()
 	# 덱에서 날아오는 중인 카드는 내려앉을 때까지 숨겨 둔다 (도착하면 다시 그린다)
 	var arriving: int = int(_draw_fx.pending.get(player_id, 0)) if _draw_fx != null else 0
+	# 화면 갱신마다 손패 카드를 모두 지우고 다시 만들면(카드 한 장에 노드 10여 개) 굴림·이동 때마다 프레임이 40~60ms 멈칫했다.
+	# 카드 모양을 정하는 조건이 그대로면 있는 카드를 그대로 둔다 (최적화, 1.4.0).
+	var usable_flags: Array[bool] = []
+	for card_id: StringName in hand:
+		usable_flags.append(_card_usable_now(player_id, CardRegistry.get_card(card_id)) or _counter_offered_to(player_id, card_id))
+	var key: Array = [player_id, hand.duplicate(), usable_flags, arriving, L10n.current_lang, _dock_span(), _drag_press.is_empty()]
+	if key == _hand_view_key and _dock.get_child_count() == count and _dock.get_children().all(func(child: Node) -> bool: return not child.is_queued_for_deletion()):
+		return
+	_hand_view_key = key
+	for child: Node in _dock.get_children():
+		child.queue_free()
+	if hand.is_empty():
+		return
 	for index: int in count:
 		var card_id: StringName = hand[index]
 		var card_view: PanelContainer = _make_card_view(player_id, card_id)
@@ -6537,15 +6553,19 @@ func _refresh_shared_hand_notice(count: int) -> void:
 
 ## 접힌 손패(우측 하단 일렬 미니 카드)를 다시 그린다.
 func _refresh_hand_stack(player_id: int) -> void:
+	var hand: Array = state.hands[player_id]
+	var count: int = hand.size()
+	var arriving: int = int(_draw_fx.pending.get(player_id, 0)) if _draw_fx != null else 0
+	var key: Array = [player_id, hand.duplicate(), arriving, L10n.current_lang, _hand_stack.size]  # 같으면 미니 카드를 다시 만들지 않는다 (최적화, 1.4.0)
+	if key == _hand_stack_key and _hand_stack.get_child_count() == (count + 1 if count > 0 else 0):
+		return
+	_hand_stack_key = key
 	for child: Node in _hand_stack.get_children():
 		_hand_stack.remove_child(child)
 		child.queue_free()
-	var hand: Array = state.hands[player_id]
-	var count: int = hand.size()
 	_hand_stack.tooltip_text = "손패 %d장 (눌러서 펼치기)" % count
 	if count == 0:
 		return
-	var arriving: int = int(_draw_fx.pending.get(player_id, 0)) if _draw_fx != null else 0
 	for index: int in count:
 		var slot := Control.new()
 		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -6992,6 +7012,7 @@ func _make_card_view(player_id: int, card_id: StringName) -> PanelContainer:
 	var glow_style: StyleBoxFlat = _card_frame_style(card.category, true)
 	view.add_theme_stylebox_override("panel", idle_style)
 	view.modulate = Color.WHITE if usable else Color(0.62, 0.62, 0.68)
+	view.set_meta("rest_modulate", view.modulate)  # 끌기를 마치면 이 밝기로 되돌린다 (손패를 다시 만들지 않을 때도 흐림이 유지되게)
 	# 커서를 대면 뜨던 설명 상자는 없앴다: 카드 앞면이 이름·효과를 이미 보여 준다.
 	view.add_child(_build_card_body(card_id, HAND_CARD_SIZE))
 	view.gui_input.connect(_on_card_gui_input.bind(player_id, card_id, view))
@@ -7155,7 +7176,7 @@ func _drag_drop(pointer: Vector2, press: Dictionary) -> void:
 		mark.visible = false
 	var source: Control = press.get("view")
 	if source != null and is_instance_valid(source):
-		source.modulate = Color.WHITE
+		source.modulate = source.get_meta("rest_modulate", Color.WHITE)
 	var player_id: int = int(press["player"])
 	var card_id: StringName = press["card"]
 	var card: BaseCard = CardRegistry.get_card(card_id)
@@ -8822,6 +8843,36 @@ func _start_tool_warmup() -> void:
 		move_child(_warmup, 0)  # 보드·배경보다 먼저 그려 밑에 깔린다
 	_warmup.position = _board_center()
 	_warmup.start()
+
+
+## 증강 드래프트가 열리면 제시된 기물 진화 증강이 줄 수 있는 기물 그림을 미리 읽어 둔다 (최적화, 1.4.0).
+## 진화한 기물 그림을 증강 확인 순간에 처음 읽고 줄이면(그림 한 종류에 약 10ms) 그 프레임이 100ms 넘게 멈칫했다.
+## 고르는 동안은 화면이 한가하므로 한 프레임에 하나씩 읽는다. 그림만 다루고 규칙·난수와는 상관없다.
+func _queue_pawn_art_warm() -> void:
+	if not _fx_on() or manager == null:
+		return
+	var seen: Dictionary = {}
+	for entry: Array in _pawn_art_warm:
+		seen["%d:%d" % entry] = true
+	for player_id: int in _player_ids:
+		for augment_id: StringName in manager.draft_offers_for(player_id):
+			var def: AugmentDef = AugmentRegistry.get_def(augment_id)
+			if def == null or def.category != GameEnums.AugmentCategory.PAWN_EVOLUTION:
+				continue
+			var kind: int = int(def.payload)
+			for unit: int in def.units:
+				var key: String = "%d:%d" % [kind, unit]
+				if not seen.has(key):
+					seen[key] = true
+					_pawn_art_warm.append([kind, unit])
+
+
+func _warm_next_pawn_art() -> void:
+	var entry: Array = _pawn_art_warm.pop_front()
+	var probe := PlayerPawn.new()
+	probe.kind = entry[0] as GameEnums.PawnKind
+	probe.unit_no = int(entry[1])
+	PawnArt.sprite(probe)  # 결과는 PawnArt 캐시(보이는 영역·256px 사본)에 남는다
 
 
 ## 미리 그리기 (테스트용).
@@ -14355,10 +14406,12 @@ func _on_event(kind: StringName, data: Dictionary) -> void:
 		&"augment_offers":
 			_super_changes.clear()
 			_draft_open = true
+			_queue_pawn_art_warm()
 			_log_line("[증강] 라운드 %d 증강 드래프트가 열렸습니다." % data["round"], Color("ffa94d"))
 		&"augment_reshuffled":
 			var fiction_players: Array = data.get("players", [])
 			_log_line("[올 픽션] 모두가 고른 증강을 버리고 새 3장 중에서 다시 고릅니다", Color("4dabf7"))
+			_queue_pawn_art_warm()
 			for fiction_player: Variant in fiction_players:
 				_record(int(fiction_player), "[올 픽션] 전원 증강 재추첨!")
 			if _fx_on():
