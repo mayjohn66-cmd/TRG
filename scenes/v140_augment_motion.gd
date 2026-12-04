@@ -2,7 +2,7 @@
 class_name V140AugmentMotion
 extends Control
 
-const TIMES := {&"shared": 1.65, &"snap": 1.40, &"reload": 1.05, &"mobilize": 0.90}
+const TIMES := {&"shared": 1.65, &"redistribute": 1.35, &"snap": 1.40, &"reload": 1.05, &"mobilize": 0.90}
 const ASH := preload("res://scenes/augment_card_ash.gdshader")
 const GAUNTLET := "res://assets/fx/augment_v140/gauntlet.png"
 const BUGLE := "res://assets/fx/augment_v140/bugle.png"
@@ -59,6 +59,7 @@ static func cues(effect: StringName) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	match effect:
 		&"shared": result.assign([PresentationAudio.cue(0.10, &"card_throw", -8.0), PresentationAudio.cue(1.08, &"paper_unfold", -7.0)])
+		&"redistribute": result.assign([PresentationAudio.cue(0.10, &"card_throw", -9.0), PresentationAudio.cue(0.70, &"card_pick", -10.0)])
 		&"snap": result.assign([PresentationAudio.cue(0.39, &"augment_snap", -7.0)])
 		&"reload": result.assign([PresentationAudio.cue(0.08, &"card_throw", -8.0), PresentationAudio.cue(0.78, &"card_pick", -9.0)])
 		&"mobilize": result.assign([PresentationAudio.cue(0.10, &"mobilize_call", -9.0)])
@@ -118,6 +119,15 @@ func seek(time: float) -> void:
 			if job.junk:
 				card.position = (job.from as Vector2).lerp(center, travel)
 				ash = smoothstep(0.35, 0.80, p)
+		elif kind == &"redistribute":
+			# Public pool remains visible until departure, then turns face-down at receipt.
+			var step := clampf((time / _pace - 0.10 - i * 0.075) / 0.45, 0, 1)
+			var eased := smoothstep(0, 1, step)
+			card.position = (job.from as Vector2).lerp(job.to, eased) - Vector2(0, sin(step * PI) * 42)
+			card.rotation = lerpf((i - 4.5) * 0.025, 0, eased)
+			card.scale = Vector2(lerpf(0.84, 0.34, eased), lerpf(0.84, 0.34, eased))
+			card.modulate.a = (1.0 - smoothstep(0.88, 1.0, step)) * smoothstep(0, 0.06, time / _pace)
+			reveal = step < 0.50
 		card.sample(reveal, ash)
 	queue_redraw()
 

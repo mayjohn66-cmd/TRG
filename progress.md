@@ -154,3 +154,7 @@ Post-merge full overlap audit completed with the same9 known Waiting/Revenge and
 - Unified rule arrows/reset, narrow-screen tabs, card/augment ban tabs, ban/unban and banned-only filter with UiSkin + the existing selected-state helper. Normal cream, highlighted cream, pressed/shadow and persistent forest-green selection now match the common settings controls. Shared selection helper preserves the mute API.
 - Cream search/section faces, brand-green title and mint scrollbars replace mismatched white/gray controls. Scrollbar widths,10px gutter,50x48 arrows, footer and responsive two-column/tab layout retained; no extra illustrations or new settings.
 - ROOM_RULES_STABLE_GEOMETRY_OK across ko/en/ja,1366x868 and720x502, all option cycles/bans/search; shared settings29 checks and GLOBAL_BUTTON_FEEDBACK_OK. Native PC normal/selected/filter plus narrow English captures reviewed in output/room-skin-final and output/room-skin-narrow-en. Zero new bitmap/3D assets.
+
+### 2026-12-05 — 1.4 미완료 연출 4곳 마감
+
+유령 늪 실제 캐릭터/효과별 동작·전 발판 재잠복 흔들림, 공용 손패 종료 시 실제 수령 순서 재분배, 그림 기반 스톱워치/실시간 숫자, 독자 업적 전용 OGG 연결. `next` 전용, dev/web 미변경. 출처와 runtime 예산은 `assets/fx/swamp_v140/provenance.json`, 집중검사는 `tests/ui_v140_finish_test.gd`, native 캡처는 `tests/capture_v140_finish.gd`. HANDOFF-079에 상세 기록.

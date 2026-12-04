@@ -531,6 +531,7 @@ var _dock: Control = null
 var _hand_stack: Control = null
 var _hand_open: bool = false
 var _augment_hand_hold := false
+var _rift_exchange_targets: Dictionary = {}
 var _hand_prev_count: int = 0
 var _dock_player: int = -1
 var _debug_toggle: Button = null
@@ -1612,7 +1613,14 @@ func _bind_state() -> void:
 	state.pawns_stacked.connect(func(leader_id: int, member_ids: Array[int]) -> void: _log_line("%s 업기 (%d마리)" % [_pawn_name(leader_id), member_ids.size()], Color("ffd43b")))
 	state.pawns_swapped.connect(func(a_id: int, b_id: int) -> void:
 		_log_line("%s ↔ %s 위치 교환" % [_pawn_name(a_id), _pawn_name(b_id)], Color("ffd43b"))
-		_hint_swap(a_id, b_id))
+		if _rift_exchange_targets.get(a_id, -1) == b_id:
+			_rift_exchange_targets.erase(a_id)
+			var a_at := _pawn_position(state.get_pawn(a_id))
+			var b_at := _pawn_position(state.get_pawn(b_id))
+			_enqueue_after_kills(_play_rift_exchange.bind(a_id, b_id, a_at, b_at), a_id)
+			_enqueue_after_kills(func() -> void: pass, b_id)
+		else:
+			_hint_swap(a_id, b_id))
 	state.pawns_castled.connect(func(a_id: int, b_id: int) -> void:
 		_note_super({"kind": "castle", "a": a_id, "b": b_id})
 		_hint_swap(a_id, b_id))
@@ -3738,6 +3746,11 @@ func _build_v140_augment_motion(kind: StringName, data: Dictionary) -> V140Augme
 	fx.center = _board_center() - Vector2(0, 24)
 	fx.deck = _draw_fx.deck_position if _draw_fx != null else fx.center + Vector2(270, 120)
 	match kind:
+		&"redistribute":
+			var deliveries: Array = data.get("deliveries", [])
+			for i: int in deliveries.size():
+				var owner := int(deliveries[i].player)
+				fx.add_card(StringName(deliveries[i].id), fx.center + Vector2((i - (deliveries.size() - 1) * 0.5) * 55, 34), _v140_profile_point(owner) if owner >= 0 else fx.deck, true, i)
 		&"shared":
 			var pool: Array = data.get("pool", [])
 			var counts: Dictionary = data.get("counts", {})
@@ -4418,9 +4431,11 @@ func _on_tile_event(pawn_id: int, tile: int, kind: StringName, info: Dictionary)
 				text = L10n.t("바꿀 적 말이 없어 아무 일도 없었어요")
 			if effect == GhostSwamp.WARP or effect == GhostSwamp.PAWN_SWAP:
 				_follow_up_pawns[pawn_id] = true
+			if show and effect == GhostSwamp.PAWN_SWAP and int(detail.get("target", -1)) >= 0:
+				_rift_exchange_targets[pawn_id] = int(detail.target)
 			_record(owner_id, "[차원문] %s: %s · %s" % [L10n.t(GhostSwamp.side_name(side)), L10n.t(GhostSwamp.name_of(effect)), text])
 			if show:
-				_enqueue_after_kills(func() -> void: await _play_rift_open(tile, side, effect, text), pawn_id)
+				_enqueue_after_kills(func() -> void: await _play_rift_open(tile, side, effect, text, owner_id, detail), pawn_id)
 		&"spiky":
 			# 막혔는지는 엔진이 이 신호 뒤에 info에 적는다: 재생할 때 읽는다 (사출 연출보다 먼저 튀어나온다)
 			var record_spiky: Callable = func() -> void:
@@ -4452,6 +4467,8 @@ func _on_spirit_triggered(pawn_id: int, tile: int, spirit: StringName) -> void:
 ## 스피키 튀어나옴 (약 0.9초): 호박이 갈라지는 섬광 + 스피키 컷인 + 화면 흔들림. 막았으면 보호막 링.
 func _play_spiky_pop(tile: int, blocked: bool) -> void:
 	var pace: float = _motion_pace()
+	var sound := Sfx._stream_for(&"spiky_pop")
+	var duration := maxf(0.9 * pace, sound.get_length() + 0.02 if sound != null else 0.0)
 	var at: Vector2 = (_pawn_layer.position if _pawn_layer != null else Vector2.ZERO) + _tile_center(tile)
 	var pop := (preload("res://scenes/swamp_fx.gd")).SpikyPop.new()
 	pop.name = "SpikyPop"
@@ -4459,97 +4476,114 @@ func _play_spiky_pop(tile: int, blocked: bool) -> void:
 	pop.blocked = blocked
 	pop.z_index = 62
 	add_child(pop)
-	_mark_oneshot(pop, 1.4 * pace)
+	_mark_oneshot(pop, duration + 0.2)
 	Sfx.play(&"spiky_pop", -3.0)
 	if not blocked:
 		screen_shake(10.0, 0.16 * pace)
 	var tween: Tween = pop.create_tween()
-	tween.tween_property(pop, "progress", 1.0, 0.9 * pace)
+	tween.tween_property(pop, "progress", 1.0, duration)
 	tween.tween_callback(pop.queue_free)
 	await _await_freed(pop)
 
 
-## 스피키 재잠복 알림 (1.05초): 가운데 배너.
+
+## All patches rustle, without disclosing the authoritative hidden patch.
 func _play_spiky_hide() -> void:
+	var generation := _fx_generation
+	var pace := _motion_pace()
+	var sound := Sfx._stream_for(&"spiky_hide")
+	var duration := maxf(0.82 * pace, sound.get_length() + 0.02 if sound != null else 0.0)
 	Sfx.play(&"spiky_hide", -6.0)
-	_announce("유령 늪", "스피키가 숨었다!", "", Color("ff922b"), null, 1.05, true, {"key": "spiky_hid", "sub": L10n.t("호박밭 어딘가에 다시 숨었습니다!")})
-	await _await_seconds(1.05 * _motion_pace())
+	for tile: int in BoardSpec.bakery_tiles:
+		if generation != _fx_generation: return
+		var rustle := (preload("res://scenes/swamp_fx.gd")).PatchHide.new()
+		rustle.name = "SwampRustle"
+		rustle.position = _pawn_layer.position + _tile_center(tile)
+		rustle.z_index = 62
+		add_child(rustle)
+		_mark_oneshot(rustle, 0.7 * pace)
+		var motion := rustle.create_tween()
+		motion.tween_property(rustle, "progress", 1.0, 0.48 * pace)
+		motion.tween_callback(rustle.queue_free)
+		await _await_seconds(0.10 * pace)
+	await _await_seconds(maxf(0.42 * pace, duration - BoardSpec.bakery_tiles.size() * 0.10 * pace))
 
 
-## 차원문 개방 (약 2.4초): 보라·청록 소용돌이 창에 셰이디(혼돈) 또는 림(질서)이 나와 효과 이름·설명을 보여 준다.
-func _play_rift_open(tile: int, side: StringName, effect: StringName, text: String) -> void:
-	var pace: float = _motion_pace()
-	var shady: bool = side == GhostSwamp.SHADY
-	var tone: Color = Color("b197fc") if shady else Color("63e6be")
-	var panel := PanelContainer.new()
-	panel.name = "RiftOpenModal"
-	panel.size = Vector2(560, 360)
-	panel.position = (get_viewport_rect().size - panel.size) / 2.0
-	panel.pivot_offset = panel.size / 2.0
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.z_index = 61
-	panel.add_theme_stylebox_override("panel", _style(Color(0.07, 0.06, 0.15, 0.97), tone, 5, 22, 0, 0))
-	panel.modulate.a = 0.0
-	panel.scale = Vector2.ONE * 0.85
-	add_child(panel)
-	_mark_oneshot(panel, 3.0 * pace)
-	var holder := Control.new()
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(holder)
-	var title: Label = _make_label("차원문", 28, tone)
-	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title.position = Vector2(0, 14)
-	title.size = Vector2(panel.size.x, 40)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	holder.add_child(title)
+## Portrait -> effect-specific action. Names/descriptions remain in the action log.
+func _play_rift_open(tile: int, side: StringName, effect: StringName, _text: String = "", owner: int = 1, detail: Dictionary = {}) -> void:
+	var pace := _motion_pace()
+	var cue: StringName = &"shady_laugh" if side == GhostSwamp.SHADY else &"rim_chime"
+	var opened_sound := Sfx._stream_for(&"rift_open")
+	var character_sound := Sfx._stream_for(cue)
+	var duration := maxf(1.45 * pace, opened_sound.get_length() + 0.02 if opened_sound != null else 0.0)
+	duration = maxf(duration, 0.32 * pace + (character_sound.get_length() if character_sound != null else 0.0) + 0.02)
 	var portal := (preload("res://scenes/swamp_fx.gd")).RiftPortal.new()
-	portal.name = "RiftPortal"
-	portal.position = Vector2(30, 70)
-	portal.size = Vector2(260, 260)
-	portal.shady = shady
-	holder.add_child(portal)
-	var who: Label = _make_label("%s 등장!" % GhostSwamp.side_name(side), 34, tone)
-	who.name = "RiftSide"
-	who.add_theme_constant_override("outline_size", 8)
-	who.add_theme_color_override("font_outline_color", Color("140b24"))
-	who.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	who.position = Vector2(300, 96)
-	who.size = Vector2(240, 50)
-	who.modulate.a = 0.0
-	holder.add_child(who)
-	var name_label: Label = _make_label(L10n.t(GhostSwamp.name_of(effect)), 28, Color.WHITE)
-	name_label.name = "RiftEffect"
-	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_label.position = Vector2(300, 160)
-	name_label.size = Vector2(240, 80)
-	name_label.modulate.a = 0.0
-	holder.add_child(name_label)
-	var effect_label: Label = _make_label(text, 19, Color("e5dbff") if shady else Color("c3fae8"))
-	effect_label.name = "RiftText"
-	effect_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	effect_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	effect_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	effect_label.position = Vector2(300, 244)
-	effect_label.size = Vector2(240, 90)
-	effect_label.modulate.a = 0.0
-	holder.add_child(effect_label)
-	Sfx.play(&"rift_open", -4.0)
-	var tween: Tween = panel.create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(panel, "modulate:a", 1.0, 0.22 * pace)
-	tween.tween_property(panel, "scale", Vector2.ONE, 0.32 * pace).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(portal, "spin", 1.0, 2.2 * pace)
-	tween.tween_property(who, "modulate:a", 1.0, 0.2 * pace).set_delay(0.35 * pace)
-	tween.tween_callback(func() -> void: Sfx.play(&"shady_laugh" if shady else &"rim_chime", -4.0)).set_delay(0.35 * pace)
-	tween.tween_property(name_label, "modulate:a", 1.0, 0.2 * pace).set_delay(0.75 * pace)
-	tween.tween_property(effect_label, "modulate:a", 1.0, 0.2 * pace).set_delay(0.95 * pace)
-	tween.tween_property(panel, "modulate:a", 0.0, 0.3 * pace).set_delay(2.1 * pace)
-	tween.chain().tween_callback(panel.queue_free)
-	_fx_until_msec = maxi(_fx_until_msec, _msec_from_now(2400.0 * pace))
-	await _await_freed(panel)
+	portal.name = "RiftOpenMotion"
+	portal.size = DESIGN_SIZE
+	portal.shady = side == GhostSwamp.SHADY
+	portal.effect = effect
+	portal.card_count = int(detail.get("cards", 0))
+	portal.source = _v140_profile_point(owner)
+	portal.target = _pawn_layer.position + _tile_center(int(detail.get("to", tile)))
+	portal.z_index = 61
+	add_child(portal)
+	_mark_oneshot(portal, duration + 0.2)
+	Sfx.play(&"rift_open", -5.0)
+	var tween := portal.create_tween()
+	tween.tween_property(portal, "progress", 0.23, 0.32 * pace)
+	tween.tween_callback(func() -> void: Sfx.play(cue, -6.0))
+	tween.tween_property(portal, "progress", 1.0, duration - 0.32 * pace)
+	tween.tween_callback(portal.queue_free)
+	await _await_freed(portal)
+
+
+## Actual pawn views disappear into paired portals and reappear at resolved locations.
+func _play_rift_exchange(a_id: int, b_id: int, a_at: Vector2, b_at: Vector2) -> void:
+	var a: Node2D = _pawn_views.get(a_id)
+	var b: Node2D = _pawn_views.get(b_id)
+	if not is_instance_valid(a) or not is_instance_valid(b): return
+	var generation := _fx_generation
+	var pace := _motion_pace()
+	_kill_fx(a)
+	_kill_fx(b)
+	var a_scale := a.scale
+	var b_scale := b.scale
+	a.set_meta("rift_original_scale", a_scale)
+	b.set_meta("rift_original_scale", b_scale)
+	for at: Vector2 in [a.position, b.position]:
+		var ring := (preload("res://scenes/swamp_fx.gd")).RiftRing.new()
+		ring.position = _pawn_layer.position + at
+		ring.z_index = 60
+		add_child(ring)
+		_mark_oneshot(ring, 0.8 * pace)
+		var ripple := ring.create_tween()
+		ripple.tween_property(ring, "progress", 1.0, 0.55 * pace)
+		ripple.tween_callback(ring.queue_free)
+	var motion := create_tween().set_parallel(true)
+	motion.tween_property(a, "scale", Vector2.ONE * 0.03, 0.20 * pace)
+	motion.tween_property(b, "scale", Vector2.ONE * 0.03, 0.20 * pace)
+	motion.chain().tween_callback(func() -> void:
+		a.position = a_at
+		b.position = b_at)
+	motion.chain().tween_property(a, "scale", a_scale, 0.27 * pace).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	motion.parallel().tween_property(b, "scale", b_scale, 0.27 * pace).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	a.set_meta("fx", motion)
+	b.set_meta("fx", motion)
+	Sfx.play(&"warp", -8.0)
+	var sound := Sfx._stream_for(&"warp")
+	while generation == _fx_generation and motion.is_running():
+		await get_tree().process_frame
+	if motion.is_valid(): motion.kill()
+	if is_instance_valid(a) and a.has_meta("rift_original_scale"):
+		a.scale = a_scale
+		a.remove_meta("rift_original_scale")
+		if a.get_meta("fx", null) == motion: a.remove_meta("fx")
+	if is_instance_valid(b) and b.has_meta("rift_original_scale"):
+		b.scale = b_scale
+		b.remove_meta("rift_original_scale")
+		if b.get_meta("fx", null) == motion: b.remove_meta("fx")
+	if generation == _fx_generation and sound != null:
+		await _await_seconds(maxf(0.0, sound.get_length() + 0.02 - 0.47 * pace))
 
 
 ## 물약 색 (마녀의 가마솥 연출).
@@ -10419,9 +10453,17 @@ func _enqueue_batch(entries: Array[Dictionary]) -> void:
 
 ## 연출 큐를 비우고 재생 중인 러너를 멈춘다 (판 초기화·되감기·테스트 정리용). 이미 시작된 트윈은 건드리지 않는다.
 func _reset_presentation() -> void:
+	for effect: Node in get_tree().get_nodes_in_group("v140_swamp_motion"):
+		if is_ancestor_of(effect): effect.queue_free()
+	for view: Node2D in _pawn_views.values():
+		if is_instance_valid(view) and view.has_meta("rift_original_scale"):
+			_kill_fx(view)
+			view.scale = view.get_meta("rift_original_scale")
+			view.remove_meta("rift_original_scale")
 	var augment_stage := get_node_or_null("AugmentActionMotion") as V140AugmentMotion
 	if augment_stage != null: augment_stage.cancel()
 	_augment_hand_hold = false
+	_rift_exchange_targets.clear()
 	_apply_hand_layout()
 	_v140_skill_opened.clear()
 	if _choice_overlay is V140DirectControl: _close_choice()
@@ -14451,6 +14493,8 @@ func _on_event(kind: StringName, data: Dictionary) -> void:
 		&"shared_hand_dissolved":  # 전원 공용 손패가 풀렸다 (1.4.0)
 			_log_line("[전원 공용 손패] 공용 손패를 꼴찌부터 1장씩 나눠 가졌습니다", Color("ffd43b"))
 			_record(-1, "공용 손패를 꼴찌부터 나눠 가졌습니다", "", true)
+			if not (data.get("deliveries", []) as Array).is_empty():
+				_fx_when_announced(_play_v140_augment_effect.bind(&"redistribute", data.duplicate(true)))
 		&"spiky_hid":  # 유령 늪: 쉬던 스피키가 호박밭 어딘가에 다시 숨었다 (어디인지는 비밀)
 			_log_line("[유령 늪] 스피키가 호박밭 어딘가에 다시 숨었습니다!", Color("ff922b"))
 			_record(-1, "스피키가 호박밭 어딘가에 다시 숨었습니다!", "", true)

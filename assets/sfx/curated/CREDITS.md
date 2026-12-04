@@ -42,3 +42,7 @@
 | Joseph Sardin / Axeline T. | [Train whistle, foley #6](https://bigsoundbank.com/train-whistle-foley-6-s3320.html) | 기관차 기적 소리, 녹음 3320 |
 
 세 원본 모두 이 녹음을 CC0로 명시해 공개했다. 안내문은 `licenses/Presentation-CC0.txt`에 있다. 이 추가분만 다시 만들려면 `tools/audio/add_presentation_sfx.py`를 쓴다. manifest에 원본·결과 해시, 자르기, 음 높이 변경, 필터, 페이드, 목표 음량을 적었다. 압축하지 않은 받은 파일은 게임 내보내기 밖에 둔다.
+
+## 도전과제 전용 차임 (2026-12-05)
+
+`achievement_unlock_01.ogg`: TRG 프로젝트 독자 합성, CC0-1.0. 외부 샘플 없음. `tools/audio/build_achievement_chime.py`로 재생성. 0.78s · mono · 24kHz · Vorbis q1 · 4,692B. 기존 good 차임 임시 연결을 대체합니다.

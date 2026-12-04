@@ -244,6 +244,23 @@ func test_rift_shady_effects() -> void:
 	_restore(saved)
 
 
+func test_rift_draws_follow_portal_and_restore_source() -> void:
+	var saved: Array = _saved()
+	for effect: StringName in [GhostSwamp.HAND_SWAP, GhostSwamp.CARDS]:
+		var events: Array[String] = []
+		var result := _open_with(effect, func(state: GameState) -> PlayerPawn:
+			state.hands[1] = [&"ACT_02", &"ACT_03"]
+			state.tile_event.connect(func(_id: int, _tile: int, kind: StringName, _detail: Dictionary) -> void:
+				if kind == &"rift": events.append("rift"))
+			state.card_drawn.connect(func(_player: int, _card: StringName) -> void:
+				events.append("draw")
+				check_eq(state.draw_source_pawn, 11, "actual reward originates at the rift pawn"))
+			return _at_rift(state))
+		check_eq(events, ["rift", "draw", "draw"], "one portal precedes two actual draws")
+		check_eq((result[0] as GameState).draw_source_pawn, -1, "reward origin restored after event")
+	_restore(saved)
+
+
 func test_rift_odds_are_even() -> void:
 	var saved: Array = _saved()
 	var state := _swamp(2024)

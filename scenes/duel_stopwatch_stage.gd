@@ -12,10 +12,12 @@ var arena: DuelArena
 var clock := -1.0
 var stopped: Dictionary = {}  ## seat -> 멈춘 값(1/100초)
 var result: Dictionary = {}
+var body_art: Texture2D
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body_art = TextureCache.fetch("res://assets/ui/trickcal/duel/stopwatch/body.png")
 
 
 func start() -> void:
@@ -63,12 +65,14 @@ func _draw() -> void:
 	if arena == null:
 		return
 	var center := size * 0.5
-	var body := Rect2(center - Vector2(210, 110), Vector2(420, 200))
-	draw_circle(body.position + Vector2(body.size.x * 0.5, -6), 22.0, Color("adb5bd"))
-	draw_rect(body, Color("343a40"))
-	draw_rect(body, Color.BLACK, false, 5.0)
-	var screen := body.grow(-22)
-	draw_rect(screen, INK)
+	# Keep all text and the painted shell in a single aspect-preserving design space.
+	var fit := minf(size.x / 800.0, size.y / 400.0)
+	draw_set_transform(center, 0, Vector2.ONE * fit)
+	center = Vector2.ZERO
+	var body := Rect2(-245, -145, 490, 300)
+	if body_art != null:
+		draw_texture_rect_region(body_art, body, PaintedFx.region(body_art))
+	var screen := Rect2(-174, -31, 348, 106)
 	if not result.is_empty():
 		var picks: Dictionary = result.get("picks", {})
 		for index: int in 2:
@@ -76,9 +80,9 @@ func _draw() -> void:
 			var value: int = int(picks.get(seat, -1))
 			var at := Vector2(screen.position.x + screen.size.x * (0.27 + 0.46 * index), screen.get_center().y)
 			var winner: bool = int(result.get("winner", -1)) == seat
-			_text(DuelRules.stopwatch_text(value), at, 44, GOLD if winner else Color("ced4da"))
-			_text(L10n.tf("오차 %.2f초", [absf(value - DuelRules.STOPWATCH_TARGET) / 100.0]) if value >= 0 else "", at + Vector2(0, 44), 18, Color.WHITE)
-			_text(arena._seat_name(seat), at - Vector2(0, 56), 18, Color.WHITE)
+			_text(DuelRules.stopwatch_text(value), at, 36, GOLD if winner else Color("ced4da"))
+			_text(L10n.tf("오차 %.2f초", [absf(value - DuelRules.STOPWATCH_TARGET) / 100.0]) if value >= 0 else "", at + Vector2(0, 29), 14, Color.WHITE)
+			_text(arena._seat_name(seat), at - Vector2(0, 32), 15, Color.WHITE)
 		return
 	var shown := shown_text(maxf(clock, 0.0))
 	_text(shown, screen.get_center(), 92, LCD if shown != "?.??" else Color("ffa94d"))

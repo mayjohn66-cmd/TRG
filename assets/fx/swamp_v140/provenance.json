@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-05",
+  "branch": "next",
+  "policy": "Native source pixels preserved, 512px runtime import, lossy .85 with mipmaps; no animation sheet added. Shady reuses shipped fullbody.png, not optional idle pack.",
+  "assets": [
+    {
+      "path": "assets/fx/swamp_v140/speaki.png",
+      "source": "image_gen exec-c5791fb2-b575-4751-b634-4b138adb5638 (reference: existing petit-speaki-angry sheet)",
+      "type": "generated matching sprite",
+      "sha256": "43be9d8e8a728de564c626a791a6d4f7c15895119cf3d59b1c2cbeb40445ca46",
+      "import_limit": 512,
+      "runtime_bytes": 62836
+    },
+    {
+      "path": "assets/fx/swamp_v140/rim.webp",
+      "source": "https://cdn.wikiwiki.jp/to/w/thetrickal/%E3%83%AA%E3%83%A0/%3A%3Aattach/%E3%83%AA%E3%83%A0.webp?rev=32c93b011fe8c712a2f833e181ef7deb&t=20251117221012",
+      "type": "Trickcal Revive original character art, Epid Games; mirrored at https://wikiwiki.jp/thetrickal/リム",
+      "sha256": "2d791014c8572441fa35d3e4b57da06eacf73bcbf2ff6557ecd22c0a6381f437",
+      "import_limit": 512,
+      "runtime_bytes": 58814
+    },
+    {
+      "path": "assets/ui/trickcal/duel/stopwatch/body.png",
+      "source": "image_gen exec-10aca148-75bf-4ebc-94d4-a4b00238a85e",
+      "type": "generated blank stopwatch prop",
+      "sha256": "9c84c0b980eb382ddc5715e639773dcf24293b353fbacc55c507276f5d353644",
+      "import_limit": 512,
+      "runtime_bytes": 47874
+    }
+  ]
+}

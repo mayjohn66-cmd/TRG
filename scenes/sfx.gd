@@ -107,7 +107,7 @@ const EVENTS: Dictionary = {
 	&"dash": ["부스터 발판·처치 컷인 돌진", ["dash", "whoosh", "swoosh", "shot"]],
 	&"shot": ["뱅! 장난감 총 발사", ["shot", "gun", "laser"]],
 	&"good": ["좋은 일 (나이스/골인)", ["win", "coin", "chime", "success"]],
-	&"achievement_unlock": ["도전과제 달성 띵동 (1.4.0, 전용 녹음 전까지 good 차임)", ["chime", "success", "coin"]],
+	&"achievement_unlock": ["도전과제 달성 전용 차임 (1.4.0)", ["chime", "success", "coin"]],
 	&"bad": ["나쁜 일 (억까/으악)", ["lose", "fail", "buzz", "error"]],
 	&"game_start": ["GAME START 배너", ["start", "fanfare", "impact"]],
 	&"win": ["승리", ["win", "fanfare", "victory"]],

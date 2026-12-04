@@ -113,3 +113,9 @@
 ## 공통 굴리기 버튼 원화 v02 (2026-12-04)
 
 기존 골드·크림 버튼의 팔레트와 두 상태 배치를 참고해 built-in `image_gen`으로 정상/눌림 시트를 다시 그렸습니다. 거친 종이 결·깨진 반사광·불규칙한 테두리를 줄였으며, 원본과 SHA-256은 `assets/ui/trickcal/roll_button_gold_v02/manifest.json`에 보존합니다. 시트 최대512px·손실0.85·밉맵, runtime31,424B입니다. 글자·호버·눌림 동작은 실제 UI입니다. 이전 원화는 보존하되 Web 내보내기에서 제외합니다. 설정 스위치와 손잡이는 기존 코드 기반 UI 방식의 SVG/캐시 텍스처이며, 리벤지의 불꽃은 기존 EmojiText 그림을 사용합니다.
+
+## 1.4 유령 늪·스톱워치 마감 보강 (2026-12-05)
+
+스피키 단독 팝업과 빈 LCD 스톱워치 외형은 built-in `image_gen`으로 제작했습니다. 스피키는 기존 승인 `petit-speaki-angry` 시트를 참고했습니다. 셰이디는 이미 본체에 포함된 `avatar_05/fullbody.png`를 재사용합니다(선택 다운로드용 idle 시트에 의존하지 않음). 림은 Epid Games의 트릭컬 리바이브 캐릭터 원화이며, [일본어 위키의 림 항목](https://wikiwiki.jp/thetrickal/リム)에 공개된 원화를 사용했습니다. 정확한 원본 URL·AI 생성 식별자·SHA-256·압축 용량은 `assets/fx/swamp_v140/provenance.json`에 기록합니다. 새 그림3개는 원본 픽셀을 보존하고 최대512px·손실0.85·밉맵으로 임포트합니다.
+
+도전과제 전용 차임은 `tools/audio/build_achievement_chime.py`로 만든 프로젝트 독자 합성음(CC0-1.0)입니다. 외부 녹음 없이 세 음의 짧은 차임을 합성해 24kHz 모노 OGG로 압축했습니다(0.78초, 4,692B). 원본/결과 해시와 음량 설정은 오디오 manifest에 기록합니다.

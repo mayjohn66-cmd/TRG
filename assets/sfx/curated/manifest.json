@@ -1981,5 +1981,20 @@
     "gain": 0.18613170423367567,
     "loop_ready": false,
     "decoded_peak": 0.09702456742525101
+  },
+  {
+    "event": "achievement_unlock",
+    "file": "achievement_unlock_01.ogg",
+    "source": "procedural:tools/audio/build_achievement_chime.py",
+    "author": "TRG project original synthesis",
+    "license": "CC0-1.0",
+    "source_sha256": "b4d2495b2e318dc2fe92a192792f18de9da213d8acab0b836bc981c752ef8781",
+    "sha256": "08c30d82e8999931176aef3eda940b6539c612d9f158982ee07d9da09e8c0f6d",
+    "seconds": 0.78,
+    "sample_rate": 24000,
+    "channels": 1,
+    "quality": 1,
+    "target_rms_db": -23,
+    "peak_ceiling": 0.42
   }
 ]

@@ -58,9 +58,10 @@ static func relink(state: GameState, pool: Array = []) -> void:
 
 
 ## 증강전이 끝나 공용 손패를 푼다: 꼴찌부터 1장씩 돌아가며 나눠 주고(각자 손패 상한까지), 남는 카드는 덱 맨 밑으로.
-static func dissolve(state: GameState) -> void:
+static func dissolve(state: GameState) -> Array[Dictionary]:
+	var deliveries: Array[Dictionary] = []
 	if not active(state):
-		return
+		return deliveries
 	var players: Array[int] = worst_first(state)
 	var pool: Array = (state.hands[players[0]] as Array).duplicate() if not players.is_empty() else []
 	state.super_status.erase(KEY)
@@ -75,7 +76,10 @@ static func dissolve(state: GameState) -> void:
 			index += 1
 			if (state.hands[player_id] as Array).size() < state.hand_limit(player_id):
 				(state.hands[player_id] as Array).append(card_id)
+				deliveries.append({"id": card_id, "player": player_id})
 				given = true
 				break
 		if not given:
 			state.card_deck.push_front(card_id)
+			deliveries.append({"id": card_id, "player": -1})
+	return deliveries

@@ -797,7 +797,14 @@ static func _open_rift(state: GameState, mover: PlayerPawn, ctx: RuleContext, re
 		GhostSwamp.TURN_END:
 			report.end_turn_now = true  # TurnManager가 남은 굴림·쌓인 눈금을 모두 지운다 (A7)
 		GhostSwamp.HAND_SWAP:
+			# Announce before draw signals so the portal/suction precedes real replacement cards.
+			report.rift_detail = {"cards": 0 if SharedHand.active(state) else (state.hands[mover.owner_id] as Array).size()}
+			_rift_opened(state, mover, report)
+			var old_source := state.draw_source_pawn
+			state.draw_source_pawn = mover.entity_id
 			report.rift_detail = {"cards": GhostSwamp.swap_hand(state, mover.owner_id).size()}
+			state.draw_source_pawn = old_source
+			return true
 		GhostSwamp.PAWN_SWAP:
 			var target: PlayerPawn = GhostSwamp.swap_target(state, mover)
 			if target == null:
@@ -826,11 +833,16 @@ static func _open_rift(state: GameState, mover: PlayerPawn, ctx: RuleContext, re
 			teleport_to(state, mover, ctx.make_follow_up(0), report, other)  # 옷장 워프와 같은 도착 판정 (A8)
 			return false
 		GhostSwamp.CARDS:
+			_rift_opened(state, mover, report)
+			var old_source := state.draw_source_pawn
+			state.draw_source_pawn = mover.entity_id
 			var got: int = 0
 			for _index: int in GhostSwamp.RIM_CARDS:
 				if state.draw_card(mover.owner_id) != &"":
 					got += 1
 			report.rift_detail = {"cards": got}
+			state.draw_source_pawn = old_source
+			return true
 		GhostSwamp.SHIELD:
 			mover.ward = true  # 1회 보호막 (잡기·함정·스피키를 한 번 막는다, 긴급 엄폐·보호의 물약과 같은 보호막)
 	_rift_opened(state, mover, report)

@@ -1668,8 +1668,8 @@ func _finish_draft() -> void:
 	_draft_pick_params.clear()
 	_draft_rerolls.clear()
 	if SharedHand.active(state) and state.round_number >= SharedHand.until_round(state):
-		SharedHand.dissolve(state)  # 전원 공용 손패: 다음 증강전이 끝나면 꼴찌부터 나눠 준다
-		_emit_event(&"shared_hand_dissolved", {"round": state.round_number})
+		var deliveries: Array[Dictionary] = SharedHand.dissolve(state)
+		_emit_event(&"shared_hand_dissolved", {"round": state.round_number, "deliveries": deliveries})
 	if review_enabled and not participants.is_empty():
 		_start_review(participants)
 		return
