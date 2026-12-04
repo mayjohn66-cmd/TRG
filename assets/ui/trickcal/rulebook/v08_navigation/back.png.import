@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dokkd8r3ioe3p"
-path="res://.godot/imported/shake_can.png-b40480328a22e1242bede9241f563127.ctex"
+uid="uid://cit44cex0ujku"
+path="res://.godot/imported/back.png-db0a45df7bc468973a7085f952902b3a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/trickcal/tool_controls_v01/shake_can.png"
-dest_files=["res://.godot/imported/shake_can.png-b40480328a22e1242bede9241f563127.ctex"]
+source_file="res://assets/ui/trickcal/rulebook/v08_navigation/back.png"
+dest_files=["res://.godot/imported/back.png-db0a45df7bc468973a7085f952902b3a.ctex"]
 
 [params]
 

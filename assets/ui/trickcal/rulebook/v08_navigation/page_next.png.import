@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://gaxu4nnian54"
-path="res://.godot/imported/press_tooth.png-d2dc2e1d2f9e09471a41dd16b96398b8.ctex"
+uid="uid://3xvvcog7nnbh"
+path="res://.godot/imported/page_next.png-9afeb5d17fb33a27f2a2754d3deff4b6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/trickcal/tool_controls_v01/press_tooth.png"
-dest_files=["res://.godot/imported/press_tooth.png-d2dc2e1d2f9e09471a41dd16b96398b8.ctex"]
+source_file="res://assets/ui/trickcal/rulebook/v08_navigation/page_next.png"
+dest_files=["res://.godot/imported/page_next.png-9afeb5d17fb33a27f2a2754d3deff4b6.ctex"]
 
 [params]
 
