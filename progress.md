@@ -148,3 +148,9 @@ Post-merge full overlap audit completed with the same9 known Waiting/Revenge and
 - Native gold roll sheet v02 removes rough chalk/paper highlights; identical normal/pressed atlas bounds, live labels and120px hitbox retained.512px lossy.85+mips,31,424B; old source retained and excluded from Web export.
 - Revenge badge now flame + actual numeric bonus on one26px line (compact profiles16px/+N), replacing42px/three-line text. Full translated description survives in host tooltip/accessibility; clearing status restores previous tooltip. Layer order and gameplay RNG unchanged.
 - Fixed ButtonFeedback's deferred argument guard so rapidly freed menu buttons are validated before typed conversion. Focused29 checks, UI_MENU_OK, UI_DRAFT_LAYER_OK(16badges), GLOBAL_BUTTON_FEEDBACK_OK. Native captures output/ui-three-final. Existing exit-time RID/cache warnings remain separate from the visual pass. Separate achievement work was merged without conflict.
+
+## 2026-12-05 — Room rules share the common cream/green UI
+
+- Unified rule arrows/reset, narrow-screen tabs, card/augment ban tabs, ban/unban and banned-only filter with UiSkin + the existing selected-state helper. Normal cream, highlighted cream, pressed/shadow and persistent forest-green selection now match the common settings controls. Shared selection helper preserves the mute API.
+- Cream search/section faces, brand-green title and mint scrollbars replace mismatched white/gray controls. Scrollbar widths,10px gutter,50x48 arrows, footer and responsive two-column/tab layout retained; no extra illustrations or new settings.
+- ROOM_RULES_STABLE_GEOMETRY_OK across ko/en/ja,1366x868 and720x502, all option cycles/bans/search; shared settings29 checks and GLOBAL_BUTTON_FEEDBACK_OK. Native PC normal/selected/filter plus narrow English captures reviewed in output/room-skin-final and output/room-skin-narrow-en. Zero new bitmap/3D assets.

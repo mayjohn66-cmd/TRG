@@ -4,9 +4,9 @@ signal changed(key: String, ids: Array)
 
 const CARD_BANS := "card_bans"
 const AUGMENT_BANS := "augment_bans"
-const TEAL := Color("167759")
+const TEAL := Color("2f7354")
 const DARK := Color("1b4d3e")
-const PALE := Color("edf5ec")
+const PALE := Color("edf5e7")
 const EDGE := Color("b0cbbb")
 const RED := Color("a44d57")
 
@@ -28,7 +28,7 @@ func _notification(what: int) -> void:
 
 func _ready() -> void:
 	name = "RoomBans"
-	add_theme_stylebox_override("panel", LobbyTheme.style(Color("fffdf4"), EDGE, 1, 17, 0, 13))
+	add_theme_stylebox_override("panel", LobbyTheme.style(Color("fff8e5"), EDGE, 1, 17, 0, 13))
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 9)
 	add_child(column)
@@ -44,7 +44,7 @@ func _ready() -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 7)
 	for entry: Array in [[CARD_BANS, "카드 밴"], [AUGMENT_BANS, "증강 밴"]]:
-		var tab := _button(entry[1], TEAL, 42)
+		var tab := _button(entry[1], 42)
 		tab.name = "CardsTab" if entry[0] == CARD_BANS else "AugmentsTab"
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tab.toggle_mode = true
@@ -64,11 +64,11 @@ func _ready() -> void:
 	_query.add_theme_color_override("font_color", DARK)
 	_query.add_theme_color_override("font_placeholder_color", Color("688276"))
 	_query.add_theme_color_override("caret_color", TEAL)
-	_query.add_theme_stylebox_override("normal", LobbyTheme.style(Color.WHITE, EDGE, 1, 11, 0, 8))
+	_query.add_theme_stylebox_override("normal", LobbyTheme.style(Color("fff8e5"), Color("9bb681"), 1, 11, 0, 8))
 	_query.add_theme_stylebox_override("focus", LobbyTheme.style(Color.TRANSPARENT, TEAL, 2, 11))
 	_query.text_changed.connect(func(_text: String) -> void: _rebuild())
 	filters.add_child(_query)
-	_only_banned = _button("밴한 항목만", RED, 40)
+	_only_banned = _button("밴한 항목만", 40)
 	_only_banned.name = "BannedOnly"
 	_only_banned.toggle_mode = true
 	_only_banned.pressed.connect(_rebuild)
@@ -81,6 +81,7 @@ func _ready() -> void:
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
 	_scroll.follow_focus = true
+	LobbyTheme.SETTINGS_ART.scrollbar(_scroll)
 	column.add_child(_scroll)
 	var gutter := MarginContainer.new()
 	gutter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -152,7 +153,7 @@ func _rebuild() -> void:
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		line.add_child(label)
-		var action := _button("", RED, 36)
+		var action := _button("", 36)
 		action.name = "Ban_%s" % id
 		action.toggle_mode = true
 		action.custom_minimum_size.x = 60.0
@@ -194,19 +195,10 @@ func _refresh_actions() -> void:
 		button.text = "밴 해제" if banned else "밴"
 
 
-static func _button(text: String, active: Color, height: float) -> Button:
+static func _button(text: String, height: float) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.custom_minimum_size.y = height
 	button.add_theme_font_size_override("font_size", 14)
-	button.add_theme_color_override("font_color", DARK)
-	button.add_theme_color_override("font_hover_color", DARK)
-	button.add_theme_color_override("font_focus_color", DARK)
-	button.add_theme_color_override("font_pressed_color", Color.WHITE)
-	button.add_theme_color_override("font_hover_pressed_color", Color.WHITE)
-	button.add_theme_stylebox_override("normal", LobbyTheme.style(Color.WHITE, EDGE, 1, 10, 0, 8))
-	button.add_theme_stylebox_override("hover", LobbyTheme.style(PALE, active, 2, 10, 0, 8))
-	button.add_theme_stylebox_override("pressed", LobbyTheme.style(active, active.darkened(0.16), 2, 10, 0, 8))
-	button.add_theme_stylebox_override("hover_pressed", LobbyTheme.style(active.lightened(0.08), active, 2, 10, 0, 8))
-	button.add_theme_stylebox_override("focus", LobbyTheme.style(Color.TRANSPARENT, Color("b58227"), 2, 10))
+	LobbyTheme.SETTINGS_ART.selection_button(button)
 	return button

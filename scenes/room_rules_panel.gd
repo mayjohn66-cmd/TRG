@@ -35,10 +35,8 @@ const ROWS: Array = [
 	]],
 ]
 
-const PAPER := Color("fffdf4")
-const OPTION_FILL := Color("f2f7ed")
-const OPTION_EDGE := Color("b0cbbb")
-const SELECTED_FILL := Color("167759")
+const PAPER := Color("fff8e5")
+const SELECTED_FILL := Color("2f7354")
 const SELECTED_EDGE := Color("0e5945")
 var _selectors: Dictionary[String, RuleStepper] = {}
 var _preset: RuleStepper
@@ -80,14 +78,14 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var card := PanelContainer.new()
 	card.name = "RulesCard"
-	card.add_theme_stylebox_override("panel", LobbyTheme.style(Color("e5f1e5"), Color("528f77"), 3, 28, 10, 19))
+	card.add_theme_stylebox_override("panel", LobbyTheme.style(Color("e9f5cf"), Color("7da44e"), 3, 28, 10, 19))
 	center.add_child(card)
 	_column = VBoxContainer.new()
 	_column.add_theme_constant_override("separation", 12)
 	card.add_child(_column)
 	var header := PanelContainer.new()
-	header.add_theme_stylebox_override("panel", LobbyTheme.style(Color("d2e9d6"), Color("afd0bc"), 1, 17, 0, 12))
-	var title := LobbyTheme.label("방 규칙 설정", 28, SELECTED_EDGE)
+	header.add_theme_stylebox_override("panel", LobbyTheme.style(Color("5da530"), Color("7da44e"), 1, 17, 0, 12))
+	var title := LobbyTheme.label("방 규칙 설정", 28, Color("fff8df"))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	header.add_child(title)
 	_column.add_child(header)
@@ -95,7 +93,7 @@ func _ready() -> void:
 	_layout_tabs.add_theme_constant_override("separation", 7)
 	_column.add_child(_layout_tabs)
 	for page: int in 2:
-		var tab := _button(["방 규칙", "밴 설정"][page], _select_page.bind(page), 17)
+		var tab := _button(["방 규칙", "밴 설정"][page], _select_page.bind(page), 17, true)
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tab.custom_minimum_size.y = 40.0
 		tab.toggle_mode = true
@@ -110,6 +108,7 @@ func _ready() -> void:
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
 	_scroll.follow_focus = true
+	LobbyTheme.SETTINGS_ART.scrollbar(_scroll)
 	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.size_flags_stretch_ratio = 1.23
 	_body.add_child(_scroll)
@@ -233,19 +232,12 @@ static func _note(text: String) -> Label:
 	return note
 
 
-static func _button(text: String, callback: Callable, font_size: int) -> Button:
+static func _button(text: String, callback: Callable, font_size: int, selection: bool = false) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.add_theme_font_size_override("font_size", font_size)
-	button.add_theme_color_override("font_color", SELECTED_EDGE)
-	button.add_theme_color_override("font_hover_color", SELECTED_EDGE)
-	button.add_theme_color_override("font_focus_color", SELECTED_EDGE)
-	button.add_theme_color_override("font_pressed_color", SELECTED_EDGE)
-	button.add_theme_stylebox_override("normal", LobbyTheme.style(OPTION_FILL, OPTION_EDGE, 1, 13, 0, 8))
-	button.add_theme_stylebox_override("hover", LobbyTheme.style(Color("e4f2df"), SELECTED_FILL, 2, 13, 0, 8))
-	button.add_theme_stylebox_override("pressed", LobbyTheme.style(Color("cce6d3"), SELECTED_EDGE, 2, 13, 0, 8))
-	button.add_theme_stylebox_override("disabled", LobbyTheme.style(OPTION_FILL, OPTION_EDGE, 1, 13, 0, 8))
-	button.add_theme_stylebox_override("focus", LobbyTheme.style(Color.TRANSPARENT, Color("b58227"), 2, 13))
+	if selection: LobbyTheme.SETTINGS_ART.selection_button(button)
+	else: UiSkin.button(button,false,8,8)
 	button.pressed.connect(callback)
 	return button
 

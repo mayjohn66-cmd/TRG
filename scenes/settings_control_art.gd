@@ -49,11 +49,29 @@ static func slider(item: HSlider) -> void:
 	item.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 static func mute(item: Button) -> void:
-	UiSkin.button(item,false,8,3)
+	selection_button(item,3)
+
+## Shared persistent-selection face for mute toggles, tabs and ban filters.
+static func selection_button(item: Button, vertical: float = 8) -> void:
+	UiSkin.button(item,false,8,vertical)
 	for state: String in ["pressed", "hover_pressed"]:
-		var box := UiSkin.surface(Color("2f7354") if state == "pressed" else Color("357c5a"),Color("4b7145"),1,12,0,3)
+		var box := UiSkin.surface(Color("2f7354") if state == "pressed" else Color("357c5a"),Color("4b7145"),1,12,0,vertical)
 		box.content_margin_left = 8
 		box.content_margin_right = 8
 		item.add_theme_stylebox_override(state,box)
 	item.add_theme_color_override("font_pressed_color",Color("fff8df"))
 	item.add_theme_color_override("font_hover_pressed_color",Color("fff8df"))
+
+static func scrollbar(scroll: ScrollContainer) -> void:
+	var bar := scroll.get_v_scroll_bar()
+	var width := maxf(6,bar.get_combined_minimum_size().x)
+	for state: String in ["scroll", "scroll_focus", "grabber", "grabber_highlight", "grabber_pressed"]:
+		var fill := Color("e3e7d6") if state.begins_with("scroll") else Color("94b882")
+		if state == "grabber_highlight": fill = Color("accd99")
+		elif state == "grabber_pressed": fill = Color("6e995e")
+		var face := UiSkin.surface(fill,Color("9ab189"),0,4)
+		face.content_margin_left = width / 2
+		face.content_margin_right = width / 2
+		face.content_margin_top = 4
+		face.content_margin_bottom = 4
+		bar.add_theme_stylebox_override(state,face)
