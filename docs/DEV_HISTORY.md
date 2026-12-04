@@ -2872,3 +2872,14 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 #### 옛 5절 끝에 있던 메모
 
 -   **굴림 위젯 표시:** 굴리기 버튼·룰렛 원판·리볼버 패드는 내가 굴릴 차례(`PHASE_TURN_BEGIN`/`PHASE_ROLL_WAIT`)에만 보이고, 굴림이 끝나면(말 선택·이동 단계) 지워서 보드 가운데가 가려지지 않게 한다. 룰렛·리볼버 패드는 돌아가는 연출 중에는 남는다. 보드 타일의 번호 글자는 없앴다 (설명 태그·말·설치물 배지만 남음).
+
+### 7.153-aa 스팀식 도전과제 30종 (HANDOFF-073, next)
+
+- 기획 확정: `V1_4_UPDATE_PLAN.md` 11절 + 개발 착수 전 질문 `Q1~Q8` 전부 개발 기본값 확정 (`AI_HANDOFF.md` HANDOFF-073).
+- `core_engine/achievement_catalog.gd` (`AchievementCatalog`): 30종 정의(ID 순서 = 기록 코드 비트 순서), 필터 6종, 누적 목표(사출 30·방어 20·풀 파워 10), 일주 보드 = `BoardCatalog.BOARDS` 앞 5개(보드 id를 하드코딩하지 않는다).
+- `PlayerSave`: `achievements`·`ach_counts`(목표치에서 멈춤)·`toured_boards`·`law_boards`(`LAW_02:G` 등 1.4.0부터) 필드, 합치기는 합집합/큰 쪽. 짧은 코드는 업적·카운터가 있을 때만 `-` + Crockford base32 10글자(49비트: 마스크 30 · 사출 5 · 방어 5 · 풀 파워 4 · 보드 5). 최초 로드·코드 복구 때 `apply_retroactive()`로 ACH_01·07·08·09·11·13~16 무음 소급(ACH_12 제외, Q1).
+- `core_engine/achievement_tracker.gd` (`AchievementTracker`): 관측 전용. TurnManager 이벤트 + `pawn_sent_to_start`(스피키·미믹 원인) + 판 통계 증가분(`tally_kills`: 방어 확정 뒤 사출, `blocks`: 방어 카드·보호막)으로 판정. 판 안 달성은 `pending`에 모았다가 내 순위 확정·결과 화면·판을 나갈 때 저장. 디버그 켜면 `taint()`로 그 판 전체 폐기(Q4), AI 대타 중에는 세지 않고 기준선만 따라감(Q5), ACH_30은 결과(0칸 + ends_turn)로 판단(Q6), 일주는 `game_over`까지 간 판(Q7).
+- 화면: `scenes/achievement_toast.gd`(트리 루트 CanvasLayer, FIFO, TOP y=14 / CORNER (990,670), 결과 업적은 `defer` → 결과 창·허브에서 `flush_deferred`, Q8), `scenes/achievement_overlay.gd`, 허브 `HubAchievements` 버튼, 도감 백업 팝업 `AchievementSummary` 바로가기. main_board는 이벤트 처리기 뒤에 `_on_achievement_event`를 연결해 토스트 단계를 그 사건의 연출 단계 뒤에 세운다. 한 화면 핫시트(`_telemetry_seat() == -1`)는 추적기를 만들지 않는다. `ReleaseGate("1.4.0")` 잠금.
+- 효과음 `achievement_unlock`: 전용 CC0 녹음 전까지 `good_01.ogg`를 빌려 씀(Q2).
+- 검사: `tests/test_achievements.gd`(12개 · 96 검사: 카탈로그·코드 왕복·구형 코드 소급·합치기·트리거·제외), `tests/ui_achievements_test.gd`(PC·모바일 × 한·영·일 허브 버튼/오버레이 + 토스트 FIFO·배치·비차단, 96 검사).
+

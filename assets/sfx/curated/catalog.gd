@@ -73,6 +73,7 @@ const FILES: Dictionary = {
 	&"launch": ["res://assets/sfx/curated/launch_01.ogg"],
 	&"shot": ["res://assets/sfx/curated/shot_01.ogg"],
 	&"good": ["res://assets/sfx/curated/good_01.ogg"],
+	&"achievement_unlock": ["res://assets/sfx/curated/good_01.ogg"],  # HANDOFF-073 Q2: 전용 CC0 녹음 전까지 good 차임을 빌려 쓴다
 	&"bad": ["res://assets/sfx/curated/bad_01.ogg"],
 	&"game_start": ["res://assets/sfx/curated/game_start_01.ogg"],
 	&"win": ["res://assets/sfx/curated/win_01.ogg"],

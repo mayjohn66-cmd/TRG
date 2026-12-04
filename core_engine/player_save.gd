@@ -40,6 +40,10 @@ static func blank() -> Dictionary:
 		"cleared_laws": [],
 		"cleared_buldak": {},
 		"notes_seen": "",
+		"achievements": [],
+		"ach_counts": {},
+		"toured_boards": [],
+		"law_boards": [],
 		"saved_at": 0,
 	}
 
@@ -135,6 +139,188 @@ static func record_buldak(level: int, round_number: int) -> bool:
 	return improved
 
 
+# --- 도전과제 (1.4.0, HANDOFF-073) -----------------------------------------------------------
+# 달성한 도전과제 ID 목록 · 누적 카운터(목표치에서 멈춘다) · 결과 화면까지 마친 보드 · 보드별 법전(LAW_02:G 등, 1.4.0부터).
+# 소급(ACH_01·07·08·09·11·13~16)은 기존 법전·불닭 기록에서 조용히 채운다 (토스트 없음). ACH_12는 보드가 기록에 없어 소급하지 않는다.
+
+static func achievements() -> Array:
+	return (data().get("achievements", []) as Array).duplicate()
+
+
+static func has_achievement(id: Variant) -> bool:
+	return achievements().has(str(id))
+
+
+static func achievement_count() -> int:
+	return achievements().size()
+
+
+## 도전과제를 달성 처리한다: 처음이면 기록하고 true. save=false면 저장은 부른 쪽이 한다.
+static func unlock_achievement(id: Variant, save_now: bool = true) -> bool:
+	if not AchievementCatalog.has(id) or has_achievement(id):
+		return false
+	var list: Array = achievements()
+	list.append(str(id))
+	list.sort()
+	_data["achievements"] = list
+	if save_now:
+		save()
+	return true
+
+
+static func achievement_counter(key: String) -> int:
+	return int((data().get("ach_counts", {}) as Dictionary).get(key, 0))
+
+
+## 누적 카운터를 더한다 (목표치에서 멈춘다). 바뀐 뒤 값.
+static func add_achievement_counter(key: String, amount: int, save_now: bool = true) -> int:
+	var goal: int = int(AchievementCatalog.COUNTER_GOALS.get(key, 0))
+	if goal <= 0 or amount <= 0:
+		return achievement_counter(key)
+	var counts: Dictionary = (data().get("ach_counts", {}) as Dictionary).duplicate()
+	var value: int = mini(int(counts.get(key, 0)) + amount, goal)
+	counts[key] = value
+	_data["ach_counts"] = counts
+	if save_now:
+		save()
+	return value
+
+
+## 결과 화면까지 마친 보드 (엘리아스 일주).
+static func toured_boards() -> Array:
+	return (data().get("toured_boards", []) as Array).duplicate()
+
+
+static func mark_toured_board(board_id: Variant, save_now: bool = true) -> bool:
+	var id: String = str(board_id)
+	if not AchievementCatalog.tour_boards().has(StringName(id)) or toured_boards().has(id):
+		return false
+	var list: Array = toured_boards()
+	list.append(id)
+	list.sort()
+	_data["toured_boards"] = list
+	if save_now:
+		save()
+	return true
+
+
+## 보드별 법전 달성 (예: "LAW_02:G"). 1.4.0부터 쌓는다.
+static func law_boards() -> Array:
+	return (data().get("law_boards", []) as Array).duplicate()
+
+
+static func mark_law_board(key: String, save_now: bool = true) -> bool:
+	if key == "" or law_boards().has(key):
+		return false
+	var list: Array = law_boards()
+	list.append(key)
+	list.sort()
+	_data["law_boards"] = list
+	if save_now:
+		save()
+	return true
+
+
+## 30비트 달성 마스크 (AchievementCatalog 순서).
+static func achievements_mask() -> int:
+	var mask: int = 0
+	for id: Variant in achievements():
+		var index: int = AchievementCatalog.index_of(id)
+		if index != -1:
+			mask |= 1 << index
+	return mask
+
+
+static func toured_mask() -> int:
+	var mask: int = 0
+	for index: int in AchievementCatalog.tour_boards().size():
+		if toured_boards().has(str(AchievementCatalog.tour_boards()[index])):
+			mask |= 1 << index
+	return mask
+
+
+## 기존 기록(법전 수집·놀이터 정복·1위 횟수)에 대응하는 도전과제를 조용히 채운다. 새로 채웠으면 true (저장은 부른 쪽이).
+static func apply_retroactive() -> bool:
+	_ensure_loaded()
+	var wanted: Array[String] = []
+	if int(_data.get("win_count", 0)) > 0 or buldak_mask() != 0 or buldak_cleared(BotTemper.LAVA):
+		wanted.append("ACH_01")
+	if buldak_cleared(3):
+		wanted.append("ACH_07")
+	if buldak_cleared(5):
+		wanted.append("ACH_08")
+	if buldak_cleared(BotTemper.LAVA):
+		wanted.append("ACH_09")
+	if law_count() > 0:
+		wanted.append("ACH_11")
+	if has_law("LAW_10"):
+		wanted.append("ACH_13")
+	if has_law("LAW_11"):
+		wanted.append("ACH_14")
+	if has_law("LAW_05"):
+		wanted.append("ACH_15")
+	if law_count() >= LawRegistry.ALL_IDS.size():
+		wanted.append("ACH_16")
+	var changed: bool = false
+	for id: String in wanted:
+		changed = unlock_achievement(id, false) or changed
+	return changed
+
+
+# --- 도전과제 기록 코드 꼬리 (짧은 코드 뒤 "-" + base32 10글자) ----------------------------------
+# 비트: 0~29 달성 마스크 · 30~34 사출(0~30) · 35~39 방어(0~20) · 40~43 풀 파워(0~10) · 44~48 보드 일주 = 49비트 -> base32 10글자(50비트).
+const ACH_ALPHABET: String = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"  # Crockford base32 (I·L·O·U 없음)
+const ACH_CHARS: int = 10
+
+
+static func achievement_bits() -> int:
+	var bits: int = achievements_mask() & 0x3FFFFFFF
+	bits |= mini(achievement_counter(AchievementCatalog.KILLS), 31) << 30
+	bits |= mini(achievement_counter(AchievementCatalog.DEFENSES), 31) << 35
+	bits |= mini(achievement_counter(AchievementCatalog.FULL_POWER), 15) << 40
+	bits |= (toured_mask() & 31) << 44
+	return bits
+
+
+static func encode_achievement_bits(bits: int) -> String:
+	var text: String = ""
+	for i: int in ACH_CHARS:
+		text = ACH_ALPHABET[(bits >> (5 * i)) & 31] + text
+	return text
+
+
+## 꼬리 글자를 비트로 (잘못되면 -1).
+static func decode_achievement_bits(text: String) -> int:
+	var raw: String = text.strip_edges().to_upper()
+	if raw.length() != ACH_CHARS:
+		return -1
+	var bits: int = 0
+	for ch: String in raw:
+		var value: int = ACH_ALPHABET.find(ch)
+		if value == -1:
+			return -1
+		bits = (bits << 5) | value
+	return bits
+
+
+## 비트를 기록 사전 조각으로 ({"achievements", "ach_counts", "toured_boards"}). 목표치를 넘는 값은 목표치로.
+static func achievement_fields(bits: int) -> Dictionary:
+	var list: Array = []
+	for index: int in AchievementCatalog.count():
+		if bits & (1 << index):
+			list.append(str(AchievementCatalog.DEFS[index]["id"]))
+	var counts: Dictionary = {}
+	var raw: Dictionary = {AchievementCatalog.KILLS: (bits >> 30) & 31, AchievementCatalog.DEFENSES: (bits >> 35) & 31, AchievementCatalog.FULL_POWER: (bits >> 40) & 15}
+	for key: String in raw:
+		if int(raw[key]) > 0:
+			counts[key] = mini(int(raw[key]), int(AchievementCatalog.COUNTER_GOALS[key]))
+	var boards: Array = []
+	for index: int in AchievementCatalog.tour_boards().size():
+		if (bits >> 44) & (1 << index):
+			boards.append(str(AchievementCatalog.tour_boards()[index]))
+	return {"achievements": list, "ach_counts": counts, "toured_boards": boards}
+
+
 # --- 짧은 기록 코드 · 이어하기 링크 ------------------------------------------------------------
 # 짧은 코드: 태그 4자 + '-' + 법전 앞 8종 비트(16진 2자) + [9번째 이후 법전 비트(상위 3비트) + 불닭 5단계 비트(하위 5비트)](16진 2자). 예: 4BGC-A51F (닉네임까지면 에르핀#4BGC-A51F).
 # LAW_09(방해령 허리케인 포스!!)부터는 법전 비트가 8개를 넘어서, 불닭 비트 바이트의 남는 상위 비트에 넣는다 (9번째 법전이 없으면 예전 코드와 똑같다).
@@ -164,7 +350,10 @@ static func short_code() -> String:
 	var laws: int = laws_mask()
 	var code: String = "%s-%02X%02X" % [str(get_value("player_tag", "")), laws & 0xFF, buldak_mask() | (((laws >> 8) & 7) << 5)]
 	var extra: int = (1 if buldak_cleared(BotTemper.LAVA) else 0) | ((laws >> 11) << 1)
-	return code + ("%02X" % extra if extra != 0 else "")
+	code += "%02X" % extra if extra != 0 else ""
+	# 1.4.0 도전과제: 업적·카운터가 하나라도 있으면 "-" + base32 10글자 (없으면 예전 코드 그대로, HANDOFF-073 Q3)
+	var bits: int = achievement_bits()
+	return code + ("-" + encode_achievement_bits(bits) if bits != 0 else "")
 
 
 ## 짧은 코드를 읽는다: "4BGC-A51F" 또는 "닉네임#4BGC-A51F" (대소문자·앞뒤 공백 무시). 잘못되면 빈 사전.
@@ -175,7 +364,7 @@ static func parse_short(text: String) -> Dictionary:
 	if hash_at >= 0:
 		nickname = raw.substr(0, hash_at).strip_edges()
 		raw = raw.substr(hash_at + 1)
-	var regex := RegEx.create_from_string("^([A-Za-z0-9]{4})-([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})?$")
+	var regex := RegEx.create_from_string("^([A-Za-z0-9]{4})-([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})?(?:-([0-9A-Za-z]{10}))?$")
 	var found: RegExMatch = regex.search(raw.strip_edges())
 	if found == null:
 		return {}
@@ -190,7 +379,15 @@ static func parse_short(text: String) -> Dictionary:
 	laws |= (extra >> 1) << 11  # 12번째 이후 법전 비트
 	if not GameSession.is_valid_tag(tag) or (laws >> LawRegistry.ALL_IDS.size()) != 0:
 		return {}
-	return {"player_tag": tag, "laws": laws, "buldak": buldak, "nickname": nickname}
+	var ach_bits: int = 0
+	if found.get_string(5) != "":
+		ach_bits = decode_achievement_bits(found.get_string(5))
+		if ach_bits < 0 or (ach_bits >> 49) != 0:
+			return {}
+	var parsed: Dictionary = {"player_tag": tag, "laws": laws, "buldak": buldak, "nickname": nickname}
+	if ach_bits != 0:
+		parsed["ach_bits"] = ach_bits  # 1.4.0 도전과제 꼬리가 있을 때만
+	return parsed
 
 
 ## 짧은 코드·닉네임으로 기록을 되살린다: 그 #태그를 쓰고(닉네임이 있으면 닉네임도) 법전·불닭 클리어는 지금 기록과 합친다(더 높은 기록 유지).
@@ -214,11 +411,13 @@ static func import_short(text: String, nickname: String = "") -> bool:
 		if int(parsed["buldak"]) & (1 << (level - 1)):
 			buldak[str(level)] = {"clears": 1, "best_round": 0}  # 최단 라운드는 코드에 없다
 	incoming["cleared_buldak"] = buldak
+	incoming.merge(achievement_fields(int(parsed.get("ach_bits", 0))), true)
 	var merged: Dictionary = merge(_data, incoming)
 	merged["player_tag"] = incoming["player_tag"]
 	if str(incoming["nickname"]) != "":
 		merged["nickname"] = incoming["nickname"]
 	_data = merged
+	apply_retroactive()  # 구형 1.3.x 코드: 법전·정복 기록에 맞는 도전과제를 조용히 채운다
 	save()
 	return true
 
@@ -316,6 +515,7 @@ static func import_code(code: String) -> bool:
 	if GameSession.validate_nickname(str(incoming.get("nickname", ""))) == "":
 		merged["nickname"] = str(incoming["nickname"])
 	_data = merged
+	apply_retroactive()  # 구형 1.3.x 코드: 법전·정복 기록에 맞는 도전과제를 조용히 채운다
 	save()
 	return true
 
@@ -352,6 +552,30 @@ static func merge(a: Dictionary, b: Dictionary) -> Dictionary:
 			current["best_round"] = best_new if best_now <= 0 else (best_now if best_new <= 0 else mini(best_now, best_new))
 			buldak[key] = current
 	result["cleared_buldak"] = buldak
+	# 도전과제: 달성·보드·보드별 법전은 합집합, 카운터는 큰 쪽 (목표치에서 멈춘다)
+	for key: String in ["achievements", "toured_boards", "law_boards"]:
+		var union: Array = []
+		for source: Dictionary in [a, b]:
+			var items: Variant = source.get(key, [])
+			if not items is Array:
+				continue
+			for item: Variant in items:
+				var text: String = str(item)
+				var valid: bool = AchievementCatalog.has(text) if key == "achievements" else (AchievementCatalog.tour_boards().has(StringName(text)) if key == "toured_boards" else text != "")
+				if valid and not union.has(text):
+					union.append(text)
+		union.sort()
+		result[key] = union
+	var counts: Dictionary = {}
+	for source: Dictionary in [a, b]:
+		var values: Variant = source.get("ach_counts", {})
+		if not values is Dictionary:
+			continue
+		for key: Variant in values:
+			var goal: int = int(AchievementCatalog.COUNTER_GOALS.get(str(key), 0))
+			if goal > 0:
+				counts[str(key)] = clampi(maxi(int(counts.get(str(key), 0)), int(values[key])), 0, goal)
+	result["ach_counts"] = counts
 	result["saved_at"] = maxi(int(a.get("saved_at", 0)), int(b.get("saved_at", 0)))
 	return result
 
@@ -366,6 +590,8 @@ static func _ensure_loaded() -> void:
 	if not _url_checked:
 		_url_checked = true
 		_url_applied = _apply_url_params()
+	if apply_retroactive() and not use_browser:
+		save()  # 최초 로드 소급 (웹은 다음 저장 때 함께 남는다: 링크를 읽기 전에 주소창을 바꾸지 않게)
 
 
 static func _load_stores() -> void:

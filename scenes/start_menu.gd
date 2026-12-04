@@ -32,6 +32,7 @@ const HUB_AVATAR_HEIGHT: float = 520.0
 ## 허브 위쪽 줄·프로필 버튼의 고정 크기 (언어를 바꿔도 자리가 그대로다).
 const HUB_LANGUAGE_WIDTH: float = 160.0
 const HUB_BUTTON_GAP: int = 22
+const HUB_ACHIEVEMENT_WIDTH: float = 210.0
 const HUB_AVATAR_BUTTON: Vector2 = Vector2(210, 50)
 const HUB_RENAME_BUTTON: Vector2 = Vector2(112, 40)
 ## 허브 아래 가운데 타이틀 로고 너비 (230px의 120%).
@@ -113,6 +114,7 @@ func _ready() -> void:
 	# 놀이터 라면 그릇의 3D 셰이더를 첫 화면과 함께 미리 컴파일한다: 놀이터를 처음 열 때 2~3초 멈추던 것을 메뉴 로딩에 묻는다.
 	_prewarm_and_reveal.call_deferred()
 	GamePack.prefetch()  # 웹: 메뉴가 뜨면 게임 묶음(보드·연출·그림)을 뒤에서 받기 시작한다
+	AchievementToast.flush_deferred.call_deferred(get_tree())  # 결과 화면을 못 보고 나온 판의 결과 업적: 허브 우하단 (HANDOFF-073 Q8)
 
 
 ## 그릇을 한 번 몰래 그려 셰이더를 컴파일하고, 그 프레임이 지나면 웹 로딩 스플래시를 걷는다 (멈춘 첫 프레임을 스플래시가 가린다).
@@ -185,6 +187,8 @@ func _build_mode_page() -> void:
 	buttons.add_theme_constant_override("separation", HUB_BUTTON_GAP)  # 오른쪽 위 버튼들은 몰아넣지 않고 간격을 띄운다
 	buttons.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	top.add_child(buttons)
+	if AchievementCatalog.is_open():
+		buttons.add_child(_build_achievement_button())  # 1.4.0 도전과제 N/30 (HANDOFF-073)
 	var language := LobbyTheme.language_toggle()  # [🌐 KR / EN]: 규칙·설정 버튼 옆
 	_style_hub_utility(language)
 	language.icon = LanguageToggle.translation_icon(24)
@@ -337,8 +341,43 @@ func _style_hub_utility(button: Button) -> void:
 		button.add_theme_color_override(state, ink)
 
 
+## 허브 위쪽 [★ 도전과제 N/30] 버튼: 누르면 도전과제 오버레이 (그 안의 [기록 백업/복구]는 도감의 백업 팝업을 연다).
+var _achievement_button: Button = null
+
+
+func _build_achievement_button() -> Button:
+	_achievement_button = Button.new()
+	_achievement_button.name = "HubAchievements"
+	_achievement_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_achievement_button.focus_mode = Control.FOCUS_NONE
+	_achievement_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_style_hub_utility(_achievement_button)
+	_achievement_button.custom_minimum_size = Vector2(HUB_ACHIEVEMENT_WIDTH, 56)
+	_achievement_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_achievement_button.pressed.connect(open_achievements)
+	Sfx.bind_button(_achievement_button, &"ui_click")
+	_refresh_achievement_button()
+	return _achievement_button
+
+
+func _refresh_achievement_button() -> void:
+	if _achievement_button != null:
+		_achievement_button.text = "★ " + L10n.tf("도전과제 %d/%d", [PlayerSave.achievement_count(), AchievementCatalog.count()])
+
+
+func open_achievements() -> AchievementOverlay:
+	return AchievementOverlay.open(self, _open_backup_from_achievements)
+
+
+func _open_backup_from_achievements() -> void:
+	var book: Control = _open_rulebook(0)
+	if book != null and book.has_method("show_save_popup"):
+		book.call("show_save_popup")
+
+
 ## 허브의 이름·아바타를 현재 값으로 맞춘다.
 func _refresh_hub() -> void:
+	_refresh_achievement_button()
 	if _hub_profile.is_empty():
 		return
 	(_hub_profile["name"] as Label).text = GameSession.display_nickname()
