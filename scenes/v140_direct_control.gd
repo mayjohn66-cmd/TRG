@@ -39,11 +39,6 @@ var _return_clock := -1.0
 var _shakes := 0
 var _prop_button: Button
 var _tab_button: Button
-const HINT_ART := {
-	&"DICE_CROC": "press_tooth", &"DICE_FUKUBIKI": "turn_crank",
-	&"DICE_SODA": "shake_can", &"DICE_KARAOKE": "sing_mic"}
-var _hint_plate: Panel
-var _hint_icon: TextureRect
 ## 꺼내기(1.4.0): 화면을 어둡게 가리지 않고 판 위(board_center)에 내려놓은 채로 다룬다.
 var on_board := false
 var board_center := Vector2(INF, INF)
@@ -100,22 +95,6 @@ func _ready() -> void:
 	_caption = _label(18)
 	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_caption.minimum_size_changed.connect(_layout.call_deferred)
-	_hint_plate = Panel.new()
-	_hint_plate.name = "ToolInstruction"
-	_hint_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint_plate.add_theme_stylebox_override("panel", UiSkin.surface(Color("fff8e5"), Color("a9bc85"), 1, 16, 2, 12))
-	_panel.add_child(_hint_plate)
-	_panel.move_child(_hint_plate, _caption.get_index())
-	_hint_icon = TextureRect.new()
-	_hint_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_hint_icon.texture = TextureCache.fetch("res://assets/ui/trickcal/tool_controls_v01/%s.png" % HINT_ART[tool_id])
-	_hint_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_hint_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_hint_plate.add_child(_hint_icon)
-	_caption.add_theme_color_override("font_color", Color("285640"))
-	_caption.add_theme_color_override("font_outline_color", Color("fff8e5"))
-	_caption.add_theme_constant_override("outline_size", 1)
 	_cancel = _button("취소", func() -> void:
 		if not committed: canceled.emit())
 	_stop = _button("멈추고 이동 확정", func() -> void: _commit(&"stop", {}))
@@ -193,35 +172,8 @@ func _layout() -> void:
 		_caption.position = Vector2(16, view.position.y + V140ToolView.SIZE.y * factor + 4)
 		_caption.size = Vector2(_panel.size.x - 32, 52)
 	for button: Button in [_stop, _turn, _cancel]: button.size = Vector2(controls_width, 52)
-	_layout_hint(x, controls_width)
 	_place_teeth()
 	_place_prop_buttons()
-
-func _layout_hint(x: float, width: float) -> void:
-	if _hint_plate == null: return
-	_hint_plate.visible = not revealing
-	_caption.add_theme_color_override("font_color", JudgmentTableStyle.TEXT if revealing else Color("285640"))
-	_caption.add_theme_color_override("font_outline_color", Color.BLACK if revealing else Color("fff8e5"))
-	_caption.add_theme_constant_override("outline_size", 4 if revealing else 1)
-	if revealing: return
-	# Keep the original panel, model and button rectangles. Only the existing
-	# instruction column gets a backing and a compact, text-free action drawing.
-	var height := maxf(60, _turn.position.y - 80)
-	_hint_plate.position = Vector2(x, 64)
-	_hint_plate.size = Vector2(width, height)
-	_hint_icon.visible = height >= 112
-	if not _hint_icon.visible:
-		_caption.position = _hint_plate.position + Vector2(12, 8)
-		_caption.size = Vector2(width - 24, height - 16)
-		return
-	var icon_side := minf(64, maxf(28, height - 88))
-	var text_height := minf(height - icon_side - 28, 60)
-	var group_height := icon_side + 12 + text_height
-	var top := maxf(8, (height - group_height) / 2)
-	_hint_icon.position = Vector2((width - icon_side) / 2, top)
-	_hint_icon.size = Vector2.ONE * icon_side
-	_caption.position = _hint_plate.position + Vector2(12, top + icon_side + 12)
-	_caption.size = Vector2(width - 24, text_height)
 
 func _style_hit_target(button: Button) -> void:
 	var hover := UiSkin.surface(Color(1, .95, .65, .16), Color("d7bc6b"), 2, 22)
@@ -322,7 +274,7 @@ func _unlock() -> void:
 		&"DICE_FUKUBIKI": _caption.text = L10n.t("손잡이를 눌러 돌리세요.")
 		&"DICE_SODA": _caption.text = L10n.tf("%d회 흔듦 · 누적 %d칸", [_shakes, ToolSodaShake.BASE_STEPS + ToolSodaShake.STEPS_PER_SHAKE * _shakes])
 		&"DICE_KARAOKE": _caption.text = L10n.t("마이크를 눌러 노래하세요.")
-	if _title != null: _layout()  # 입력으로 복귀하면 안내판·버튼과 결과 라벨 배치도 함께 복원한다.
+	if _title != null: _layout()  # 재선택 시 결과 라벨과 버튼 배치를 복원한다.
 
 
 func start_result(result: Dictionary, pace: float = 1.0) -> void:

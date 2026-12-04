@@ -1,0 +1,61 @@
+{
+  "date": "2026-12-04",
+  "scope": "Existing rulebook back/page navigation and popup close buttons only; hitboxes unchanged.",
+  "assets": [
+    {
+      "name": "back",
+      "generation": "exec-9ed11b5c-2371-4491-b7d5-0bcfb070f6e8.png",
+      "sha256": "fb2e75a51282ff40bfd2ba0387f6e2886f38a8cdfbda05937a66a37a86405fb9",
+      "method": "native image_gen, existing v06 navigation as reference",
+      "runtime_max": 256,
+      "lossy_quality": 0.85,
+      "mipmaps": true
+    },
+    {
+      "name": "page_next",
+      "generation": "exec-3a8e820e-2595-4788-b1ce-0457ffdc64d7.png",
+      "sha256": "7b9ce5edb43ff472010a96448059cf061284f67d1d72b038eb840cc439322879",
+      "method": "native image_gen, existing v06 navigation as reference",
+      "runtime_max": 256,
+      "lossy_quality": 0.85,
+      "mipmaps": true
+    },
+    {
+      "name": "close",
+      "generation": "exec-c104fc82-699c-4406-b442-899831e2b894.png",
+      "sha256": "67d6f4c3135c184dde6545e369b9ede87a338b36a62d185da24079c9d0dbdc6e",
+      "method": "native image_gen, existing v06 navigation as reference",
+      "runtime_max": 256,
+      "lossy_quality": 0.85,
+      "mipmaps": true
+    }
+  ],
+  "crop_pixels": {
+    "back": [
+      117.0,
+      131.0,
+      1002.0,
+      1002.0,
+      1254,
+      1254
+    ],
+    "close": [
+      108.25,
+      126.75,
+      1013.5,
+      1013.5,
+      1254,
+      1254
+    ],
+    "page_next": [
+      294.0,
+      146.0,
+      660.0,
+      971.0,
+      1254,
+      1254
+    ]
+  },
+  "runtime_bytes": 44732,
+  "implementation": "KEEP_ASPECT_CENTERED AtlasTexture, same mirrored page image; round alpha coverage in navigation_round_clip.gdshader removes edge flecks at display time, original PNG bytes preserved."
+}

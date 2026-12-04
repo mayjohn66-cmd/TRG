@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b8oj7dclnwkti"
-path="res://.godot/imported/turn_crank.png-74a75859fd39c83366c636331c5392da.ctex"
+uid="uid://bo0meujjbfmxr"
+path="res://.godot/imported/close.png-0210dbb8dd9946f2d624b45bd8c0a3f1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/trickcal/tool_controls_v01/turn_crank.png"
-dest_files=["res://.godot/imported/turn_crank.png-74a75859fd39c83366c636331c5392da.ctex"]
+source_file="res://assets/ui/trickcal/rulebook/v08_navigation/close.png"
+dest_files=["res://.godot/imported/close.png-0210dbb8dd9946f2d624b45bd8c0a3f1.ctex"]
 
 [params]
 

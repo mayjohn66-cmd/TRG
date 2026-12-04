@@ -467,20 +467,13 @@ func _place(node: Control, pos: Vector2, node_size: Vector2) -> void:
 static func _x_button(node_name: String, callback: Callable, side: int) -> Button:
 	var button := Button.new()
 	button.name = node_name
-	button.text = "×"
 	button.focus_mode = Control.FOCUS_NONE
 	button.custom_minimum_size = Vector2(side, side)
 	button.size = Vector2(side, side)
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.add_theme_font_size_override("font_size", roundi(side*0.62))
 	button.tooltip_text = "닫기"
 	button.accessibility_name = "닫기"
-	for state: String in ["normal", "hover", "pressed"]:
-		var fill: Color = CLOSE_FILL.lightened(0.12) if state == "hover" else (CLOSE_FILL.darkened(0.2) if state == "pressed" else CLOSE_FILL)
-		button.add_theme_stylebox_override(state, LobbyTheme.style(fill, Color.WHITE, 2, side/2, 0, 0))
-	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	for key: String in ["font_color", "font_hover_color", "font_pressed_color"]:
-		button.add_theme_color_override(key, Color.WHITE)
+	NAV_ART.button(button, &"close")
 	button.pressed.connect(callback)
 	return button
 
