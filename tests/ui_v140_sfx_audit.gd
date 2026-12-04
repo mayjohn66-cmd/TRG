@@ -32,7 +32,9 @@ func run() -> void:
 	for law: String in ["LAW_10", "LAW_11"]:
 		cues(PresentationAudio.victory_plan(law, 0.0, -1.0, false))
 	for broken: bool in [false, true]:
-		cues(PunchMachineView.sound_cues({"details": {"broken": broken}, "steps": 6}))
+		var punch := PunchMachineView.sound_cues({"details": {"overload": broken}, "steps": 6})
+		cues(punch)
+		expect(punch[1][1] == (&"hero_impact" if broken else &"good"), "punch success and overload cues covered")
 	var events: Array[StringName] = []
 	Sfx.test_event_observer = func(event: StringName, _db: float) -> void: events.append(event)
 	var stopwatch := DuelStopwatchStage.new()
