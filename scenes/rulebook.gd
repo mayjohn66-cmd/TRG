@@ -602,6 +602,15 @@ func _build_save_tools() -> void:
 	apply.name = "ApplyShortCode"
 	apply.custom_minimum_size = Vector2(110, 40)
 	row.add_child(apply)
+	if AchievementCatalog.is_open():
+		# 1.4.0 도전과제 요약/바로가기 (HANDOFF-073): 업적·누적 기록은 위 링크·코드에 자동으로 함께 담긴다
+		_achievement_link = LobbyTheme.small_button("", open_achievements, &"blue", 15)
+		_achievement_link.name = "AchievementSummary"
+		_achievement_link.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		_achievement_link.clip_text = true
+		_achievement_link.custom_minimum_size = Vector2(0, 40)
+		column.add_child(_achievement_link)
+		_refresh_achievement_link()
 	_save_notice = Label.new()
 	_save_notice.name = "SaveNotice"
 	_save_notice.add_theme_font_size_override("font_size", 14)
@@ -613,9 +622,32 @@ func _build_save_tools() -> void:
 	_place(_save_popup, Vector2(930, 80), Vector2(406, 0))
 
 
+var _achievement_link: Button = null
+
+
+func _refresh_achievement_link() -> void:
+	if _achievement_link != null:
+		_achievement_link.text = "★ " + L10n.tf("도전과제 %d/%d 보기 (코드에 자동 포함)", [PlayerSave.achievement_count(), AchievementCatalog.count()])
+
+
+## 도전과제 오버레이를 연다 (그 안의 [기록 백업/복구]는 이 팝업으로 돌아온다).
+func open_achievements() -> AchievementOverlay:
+	return AchievementOverlay.open(self, show_save_popup)
+
+
+## 백업 팝업을 연다 (도전과제 오버레이·허브에서 바로 올 때).
+func show_save_popup() -> void:
+	if _save_popup == null:
+		return
+	_refresh_achievement_link()
+	_save_popup.visible = true
+	_save_popup.reset_size()
+
+
 func _toggle_save_popup() -> void:
 	_save_popup.visible = not _save_popup.visible
 	if _save_popup.visible:
+		_refresh_achievement_link()
 		_save_popup.reset_size()
 
 
@@ -644,6 +676,7 @@ func apply_save_code(code: String) -> bool:
 		_set_notice("코드를 확인해 주세요 (예: 4BGC-A51F)")
 		return false
 	GameSession.reload_from_save()
+	_refresh_achievement_link()
 	_set_notice("기록을 불러왔어요 (#%s)" % GameSession.player_tag())
 	if _code_field != null:
 		_code_field.text = ""

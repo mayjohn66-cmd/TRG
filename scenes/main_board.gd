@@ -705,6 +705,8 @@ const MAX_BURST_PARTICLES: int = 24
 const ONESHOT_FX_GROUP: StringName = &"trg_oneshot_fx"
 ## 1위·법전 졸업을 영구 기록(PlayerSave)에 남기는가 (실제 플레이만: 검사 장면은 끈다).
 var record_meta_progress: bool = not OS.has_feature("editor")
+## 1.4.0 도전과제 추적기 (HANDOFF-073): 로컬 플레이어가 있는 판(놀이터·온라인)만. 한 화면 핫시트 판은 만들지 않는다.
+var _achievements: AchievementTracker = null
 ## 자주 생겼다 사라지는 연출 노드(플로팅 글자·파편·충격 링)를 지우지 않고 다시 쓴다.
 var _fx_pool: FxPool = FxPool.new()
 var _common_ring_region := Rect2()
@@ -894,6 +896,7 @@ func _ready() -> void:
 	manager.processing_started.connect(_begin_refresh_batch)
 	manager.processing_finished.connect(_end_refresh_batch)
 	manager.event_received.connect(_on_event)
+	manager.event_received.connect(_on_achievement_event)  # 연출 단계를 먼저 쌓은 뒤 업적 토스트를 그 뒤에 세운다 (Q8)
 	manager.action_rejected.connect(_on_action_rejected)
 	manager.turn_order_reversed.connect(_on_turn_order_reversed)
 	manager.game_over.connect(_on_game_over)
@@ -912,6 +915,8 @@ func _ready() -> void:
 ## 보드를 떠나면(로비·시작 화면) 배속을 풀어 다른 화면이 빨라지지 않게 한다.
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
+	if _achievements != null:
+		_achievements.commit()  # 판 중간에 나가도 그때까지의 달성은 남긴다 (디버그를 켠 판은 버린다)
 
 
 ## 코너 번호(0 우하단, 1 우상단, 2 좌상단, 3 좌하단)에 앉는 플레이어: 로컬 플레이어 기준 상대 좌석.
@@ -1241,6 +1246,48 @@ func _report_player_ranked(player_id: int, rank: int) -> bool:
 	return _send_match_complete_webhook(rank)
 
 
+## 도전과제 추적을 새 판에 맞춰 시작한다 (앞 판의 달성은 저장).
+func _begin_achievements() -> void:
+	if _achievements != null:
+		_achievements.commit()
+	_achievements = null
+	var seat: int = _telemetry_seat()
+	if not AchievementCatalog.is_open() or state == null or seat == -1:
+		return  # 한 화면 핫시트(Q5)는 판 전체 제외
+	var tracker := AchievementTracker.new()
+	tracker.persist = record_meta_progress
+	if net == null and ai_mode:
+		tracker.training_level = _bot.difficulty if _bot != null else GameSession.bot_difficulty()
+	if net != null:
+		tracker.takeover_check = func() -> bool: return net != null and net.is_taken_over(local_player_id)  # Q5: AI 대타 구간 제외
+	tracker.begin(state, seat, BoardSpec.board_id)
+	if _debug_enabled:
+		tracker.taint()
+	_achievements = tracker
+
+
+## 이벤트마다 업적을 본다 (게임 판정에는 관여하지 않는다). 판 안 업적은 이 사건의 연출 단계 뒤에 상단 중앙 토스트, 판 결과 업적은 결과 화면 뒤 우하단.
+func _on_achievement_event(kind: StringName, data: Dictionary) -> void:
+	if _achievements == null:
+		return
+	_achievements.on_event(kind, data)
+	if kind == &"player_ranked" and int(data.get("player_id", -1)) == _achievements.me or kind == &"game_over":
+		_achievements.commit()
+	var fresh: Array[StringName] = _achievements.take_fresh()
+	if fresh.is_empty():
+		return
+	var now: Array = []
+	var later: Array = []
+	for id: StringName in fresh:
+		(later if AchievementTracker.RESULT_IDS.has(id) else now).append(id)
+	if not later.is_empty():
+		AchievementToast.defer(later)
+		if _result_overlay != null:
+			AchievementToast.flush_deferred(get_tree())
+	if not now.is_empty():
+		enqueue_step(func() -> void: AchievementToast.show_ids(get_tree(), now, AchievementToast.Placement.TOP))
+
+
 ## 영구 기록(PlayerSave): 특수 승리 법전으로 졸업하면 그 법전을 도감 도장으로, 놀이터(컴퓨터 대전)에서 1위면 그 불닭 난이도의 왕관·최단 라운드를 남긴다.
 ## 게임 규칙에는 영향이 없는 표시용 기록이다. 검사·연출 끈 판은 남기지 않는다.
 func _record_meta_progress(player_id: int, rank: int) -> void:
@@ -1403,6 +1450,7 @@ func _new_game() -> void:
 	_start_tool_warmup()
 	_refresh_board_buttons()
 	_report_match_start()
+	_begin_achievements()
 	for surface: MeshInstance2D in [_board_surface, _flat_board_surface]:  # 보드마다 판 바닥 그림이 다르다 (BoardSkin.surface_texture)
 		if surface != null:
 			surface.texture = BoardSkin.surface_texture()
@@ -2846,6 +2894,8 @@ func toggle_debug_access() -> void:
 	_debug_toggle.visible = _debug_enabled
 	_debug_box.visible = _debug_enabled
 	if _debug_enabled:
+		if _achievements != null:
+			_achievements.taint()  # Q4: 디버그 패널을 한 번이라도 켠 판은 도전과제에서 뺀다
 		_log_panel.visible = false
 		_show_top_toast("치트/디버그 켜짐 (메뉴에서도 열 수 있어요)")
 	else:
@@ -12990,6 +13040,9 @@ func _pick_augment_with_pawn(pawn_id: int, player_id: int, index: int) -> void:
 func _show_result_overlay() -> void:
 	_result_hold = false
 	_report_match_once()
+	if _achievements != null:
+		_achievements.commit()
+	AchievementToast.flush_deferred(get_tree())  # 판 결과 업적: 결과 화면이 뜬 뒤 우하단 (Q8)
 	_close_result_overlay()
 	if _caption != null:_caption.clear()
 	var first_tip := get_node_or_null("FirstMatchTip")

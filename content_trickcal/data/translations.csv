@@ -3938,3 +3938,77 @@ Lv.6 용암: 시작 판정 도구 무작위 · 함정 비공개 · 초증강 2�
 이빨 선택 · 누적 %d칸,Choose a tooth · %d steps,歯を選択 · 累計%dマス
 손잡이를 눌러 돌리세요.,Press the handle to turn.,ハンドルを押して回しましょう。
 마이크를 눌러 노래하세요.,Press the mic to sing.,マイクを押して歌いましょう。
+첫 승리,First Victory,初勝利
+아무 모드에서나 1위로 경기 승리,Win a match in 1st place in any mode,どのモードでも1位で勝利する
+첫 사출!,First Launch!,初めての射出!
+적 말을 처음으로 출발선으로 사출시키기,Send an enemy piece back to the start for the first time,初めて敵の駒をスタートへ射出する
+같이 가자!,Let's Go Together!,一緒に行こう!
+내 말 2개 이상을 처음으로 업기,Stack 2 or more of your pieces for the first time,初めて自分の駒を2つ以上おんぶする
+철벽 방어,Iron Wall,鉄壁の守り
+방어 카드로 공격·잡기·함정 1회 막기,"Block an attack, capture or trap once with a defense card",防御カードで攻撃・捕獲・罠を1回防ぐ
+결투의 승자,Duel Victor,決闘の勝者
+일기토 데스매치에서 1회 승리,Win a one-on-one deathmatch once,一騎打ちデスマッチで1回勝利する
+엘리아스 일주,Elias Grand Tour,エリアス一周
+보드판 5종을 모두 결과 화면까지 1판 이상 플레이,Play all 5 boards through to the results screen at least once,5種類のボードすべてを結果画面まで1回以上プレイする
+오리지널 맛 좀 봐라,Taste the Original,オリジナルの味を見よ
+놀이터 Lv.3 오리지널 1위 정복,Conquer Playground Lv.3 Original in 1st place,遊び場 Lv.3 オリジナルを1位で制覇
+핵불닭 완식,Nuclear Buldak Cleared,核ブルダック完食
+놀이터 Lv.5 핵불닭 1위 정복,Conquer Playground Lv.5 Nuclear Buldak in 1st place,遊び場 Lv.5 核ブルダックを1位で制覇
+용암 정복자,Lava Conqueror,溶岩の征服者
+놀이터 Lv.6 용암 1위 정복,Conquer Playground Lv.6 Lava in 1st place,遊び場 Lv.6 溶岩を1位で制覇
+정석 레이서,By-the-Book Racer,正統派レーサー
+특수 승리 없이 내 말 4개 완주로 1위,Take 1st by finishing all 4 pieces without a special victory,特殊勝利なしで駒4つを完走して1位
+법전 개척자,Law Pioneer,法典の開拓者
+아무 특수 승리 법전이나 1회 달성,Achieve any special victory law once,いずれかの特殊勝利法典を1回達成する
+호박밭의 주인,Lord of the Pumpkin Patch,カボチャ畑の主
+유령 늪 전용 법전 「잭 오 랜턴」 달성,Achieve the Ghost Swamp law 「Jack-o'-Lantern」,幽霊沼専用の法典「ジャック・オ・ランタン」を達成する
+절대 방어막,Absolute Barrier,絶対防御幕
+공용 법전 「5중 나생문」 달성,Achieve the common law 「Fivefold Rashomon」,共通法典「五重の羅生門」を達成する
+천원돌파!,Break Through the Heavens!,天元突破!
+공용 법전 「천원돌파」 달성,Achieve the common law 「Break Through the Heavens」,共通法典「天元突破」を達成する
+연성진 완성,Transmutation Circle Complete,錬成陣完成
+공용 법전 「보드연성진」 달성,Achieve the common law 「Board Transmutation Circle」,共通法典「ボード錬成陣」を達成する
+엘리아스 법전왕,Elias Law Master,エリアス法典王
+특수 승리 법전 11종 전체 수집,Collect all 11 special victory laws,特殊勝利法典11種をすべて集める
+기계 파괴자,Machine Breaker,マシン破壊者
+펀치 머신 950점+ (기계 과부하) 달성,Score 950+ on the punch machine (overload),パンチマシンで950点以上(マシン過負荷)を出す
+인간 스톱워치,Human Stopwatch,人間ストップウォッチ
+5초의 심판에서 오차 0.05초 이내 기록,Stop within 0.05 s in the 5-Second Judgment,5秒の審判で誤差0.05秒以内を記録する
+도박사의 심장,Gambler's Heart,ギャンブラーの心臓
+악어 룰렛 4회 성공 또는 탄산캔 4회 성공,Succeed 4 times on Croc Roulette or the Soda Can,ワニルーレットか炭酸缶で4回成功する
+모두 계획대로,All According to Plan,すべて計画通り
+「계획대로」를 발동해 카드 3장 받기,Trigger 「According to Plan」 and receive 3 cards,「計画通り」を発動してカードを3枚受け取る
+상자 열었더니…,Opened the Box and…,箱を開けたら…
+내가 설치한 미믹 상자로 적 말 사출시키기,Launch an enemy piece with your own Mimic Box,自分が置いたミミック箱で敵の駒を射出する
+완벽한 균형,Perfectly Balanced,完璧な均衡
+초증강 「핑거 스냅」 발동하기,Trigger the super augment 「Finger Snap」,超増強「フィンガースナップ」を発動する
+풀 파워 마스터,Full Power Master,フルパワーマスター
+풀 파워 85%+ 보너스를 누적 10회 적중,Hit the Full Power 85%+ bonus 10 times in total,フルパワー85%以上のボーナスを累計10回当てる
+기적의 대역전,Miracle Comeback,奇跡の大逆転
+완주한 말 0개에서 특수 승리로 1위 졸업,Graduate 1st by special victory with 0 pieces finished,完走した駒0個から特殊勝利で1位卒業する
+백전노장,Battle-Hardened Veteran,百戦錬磨
+적 말을 누적 30회 사출시키기,Launch enemy pieces 30 times in total,敵の駒を累計30回射出する
+수호 교주,Guardian Leader,守護の教主
+방어 카드·보호막으로 누적 20회 방어,Defend 20 times in total with defense cards or shields,防御カード・シールドで累計20回防ぐ
+무쌍 난무,Unmatched Rampage,無双乱舞
+한 판 안에 적 말을 3회 이상 사출시키기,Launch enemy pieces 3 or more times in one match,1試合で敵の駒を3回以上射出する
+호박밭 희생양,Pumpkin Patch Victim,カボチャ畑の生贄
+유령 늪 숨겨진 스피키에게 사출당하기,Get launched by the hidden Spiky in the Ghost Swamp,幽霊沼の隠れたスピキーに射出される
+이세계 전생 체험,Isekai Reincarnation Experience,異世界転生体験
+상대의 이세계 트럭에 치여 전생 특전 카드 받기,Get hit by an opponent's Isekai Truck and receive a reincarnation bonus card,相手の異世界トラックにはねられ転生特典カードを受け取る
+오늘 운세 대흉,Today's Fortune: Disaster,今日の運勢は大凶
+한 판 안에 0칸 + 턴 종료 굴림 3회 당하기,Suffer 3 rolls of 0 spaces + turn end in one match,1試合で0マス+ターン終了の判定を3回受ける
+숨겨진 도전과제 — 특별한 순간을 발견해 보세요!,Hidden achievement — discover a special moment!,隠し実績 — 特別な瞬間を見つけてみよう!
+입문,Beginner,入門
+정복,Conquest,制覇
+명장면,Highlights,名場面
+누적·히든,Cumulative · Hidden,累計・隠し
+%s (%d),%s (%d),%s (%d)
+도전과제 달성!,Achievement Unlocked!,実績解除!
+인정 범위: 놀이터(싱글) · 온라인(친선/익명) 모두 달성 가능  |  치트(디버그) 켠 판 · 한 화면 핫시트 판 제외,Counts in Playground (solo) and online (friendly/anonymous)  |  Excludes matches with cheats (debug) on and same-screen hotseat,対象: 遊び場(シングル)・オンライン(フレンド/匿名)で達成可能  |  チート(デバッグ)使用試合・同一画面ホットシートは除外
+도전과제,Achievements,実績
+히든,Hidden,隠し
+미달성,Locked,未達成
+기록 백업 코드에 자동 저장됨,Saved automatically in your backup code,記録バックアップコードに自動保存
+도전과제 %d/%d,Achievements %d/%d,実績 %d/%d
+도전과제 %d/%d 보기 (코드에 자동 포함),View achievements %d/%d (included in code),実績 %d/%d を見る(コードに自動で含む)
