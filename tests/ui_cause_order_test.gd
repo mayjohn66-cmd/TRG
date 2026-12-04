@@ -157,7 +157,7 @@ func _scenario(board_id: StringName, tile: int, kind: String, extra: int) -> voi
 	GameSession.set_board(saved_board)
 
 
-## 총동원령 (UX-04): 확인 창이 닫힌 뒤 [총동원령! 콜아웃]이 먼저 뜨고, 그 뒤에 대기 말이 2·3번 칸으로 출격한다.
+## 총동원령 (UX-04): 확인 창이 닫힌 뒤 원인 신호(나팔 동작 연출 또는 [총동원령!] 콜아웃)가 먼저 뜨고, 그 뒤에 대기 말이 2·3번 칸으로 출격한다.
 func _mobilize_scenario() -> void:
 	if board != null:
 		board.queue_free()
@@ -196,6 +196,11 @@ func _mobilize_scenario() -> void:
 			launched = launched.slice(0, 2)
 		if not picked:
 			continue
+		if callout_at == -1:
+			# 원인 신호: 증강 동작 연출(나팔, 1.4.0 캡션 제거 뒤) 또는 콜아웃 글자
+			var motion := board.get_node_or_null("AugmentActionMotion") as V140AugmentMotion
+			if motion != null and motion.kind == &"mobilize" and motion.is_visible_in_tree() and not motion.is_queued_for_deletion():
+				callout_at = clock
 		if callout_at == -1:
 			for node: Node in board.get_tree().get_nodes_in_group(MainBoard.ONESHOT_FX_GROUP):
 				if node.is_queued_for_deletion() or not (node is CanvasItem) or not (node as CanvasItem).is_visible_in_tree():
