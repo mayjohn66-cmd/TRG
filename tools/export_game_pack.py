@@ -33,7 +33,9 @@ MOVABLE = {".png", ".webp", ".jpg", ".jpeg", ".svg", ".ogg", ".wav", ".mp3", ".g
 ## 본체에 늘 남긴다: 메뉴 장면, 웹 셸·아이콘, 그리고 소리.
 ## 헤드리스로 도는 메뉴 한 바퀴는 소리를 내지 않아(Sfx.enabled()가 거짓) 메뉴가 쓰는 소리를 잡지 못한다:
 ## 효과음 전부(약 1 MB, 버튼 클릭 등 메뉴에서도 쓴다)·로비 음악·아바타 고르기 대사는 늘 본체에 둔다.
-ALWAYS_CORE_PREFIXES = ("web/", "scenes/start_menu.tscn", "scenes/lobby.tscn", "assets/sfx/", "assets/bgm/lobby_daylife.ogg")
+# Achievements can open before GamePack finishes, including deferred hub toasts.
+# Only the 494KB compiled art stays in core; native authoring originals are excluded.
+ALWAYS_CORE_PREFIXES = ("web/", "scenes/start_menu.tscn", "scenes/lobby.tscn", "assets/sfx/", "assets/bgm/lobby_daylife.ogg", "assets/ui/trickcal/achievement_runtime/")
 ALWAYS_CORE_SUFFIXES = ("/select_voice.ogg",)
 SKIP_DIRS = {".godot", ".git", "build", "tests", "docs", "tools", "__pycache__", "node_modules"}
 
