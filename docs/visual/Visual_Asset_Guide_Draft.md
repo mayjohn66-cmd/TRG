@@ -508,3 +508,7 @@
 [교칙 제정 확인 팝업 v0.1](UI_Example_Law_Confirm_v0.1.png) (`1000×720` 미리보기 · [치수 기록](UI_Example_Law_Confirm_v0.1.json) · 서체 참고: [눈누 ONE 모바일 POP](https://noonnu.cc/font_page/676), [원스토어 공식 안내](https://dev.onestore.net/dev/devprogram)).
 
 ![교칙 제정 확인 팝업](UI_Example_Law_Confirm_v0.1.png)
+
+### 1.4 미완료 연출 4곳 마감 (HANDOFF-079, 2026-12-05)
+
+`next 647bdd22`: 유령 늪의 실제 캐릭터 팝업·효과별 동작, 공용 손패 재분배, 그림 기반 스톱워치, 독자 업적 차임. 새 그림3종 최대512px/손실0.85/밉맵 합계169,524B. 스피키는 기존 승인 시트 참고 AI 원화, 셰이디는 본체 fullbody 재사용, 림은 공개된 게임 원화이며 source URL/hash를 기록했다. 별도 다운로드 애니메이션 시트 의존 없음. 스톱워치 숫자는 그림에 굽지 않고 게임 서체로 그리며 동일 좌표계로 비율 유지. 새 업적31종 배지 기획(HANDOFF-078)은 별도 대기다.
