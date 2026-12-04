@@ -1,0 +1,32 @@
+{
+  "method": "native image_gen, previous roll sheet as layout/palette reference",
+  "sha256": "4a06fa0a3cea2916bfe87fe43ce4a0848ee45a2ec51c8ee75a81e63a6812ae04",
+  "generation": "exec-03d3c3fe-1271-4305-b911-868b464507dd.png",
+  "runtime_max": 512,
+  "states": [
+    "normal",
+    "pressed"
+  ],
+  "runtime_bytes": 31424,
+  "date": "2026-12-04",
+  "crop_reference": {
+    "sheet": [
+      1774,
+      887
+    ],
+    "cells": [
+      [
+        52,
+        52,
+        783,
+        783
+      ],
+      [
+        939,
+        52,
+        783,
+        783
+      ]
+    ]
+  }
+}

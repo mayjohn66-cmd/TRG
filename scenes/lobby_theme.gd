@@ -443,31 +443,9 @@ static func style_switch(switch: CheckButton, ink: Color) -> void:
 		switch.add_theme_icon_override(key, _switch_icon(false))
 
 
-static var _switch_icons: Dictionary = {}
-
-
-## 켜짐(초록 바탕, 손잡이 오른쪽) / 꺼짐(회색 바탕, 손잡이 왼쪽) 스위치 그림. 한 번 만들어 같이 쓴다.
+const SETTINGS_ART = preload("res://scenes/settings_control_art.gd")
 static func _switch_icon(on: bool) -> Texture2D:
-	if _switch_icons.has(on):
-		return _switch_icons[on]
-	var width: int = 52
-	var height: int = 28
-	var image := Image.create(width, height, false, Image.FORMAT_RGBA8)
-	var track: Color = Color("2fb36b") if on else Color("adb5bd")
-	var radius: float = height / 2.0
-	var knob := Vector2(width - radius if on else radius, radius)
-	for y: int in height:
-		for x: int in width:
-			var point := Vector2(x + 0.5, y + 0.5)
-			var nearest := Vector2(clampf(point.x, radius, width - radius), radius)
-			var track_alpha: float = clampf(radius - point.distance_to(nearest) + 0.5, 0.0, 1.0)
-			var knob_alpha: float = clampf(radius - 3.0 - point.distance_to(knob) + 0.5, 0.0, 1.0)
-			var color: Color = track.lerp(Color.WHITE, knob_alpha)
-			color.a = track_alpha
-			image.set_pixel(x, y, color)
-	var texture := ImageTexture.create_from_image(image)
-	_switch_icons[on] = texture
-	return texture
+	return SETTINGS_ART.switch_icon(on)
 
 
 ## 소리 설정(전체·효과음·배경음악: 이름 옆 음소거 버튼 + 같은 크기의 볼륨 바). 전체 음소거는 게임 화면 위쪽 [소리] 버튼과 같은 값이다.
@@ -504,7 +482,7 @@ static func _add_volume_row(box: Container, ink: Color, title: String, slider_na
 	mute.custom_minimum_size = Vector2(74.0, 28.0)
 	mute.add_theme_font_size_override("font_size", 13)
 	mute.button_pressed = muted
-	mute.modulate = Color(1.0, 0.7, 0.7) if muted else Color.WHITE
+	SETTINGS_ART.mute(mute)
 	row.add_child(mute)
 	var slider := HSlider.new()
 	slider.name = slider_name
@@ -512,6 +490,7 @@ static func _add_volume_row(box: Container, ink: Color, title: String, slider_na
 	slider.max_value = 1.0
 	slider.step = 0.05
 	slider.value = volume
+	SETTINGS_ART.slider(slider)
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	slider.custom_minimum_size = Vector2(0.0, 28.0)
@@ -524,7 +503,6 @@ static func _add_volume_row(box: Container, ink: Color, title: String, slider_na
 	row.add_child(slider)
 	mute.toggled.connect(func(on: bool) -> void:
 		set_muted.call(on)
-		mute.modulate = Color(1.0, 0.7, 0.7) if on else Color.WHITE
 		slider.modulate = Color(1, 1, 1, 0.45) if on else Color.WHITE
 		GameSession.save_settings()
 		Sfx.apply_settings())

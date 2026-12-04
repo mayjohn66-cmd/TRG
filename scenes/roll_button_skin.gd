@@ -1,7 +1,7 @@
 ## Native painted raised/recessed button sheet. Labels and actions remain live.
 extends Node
-## HUD-02 (HANDOFF-059): 모든 보드에서 골드·크림 입체 버튼 (#FFDC60 → #F0AE26). tools/art/build_roll_button_gold.py로 만든다.
-const SHEET:Texture2D=preload("res://assets/ui/trickcal/roll_button_gold/roll_button_states.png")
+## HUD-02: 골드·크림 색은 유지한다. 현행 v02 원화는 native imagegen으로 정리했으며 manifest에 출처를 기록했다.
+const SHEET:Texture2D=preload("res://assets/ui/trickcal/roll_button_gold_v02/roll_button_states.png")
 const CITY_SHEET:Texture2D=SHEET
 const OUTLINE:=Color("5c3a00")
 static var _faces:Dictionary={}
@@ -14,7 +14,7 @@ static func _face(pressed:bool, city:bool=false) -> AtlasTexture:
 		var faces:Array[AtlasTexture]=[]
 		for i:int in 2:
 			var atlas:=AtlasTexture.new();atlas.atlas=sheet
-			atlas.region=Rect2(Vector2(52+i*887,60)*ratio,Vector2(784,784)*ratio)
+			atlas.region=Rect2(Vector2(52+i*887,52)*ratio,Vector2(783,783)*ratio)
 			atlas.filter_clip=true;faces.append(atlas)
 		_faces[city]=faces
 	return _faces[city][1 if pressed else 0]

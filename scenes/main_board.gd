@@ -5942,46 +5942,50 @@ func _paint_revenge_glow(host: Control, on: bool, steps: int = 0, compact: bool 
 	var glow: Panel = host.get_node_or_null("RevengeGlow") as Panel
 	var tag: Label = host.get_node_or_null("RevengeBadge") as Label
 	if not on:
-		if glow != null:
-			glow.visible = false
-		if tag != null:
-			tag.visible = false
+		if glow != null: glow.hide()
+		if tag != null: tag.hide()
+		if host.has_meta("revenge_previous_tip"):
+			host.tooltip_text = str(host.get_meta("revenge_previous_tip"))
+			host.remove_meta("revenge_previous_tip")
 		return
 	if steps > 0:
+		var explanation := L10n.tf("리벤지 +%d칸 대기중", [steps])
+		if not host.has_meta("revenge_previous_tip"):
+			host.set_meta("revenge_previous_tip",host.tooltip_text)
+		var previous := str(host.get_meta("revenge_previous_tip"))
+		host.tooltip_text = previous + ("\n" if previous != "" else "") + explanation
 		if tag == null:
 			tag = Label.new()
 			tag.name = "RevengeBadge"
 			tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			tag.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			tag.add_theme_color_override("font_color", Color("1a0a00"))
-			tag.add_theme_font_size_override("font_size", 10 if compact else 11)
-			tag.add_theme_stylebox_override("normal", _style(Color("ffa94d"), Color("ff6b00"), 1, 6, 0, 1))
-			# z_index를 쓰지 않는다: 자식 그림 순서로만 불꽃 위에 둔다 (아래 move_child). z_index가 있으면 증강 선택 창 같은
-			# 보드 위 창(z 0, 나중에 붙어 위에 그린다)을 뚫고 [리벤지 +N칸 대기중]이 비쳤다 (2026-11 제보)
+			tag.autowrap_mode = TextServer.AUTOWRAP_OFF
 			host.add_child(tag)
-			if not compact:  # 불꽃 이모지는 글꼴이 아니라 그림으로 (EmojiText)
-				var flame := TextureRect.new()
-				flame.name = "FlameIcon"
-				flame.texture = EmojiText.texture("fire")
-				flame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				flame.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				flame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				flame.position = Vector2(29.0, 2.0)  # 글 위쪽 가운데 (폭 70 기준)
-				flame.size = Vector2(12.0, 12.0)
-				tag.add_child(flame)
-				var tag_box: StyleBoxFlat = tag.get_theme_stylebox("normal") as StyleBoxFlat
-				tag_box.content_margin_left = 1.0
-				tag_box.content_margin_top = 15.0  # 불꽃 그림 아래에서 글이 시작한다
-		var host_size: Vector2 = host.size if host.size.x > 0.0 else host.custom_minimum_size
-		var tag_height: float = 14.0 if compact else 42.0  # 좁은 칸에서 글이 세 줄로 접혀도 잘리지 않게
-		# 폭을 먼저 정한 뒤 글을 넣는다: 폭 0일 때 글자마다 줄이 바뀐 높이(150px 넘게)로 굳어 배지가 칸 밖으로 삐져나가 글이 잘리던 것을 막는다
-		tag.size = Vector2(maxf(host_size.x - 6.0, 24.0), tag_height)
-		tag.text = ("+%d" % steps) if compact else (L10n.t("리벤지 +%d칸 대기중") % steps)
-		tag.size = Vector2(maxf(host_size.x - 6.0, 24.0), tag_height)
-		tag.position = Vector2(3.0, maxf(host_size.y - tag_height - 3.0, 0.0))
-		tag.visible = true
+			var flame := TextureRect.new()
+			flame.name = "FlameIcon"
+			flame.texture = EmojiText.texture("fire")
+			flame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			flame.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			flame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tag.add_child(flame)
+		var face := _style(Color("ffd580"),Color("c98124"),1,7,0,1)
+		face.content_margin_left = 0 if compact else 25
+		face.content_margin_right = 0 if compact else 4
+		tag.add_theme_stylebox_override("normal",face)
+		tag.add_theme_color_override("font_color",Color("34260f"))
+		tag.add_theme_font_size_override("font_size",10 if compact else 16)
+		tag.text = "+%d" % steps
+		tag.accessibility_name = explanation
+		var host_size := host.size.max(host.custom_minimum_size)
+		var height := 16.0 if compact else 26.0
+		tag.size = Vector2(maxf(host_size.x-6,24),height)
+		tag.position = Vector2(3,maxf(host_size.y-height-3,0))
+		var flame := tag.get_node("FlameIcon") as TextureRect
+		flame.visible = not compact
+		flame.position = Vector2(7,6)
+		flame.size = Vector2(14,14)
+		tag.show()
 	if glow == null:
 		glow = Panel.new()
 		glow.name = "RevengeGlow"

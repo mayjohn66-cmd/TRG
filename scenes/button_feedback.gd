@@ -123,7 +123,9 @@ func added(node: Node) -> void:
 	node.set_meta("global_button_feedback",true)
 	attach.call_deferred(node)
 
-func attach(button: Button) -> void:
+## A menu can free a control before this deferred call arrives. Accept the
+## stale Variant so validity is checked before Godot tries a typed conversion.
+func attach(button: Variant) -> void:
 	if not is_instance_valid(button) or not button.is_inside_tree(): return
 	var driver:=Driver.new()
 	driver.name="ButtonFeedback"
