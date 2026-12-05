@@ -2898,3 +2898,9 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
   - 새 도구·증강 그림 9장(`DICE_CROC/FUKUBIKI/SODA/KARAOKE`, `LAW_10`, `AUG_INST_RELOAD/MOBILIZE`, `SUPER_20/21`)이 256px로 줄어 들어와 도감 상세(360px)에서 흐리던 것을 1.3 그림들처럼 512px로 (`.import` + 아트 목록 `tools/art/v140_cards_icons_v01.json`의 `import_limit`).
   - 놀이터 캐러셀의 빈 [용암 잠금 안내] 줄 높이가 글꼴마다 달라(17/23px) 일본어에서만 놀이터 칸이 6px 커지던 것: 24px 고정.
 - 1.3 화면을 전제로 하던 시험을 1.4 화면에 맞춤: `ui_menu_test`(불꽃 5칸 → 캐러셀 n/N · 일기토 카드 이름), `ui_meta_progress_test`(왕관·자물쇠 → 배지 ★/○ · 정복 n/6), `ui_rulebook_scroll_test`(일기토가 7장으로 나뉘어 카드 장에 저절로 넘치는 항목이 없어져, 가장 긴 항목에 시험용 줄을 덧붙여 스크롤·끌기 검사), `ui_smoke`(악어 룰렛 [이빨 누르기]가 연 판 위 악어에서 이빨을 직접 누른다 — 전에는 이 창을 몰라 4라운드에서 멈췄다).
+
+### 7.153-ad 1.4.0 배포 실패 수정 (dev 배포 작업 단위 테스트 2건)
+- 원인: 로컬 CI 목록에 `tests/run_tests.gd`(단위 테스트 963개)가 빠져 있어 버전 상향으로 드러난 2건을 놓쳤다.
+- `patch_notes.json` 맨 위 id `1.4.0` → `1.4` (`test_update_notes`: x.y.0 버전은 x.y로 적는다).
+- SUM_05 한국어 설명 "친 적 말을 출발선으로 사출하고" (`test_data_tables` 용어 규칙).
+- 로컬 CI에 단위 테스트를 깨끗한 HOME(저장 데이터 섞임 방지)으로 추가.
