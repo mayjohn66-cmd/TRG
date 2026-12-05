@@ -490,7 +490,7 @@ static func _add_volume_row(box: Container, ink: Color, title: String, slider_na
 	slider.max_value = 1.0
 	slider.step = 0.05
 	slider.value = volume
-	SETTINGS_ART.slider(slider)
+	SETTINGS_ART.slider(slider,muted)
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	slider.custom_minimum_size = Vector2(0.0, 28.0)
@@ -503,10 +503,9 @@ static func _add_volume_row(box: Container, ink: Color, title: String, slider_na
 	row.add_child(slider)
 	mute.toggled.connect(func(on: bool) -> void:
 		set_muted.call(on)
-		slider.modulate = Color(1, 1, 1, 0.45) if on else Color.WHITE
+		SETTINGS_ART.slider(slider,on)
 		GameSession.save_settings()
 		Sfx.apply_settings())
-	slider.modulate = Color(1, 1, 1, 0.45) if muted else Color.WHITE
 
 
 ## 위쪽 띠의 뒤로가기 화살표 (폰트에 없는 글자 대신 직접 그린다).

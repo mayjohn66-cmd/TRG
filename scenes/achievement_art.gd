@@ -50,7 +50,7 @@ static func icon(id: StringName, unlocked: bool, edge: float) -> Control:
 		var desaturated := ShaderMaterial.new()
 		desaturated.shader = LOCKED
 		desaturated.set_shader_parameter("saturation", 0.0)
-		desaturated.set_shader_parameter("brightness", 0.82)
-		desaturated.set_shader_parameter("opacity", 0.78)
+		desaturated.set_shader_parameter("brightness", 0.93)
+		desaturated.set_shader_parameter("opacity", 1.0)
 		badge.material = desaturated
 	return badge

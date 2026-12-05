@@ -20,6 +20,9 @@ func run() -> void:
 		var slider := box.find_child(row[0]+"Volume",true,false) as HSlider
 		var bounds := mute.get_rect()
 		mute.button_pressed = true
+		expect(slider.modulate == Color.WHITE, "%s muted slider stays opaque" % row[0])
+		expect((slider.get_theme_stylebox("grabber_area") as StyleBoxFlat).bg_color.a == 1.0, "%s muted fill stays opaque" % row[0])
+		expect(slider.get_theme_icon("grabber").get_image().get_pixel(10,10).a == 1.0, "%s muted knob stays opaque" % row[0])
 		expect(bool(setting(row[2])), "%s still mutes the correct channel" % row[0])
 		slider.value = 0.35
 		expect(is_equal_approx(float(setting(row[1])),0.35), "%s volume remains live while muted" % row[0])

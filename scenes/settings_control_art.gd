@@ -23,10 +23,10 @@ static func switch_icon(on: bool) -> Texture2D:
 		_icons[key] = ImageTexture.create_from_image(image)
 	return _icons[key]
 
-static func knob(highlight: bool) -> Texture2D:
-	var fill := "#ffdf80" if highlight else "#fff8df"
-	var body := '<circle cx="10" cy="10" r="8" fill="%s" stroke="#567344" stroke-width="2"/>' % fill
-	var key := "knob_%s" % highlight
+static func knob(highlight: bool, muted:bool=false) -> Texture2D:
+	var fill := ("#ebe9dc" if muted else "#ffdf80") if highlight else ("#f5f2e6" if muted else "#fff8df")
+	var body := '<circle cx="10" cy="10" r="8" fill="%s" stroke="%s" stroke-width="2"/>' % [fill,"#7b8572" if muted else "#567344"]
+	var key := "knob_%s_%s" % [highlight,muted]
 	if not _icons.has(key):
 		var texture := _svg(key + "_hq",body,Vector2i(20,20))
 		var image := texture.get_image()
@@ -35,17 +35,19 @@ static func knob(highlight: bool) -> Texture2D:
 		_icons[key] = ImageTexture.create_from_image(image)
 	return _icons[key]
 
-static func slider(item: HSlider) -> void:
+static func slider(item: HSlider, muted:bool=false) -> void:
+	item.modulate=Color.WHITE
+	item.set_meta("audio_muted",muted)
 	for state: String in ["slider", "grabber_area", "grabber_area_highlight"]:
-		var fill := Color("e3e7d6") if state == "slider" else Color("70b77e")
-		if state == "grabber_area_highlight": fill = Color("84c78d")
+		var fill := Color("e3e7d6") if state == "slider" else (Color("b9c4b1") if muted else Color("70b77e"))
+		if state == "grabber_area_highlight": fill = Color("cbd3c2") if muted else Color("84c78d")
 		var box := UiSkin.surface(fill,Color("789565"),1,4)
 		box.content_margin_top = 4
 		box.content_margin_bottom = 4
 		item.add_theme_stylebox_override(state,box)
-	item.add_theme_icon_override("grabber",knob(false))
-	item.add_theme_icon_override("grabber_highlight",knob(true))
-	item.add_theme_icon_override("grabber_disabled",knob(false))
+	item.add_theme_icon_override("grabber",knob(false,muted))
+	item.add_theme_icon_override("grabber_highlight",knob(true,muted))
+	item.add_theme_icon_override("grabber_disabled",knob(false,true))
 	item.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 static func mute(item: Button) -> void:
