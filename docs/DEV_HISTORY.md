@@ -2888,3 +2888,13 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - V1_4_UPDATE_PLAN 1~11절을 next 코드와 대조: 빠진 기능 없음. 어긋남 3건 정리 — 9.7절 효과음 이름(`thunder_wave`→`emp_pulse`, `reload_click`→`card_throw`+`card_pick`, `mobilize_horn`→`mobilize_call`)은 기획서 쪽을 실제에 맞춤, AI_HANDOFF HANDOFF-026 상태를 M6 완료로 갱신(docs 브랜치), 출시 때 `config/version`을 1.4.0으로 올리는 일이 남음.
 - 10.8 M3(미믹 상자는 화면에서만 위장, 판정상 평범한 함정) 직접 검사 추가: `tests/test_pawn_renewal.gd::test_minesweeper_defuses_a_mimic_chest_as_a_trap` — 공병이 미믹 칸에 멈추면 사출 없이 해체(`trap_defused`에 TRP_12) + 카드 1장, `has_trap()` 참.
 - 시험 현행화: `1aa4e332`(1.4 동작 효과음 다듬기)에서 악어 실패음이 `croc_bite`, 탄산 실패음이 `soda_burst`, 흔들기 소리가 `soda_shake`로 바뀌었는데 `ui_v140_tools_test`·`ui_v140_soda_karaoke_test`가 옛 이름(`bad`·`yut_clack`)을 찾아 실패하던 것을 새 이름에 맞춤 (판정은 그대로).
+
+### 7.153-ac 1.4.0 출시 준비 (사용자 요청 "이제 1.4 업데이트 올릴 준비하면 될 거 같아", next)
+- 버전: `project.godot` `config/version` 1.3.1 → **1.4.0**. 이제 미리보기(preview) 없이도 1.4 콘텐츠가 열린다. CHANGELOG `[1.4.0]` 제목에서 "작업 중"을 떼고 내용 요약으로, 도전과제 달성음 줄을 실제(전용 효과음)에 맞춤.
+- 게임 안 [업데이트 소식]: `patch_notes.json` 맨 앞에 `1.4.0` 항목(신규 9 · 개선 5 · 버그 수정 1, 한·영·일).
+- 버전을 올리자 처음 검사된 1.4 화면 문제를 고침:
+  - 번역 54줄 추가: 새 판정 도구 4종(악어·후쿠비키·탄산캔·노래방)의 도감 확률표·설명, 간식·미니 장난감 기물 이름 8개 (`ui_english_test` 영어 화면 한글 66곳 → 0).
+  - `SUM_05` 이세계 트럭 카드 설명이 확대 카드에서 4줄로 넘치던 것을 한·영·일 모두 줄임 (`ui_fx_test`·`ui_text_fit_test`).
+  - 새 도구·증강 그림 9장(`DICE_CROC/FUKUBIKI/SODA/KARAOKE`, `LAW_10`, `AUG_INST_RELOAD/MOBILIZE`, `SUPER_20/21`)이 256px로 줄어 들어와 도감 상세(360px)에서 흐리던 것을 1.3 그림들처럼 512px로 (`.import` + 아트 목록 `tools/art/v140_cards_icons_v01.json`의 `import_limit`).
+  - 놀이터 캐러셀의 빈 [용암 잠금 안내] 줄 높이가 글꼴마다 달라(17/23px) 일본어에서만 놀이터 칸이 6px 커지던 것: 24px 고정.
+- 1.3 화면을 전제로 하던 시험을 1.4 화면에 맞춤: `ui_menu_test`(불꽃 5칸 → 캐러셀 n/N · 일기토 카드 이름), `ui_meta_progress_test`(왕관·자물쇠 → 배지 ★/○ · 정복 n/6), `ui_rulebook_scroll_test`(일기토가 7장으로 나뉘어 카드 장에 저절로 넘치는 항목이 없어져, 가장 긴 항목에 시험용 줄을 덧붙여 스크롤·끌기 검사), `ui_smoke`(악어 룰렛 [이빨 누르기]가 연 판 위 악어에서 이빨을 직접 누른다 — 전에는 이 창을 몰라 4라운드에서 멈췄다).

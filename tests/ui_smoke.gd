@@ -257,6 +257,12 @@ func _step_once() -> void:
 				_board._refresh_all()
 			if manager.current_state == TurnManager.State.PHASE_TURN_BEGIN and (_try_tile_card(manager) or _try_turn_begin_buttons(manager)):
 				return
+			if _board._choice_overlay is V140DirectControl and not (_board._choice_overlay as V140DirectControl).teeth.is_empty():
+				# 1.4.0 악어 룰렛: [이빨 누르기]가 연 판 위 악어에서 아직 안 누른 이빨 하나를 직접 누른다
+				var open_teeth: Array = (_board._choice_overlay as V140DirectControl).teeth.filter(func(tooth: Variant) -> bool: return tooth is Button and not (tooth as Button).disabled)
+				if not open_teeth.is_empty():
+					(open_teeth[_rng.randi_range(0, open_teeth.size() - 1)] as Button).pressed.emit()
+					return
 			if _board._stop_button.visible and not _board._stop_button.disabled and _rng.randi_range(0, 1) == 0:
 				_board._stop_button.pressed.emit()
 			else:

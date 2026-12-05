@@ -164,6 +164,8 @@ func _build_carousel() -> void:
 	_lock_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lock_hint.add_theme_font_size_override("font_size", 15)
 	_lock_hint.add_theme_color_override("font_color", Color("c92a2a"))
+	_lock_hint.custom_minimum_size = Vector2(0, 24)  # 글꼴(언어)마다 빈 줄 높이가 달라 놀이터 칸이 흔들리지 않게 고정
+	_lock_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(_lock_hint)
 	var face_row := HBoxContainer.new()
 	face_row.name = "FireGaugeRow"

@@ -178,8 +178,9 @@ func _run() -> void:
 	var saved_level: int = GameSession.bot_difficulty()
 	menu.open_training()
 	var row: Node = menu.find_child("DifficultyRow", true, false)
-	_expect(row != null and row.get_child_count() == 5, "놀이터에 불꽃 게이지 칸 5개")
 	var picker: FireLevelPicker = menu.find_child("FireLevelPicker", true, false)
+	var steps_shown: int = BotTemper.training_levels().size() if picker._carousel else 5  # 1.4.0: [<] [>] 캐러셀 + 미니 배지 (Lv.6 용암 포함)
+	_expect(row != null and row.get_child_count() == steps_shown, "놀이터 난이도 칸 %d개" % steps_shown)
 	(menu.find_child("Difficulty_5", true, false) as Button).pressed.emit()
 	_expect(GameSession.bot_difficulty() == 5 and (menu.find_child("Difficulty_5", true, false) as Button).button_pressed and not (menu.find_child("Difficulty_2", true, false) as Button).button_pressed, "Lv.5를 누르면 Lv.5만 눌린다")
 	_expect((menu.find_child("DifficultyNote", true, false) as Label).text.contains("억까"), "핵불닭 설명")
@@ -195,10 +196,13 @@ func _run() -> void:
 	_expect(bowl.pour < 0.05, "크림는 소스를 붓고 줄기를 거둔다 (%.2f)" % bowl.pour)
 	var lit: int = 0
 	(menu.find_child("Difficulty_3", true, false) as Button).pressed.emit()
-	for step: int in 5:
-		if (row.get_child(step).find_child("Flame", true, false) as FireLevelPicker.FlameIcon).lit:
-			lit += 1
-	_expect(lit == 3, "Lv.3이면 게이지 3칸이 찬다 (%d)" % lit)
+	if picker._carousel:
+		_expect((menu.find_child("FirePlateText", true, false) as Label).text.contains("(3 / %d)" % steps_shown), "1.4.0 캐러셀: Lv.3이면 가운데 판에 3/N")
+	else:
+		for step: int in 5:
+			if (row.get_child(step).find_child("Flame", true, false) as FireLevelPicker.FlameIcon).lit:
+				lit += 1
+		_expect(lit == 3, "Lv.3이면 게이지 3칸이 찬다 (%d)" % lit)
 	_expect((picker._face as FireLevelPicker.FireFace).level == 3, "사도 얼굴 표정이 단계를 따른다")
 	# 소스가 끝날 때도 앞끝을 위로 되감지 않고 뒷끝이 아래로 떨어져야 한다.
 	var stream_probe := FireLevelPicker.RamenBowl.new()
@@ -257,7 +261,7 @@ func _run() -> void:
 		all_text += (node as Label).text
 	for node: Node in book.find_children("*", "RichTextLabel", true, false):
 		all_text += (node as RichTextLabel).text
-	_expect(all_text.contains("일기토 데스매치") and all_text.contains("운명의 수레바퀴"), "카드 쪽에 실제 카드 이름이 코드에서 읽혀 온다")
+	_expect((all_text.contains("일기토 데스매치") or all_text.contains("일기토 :")) and all_text.contains("운명의 수레바퀴"), "카드 쪽에 실제 카드 이름이 코드에서 읽혀 온다")
 	book.show_spread(Rulebook.LAW_SPREAD)
 	_expect(book.find_children("*", "Label", true, false).any(func(node: Node) -> bool: return (node as Label).text.contains("기물 슬레이어")), "법전 쪽에 실제 특수 승리 교칙 8종이 나온다")
 	_expect(not book.find_children("*", "Label", true, false).any(func(node: Node) -> bool: return (node as Label).text == "?"), "제목 옆 ? 표시는 없다")
@@ -307,7 +311,7 @@ func _run() -> void:
 	_expect((board._profiles[2]["name"] as Label).text == "컴퓨터 2" and (board._profiles[3]["name"] as Label).text == "컴퓨터 3", "봇 이름은 컴퓨터 n")
 	_expect(str(board._player_ids) == "[1, 2, 3, 4]" and (board._profiles[4]["panel"] as Control).visible, "훈련 AI 3명: 참가 4명")
 	_expect(board._bot.is_bot(2) and board._bot.is_bot(3) and board._bot.is_bot(4), "봇은 P2·P3·P4")
-	_expect((board._profiles[1]["avatar"] as AvatarSlot).character_id == &"avatar_03", "내 프로필 아바타는 설정에서 고른 것")
+	_expect((board._profiles[1]["avatar"] as AvatarSlot).character_id == &"avatar_03", "내 프로필 아바타는 설정에서 고른 것 (%s · 세션 %s)" % [(board._profiles[1]["avatar"] as AvatarSlot).character_id, GameSession.avatar_id])
 	_expect((board._profiles[2]["avatar"] as AvatarSlot).character_id != &"avatar_03" and (board._profiles[2]["avatar"] as AvatarSlot).character_id != (board._profiles[3]["avatar"] as AvatarSlot).character_id, "컴퓨터 아바타는 내 것·서로와 다르다")
 	board._mode_toggle.pressed.emit()
 	_expect((board._profiles[1]["name"] as Label).text == "플레이어 1", "4P 수동 조작에서는 플레이어 n")

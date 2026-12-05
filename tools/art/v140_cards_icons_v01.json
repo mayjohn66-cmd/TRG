@@ -105,55 +105,55 @@
       "path": "content_trickcal/illustrations/augments/SUPER_20.png",
       "source": "output\\augment-icons-v01\\source\\SUPER_20.png",
       "sha256": "333ebb2d2c393742246c42e90c5c044d2e081e90b1fdb4b6a453a1ccc5489498",
-      "import_limit": 256
+      "import_limit": 512
     },
     {
       "path": "content_trickcal/illustrations/augments/SUPER_21.png",
       "source": "output\\augment-icons-v01\\source\\SUPER_21.png",
       "sha256": "a989dc8d81fdb62e131aa2205872b68d8f6841cb416c677ab5eaf4b73f199718",
-      "import_limit": 256
+      "import_limit": 512
     },
     {
       "path": "content_trickcal/illustrations/augments/AUG_INST_RELOAD.png",
       "source": "output\\augment-icons-v01\\source\\AUG_INST_RELOAD.png",
       "sha256": "337b2e8fb820a09fc297fe277ced9916c8459c71e0a1aaf0498341689f9c7569",
-      "import_limit": 256
+      "import_limit": 512
     },
     {
       "path": "content_trickcal/illustrations/augments/AUG_INST_MOBILIZE.png",
       "source": "output\\augment-icons-v01\\source\\AUG_INST_MOBILIZE.png",
       "sha256": "f3e57a8f48b0e6c98b20b7f20f109e57e9756918836bd45311e05f8b1719cbaf",
-      "import_limit": 256
+      "import_limit": 512
     },
     {
       "path": "content_trickcal/illustrations/dice/DICE_CROC.png",
       "source": "output\\tool-law-icons-v01\\source\\DICE_CROC.png",
       "sha256": "d45fb859a59f657ade238cca97eb176636e7e8ee73b271d1e4755e99be66de57",
-      "import_limit": 256
+      "import_limit": 512
     },
     {
       "path": "content_trickcal/illustrations/dice/DICE_FUKUBIKI.png",
       "source": "output\\tool-law-icons-v01\\source\\DICE_FUKUBIKI.png",
       "sha256": "8014bff03e6e9a9c83f50e8bbc5f544e16a2ae51428bc7654f4b30756ea09c27",
-      "import_limit": 256
+      "import_limit": 512
     },
     {
       "path": "content_trickcal/illustrations/dice/DICE_SODA.png",
       "source": "output\\tool-law-icons-v01\\source\\DICE_SODA.png",
       "sha256": "7f0f9b78995604277ca00cc77263e76b4fc57491fe1da2a642bdbc36cb1d3fb2",
-      "import_limit": 256
+      "import_limit": 512
     },
     {
       "path": "content_trickcal/illustrations/dice/DICE_KARAOKE.png",
       "source": "output\\tool-law-icons-v01\\source\\DICE_KARAOKE.png",
       "sha256": "97aef03d750976fd0e25abaed18d3a168a701f5dd0a35c6e52da427562f0553e",
-      "import_limit": 256
+      "import_limit": 512
     },
     {
       "path": "content_trickcal/illustrations/laws/LAW_10.png",
       "source": "output\\tool-law-icons-v01\\source\\LAW_10.png",
       "sha256": "381271d65ad84efb1d2b50ce55241d434a4a5ccdd4224c5786b05362cbbc2fb2",
-      "import_limit": 256
+      "import_limit": 512
     },
     {
       "path": "assets/board/traps/TRP_12.png",

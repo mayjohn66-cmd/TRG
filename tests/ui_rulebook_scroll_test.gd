@@ -409,6 +409,11 @@ func run() -> void:
 			if count>rows:
 				rows = count
 				long_index = index
+		# 1.4.0부터 카드 장에 저절로 넘칠 만큼 긴 항목이 없다 (일기토가 종목별 7장으로 나뉘었다): 가장 긴 항목에 줄을 덧붙여 스크롤·끌기를 검사한다
+		var long_rows: Array = book._content.entries[long_index].get("rows", [])
+		for extra: int in 12:
+			long_rows.append(["시험 줄 %d" % (extra + 1), "긴 상세 설명이 오른쪽 페이지 아래로 넘치는지 확인하는 시험용 줄"])
+		book._content.entries[long_index]["rows"] = long_rows
 		book.show_entry(long_index)
 		await frames(10)
 		var detail := book._page_scroll

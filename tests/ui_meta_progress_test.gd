@@ -44,11 +44,15 @@ func _run() -> void:
 	var tag: Label = menu.find_child("ProfileTag", true, false)
 	_expect(tag != null and tag.text == "#MP23", "허브에 저장된 #태그 (%s)" % (tag.text if tag != null else "없음"))
 	var picker: FireLevelPicker = menu._fire_picker
-	_expect((picker._crowns[4] as MetaIcon).kind == &"crown", "Lv.4 정복: 황금 왕관")
-	_expect((picker._crowns[5] as MetaIcon).kind == &"lock", "Lv.5 미정복: 자물쇠")
+	if picker._carousel:  # 1.4.0: 왕관·자물쇠 대신 미니 배지에 ★(정복) / ○(미정복)
+		_expect((picker._cells[4] as Button).text.ends_with("★"), "Lv.4 정복: ★ 배지 (%s)" % (picker._cells[4] as Button).text)
+		_expect((picker._cells[5] as Button).text.ends_with("○"), "Lv.5 미정복: ○ 배지 (%s)" % (picker._cells[5] as Button).text)
+	else:
+		_expect((picker._crowns[4] as MetaIcon).kind == &"crown", "Lv.4 정복: 황금 왕관")
+		_expect((picker._crowns[5] as MetaIcon).kind == &"lock", "Lv.5 미정복: 자물쇠")
 	picker.set_level(4, false)
 	_expect(picker._record_label.text == "클리어! 최고: 18라운드", "고른 단계 전적 (%s)" % picker._record_label.text)
-	_expect(picker._conquer_label.text == "· 정복 1/5", "정복 수 (%s)" % picker._conquer_label.text)
+	_expect(picker._conquer_label.text == "· 정복 1/%d" % picker._cells.size(), "정복 수 (%s)" % picker._conquer_label.text)
 	picker.set_level(5, false)
 	_expect(picker._record_label.text == "미정복", "미정복 단계 (%s)" % picker._record_label.text)
 	# 2) 도감: 법전 장의 도장, 기록 코드 불러오기

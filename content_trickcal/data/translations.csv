@@ -4012,3 +4012,57 @@ Lv.6 용암: 시작 판정 도구 무작위 · 함정 비공개 · 초증강 2�
 기록 백업 코드에 자동 저장됨,Saved automatically in your backup code,記録バックアップコードに自動保存
 도전과제 %d/%d,Achievements %d/%d,実績 %d/%d
 도전과제 %d/%d 보기 (코드에 자동 포함),View achievements %d/%d (included in code),実績 %d/%d を見る(コードに自動で含む)
++2칸 (누적 2),+2 spaces (total 2),+2マス (累計2)
++3칸씩 (누적 5·8),+3 spaces each (total 5 · 8),+3マスずつ (累計5・8)
+"+4칸 (누적 12, 자동 확정)","+4 spaces (total 12, auto-confirm)",+4マス (累計12、自動確定)
+0칸 없음 · 손잡이를 돌리면 구슬이 배출구로 굴러 나온다,No 0 · Turn the handle and a ball rolls out of the chute,0マスなし・ハンドルを回すと玉が出口から転がり出る
+0칸 없음 · 최소 1칸,No 0 · Minimum 1,0マスなし・最低1マス
+11칸 + 한 번 더,11 spaces + Extra Roll,11マス＋もう1回
+12칸,12 spaces,12マス
+1번째 이빨,1st tooth,1本目の歯
+1번째 흔들기,1st shake,1回目のシェイク
+2·3번째 이빨,2nd · 3rd tooth,2・3本目の歯
+2번째 흔들기,2nd shake,2回目のシェイク
+3번째 흔들기,3rd shake,3回目のシェイク
+4번째 이빨,4th tooth,4本目の歯
+4번째 흔들기,4th shake,4回目のシェイク
+60점대 (1/8),60s (1/8),60点台 (1/8)
+70점대 (2/8),70s (2/8),70点台 (2/8)
+80점대 (2/8),80s (2/8),80点台 (2/8)
+90점대 (2/8),90s (2/8),90点台 (2/8)
+9칸 + 한 번 더,9 spaces + Extra Roll,9マス＋もう1回
+★100점 (1/8),★100 pts (1/8),★100点 (1/8)
+★100점 9칸+한번더,★100 pts 9 spaces + Extra Roll,★100点 9マス＋もう1回
+★무지개 특등 (1/10),★Rainbow grand prize (1/10),★虹の特等 (1/10)
+★무지개 특등 11칸+한번더,★Rainbow grand prize 11 spaces + Extra Roll,★虹の特等 11マス＋もう1回
+금 구슬 (1/10),Gold ball (1/10),金の玉 (1/10)
+기본 2칸 + 흔든 횟수 × 3칸,Base 2 + shakes × 3 spaces,基本2マス＋シェイク回数×3マス
+노,K,カ
+도미노 블록,Domino Block,ドミノブロック
+레고 브릭,Brick,ブロック
+마이크를 잡고 열창! 100점이면 서비스 연장 9칸 + 한 번 더!,Grab the mic and belt it out! 100 points earns a bonus song: 9 spaces + roll again!,マイクを握って熱唱！100点ならサービス延長で9マス＋もう1回！
+마카롱,Macaron,マカロン
+미니 도넛,Mini Donut,ミニドーナツ
+미니 푸딩,Mini Pudding,ミニプリン
+복,F,福
+빨강 구슬 (1/10),Red ball (1/10),赤い玉 (1/10)
+손잡이를 돌려 구슬 하나! 무지개 특등이면 11칸 + 한 번 더!,Turn the handle for one ball! The rainbow grand prize is 11 spaces + roll again!,ハンドルを回して玉をひとつ！虹の特等なら11マス＋もう1回！
+악,C,ワ
+악어 이빨을 누를 때마다 +2 → +3 → +3 → +4! 함정 이빨을 누르면 콰직!,Each croc tooth you press is +2 → +3 → +3 → +4! Press the trap tooth and CHOMP!,ワニの歯を押すたびに+2 → +3 → +3 → +4！罠の歯を押すとガブッ！
+젤리 곰,Jelly Bear,グミベア
+캔,S,缶
+탱탱볼,Bouncy Ball,スーパーボール
+파랑 구슬 (3/10),Blue ball (3/10),青い玉 (3/10)
+폭발,Burst,破裂
+폭발 10%,Burst 10%,破裂 10%
+폭발 20%,Burst 20%,破裂 20%
+폭발 35%,Burst 35%,破裂 35%
+폭발 50% · 성공하면 14칸 자동,"Burst 50% · if it holds, 14 spaces automatically",破裂 50%・成功すると自動で14マス
+폭발 → 0칸·턴 종료,Burst → 0 · turn ends,破裂 → 0マス・ターン終了
+피젯 스피너,Fidget Spinner,ハンドスピナー
+함정 이빨 (8개 중 1개),Trap tooth (1 of 8),罠の歯 (8本中1本)
+함정 이빨 → 0칸·턴 종료,Trap tooth → 0 · turn ends,罠の歯 → 0マス・ターン終了
+함정 이빨은 처음부터 정해져 있다 · 누를 이빨을 직접 고른다,The trap tooth is set from the start · you pick which tooth to press,罠の歯は最初から決まっている・押す歯は自分で選ぶ
+흔들수록 +3칸! 너무 흔들면 펑! 적당할 때 따세요.,Each shake is +3! Shake too much and it bursts! Open it at the right time.,振るほど+3マス！振りすぎるとプシュッ！ほどよいところで開けよう。
+흔들지 않고 바로 따도 2칸 · 2번 흔들고 따기가 평균 가장 멀리,Opening without shaking still gives 2 · shaking twice then opening goes farthest on average,振らずにすぐ開けても2マス・2回振って開けるのが平均で一番遠い
+흰 구슬 (4/10),White ball (4/10),白い玉 (4/10)
