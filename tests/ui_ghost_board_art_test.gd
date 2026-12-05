@@ -14,7 +14,22 @@ func run() -> void:
 	GameSession.set_board(&"ghost_swamp")
 	BoardCatalog.apply(&"ghost_swamp")
 	var board := BoardCatalog.current()
-	expect(board.surface=="res://assets/board/ghost_swamp/board_surface_v2.png","catalog selects native ghost art")
+	expect(board.surface=="res://assets/board/ghost_swamp/board_surface_v3.png","catalog selects corrected board")
+	expect(board.emblem=="res://assets/board/ghost_swamp/ghost_emblem_original.webp","emblem uses unchanged user original")
+	var source:=load(board.emblem) as Texture2D
+	expect(source.get_size()==Vector2(128,128),"original reference resolution retained")
+	expect(FileAccess.get_sha256(board.emblem)=="9295e297edd136067a9d17f328f7385218fa1fc9460cf4cd4e559ab13f7d7642","reference pixels byte-identical to supplied image")
+	expect(is_equal_approx(board.emblem_extent.y/board.emblem_extent.x,67.0/78.0),"reference crop aspect preserved")
+	var face := BoardSkin.make_surface()
+	var material := face.material as ShaderMaterial
+	expect(material.get_shader_parameter("original_emblem")==true,"reference shader enabled for swamp")
+	face.free()
+	BoardCatalog.apply(&"classic")
+	face=BoardSkin.make_surface()
+	material=face.material as ShaderMaterial
+	expect(material.get_shader_parameter("original_emblem")==false,"other boards keep original artwork path")
+	face.free()
+	BoardCatalog.apply(&"ghost_swamp")
 	expect(BoardSpec.tile_count==32 and BoardSpec.shop_kind==&"pumpkin_patch" and BoardSpec.portal_kind==&"rift","existing 32-tile rules unchanged")
 	var surface := BoardSkin.surface_texture()
 	expect(surface!=null and surface.get_width()<=1024,"board art loaded within web texture limit")

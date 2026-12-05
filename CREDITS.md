@@ -153,3 +153,9 @@
 유령 심볼은 사용자가 제공한 트릭컬 리바이브 진영 문양(Epid Games)을 기준으로 합니다. 기존 정령산·유령 늪 임시 판면의 테두리 형식과 회청색 기획을 참고해 built-in `image_gen`으로 새 판 바닥 `assets/board/ghost_swamp/board_surface_v2.png`를 제작했습니다. 중앙과 모서리의 둥근 머리·두 눈구멍·세 돌기는 같은 유령 심볼이며 원본 PNG 픽셀은 보존합니다. 출처 파일 해시·도구 생성 식별자·검수 결과는 `assets/board/ghost_swamp/provenance_v2.json`에 기록했습니다.
 
 선택 화면·도감의 `board_preview/ghost_swamp.webp`는 AI로 발판을 추정해 그린 이미지가 아니라 이 원화를 얹은 **실제 BoardSkin/32칸 배치의 무음 렌더 캡처**입니다. 기존 `wooden_study.webp`를 배경으로 사용하며 2배 해상도에서 캡처 후 888×572로 축소합니다. 재현 스크립트는 `tools/art/capture_ghost_board_preview.gd`입니다. 판면은 최대1024px·손실0.85, 미리보기는888px·손실0.9 및 밉맵으로 임포트합니다.
+
+## 유령 심볼 원형 보존 수정 v3 (2026-12-05)
+
+v2의 AI 재해석 심볼에는 원본에 없는 윗부분 곡선과 달라진 하단 형태가 들어가 채택을 철회했습니다. 사용자 제공 최신 유령 심볼은 `assets/board/ghost_swamp/ghost_emblem_original.webp`에 **원본 바이트 그대로** 보존했습니다(SHA-256 `9295e297edd136067a9d17f328f7385218fa1fc9460cf4cd4e559ab13f7d7642`). 심볼을 새로 그리지 않고 보드 재질이 이 원본의 크림색 영역을 읽어 단색으로 표시합니다. 원본 파일 수정 없이 배경색 제외·비율 유지·가장자리 표시 필터만 적용합니다.
+
+`board_surface_v3.png`는 built-in `image_gen`으로 v2의 다섯 심볼만 제거한 빈 판면입니다. 중앙과 모서리에는 모두 같은 원본 심볼을 얹으며, 다른 보드의 렌더 방식은 유지합니다. 빈 판면 생성 파일·원본/결과 해시·크롭 좌표·표시 방식은 `provenance_v3.json`에 기록했습니다. 전체 보드 미리보기는 실제 BoardSkin 렌더로 다시 캡처했습니다. v2와 이전 임시 판면은 이력 보존용이며 현재 보드에서 사용하지 않습니다.

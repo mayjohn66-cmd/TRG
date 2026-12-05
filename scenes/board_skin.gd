@@ -94,6 +94,28 @@ static func make_surface() -> MeshInstance2D:
 	var shader := Shader.new()
 	shader.code = """shader_type canvas_item;
 uniform float source_aspect = 1.7777778;
+uniform bool original_emblem = false;
+uniform sampler2D emblem_source : filter_linear, repeat_disable;
+uniform vec4 emblem_crop = vec4(0.0,0.0,1.0,1.0);
+uniform vec2 emblem_extent = vec2(0.285,0.245);
+uniform vec4 emblem_ink : source_color = vec4(0.294,0.259,0.4,1.0);
+float cream_coverage(vec2 uv) {
+    vec4 src=texture(emblem_source,uv);
+    return src.a*smoothstep(0.79,0.88,src.r)*smoothstep(0.53,0.64,src.b);
+}
+float reference_mask(vec2 uv, vec2 center, float width) {
+    vec2 extent = emblem_extent * (width / 0.285);
+    vec2 local_uv = (uv-center)/extent + vec2(0.5);
+    if (any(lessThan(local_uv,vec2(0.0))) || any(greaterThan(local_uv,vec2(1.0)))) return 0.0;
+    vec2 sample_uv=emblem_crop.xy+local_uv*emblem_crop.zw;
+    // Separate cream printed pixels from the green medallion; never invent geometry.
+    // A one-source-pixel reconstruction filter softens the small original's raster edges.
+    vec2 t=vec2(1.0)/vec2(textureSize(emblem_source,0));
+    float mask=cream_coverage(sample_uv)*0.5;
+    mask+=(cream_coverage(sample_uv+vec2(t.x,0.0))+cream_coverage(sample_uv-vec2(t.x,0.0))
+          +cream_coverage(sample_uv+vec2(0.0,t.y))+cream_coverage(sample_uv-vec2(0.0,t.y)))*0.125;
+    return mask;
+}
 void fragment() {
     float r = 0.062;
     vec2 q = abs(UV - vec2(0.5)) - vec2(0.5-r);
@@ -101,7 +123,14 @@ void fragment() {
     COLOR = texture(TEXTURE,UV);
     // Center the emblem on the unprojected board plane first. Compensate only
     // for the wide source image; the mesh then tilts it together with the board.
-    if (UV.x > 0.055 && UV.x < 0.945 && UV.y > 0.065 && UV.y < 0.935) {
+    if (original_emblem) {
+        float mask = reference_mask(UV,vec2(0.5),0.285);
+        mask=max(mask,reference_mask(UV,vec2(0.032,0.043),0.024));
+        mask=max(mask,reference_mask(UV,vec2(0.968,0.043),0.024));
+        mask=max(mask,reference_mask(UV,vec2(0.032,0.957),0.024));
+        mask=max(mask,reference_mask(UV,vec2(0.968,0.957),0.024));
+        COLOR.rgb=mix(COLOR.rgb,emblem_ink.rgb,mask*emblem_ink.a);
+    } else if (UV.x > 0.055 && UV.x < 0.945 && UV.y > 0.065 && UV.y < 0.935) {
         vec4 paper = texture(TEXTURE,vec2(0.12,UV.y));
         vec2 emblem_uv = vec2(0.5) + (UV-vec2(0.5))*vec2(1.0/source_aspect,1.0)*1.70;
         vec4 emblem = texture(TEXTURE,emblem_uv);
@@ -114,6 +143,13 @@ void fragment() {
 	var material := ShaderMaterial.new()
 	material.shader = shader
 	material.set_shader_parameter("source_aspect", float(face.texture.get_width()) / face.texture.get_height())
+	var board := BoardCatalog.current()
+	material.set_shader_parameter("original_emblem",board.has("emblem"))
+	if board.has("emblem"):
+		material.set_shader_parameter("emblem_source",load(str(board.emblem)))
+		material.set_shader_parameter("emblem_crop",board.emblem_crop)
+		material.set_shader_parameter("emblem_extent",board.emblem_extent)
+		material.set_shader_parameter("emblem_ink",board.emblem_ink)
 	face.material = material
 	return face
 

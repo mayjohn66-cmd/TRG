@@ -1,0 +1,40 @@
+{
+  "version": 3,
+  "date": "2026-12-05",
+  "replaces": "provenance_v2.json; generated emblem rejected because it added a top curl and changed lower outline",
+  "blank_surface": "assets/board/ghost_swamp/board_surface_v3.png",
+  "generator": "native image_gen (blank surface only)",
+  "generation_artifact": "exec-f58fd500-9604-4b38-b997-8239cc86dd45.png",
+  "blank_surface_sha256": "3f95f5f5d2cb272b73982d6a15992a9bc1bf4a508ac57628b87abe1f7f093d58",
+  "reference": "assets/board/ghost_swamp/ghost_emblem_original.webp",
+  "reference_owner": "Epid Games / Trickcal Revive; supplied by user",
+  "reference_sha256": "9295e297edd136067a9d17f328f7385218fa1fc9460cf4cd4e559ab13f7d7642",
+  "reference_size": [
+    128,
+    128
+  ],
+  "source_bytes_unchanged": true,
+  "crop_pixels": [
+    25,
+    27,
+    78,
+    67
+  ],
+  "crop_note": "Two-pixel margin around the original cream silhouette; no silhouette redrawing",
+  "print_extent": [
+    0.285,
+    0.24480769230769228
+  ],
+  "display": "Original reference sampler; cream/green separation, uniform slate-plum ink, one-source-pixel edge reconstruction filter",
+  "placements": "center and all four corners use identical reference",
+  "no_added_curl": true,
+  "no_generated_feet": true,
+  "other_boards_unchanged": true,
+  "preview": "assets/ui/trickcal/board_preview/ghost_swamp.webp",
+  "preview_sha256": "e6a71fdd073b848574beab100af7add57ed04a8c65f8421eec80126c5407b837",
+  "runtime_ctex_bytes": {
+    "assets/board/ghost_swamp/board_surface_v3.png": 9436,
+    "assets/ui/trickcal/board_preview/ghost_swamp.webp": 122408,
+    "assets/board/ghost_swamp/ghost_emblem_original.webp": 22266
+  }
+}
