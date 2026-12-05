@@ -9,6 +9,9 @@ manifest=root/'assets/sfx/curated/manifest.json'
 rows=json.loads(manifest.read_text(encoding='utf-8'))
 catalog=root/'assets/sfx/curated/catalog.gd';text=catalog.read_text(encoding='utf-8')
 for event in (sys.argv[3:] or ['augment_snap', 'mobilize_call', 'stopwatch_hide', 'paper_unfold', 'cover_rip', 'trpg_slash', 'trpg_fireball', 'trpg_arrow', 'trpg_stealth', 'icecream_snap', 'rashomon_slam', 'rashomon_deflect', 'giga_drill_charge', 'giga_drill_rise', 'giga_drill_break']):
+ if any(r.get('event')==event and r.get('source_kind')=='recorded_foley' for r in rows):
+  print('Preserving recorded foley:',event)
+  continue
  src=source/(event+'.wav')
  with wave.open(str(src),'rb') as w:
   assert w.getsampwidth()==2 and w.getnchannels()==1

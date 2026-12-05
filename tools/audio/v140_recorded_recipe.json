@@ -1,0 +1,473 @@
+{
+  "sources": {
+    "can_open": {
+      "title": "Can Opening fizzy drink soda pop high quality.wav",
+      "author": "CADSoundDesignEmporium",
+      "url": "https://freesound.org/people/CADSoundDesignEmporium/sounds/513823/",
+      "download_url": "https://cdn.freesound.org/previews/513/513823_11263985-hq.mp3",
+      "sha256": "a8aa3b8ef38dd9de07327e8e1d052cd50f5363b28c639ac6f1ce5aec51148c37",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquisition": "Freesound public HQ MP3 preview",
+      "license_verified_on": "2026-12-05"
+    },
+    "ratchet": {
+      "title": "Ratchet.wav",
+      "author": "KenRT",
+      "url": "https://freesound.org/people/KenRT/sounds/319996/",
+      "download_url": "https://cdn.freesound.org/previews/319/319996_5440319-hq.mp3",
+      "sha256": "81c41ba8c84d280c4686688976e4d01854c31c4d929186c0c5dcf241600ed9ca",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquisition": "Freesound public HQ MP3 preview",
+      "license_verified_on": "2026-12-05"
+    },
+    "bell": {
+      "title": "handbell_c.flac",
+      "author": "Faranta",
+      "url": "https://freesound.org/people/Faranta/sounds/448504/",
+      "download_url": "https://cdn.freesound.org/previews/448/448504_7667897-hq.mp3",
+      "sha256": "c28c359a7691681e1d2cf344a82d99373054a3d2f290f46c6b75c4551b53612a",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquisition": "Freesound public HQ MP3 preview",
+      "license_verified_on": "2026-12-05",
+      "upstream_credits": [
+        "Zott820 — Sleigh Bells — https://freesound.org/people/Zott820/sounds/261006/ — CC0-1.0",
+        "radwoc — Chromatic handbells 12 tones — https://freesound.org/people/radwoc/packs/20825/ — CC0-1.0; C1 sample https://freesound.org/people/radwoc/sounds/370002/"
+      ]
+    },
+    "soda_fizz": {
+      "title": "Soda Fizz",
+      "author": "lukabea",
+      "url": "https://freesound.org/people/lukabea/sounds/660476/",
+      "download_url": "https://cdn.freesound.org/previews/660/660476_2407572-hq.mp3",
+      "sha256": "746e1779899927fa7c5c97c1371f83344084e15333e85b7f40c093ce320a75be",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquisition": "Freesound public HQ MP3 preview",
+      "license_verified_on": "2026-12-05"
+    },
+    "spark": {
+      "title": "Electric Sparks.wav",
+      "author": "kev_durr",
+      "url": "https://freesound.org/people/kev_durr/sounds/396470/",
+      "download_url": "https://cdn.freesound.org/previews/396/396470_5415774-hq.mp3",
+      "sha256": "11d14640af7799238736ed289138cd88fc632464b6a99aebd07c65581793225c",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquisition": "Freesound public HQ MP3 preview",
+      "license_verified_on": "2026-12-05"
+    },
+    "punch": {
+      "title": "Fist Punch or kick",
+      "author": "rcroller",
+      "url": "https://freesound.org/people/rcroller/sounds/424144/",
+      "download_url": "https://cdn.freesound.org/previews/424/424144_2658741-hq.mp3",
+      "sha256": "429c1f278e67350a22187e0abf3bc7343eef66037d8fca60998b75394c3e7577",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquisition": "Freesound public HQ MP3 preview",
+      "license_verified_on": "2026-12-05"
+    },
+    "water_shake": {
+      "title": "w_c_oo_05.wav",
+      "author": "sandome",
+      "url": "https://freesound.org/people/sandome/sounds/68325/",
+      "download_url": "https://cdn.freesound.org/previews/68/68325_973966-hq.mp3",
+      "sha256": "60734bc947d05f22b1aa60bcb8b74f5c90ab6fbf4de3e2ccfdbbc0a06e20634c",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquisition": "Freesound public HQ MP3 preview",
+      "license_verified_on": "2026-12-05"
+    },
+    "plastic_snap": {
+      "title": "Plastic Snap Snapping",
+      "author": "deleted_user_7146007",
+      "url": "https://freesound.org/people/deleted_user_7146007/sounds/383862/",
+      "download_url": "https://cdn.freesound.org/previews/383/383862_7146007-hq.mp3",
+      "sha256": "16aeb1036e8d7a79988081544303482681b8226edaa72325f66208d01f6b7b2c",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquisition": "Freesound public HQ MP3 preview",
+      "license_verified_on": "2026-12-05"
+    },
+    "ball_bounce": {
+      "title": "Ping Pong - Ball on Table",
+      "author": "el_boss",
+      "url": "https://freesound.org/people/el_boss/sounds/628637/",
+      "download_url": "https://cdn.freesound.org/previews/628/628637_9129912-hq.mp3",
+      "sha256": "40a451b6e8ea413283cfe1cd39c5718a0e7f19a554d2528de0d21ebd6ffb0fa8",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquisition": "Freesound public HQ MP3 preview",
+      "license_verified_on": "2026-12-05"
+    },
+    "wrapper": {
+      "title": "Crumpling Plastic Bag Crackle.WAV",
+      "author": "Solar01",
+      "url": "https://freesound.org/people/Solar01/sounds/663672/",
+      "download_url": "https://cdn.freesound.org/previews/663/663672_14490715-hq.mp3",
+      "sha256": "4c7bcbcb909146b62233255d7ecbd36909c60bdca0089e60ea8344bd305bc6d4",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquisition": "Freesound public HQ MP3 preview",
+      "license_verified_on": "2026-12-05"
+    },
+    "dice_shake": {
+      "title": "Shaking Dice.flac",
+      "author": "qubodup",
+      "url": "https://freesound.org/people/qubodup/sounds/189320/",
+      "download_url": "https://cdn.freesound.org/previews/189/189320_71257-hq.mp3",
+      "sha256": "18047c2494f19ffc3116d739168b030217180b1f7161fc7a5b5da5ad53739d99",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "acquisition": "Freesound public HQ MP3 preview",
+      "license_verified_on": "2026-12-05"
+    }
+  },
+  "events": {
+    "croc_tooth_click": [
+      {
+        "seconds": 0.16,
+        "layers": [
+          {
+            "source": "plastic_snap",
+            "start": 0.609,
+            "length": 0.1,
+            "offset": 0,
+            "gain": 1,
+            "speed": 1
+          }
+        ],
+        "fade_out": 0.03,
+        "rms_db": -27
+      },
+      {
+        "seconds": 0.16,
+        "layers": [
+          {
+            "source": "plastic_snap",
+            "start": 2.824,
+            "length": 0.1,
+            "offset": 0,
+            "gain": 1,
+            "speed": 1
+          }
+        ],
+        "fade_out": 0.03,
+        "rms_db": -27
+      }
+    ],
+    "croc_bite": [
+      {
+        "seconds": 0.25,
+        "layers": [
+          {
+            "source": "plastic_snap",
+            "start": 6.215,
+            "length": 0.24,
+            "offset": 0,
+            "gain": 1,
+            "speed": 0.85
+          }
+        ],
+        "fade_out": 0.03,
+        "rms_db": -23
+      }
+    ],
+    "fukubiki_spin": [
+      {
+        "seconds": 0.22,
+        "layers": [
+          {
+            "source": "ratchet",
+            "start": 0.39,
+            "length": 0.2,
+            "offset": 0,
+            "gain": 1,
+            "speed": 1
+          },
+          {
+            "source": "dice_shake",
+            "start": 7.83,
+            "length": 0.16,
+            "offset": 0.02,
+            "gain": 0.3,
+            "speed": 1
+          }
+        ],
+        "fade_out": 0.03,
+        "rms_db": -25
+      },
+      {
+        "seconds": 0.22,
+        "layers": [
+          {
+            "source": "ratchet",
+            "start": 1.03,
+            "length": 0.2,
+            "offset": 0,
+            "gain": 1,
+            "speed": 1
+          },
+          {
+            "source": "dice_shake",
+            "start": 14.12,
+            "length": 0.16,
+            "offset": 0.02,
+            "gain": 0.3,
+            "speed": 1
+          }
+        ],
+        "fade_out": 0.03,
+        "rms_db": -25
+      }
+    ],
+    "fukubiki_ball": [
+      {
+        "seconds": 0.22,
+        "layers": [
+          {
+            "source": "ball_bounce",
+            "start": 1.85,
+            "length": 0.21,
+            "offset": 0,
+            "gain": 1,
+            "speed": 1
+          }
+        ],
+        "fade_out": 0.03,
+        "rms_db": -23
+      },
+      {
+        "seconds": 0.22,
+        "layers": [
+          {
+            "source": "ball_bounce",
+            "start": 3.48,
+            "length": 0.21,
+            "offset": 0,
+            "gain": 1,
+            "speed": 1
+          }
+        ],
+        "fade_out": 0.03,
+        "rms_db": -23
+      }
+    ],
+    "fukubiki_bell": [
+      {
+        "seconds": 0.55,
+        "layers": [
+          {
+            "source": "bell",
+            "start": 0,
+            "length": 0.55,
+            "offset": 0,
+            "gain": 1,
+            "speed": 1
+          }
+        ],
+        "fade_out": 0.12,
+        "rms_db": -25
+      }
+    ],
+    "soda_shake": [
+      {
+        "seconds": 0.29,
+        "layers": [
+          {
+            "source": "water_shake",
+            "start": 0.16,
+            "length": 0.28,
+            "offset": 0,
+            "gain": 1,
+            "speed": 1
+          }
+        ],
+        "fade_out": 0.03,
+        "rms_db": -25
+      },
+      {
+        "seconds": 0.29,
+        "layers": [
+          {
+            "source": "water_shake",
+            "start": 0.5,
+            "length": 0.28,
+            "offset": 0,
+            "gain": 1,
+            "speed": 1
+          }
+        ],
+        "fade_out": 0.03,
+        "rms_db": -25
+      }
+    ],
+    "soda_open": [
+      {
+        "seconds": 0.8,
+        "layers": [
+          {
+            "source": "can_open",
+            "start": 0.15,
+            "length": 0.8,
+            "offset": 0,
+            "gain": 1,
+            "speed": 1
+          }
+        ],
+        "fade_out": 0.08,
+        "rms_db": -23
+      }
+    ],
+    "soda_burst": [
+      {
+        "seconds": 0.55,
+        "layers": [
+          {
+            "source": "can_open",
+            "start": 0.64,
+            "length": 0.14,
+            "offset": 0,
+            "gain": 0.8,
+            "speed": 1
+          },
+          {
+            "source": "soda_fizz",
+            "start": 31.1,
+            "length": 0.55,
+            "offset": 0,
+            "gain": 1.0,
+            "speed": 1
+          },
+          {
+            "source": "water_shake",
+            "start": 0.16,
+            "length": 0.28,
+            "offset": 0.04,
+            "gain": 0.7,
+            "speed": 1
+          }
+        ],
+        "fade_out": 0.07,
+        "rms_db": -23
+      }
+    ],
+    "punch_hit": [
+      {
+        "seconds": 0.27,
+        "layers": [
+          {
+            "source": "punch",
+            "start": 0.235,
+            "length": 0.27,
+            "offset": 0,
+            "gain": 1,
+            "speed": 1
+          }
+        ],
+        "fade_out": 0.05,
+        "rms_db": -23
+      }
+    ],
+    "punch_fault": [
+      {
+        "seconds": 0.44,
+        "layers": [
+          {
+            "source": "spark",
+            "start": 1.26,
+            "length": 0.065,
+            "offset": 0,
+            "gain": 1,
+            "speed": 1
+          },
+          {
+            "source": "spark",
+            "start": 3.15,
+            "length": 0.09,
+            "offset": 0.115,
+            "gain": 1,
+            "speed": 1
+          },
+          {
+            "source": "spark",
+            "start": 4.51,
+            "length": 0.08,
+            "offset": 0.3,
+            "gain": 1,
+            "speed": 1
+          }
+        ],
+        "fade_out": 0.03,
+        "rms_db": -25
+      }
+    ],
+    "wrapper_tear": [
+      {
+        "seconds": 0.38,
+        "layers": [
+          {
+            "source": "wrapper",
+            "start": 9.57,
+            "length": 0.38,
+            "offset": 0,
+            "gain": 1,
+            "speed": 1
+          }
+        ],
+        "fade_out": 0.03,
+        "rms_db": -23
+      },
+      {
+        "seconds": 0.38,
+        "layers": [
+          {
+            "source": "wrapper",
+            "start": 12.0,
+            "length": 0.38,
+            "offset": 0,
+            "gain": 1,
+            "speed": 1
+          }
+        ],
+        "fade_out": 0.03,
+        "rms_db": -23
+      }
+    ],
+    "yacht_cup_shake": [
+      {
+        "seconds": 0.38,
+        "layers": [
+          {
+            "source": "dice_shake",
+            "start": 7.7,
+            "length": 0.38,
+            "offset": 0,
+            "gain": 1,
+            "speed": 1
+          }
+        ],
+        "fade_out": 0.03,
+        "rms_db": -23
+      },
+      {
+        "seconds": 0.38,
+        "layers": [
+          {
+            "source": "dice_shake",
+            "start": 14.02,
+            "length": 0.38,
+            "offset": 0,
+            "gain": 1,
+            "speed": 1
+          }
+        ],
+        "fade_out": 0.03,
+        "rms_db": -23
+      }
+    ]
+  }
+}

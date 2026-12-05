@@ -45,9 +45,11 @@ func fire(event:StringName,db:float=0.0,loop:bool=false,pitch:float=1.0) -> Audi
 static func tail(plan:Array[Dictionary],pace:float=1.0) -> float:
 	var end := 0.0
 	for entry:Dictionary in plan:
-		var stream := Sfx._stream_for(entry.event)
-		if stream != null:
-			end=maxf(end,float(entry.at)*pace+stream.get_length()/float(entry.get("pitch",1.0)))
+		# Inspect every variant without consuming the audio RNG / last-played choice.
+		for path:String in Sfx._files_for(entry.event):
+			var stream := load(path) as AudioStream
+			if stream != null:
+				end=maxf(end,float(entry.at)*pace+stream.get_length()/clampf(float(entry.get("pitch",1.0)),0.5,2.0))
 	return end + 0.05  # Allow one frame between cue scheduling and actual playback.
 
 static func one_shot(owner:CanvasItem,event:StringName,db:float=0.0) -> void:

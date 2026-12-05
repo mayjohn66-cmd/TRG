@@ -129,3 +129,21 @@
 ## 1.4 동작별 효과음 추가 (2026-12-05)
 
 악어 이빨·물기, 후쿠비키 회전·구슬·종, 탄산캔 흔들림·개봉·분출, 노래방 짧은 독자 멜로디·점수·성공/실패, 펀치 충격·전기 고장, 복사·롤백·분신·표지판·전자기파·조준·트럭·미믹의 22종은 `scenes/sfx.gd`에서 만든 프로젝트 독자 합성음(CC0-1.0)입니다. 외부 음원·기존 노래는 사용하지 않았습니다. 기존 합성 폴백 30종도 같은 파형을 OGG로 옮겼습니다. 전체 52종 목록은 `tools/audio/v140_polish_events.json`, 재현 절차는 `tools/audio/README_v140_polish.md`, 원본/결과 SHA-256과 음량은 `assets/sfx/curated/manifest.json`에 기록했습니다.
+
+## 1.4 실제 녹음 효과음 교체 (2026-12-05)
+
+위 합성음 중 물리적 동작 12종은 아래 Freesound의 **CC0-1.0 녹음/폴리 자료 11개**로 교체했습니다. 공개 HQ MP3 미리듣기 파일에서 필요한 구간을 잘라 레이어링·필터·페이드·음량 조정하고 24kHz 모노 OGG q2로 압축했습니다. 총 18클립 96,981B이며 원본 대용량 파일은 게임에 싣지 않습니다. 정확한 획득 URL·원본/결과 SHA-256·편집 구간·레이어는 `tools/audio/v140_recorded_recipe.json`과 curated manifest에 있습니다. 아래 목록은 현재 교체분의 출처이며, 카드 마법음·노래방 독자 짧은 멜로디 등 남은 합성음은 이전 항목을 따릅니다.
+
+| 적용 | 자료 · 제작자 · CC0 출처 |
+|---|---|
+| 탄산캔 개봉·분출의 탭 소리 | [Can Opening fizzy drink soda pop high quality — CADSoundDesignEmporium](https://freesound.org/people/CADSoundDesignEmporium/sounds/513823/) |
+| 탄산 분출 거품 | [Soda Fizz — lukabea](https://freesound.org/people/lukabea/sounds/660476/) |
+| 캔 내부 액체 흔들림·분출 물소리 | [w_c_oo_05.wav — sandome](https://freesound.org/people/sandome/sounds/68325/) (손으로 물을 흔든 녹음을 폴리로 사용) |
+| 후쿠비키 크랭크 | [Ratchet.wav — KenRT](https://freesound.org/people/KenRT/sounds/319996/) |
+| 후쿠비키 내부 덜컥거림·야추 컵 | [Shaking Dice.flac — qubodup](https://freesound.org/people/qubodup/sounds/189320/) |
+| 후쿠비키 작은 공 배출 | [Ping Pong - Ball on Table — el_boss](https://freesound.org/people/el_boss/sounds/628637/) |
+| 당첨 핸드벨 | [handbell_c.flac — Faranta](https://freesound.org/people/Faranta/sounds/448504/). 상위 녹음: [Sleigh Bells — Zott820](https://freesound.org/people/Zott820/sounds/261006/), [Chromatic handbells — radwoc](https://freesound.org/people/radwoc/packs/20825/) ([C1 CC0 원음](https://freesound.org/people/radwoc/sounds/370002/)) |
+| 악어 이빨 클릭·입 닫힘 | [Plastic Snap Snapping — deleted_user_7146007](https://freesound.org/people/deleted_user_7146007/sounds/383862/) |
+| 펀치 충격 | [Fist Punch or kick — rcroller](https://freesound.org/people/rcroller/sounds/424144/) |
+| 고장난 펀치 머신의 불규칙 스파크 | [Electric Sparks.wav — kev_durr](https://freesound.org/people/kev_durr/sounds/396470/) |
+| 아이스크림 비닐 포장 | [Crumpling Plastic Bag Crackle — Solar01](https://freesound.org/people/Solar01/sounds/663672/) |

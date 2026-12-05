@@ -26,6 +26,20 @@ func run() -> void:
 	for cue:Array in jackpot:
 		if cue[1]==&"fukubiki_bell": rings+=1
 	expect(rings==3,"rainbow jackpot rings handbell three times")
+	var last_variants := Sfx._last_variant.duplicate()
+	seed(85379)
+	var expected_random := randi()
+	seed(85379)
+	var probe:Array[Dictionary]=[PresentationAudio.cue(.2,&"fukubiki_spin")]
+	PresentationAudio.tail(probe)
+	expect(randi()==expected_random,"tail measurement consumes no global RNG")
+	expect(Sfx._last_variant==last_variants,"tail measurement does not change last-played variant")
+	var previous:AudioStream=Sfx._stream_for(&"fukubiki_spin")
+	for i:int in 8:
+		PresentationAudio.tail(probe)
+		var current:AudioStream=Sfx._stream_for(&"fukubiki_spin")
+		expect(current!=previous,"tail inspection preserves nonrepeating recordings")
+		previous=current
 	root.size=Vector2i(1366,768)
 	root.content_scale_size=root.size
 	var events:Array[StringName]=[]
