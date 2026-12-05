@@ -12,7 +12,7 @@ const TEAL_DEEP: Color = Color("1d7d7a")
 const GOLD: Color = Color("f4b81c")
 const GOLD_EDGE: Color = Color("e9a90f")
 const PAPER: Color = Color("fff8e6")
-const SCOPE_NOTE: String = "인정 범위: 놀이터(싱글) · 온라인(친선/익명) 모두 달성 가능  |  치트(디버그) 켠 판 · 한 화면 핫시트 판 제외"
+const SCOPE_NOTE: String = "인정 범위: 놀이터(싱글) · 온라인(친선/익명) 모두 달성 가능  |  한 화면 핫시트 판 제외"
 
 ## [기록 백업/복구]를 누르면 부른다 (오버레이는 닫힌다). 비어 있으면 버튼을 숨긴다.
 var on_backup: Callable = Callable()
