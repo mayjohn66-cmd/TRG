@@ -1,0 +1,55 @@
+{
+  "version": 2,
+  "date": "2026-12-05",
+  "art": "assets/board/ghost_swamp/board_surface_v2.png",
+  "generator": "native image_gen",
+  "generation_artifact": "exec-26cf1773-9a22-4952-8c84-6b3bc07208f6.png",
+  "image_model": "not exposed by tool",
+  "source_sha256": "e818e72d42800af94ee4c57abdd4b30239b8496ebe5430725faa99676c0a9848",
+  "reference": {
+    "provided_by": "user",
+    "owner": "Epid Games / Trickcal Revive ghost faction emblem",
+    "filename": "MIWpULFcuxuUexq4wxoPST2uIGsJugEXfRPOv-WffU-5licv8qV1ipJC8cEyhc0GZ6bE80GYnltbFo15kwT5FQ.webp",
+    "sha256": "4168838d61e0fdf4e81bf68d8eafa401f26865fd4b975385aa553b2f89d2ba12",
+    "features": [
+      "broad rounded head",
+      "two oval eyes",
+      "three short rounded feet",
+      "small upper-left wisp"
+    ],
+    "excluded": "pink circular faction medallion"
+  },
+  "style_references": [
+    "assets/board/spirit_mountain/board_surface.png",
+    "assets/board/ghost_swamp/board_surface.png"
+  ],
+  "instruction": "Use supplied ghost silhouette as flat solid slate-plum central and four corner emblems, with no crescent/star. Preserve existing rounded board outline, cream inset rim and misty blue-grey identity. Full top-down 16:9 surface, empty around emblem for actual game tiles; no text/track/pawns/scenery.",
+  "qa": {
+    "native_source_preserved": true,
+    "smooth_unbroken_border": true,
+    "ghost_eye_holes": 2,
+    "ghost_feet": 3,
+    "mouth": false,
+    "old_spirit_symbol_removed": true,
+    "gameplay_unchanged": true
+  },
+  "runtime": {
+    "surface_max_size": 1024,
+    "surface_lossy_quality": 0.85,
+    "mipmaps": true,
+    "surface_ctex_bytes": 15498,
+    "preview_ctex_bytes": 121686,
+    "total_ctex_bytes": 137184
+  },
+  "preview": {
+    "path": "assets/ui/trickcal/board_preview/ghost_swamp.webp",
+    "sha256": "e9559203b09802ca64effe153dd7d7c6b9636ea513cca9885e1ae439b508f454",
+    "method": "Native GPU BoardSkin render with actual 32-tile layout, 2x supersampling, Lanczos downsample",
+    "dimensions": [
+      888,
+      572
+    ],
+    "background": "assets/backgrounds/match/wooden_study.webp",
+    "script": "tools/art/capture_ghost_board_preview.gd"
+  }
+}

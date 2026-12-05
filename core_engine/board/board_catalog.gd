@@ -121,7 +121,7 @@ const BOARDS: Array[Dictionary] = [
 		}},
 	# 유령 늪 (1.4.0, V1_4_UPDATE_PLAN 2절): 호박밭(+숨은 스피키) · 차원문(셰이디/림) · 전용 특수 승리 잭 오 랜턴
 	{"id": &"ghost_swamp", "settings_note": "호박밭 한 곳에 스피키가 숨어 있고, 차원문에서는 셰이디나 림이 나와요.", "since": "1.4.0", "name": "유령 늪", "desc": "유령들의 늪 · 호박밭(카드, 숨은 스피키 주의)과 차원문(셰이디의 혼돈 또는 림의 질서)", "tiles": 32,
-		"shop": &"pumpkin_patch", "portal": &"rift", "surface": "res://assets/board/ghost_swamp/board_surface.png",
+		"shop": &"pumpkin_patch", "portal": &"rift", "surface": "res://assets/board/ghost_swamp/board_surface_v2.png",
 		"palette": {  # 안개 낀 늪: 회청색 타일 · 보랏빛 늪 안개 코너 · 도깨비불 청록 반환점 · 인광 부스터
 			"fill": Color("e8f1f0"), "edge": Color("465973"), "ink": Color("223147"), "band": Color("8fa9c2"),
 			"corner_edge": Color("5c4680"), "corner_ink": Color("3f2c5e"), "corner_fill": Color("ebe5f5"),

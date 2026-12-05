@@ -96,8 +96,10 @@ if __name__ == "__main__":
     surface("assets/board/spirit_mountain/board_surface.png", "assets/board/ghost_swamp/board_surface.png")
     icon = jack_icon()
     icon.resize((512, 512), Image.LANCZOS).save("content_trickcal/illustrations/laws/LAW_02_JACK_O_LANTERN.png")
-    preview = Image.open("assets/board/ghost_swamp/board_surface.png").convert("RGB").resize((888, 500))
-    canvas = Image.new("RGB", (888, 572), hexc("223147"))
-    canvas.paste(preview, (0, 36))
-    canvas.save("assets/ui/trickcal/board_preview/ghost_swamp.webp", quality=82)
+    # Once native board artwork is delivered, do not overwrite its real-render preview.
+    if not os.path.exists("assets/board/ghost_swamp/board_surface_v2.png"):
+        preview = Image.open("assets/board/ghost_swamp/board_surface.png").convert("RGB").resize((888, 500))
+        canvas = Image.new("RGB", (888, 572), hexc("223147"))
+        canvas.paste(preview, (0, 36))
+        canvas.save("assets/ui/trickcal/board_preview/ghost_swamp.webp", quality=82)
     print("ok")

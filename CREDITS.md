@@ -147,3 +147,9 @@
 | 펀치 충격 | [Fist Punch or kick — rcroller](https://freesound.org/people/rcroller/sounds/424144/) |
 | 고장난 펀치 머신의 불규칙 스파크 | [Electric Sparks.wav — kev_durr](https://freesound.org/people/kev_durr/sounds/396470/) |
 | 아이스크림 비닐 포장 | [Crumpling Plastic Bag Crackle — Solar01](https://freesound.org/people/Solar01/sounds/663672/) |
+
+## 유령 늪 보드판 원화·전체 판 미리보기 (2026-12-05)
+
+유령 심볼은 사용자가 제공한 트릭컬 리바이브 진영 문양(Epid Games)을 기준으로 합니다. 기존 정령산·유령 늪 임시 판면의 테두리 형식과 회청색 기획을 참고해 built-in `image_gen`으로 새 판 바닥 `assets/board/ghost_swamp/board_surface_v2.png`를 제작했습니다. 중앙과 모서리의 둥근 머리·두 눈구멍·세 돌기는 같은 유령 심볼이며 원본 PNG 픽셀은 보존합니다. 출처 파일 해시·도구 생성 식별자·검수 결과는 `assets/board/ghost_swamp/provenance_v2.json`에 기록했습니다.
+
+선택 화면·도감의 `board_preview/ghost_swamp.webp`는 AI로 발판을 추정해 그린 이미지가 아니라 이 원화를 얹은 **실제 BoardSkin/32칸 배치의 무음 렌더 캡처**입니다. 기존 `wooden_study.webp`를 배경으로 사용하며 2배 해상도에서 캡처 후 888×572로 축소합니다. 재현 스크립트는 `tools/art/capture_ghost_board_preview.gd`입니다. 판면은 최대1024px·손실0.85, 미리보기는888px·손실0.9 및 밉맵으로 임포트합니다.
