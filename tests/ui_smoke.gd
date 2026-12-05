@@ -386,7 +386,8 @@ func _check_select_banner(manager: TurnManager, options: Array[Button]) -> void:
 		var slot_pawn: PlayerPawn = _board.state.get_pawn(manager.current_player_id() * 10 + index + 1)
 		_assert(card.disabled == not _board._can_pick_now(slot_pawn), "독 칸의 활성 상태는 말을 고를 수 있는지와 같아야 한다")
 		var result_text: String = (_board._pawn_slot_parts[index]["result"] as Label).text
-		_assert(not result_text.contains("번") and not result_text.contains("→") and result_text.length() <= 4, "결과 예고는 칸 번호 없이 짧은 한마디(처치!·완주! 등) 또는 빈칸 (%s)" % result_text)
+		var compact: bool = result_text.length() <= 4 or result_text == "호박 수확!"  # 1.4 유령 늪의 정식 상점 예고
+		_assert(not result_text.contains("번") and not result_text.contains("→") and compact, "결과 예고는 칸 번호 없이 짧은 한마디(처치!·완주!·호박 수확! 등) 또는 빈칸 (%s)" % result_text)
 		if card.disabled:
 			_assert(not (_board._pawn_slot_parts[index]["result"] as Label).visible, "고를 수 없는 칸에는 예고 글자를 쓰지 않는다 (흐린 칸이 알려 준다)")
 
@@ -468,7 +469,7 @@ func _check_pawn_labels() -> void:
 		_assert(_board.get_player_for_corner(_board.corner_of_player(player_id)) == player_id, "좌석 매핑은 역함수 관계여야 한다")
 
 
-## 타일 은신: AI 모드에서는 P1이 설치한 함정만 이름이 보이고 봇이 설치한 함정은 뒷면 [? 함정]으로만 보여야 한다.
+## 일반 비공개 함정은 뒷면, 상대 미믹은 보급 상자 위장. 눈먼 자의 도시가 둘보다 우선한다.
 func _check_fog_of_war() -> void:
 	if not _ai:
 		return
@@ -481,6 +482,10 @@ func _check_fog_of_war() -> void:
 			if SuperStatus.blind_active(_board.state):
 				_assert(mark_text == "[? 수상한 함정]", "눈먼 자의 도시 동안은 설치한 사람도 함정을 모른다 (%s)" % mark_text)
 				continue  # 초증강 [눈먼 자의 도시]: 내 함정도 일부러 가린다 (배포 CI 무작위 판에서 걸림)
+			if attachment.attachment_id == TrapMimic.ID and attachment.owner_id != _board.local_player_id:
+				_assert(mark_text == "[보급 상자] 멈추면 무언가 들어 있을 것 같다…", "상대 미믹은 함정 이름 대신 보급 상자로 위장해야 한다 (%s)" % mark_text)
+				_assert(_board._trap_icon(attachment).resource_path.ends_with("/SUPPLY_BOX.png"), "상대 미믹 칸에는 보급 상자 그림만 보여야 한다")
+				continue
 			if attachment.owner_id == MainBoard.HUMAN_ID or MatchRules.trap_reveal(_board.state) or attachment.always_revealed:  # 광란의 지뢰밭 지뢰는 비공개 규칙에서도 보인다
 				_assert(not mark_text.contains("수상한 함정") and mark_text.contains(_board._attachment_name(attachment.attachment_id)), "내 함정·공개 규칙의 함정은 이름이 보여야 한다 (%s)" % mark_text)
 			else:
