@@ -80,7 +80,7 @@ func continuation_checks() -> void:
 	for count: int in range(1,5):
 		soda.start_result({"steps":2+count*3,"can_continue":count<4,"details":{"shakes":count,"full":count==4}},1)
 		expect(is_equal_approx(soda.view._parts["can"].scale.x,1+.035*(count-1)), "pressure continues previous shake")
-		expect(soda._audio._cues.filter(func(cue: Dictionary) -> bool: return cue.event==&"yut_clack").size()==1, "only current shake has clack")
+		expect(soda._audio._cues.filter(func(cue: Dictionary) -> bool: return cue.event==&"soda_shake").size()==1, "only current shake has shake sound")
 		soda._process(2)
 		if count<4:
 			soda.resume_choice(); soda._process(.4)

@@ -2883,3 +2883,8 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - 효과음 `achievement_unlock`: 전용 CC0 녹음 전까지 `good_01.ogg`를 빌려 씀(Q2).
 - 검사: `tests/test_achievements.gd`(12개 · 96 검사: 카탈로그·코드 왕복·구형 코드 소급·합치기·트리거·제외), `tests/ui_achievements_test.gd`(PC·모바일 × 한·영·일 허브 버튼/오버레이 + 토스트 FIFO·배치·비차단, 96 검사).
 
+
+### 7.153-ab 1.4 기획 대조 점검 (사용자 요청 "1.4 업데이트에 빠진게 있는지 체크해봐", next)
+- V1_4_UPDATE_PLAN 1~11절을 next 코드와 대조: 빠진 기능 없음. 어긋남 3건 정리 — 9.7절 효과음 이름(`thunder_wave`→`emp_pulse`, `reload_click`→`card_throw`+`card_pick`, `mobilize_horn`→`mobilize_call`)은 기획서 쪽을 실제에 맞춤, AI_HANDOFF HANDOFF-026 상태를 M6 완료로 갱신(docs 브랜치), 출시 때 `config/version`을 1.4.0으로 올리는 일이 남음.
+- 10.8 M3(미믹 상자는 화면에서만 위장, 판정상 평범한 함정) 직접 검사 추가: `tests/test_pawn_renewal.gd::test_minesweeper_defuses_a_mimic_chest_as_a_trap` — 공병이 미믹 칸에 멈추면 사출 없이 해체(`trap_defused`에 TRP_12) + 카드 1장, `has_trap()` 참.
+- 시험 현행화: `1aa4e332`(1.4 동작 효과음 다듬기)에서 악어 실패음이 `croc_bite`, 탄산 실패음이 `soda_burst`, 흔들기 소리가 `soda_shake`로 바뀌었는데 `ui_v140_tools_test`·`ui_v140_soda_karaoke_test`가 옛 이름(`bad`·`yut_clack`)을 찾아 실패하던 것을 새 이름에 맞춤 (판정은 그대로).

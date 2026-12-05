@@ -127,6 +127,20 @@ func test_minesweeper_defuses_enemy_traps_for_a_card() -> void:
 	check_eq((state.hands[1] as Array).size(), 1, "손패 +1")
 
 
+## 1.4.0 10.8 M3: 미믹 상자(TRP_12)는 화면에서만 보급 상자로 위장할 뿐 판정상으로는 평범한 함정이다 - 공병이 해체하고 카드를 받는다.
+func test_minesweeper_defuses_a_mimic_chest_as_a_trap() -> void:
+	var state := make_state(2, 1, {1: _units(Kind.ARCADE, [5])})
+	place(state, 11, 1, [0])
+	state.place_attachment(3, TrapMimic.new(2))
+	check(state.board.get_tile(3).has_trap(), "미믹 상자는 함정으로 센다 (한 칸에 함정 하나 규칙)")
+	var defused: Array[String] = []
+	state.trap_defused.connect(func(_tile: int, attachment_id: String, _pawn: int) -> void: defused.append(attachment_id))
+	var report: MoveReport = move(state, 11, 2)
+	check_eq(state.get_pawn(11).current_tile_idx, 3, "공병은 미믹 칸에 멈춰도 사출되지 않는다")
+	check(state.board.get_tile(3).attachments.is_empty(), "미믹 상자 해체")
+	check_eq(defused, ["TRP_12"] as Array[String], "해체 대상 목록에 함정으로 들어간다")
+	check_eq(report.defused_cards, 1, "해체 카드 1장")
+
 # --- 새 필살기 -----------------------------------------------------------------
 
 func test_bishop_fianchetto_warps_to_the_diagonal_corner() -> void:

@@ -37,7 +37,7 @@ func run() -> void:
 			var caption: String = V140ToolView.caption(tool_id, rolled.details, rolled.steps, rolled.can_continue)
 			expect(caption != "" and presenter.last_display != "", "%s: 확정 뒤 결과가 보인다 (%s)" % [tool_id, caption])
 			var cues: Array = V140ToolView.sound_cues(tool_id, result)
-			var bad: bool = cues.any(func(cue: Array) -> bool: return cue[1] == &"bad")
+			var bad: bool = cues.any(func(cue: Array) -> bool: return cue[1] in [&"bad", &"croc_bite", &"soda_burst"])
 			expect(bad == (rolled.ends_turn and rolled.steps == 0), "%s: 턴 종료 결과에만 실패음" % tool_id)
 			presenter.cancel()
 	presenter.queue_free()
