@@ -371,10 +371,10 @@ func play(tool_id: StringName, result: Dictionary, power: float = 0.5, continues
 		cues.append(PresentationAudio.cue(ScratchTicketView.REVEAL_AT, &"good" if int(scratch_details.get("matches", 0)) >= 2 or bool(scratch_details.get("golden", false)) else (&"bad" if int(scratch_details.get("matches", 0)) == 0 else &"card_pick"), -6.0))
 	elif tool_id == &"DICE_PUNCH":
 		for cue: Array in PunchMachineView.sound_cues(_result):
-			cues.append(PresentationAudio.cue(float(cue[0]), cue[1], float(cue[2])))
+			cues.append(PresentationAudio.cue(float(cue[0]), cue[1], float(cue[2]),-1.0,float(cue[3]) if cue.size()>3 else 1.0))
 	elif V140ToolView.KINDS.has(tool_id):
 		for cue: Array in V140ToolView.sound_cues(tool_id, _result):
-			cues.append(PresentationAudio.cue(float(cue[0]), cue[1], float(cue[2])))
+			cues.append(PresentationAudio.cue(float(cue[0]), cue[1], float(cue[2]),-1.0,float(cue[3]) if cue.size()>3 else 1.0))
 	elif tool_id == &"DICE_COOKIE":
 		cues.append(PresentationAudio.cue(0.18, &"toy_click", -9.0))
 		for at: float in [0.55, 0.72, 0.88]:
@@ -388,6 +388,8 @@ func play(tool_id: StringName, result: Dictionary, power: float = 0.5, continues
 		if bool(_result.get("details", {}).get("again", false)):
 			cues.append(PresentationAudio.cue(IceCreamView.STICK_LAND_AT, &"stick_land", -8.0))
 			cues.append(PresentationAudio.cue(IceCreamView.REFILL_AT, &"good", -6.0))
+	if V140ToolView.KINDS.has(tool_id) or tool_id == &"DICE_PUNCH":
+		_total=maxf(_total,PresentationAudio.tail(cues))
 	_new_audio.start(self,cues)
 	await finished
 

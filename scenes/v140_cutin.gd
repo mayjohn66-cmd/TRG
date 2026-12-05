@@ -31,35 +31,35 @@ static func sound_cues(effect: StringName) -> Array[Dictionary]:
 	match effect:
 		&"mimic":
 			cues.append(PresentationAudio.cue(0.05, &"card_pick", -6.0))
-			cues.append(PresentationAudio.cue(0.35, &"warp", -6.0))
+			cues.append(PresentationAudio.cue(0.35, &"copy_morph", -6.0))
 		&"rollback":
 			cues.append(PresentationAudio.cue(0.05, &"toy_click", -8.0))
-			cues.append(PresentationAudio.cue(0.39, &"slam", -7.0))
-			cues.append(PresentationAudio.cue(0.55, &"warp", -5.0))
+			cues.append(PresentationAudio.cue(0.39, &"rollback_glitch", -7.0))
+			cues.append(PresentationAudio.cue(0.55, &"card_throw", -7.0))
 		&"shadow":
-			cues.append(PresentationAudio.cue(0.08, &"slam", -9.0))
-			cues.append(PresentationAudio.cue(0.22, &"slam", -9.0))
+			cues.append(PresentationAudio.cue(0.08, &"shadow_poof", -9.0))
+			cues.append(PresentationAudio.cue(0.30, &"shadow_poof", -12.0))
 		&"planned":
 			cues.append(PresentationAudio.cue(0.15, &"good", -6.0))
 			for k: int in 3:
 				cues.append(PresentationAudio.cue(0.70 + 0.10 * k, &"card_pick", -8.0))
 		&"reverse":
 			cues.append(PresentationAudio.cue(0.10, &"hop", -4.0))
-			cues.append(PresentationAudio.cue(0.40, &"toy_click", -6.0))
+			cues.append(PresentationAudio.cue(0.40, &"reverse_flip", -6.0))
 		&"shared":
 			cues.append(PresentationAudio.cue(0.10, &"card_throw", -6.0))
 			cues.append(PresentationAudio.cue(0.60, &"ticket_join", -5.0))
 		&"snap":
-			cues.append(PresentationAudio.cue(0.18, &"slam", -3.0))
+			cues.append(PresentationAudio.cue(0.18, &"augment_snap", -3.0))
 		&"trap_mimic":
 			cues.append(PresentationAudio.cue(0.28, &"cover_rip", -7.0))
-			cues.append(PresentationAudio.cue(0.42, &"slam", -7.0))
+			cues.append(PresentationAudio.cue(0.42, &"mimic_chomp", -7.0))
 		&"emp":
-			cues.append(PresentationAudio.cue(0.12, &"warp", -7.0))
+			cues.append(PresentationAudio.cue(0.12, &"emp_pulse", -7.0))
 		&"nuke_warning":
-			cues.append(PresentationAudio.cue(0.15, &"toy_click", -7.0))
+			cues.append(PresentationAudio.cue(0.15, &"target_lock", -7.0))
 		&"truck":
-			cues.append(PresentationAudio.cue(0.18, &"dash", -8.0))
+			cues.append(PresentationAudio.cue(0.18, &"truck_horn", -8.0))
 	return cues
 
 

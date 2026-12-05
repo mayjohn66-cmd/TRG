@@ -17,10 +17,10 @@ var _players:Array[Dictionary]=[]
 func start(owner:CanvasItem,cues:Array[Dictionary]=[]) -> void:
 	cancel();_owner=weakref(owner);_cues=cues.duplicate(true);_seen.clear()
 
-static func cue(at:float,event:StringName,db:float=0.0,until:float=-1.0) -> Dictionary:
-	return {"at":at,"event":event,"db":db,"until":until}
+static func cue(at:float,event:StringName,db:float=0.0,until:float=-1.0,pitch:float=1.0) -> Dictionary:
+	return {"at":at,"event":event,"db":db,"until":until,"pitch":pitch}
 
-func fire(event:StringName,db:float=0.0,loop:bool=false) -> AudioStreamPlayer:
+func fire(event:StringName,db:float=0.0,loop:bool=false,pitch:float=1.0) -> AudioStreamPlayer:
 	var owner:CanvasItem=_owner.get_ref() as CanvasItem if _owner!=null else null
 	if owner==null or not owner.is_inside_tree() or not owner.is_visible_in_tree():return null
 	Sfx.observe_request(event, db)
@@ -34,12 +34,21 @@ func fire(event:StringName,db:float=0.0,loop:bool=false) -> AudioStreamPlayer:
 		if stream is AudioStreamOggVorbis:stream.loop=true
 	Sfx.apply_settings()
 	var player:=AudioStreamPlayer.new();player.name="Cue_"+String(event)
+	player.pitch_scale=clampf(pitch,0.5,2.0)
 	player.bus=Sfx.BUS_SFX;player.stream=stream;player.volume_db=db
 	owner.add_child(player);player.play()
 	Sfx._last_play_ms[event]=now
 	_players.append({"player":player,"until":-1.0,"db":db})
 	if not loop:player.finished.connect(player.queue_free,CONNECT_ONE_SHOT)
 	return player
+
+static func tail(plan:Array[Dictionary],pace:float=1.0) -> float:
+	var end := 0.0
+	for entry:Dictionary in plan:
+		var stream := Sfx._stream_for(entry.event)
+		if stream != null:
+			end=maxf(end,float(entry.at)*pace+stream.get_length()/float(entry.get("pitch",1.0)))
+	return end + 0.05  # Allow one frame between cue scheduling and actual playback.
 
 static func one_shot(owner:CanvasItem,event:StringName,db:float=0.0) -> void:
 	var audio:=PresentationAudio.new();audio.start(owner);audio.fire(event,db)
@@ -62,7 +71,7 @@ func advance(seconds:float) -> void:
 		_seen[i]=true
 		# A jump/skip never dumps all missed impacts into a single frame.
 		if seconds-float(entry.at)>0.25:continue
-		var player:=fire(entry.event,float(entry.db),float(entry.until)>float(entry.at))
+		var player:=fire(entry.event,float(entry.db),float(entry.until)>float(entry.at),float(entry.get("pitch",1.0)))
 		if player!=null:_players[-1].until=entry.until
 
 func cancel() -> void:

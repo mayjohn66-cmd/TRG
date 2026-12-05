@@ -27,13 +27,13 @@ func _init() -> void:
 static func cues(effect: StringName) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	match effect:
-		&"copy": result.assign([PresentationAudio.cue(0.20, &"card_pick", -8.0), PresentationAudio.cue(0.56, &"card_throw", -8.0)])
-		&"rollback": result.assign([PresentationAudio.cue(0.36, &"toy_click", -8.0), PresentationAudio.cue(0.70, &"card_throw", -7.0), PresentationAudio.cue(1.05, &"card_pick", -9.0)])
-		&"shadow": result.assign([PresentationAudio.cue(0.15, &"warp", -8.0)])
-		&"reverse": result.assign([PresentationAudio.cue(0.35, &"toy_click", -7.0)])
-		&"emp": result.assign([PresentationAudio.cue(0.08, &"warp", -8.0)])
-		&"aim": result.assign([PresentationAudio.cue(0.52, &"bounty_mark", -8.0)])
-		&"truck": result.assign([PresentationAudio.cue(0.02, &"dash", -8.0)])
+		&"copy": result.assign([PresentationAudio.cue(0.20, &"card_pick", -8.0), PresentationAudio.cue(0.56, &"copy_morph", -8.0)])
+		&"rollback": result.assign([PresentationAudio.cue(0.36, &"rollback_glitch", -8.0), PresentationAudio.cue(0.70, &"card_throw", -7.0), PresentationAudio.cue(1.05, &"card_pick", -9.0)])
+		&"shadow": result.assign([PresentationAudio.cue(0.15, &"shadow_poof", -8.0)])
+		&"reverse": result.assign([PresentationAudio.cue(0.35, &"reverse_flip", -7.0)])
+		&"emp": result.assign([PresentationAudio.cue(0.08, &"emp_pulse", -8.0)])
+		&"aim": result.assign([PresentationAudio.cue(0.52, &"target_lock", -8.0)])
+		&"truck": result.assign([PresentationAudio.cue(0.02, &"truck_horn", -8.0)])
 		&"place": result.assign([PresentationAudio.cue(0.43, &"trap_set", -9.0)])
 	return result
 
@@ -46,7 +46,9 @@ func play(effect: StringName, start: Vector2, end: Vector2, pace: float = 1.0) -
 	elapsed = 0.0
 	complete = false
 	show()
-	_audio.start(self, cues(effect))
+	var plan := cues(effect)
+	duration=maxf(duration,PresentationAudio.tail(plan,_pace))
+	_audio.start(self, plan)
 	set_process(true)
 	seek(0.0)
 

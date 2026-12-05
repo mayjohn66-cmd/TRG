@@ -22,6 +22,10 @@ func run() -> void:
 	L10n.install()
 	ReleaseGate.preview = true
 	for event: StringName in Sfx.EVENTS: sound(event)
+	for event: StringName in Sfx.SYNTH:
+		# These two retired Jack-o-lantern effects intentionally have no playback call.
+		if event not in [&"pumpkin_gather", &"lantern_burst"]:
+			expect(Sfx.CURATED.FILES.has(event), "active synthesis has exported OGG: " + String(event))
 	for kind: StringName in V140CardMotion.TIMES: cues(V140CardMotion.cues(kind))
 	for kind: StringName in V140AugmentMotion.TIMES: cues(V140AugmentMotion.cues(kind))
 	for kind: StringName in V140Cutin.DURATIONS: cues(V140Cutin.sound_cues(kind))
@@ -34,7 +38,7 @@ func run() -> void:
 	for broken: bool in [false, true]:
 		var punch := PunchMachineView.sound_cues({"details": {"overload": broken}, "steps": 6})
 		cues(punch)
-		expect(punch[1][1] == (&"hero_impact" if broken else &"good"), "punch success and overload cues covered")
+		expect(punch[1][1] == (&"punch_fault" if broken else &"good"), "punch success and overload cues covered")
 	var events: Array[StringName] = []
 	Sfx.test_event_observer = func(event: StringName, _db: float) -> void: events.append(event)
 	var stopwatch := DuelStopwatchStage.new()

@@ -28,6 +28,8 @@ var _duration := 1.3
 var _pace := 1.0
 var _result: Dictionary
 var _audio := PresentationAudio.new()
+var _input_audio := PresentationAudio.new()
+var _ratchet_step := 0
 var _dragging := false
 var _pointer := -2
 var _start := Vector2.ZERO
@@ -252,6 +254,8 @@ func _lock() -> void:
 		_layout()
 
 func _unlock() -> void:
+	_input_audio.start(self)
+	_ratchet_step=0
 	committed = false
 	revealing = false
 	_return_clock = -1
@@ -293,7 +297,9 @@ func start_result(result: Dictionary, pace: float = 1.0) -> void:
 	var cues: Array[Dictionary] = []
 	if _cashout: cues.append(PresentationAudio.cue(.1, &"good", -6))
 	else:
-		for entry: Array in V140ToolView.sound_cues(tool_id, result): cues.append(PresentationAudio.cue(entry[0], entry[1], entry[2]))
+		for entry: Array in V140ToolView.sound_cues(tool_id, result): cues.append(PresentationAudio.cue(entry[0], entry[1], entry[2],-1.0,float(entry[3]) if entry.size()>3 else 1.0))
+	_input_audio.cancel()
+	_duration=maxf(_duration,PresentationAudio.tail(cues,1.0/_pace)*_pace)
 	_audio.start(self, cues)
 
 func resume_choice() -> void:
@@ -357,6 +363,7 @@ func _pointer_press(global_point: Vector2, down: bool, id: int) -> void:
 		_start = point
 		_last_angle = (point - project(Vector3(0, 1.58, 1.33))).angle()
 		_drag_angle = 0
+		_ratchet_step = 0
 	elif _dragging and _pointer == id:
 		_dragging = false
 		_pointer = -2
@@ -374,15 +381,24 @@ func _pointer_move(global_point: Vector2) -> void:
 	var angle := (point - project(Vector3(0, 1.58, 1.33))).angle()
 	_drag_angle = clampf(_drag_angle + wrapf(angle - _last_angle, -PI, PI), 0, TAU)
 	_last_angle = angle
+	var step := int(_drag_angle/(TAU/12.0))
+	if step>_ratchet_step:
+		_input_audio.fire(&"fukubiki_spin",-12.0)
+		_ratchet_step=step
 	view._parts["drum"].rotation.z = -_drag_angle
 	get_viewport().set_input_as_handled()
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
+		_input_audio.cancel()
+		_audio.cancel()
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _dragging:
+		_input_audio.cancel()
 		_dragging = false
 		_pointer = -2
 		_drag_angle = 0
 		if view != null: view._parts["drum"].rotation.z = 0
 
 func _exit_tree() -> void:
+	_input_audio.cancel()
 	_audio.cancel()

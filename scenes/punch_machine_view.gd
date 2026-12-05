@@ -38,9 +38,9 @@ static func caption(details: Dictionary, steps: int) -> String:
 
 ## 효과음 시각 [시각, 소리, dB].
 static func sound_cues(result: Dictionary) -> Array:
- var cues: Array = [[HIT_AT, &"slam", -2.0]]
+ var cues: Array = [[HIT_AT, &"punch_hit", -3.0]]
  if bool(result.get("details", {}).get("overload", false)):
-  cues.append([SETTLE_AT, &"hero_impact", -3.0])
+  cues.append([SETTLE_AT, &"punch_fault", -5.0])
  else:
   cues.append([SETTLE_AT, &"good", -6.0])
  return cues

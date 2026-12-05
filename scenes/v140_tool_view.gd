@@ -60,22 +60,27 @@ static func sound_cues(tool_id: StringName, result: Dictionary) -> Array:
 	var details: Dictionary = result.get("details", {})
 	match tool_id:
 		&"DICE_CROC":
-			if bool(details.get("bitten", false)):
-				return [[PRESS_AT, &"toy_click", -6.0], [SNAP_AT, &"bad", -3.0]]
-			return [[PRESS_AT, &"toy_click", -6.0]] + ([[0.55, &"good", -6.0]] if not bool(result.get("can_continue", false)) else [])
+			var pitch := 1.0 + 0.07 * clampi(int(details.get("presses",1))-1,0,3)
+			var plan:Array = [[PRESS_AT,&"croc_tooth_click",-5.0,pitch]]
+			if bool(details.get("bitten",false)): plan.append([SNAP_AT,&"croc_bite",-3.0])
+			elif not bool(result.get("can_continue",false)): plan.append([.55,&"good",-6.0])
+			return plan
 		&"DICE_SODA":
-			var cues: Array = []
-			if not bool(details.get("voluntary", false)):
-				cues.append([0.08, &"yut_clack", -12.0])
-			if bool(details.get("burst", false)):
-				cues.append([POP_AT, &"bad", -3.0])
-			elif not bool(result.get("can_continue", false)):
-				cues.append([POP_AT, &"icecream_snap", -4.0])
-			return cues
+			var plan:Array = []
+			if not bool(details.get("voluntary",false)):
+				plan.append([.08,&"soda_shake",-5.0,1.0+.06*clampi(int(details.get("shakes",1))-1,0,3)])
+			if bool(details.get("burst",false)): plan.append([POP_AT,&"soda_burst",-4.0])
+			elif not bool(result.get("can_continue",false)): plan.append([POP_AT,&"soda_open",-4.0])
+			return plan
 		&"DICE_FUKUBIKI":
-			return [[0.2, &"yut_clack", -11.0], [0.5, &"yut_clack", -11.0], [BALL_OUT_AT, &"toy_click", -6.0], [1.4, &"good" if bool(details.get("jackpot", false)) else &"card_pick", -6.0]]
+			var plan:Array = [[.2,&"fukubiki_spin",-7.0],[.5,&"fukubiki_spin",-7.0],[BALL_OUT_AT,&"fukubiki_ball",-5.0]]
+			if bool(details.get("jackpot",false)):
+				for at:float in [1.35,1.60,1.85]: plan.append([at,&"fukubiki_bell",-6.0])
+			else: plan.append([1.4,&"card_pick",-7.0])
+			return plan
 		&"DICE_KARAOKE":
-			return [[0.15, &"ticket_rustle", -10.0], [1.55, &"good" if bool(details.get("perfect", false)) else &"card_pick", -6.0]]
+			var event:StringName = &"karaoke_100" if bool(details.get("perfect",false)) else (&"karaoke_fail" if int(details.get("score",70))<70 else &"good")
+			return [[.02,&"karaoke_riff",-7.0],[.55,&"karaoke_count",-9.0],[1.55,event,-6.0]]
 	return []
 
 
