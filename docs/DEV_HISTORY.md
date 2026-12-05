@@ -2904,3 +2904,7 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - `patch_notes.json` 맨 위 id `1.4.0` → `1.4` (`test_update_notes`: x.y.0 버전은 x.y로 적는다).
 - SUM_05 한국어 설명 "친 적 말을 출발선으로 사출하고" (`test_data_tables` 용어 규칙).
 - 로컬 CI에 단위 테스트를 깨끗한 HOME(저장 데이터 섞임 방지)으로 추가.
+### 7.153-ae 도전과제 디버그 문구 숨김 + 카드 대사 번역 (dev 배포 실패 수정)
+- 사용자 지적 "디버그판을 적어두면 안되지않을까?": `achievement_overlay.gd` SCOPE_NOTE와 번역 3개 언어에서 치트(디버그) 언급 삭제. 디버그 판 제외 판정 자체는 유지.
+- dev `db60ad36`(카드 대사 추가)이 예전 사본 위에서 고쳐져 `f880f966`의 ACT_09A~G 영어·일본어 대사를 비움 + 새 대사 16장 번역 없음 → `test_l10n` 20건 실패로 배포 2회 실패. ACT_09A~G 복원, SUM_05·TRP_10~13·TRP_C05·ACT_24~26·28·31·32·36·CNT_10·11·16 영어·일본어 작성(TRP_12·13은 바뀐 한국어 대사에 맞춰 교체).
+

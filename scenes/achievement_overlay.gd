@@ -15,7 +15,7 @@ const PAPER: Color = Color("fff8e6")
 const SKIN = preload("res://scenes/achievement_skin.gd")
 const NAV = preload("res://scenes/rulebook_navigation_art.gd")
 const SETTINGS_ART = preload("res://scenes/settings_control_art.gd")
-const SCOPE_NOTE: String = "인정 범위: 놀이터(싱글) · 온라인(친선/익명) 모두 달성 가능  |  치트(디버그) 켠 판 · 한 화면 핫시트 판 제외"
+const SCOPE_NOTE: String = "인정 범위: 놀이터(싱글) · 온라인(친선/익명) 모두 달성 가능  |  한 화면 핫시트 판 제외"
 
 ## [기록 백업/복구]를 누르면 부른다 (오버레이는 닫힌다). 비어 있으면 버튼을 숨긴다.
 var on_backup: Callable = Callable()

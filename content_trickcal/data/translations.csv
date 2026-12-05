@@ -4005,7 +4005,7 @@ Lv.6 용암: 시작 판정 도구 무작위 · 함정 비공개 · 초증강 2�
 누적·히든,Cumulative · Hidden,累計・隠し
 %s (%d),%s (%d),%s (%d)
 도전과제 달성!,Achievement Unlocked!,実績解除!
-인정 범위: 놀이터(싱글) · 온라인(친선/익명) 모두 달성 가능  |  치트(디버그) 켠 판 · 한 화면 핫시트 판 제외,Counts in Playground (solo) and online (friendly/anonymous)  |  Excludes matches with cheats (debug) on and same-screen hotseat,対象: 遊び場(シングル)・オンライン(フレンド/匿名)で達成可能  |  チート(デバッグ)使用試合・同一画面ホットシートは除外
+인정 범위: 놀이터(싱글) · 온라인(친선/익명) 모두 달성 가능  |  한 화면 핫시트 판 제외,Counts in Playground (solo) and online (friendly/anonymous)  |  Excludes same-screen hotseat matches,対象: 遊び場(シングル)・オンライン(フレンド/匿名)で達成可能  |  同一画面ホットシートは除外
 도전과제,Achievements,実績
 히든,Hidden,隠し
 미달성,Locked,未達成
