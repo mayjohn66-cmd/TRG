@@ -2919,3 +2919,8 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - 측정(xvfb 실제 렌더): 노래방 첫 꺼내기 프레임 142ms, 같은 판 두 번째는 멈칫 없음, 탄산캔을 먼저 꺼내도 노래방 첫 회 131ms → 도구별 재질 셰이더 첫 준비. CPU 쪽은 모델 생성 ~3ms, 효과음 합성 2~8ms로 작음.
 - 원인: `ToolWarmup.ORDER`가 1.3.1 도구까지만 있고 1.4.0 도구 5종 누락. 또 `_apply_karaoke`가 숫자 칸마다 `emission_enabled`를 켰다 꺼 셰이더 변형이 바뀜.
 - 수정: ORDER에 DICE_KARAOKE·SODA·CROC·FUKUBIKI·PUNCH 추가, `_make`/`_pose`(V140ToolView는 실제 굴림 + 노래방 100점으로 결과 시각까지 그림), `start(first)`로 들고 있는 도구 우선, 점수판 발광 상시 켜고 색만 변경. 미리 그린 뒤 첫 꺼내기 최대 31ms. 펀치 머신은 연출에 넘기지 않고(축소 보관 크기 복원 경로가 없어서) 판 끝까지 들고 있다.
+
+### 7.153-ah 펭짱 8호 펭귄 경로 어긋남 (일본 유저 제보 "ペンギン9号？のカードを使って、ペンギンを飛ばそうとするとバグります")
+- 재현(xvfb 실제 렌더, 카드 → 말 고르기 → 끌어 당겨 발사): 엔진 판정·사출·턴 진행은 정상인데 펭귄 그림이 적 말 근처에서 보드 밖 위쪽으로 날아감.
+- 원인: `_on_penguin_flew`가 신호 시점에 `_project(from/to)`로 화면 좌표를 만들었는데, 그때는 `_alkkagi_camera`가 위에서 본 시점(1)이라 평면 좌표로 계산됨. 연출은 공격 알림 뒤 마름모 시점에서 재생.
+- 수정: 좌표·접촉점 계산을 enqueue_step 안(재생 시점)으로 옮김. 조준 안내 `AlkkagiStage.aim_hint`로 카드 조준은 펭귄 문구(번역 추가).

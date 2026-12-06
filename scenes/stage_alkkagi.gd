@@ -68,6 +68,9 @@ static func snapshot(state: GameState, pawn: PlayerPawn, colors: Dictionary) -> 
 		result.append({"id":item.entity_id,"owner":item.owner_id,"pos":BoardLayout.tile_norm(item.current_tile_idx),"color":colors[item.owner_id],"black":item.sub_type()==GameEnums.PawnSubType.BADUK_BLACK,"immune":MoveExecutor.is_capture_immune(state,item),"slot":item.slot})
 	return result
 
+## 조준 안내 글 (비어 있으면 흑돌 필살기 문구). 펭짱 8호 카드는 펭귄 문구를 넣는다.
+var aim_hint: String = ""
+
 func open_aim(items: Array[Dictionary], id: int, calculate: Callable) -> void:
 	cancel()
 	pieces = items.duplicate(true)
@@ -304,7 +307,7 @@ func _draw() -> void:
 			_draw_aim()
 		else:
 			draw_arc(from,(29.0+sin(_clock*5.0)*2.0)*sc,0,TAU,64,Color("83f7d5"),2.0*sc,true)
-		var hint := "흑돌을 누르고 뒤로 당기세요 · 놓으면 발사"
+		var hint := aim_hint if aim_hint != "" else "흑돌을 누르고 뒤로 당기세요 · 놓으면 발사"
 		if dragging:
 			hint = "뒤로 당겨 조준 · 놓으면 발사"
 		var rect := Rect2(size.x/2.0-260.0*sc,size.y-48.0*sc,402.0*sc,36.0*sc)

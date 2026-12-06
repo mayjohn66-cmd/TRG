@@ -3723,14 +3723,15 @@ func _on_penguin_flew(player_id: int, pawn_id: int, from: Vector2, to: Vector2, 
 	_log_line("[펭짱 8호] P%d의 펭귄이 날아가 적 말 %d개를 날려 버렸습니다!" % [player_id, hits.size()], Color("74c0fc"))
 	if not _fx_on():
 		return
-	var contacts := PackedVector2Array()
-	for id: int in hits:
-		var view: Node2D = _pawn_views.get(id)
-		if is_instance_valid(view):
-			contacts.append(view.position + _pawn_layer.position)
-	var start: Vector2 = _project(from) + _pawn_layer.position
-	var end: Vector2 = _project(to) + _pawn_layer.position
-	enqueue_step(_play_expansion_card_fx.bind(&"penguin", start, end, contacts), pawn_id)
+	# 화면 좌표는 연출이 실제로 시작될 때 계산한다: 엔진 신호는 알까기 조준(위에서 본 시점) 중에 오고,
+	# 연출은 공격 알림 뒤 보드가 마름모 시점으로 돌아온 다음에 나온다 (그때 계산하지 않으면 펭귄이 엉뚱한 곳으로 날아갔다 — 1.4.0 제보).
+	enqueue_step(func() -> void:
+		var contacts := PackedVector2Array()
+		for id: int in hits:
+			var view: Node2D = _pawn_views.get(id)
+			if is_instance_valid(view):
+				contacts.append(view.position + _pawn_layer.position)
+		await _play_expansion_card_fx(&"penguin", _project(from) + _pawn_layer.position, _project(to) + _pawn_layer.position, contacts), pawn_id)
 
 
 func _play_sugarcane_fx(tile: int, triggered: bool = false) -> void:
@@ -9862,6 +9863,7 @@ func _open_aim_stage(pawn: PlayerPawn) -> void:
 	_alkkagi_actor_offset = _pawn_position(pawn)-_tile_center(pawn.current_tile_idx)+Vector2(0,-14)
 	_aim_pawn = pawn.entity_id
 	_aim_power = 0.0
+	_alkkagi.aim_hint = "내 말을 누르고 뒤로 당기세요 · 놓으면 펭귄 발사" if _aim_card != &"" else ""
 	_alkkagi.open_aim(AlkkagiStage.snapshot(state,pawn,PLAYER_COLORS),pawn.entity_id,func(angle: float,power: float) -> Dictionary: return PawnSkills.shot_result(state,pawn,angle,power))
 	_pick_banner.visible = false
 	_pick_cancel.visible = false
