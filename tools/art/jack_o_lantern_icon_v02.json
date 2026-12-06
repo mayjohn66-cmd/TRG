@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-06",
+  "tool": "native image_gen.imagegen",
+  "artifact": "exec-2b0c22ad-b7d9-4909-8769-547e3a1ef690.png",
+  "source": "content_trickcal/illustrations/laws/LAW_02_JACK_O_LANTERN_V02.png",
+  "sha256": "69c616462d2ffb1633a86baca36149af11b31526549633ed4a65bb0a608eb1af",
+  "references": [
+    "laws/LAW_11.png (style)",
+    "laws/LAW_02_JACK_O_LANTERN.png (rejected flat placeholder subject)"
+  ],
+  "source_size": [
+    1254,
+    1254
+  ],
+  "runtime_limit": 512,
+  "lossy_quality": 0.85,
+  "mipmaps": true,
+  "qa": "Single carved pumpkin, readable illuminated face, no letters/frame/cropping; visually inspected native generation. Original placeholder retained. Shared BoardCatalog variant icon path; AugmentArt SOFT_TONE."
+}
