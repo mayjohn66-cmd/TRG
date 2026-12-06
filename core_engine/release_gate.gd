@@ -24,10 +24,8 @@ const CARD_SINCE: Dictionary = {
 	&"ACT_09A": "1.4.0", &"ACT_09B": "1.4.0", &"ACT_09C": "1.4.0", &"ACT_09D": "1.4.0", &"ACT_09E": "1.4.0", &"ACT_09F": "1.4.0", &"ACT_09G": "1.4.0",
 	&"SUM_05": "1.4.0",
 }
-## 그 버전부터 덱·카드 패키지·도감에서 빠지는 카드 (1.4.0: 일기토 데스매치 → 종목별 일기토 6종으로 교체, V1_4 6.4-b).
-const CARD_UNTIL: Dictionary = {
-	&"ACT_09": "1.4.0",
-}
+## 그 버전부터 덱·카드 패키지·도감에서 빠지는 카드. (1.4.0 HANDOFF-083: 일기토 데스매치 ACT_09는 다시 덱에 돌아와 종목별 일기토 7종과 공존한다.)
+const CARD_UNTIL: Dictionary = {}
 
 ## 증강별 공개 버전 (드래프트 풀·도감). 기물 진화는 계열 단위로 PAWN_KIND_SINCE를 본다.
 const AUGMENT_SINCE: Dictionary = {

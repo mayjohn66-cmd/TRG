@@ -251,7 +251,7 @@ func test_card_registry_has_thirty_two_cards_and_the_default_deck() -> void:
 		counts[key] = int(counts.get(key, 0)) + 1
 	check_eq(CardRegistry.DECK_COMPOSITION.size(), 68, "카드 68종 (1.4.0 M6 5초의 심판·미믹 상자·전기자석파 + 종목별 일기토 6종 · 이세계 트럭 · 신규 6종: 계획대로·역주행 표지판·서버 롤백·핵폭탄·변신!·그림자 분신술, v1.1 + TRPG 확장 6종 + 1.3 신규 7종: 성게·이프리트·피라 대출·회유책·수은 가드·민트초코·긴급수리)")
 	check_eq([counts.get(str(GameEnums.CardCategory.COUNTER)), counts.get(str(GameEnums.CardCategory.INSTANT)), counts.get(str(GameEnums.CardCategory.TRAP)), counts.get("corner"), counts.get(str(GameEnums.CardCategory.SUMMON))], [12, 35, 11, 5, 5], "방어 12 · 즉발 35 · 함정 11 · 코너 함정 5 · 소환 5")
-	check_eq(CardRegistry.default_deck().size(), 110, "기본 덱 110장 (1.4.0 M6: 5초의 심판 1 · 미믹 상자 2 · 전기자석파 2; 1.4.0 D5: 이세계 트럭 1 · 일기토 데스매치 2장 → 종목별 일기토 6장, 신규 11장 = 2·2·2·2·1·2, D5; 80 + 1.3 신규: 성게 2 · 이프리트 1 · 피라 대출 1 · 회유책 1 · 수은 가드 2 · 민트초코 1 · 긴급수리 1)")
+	check_eq(CardRegistry.default_deck().size(), 112, "기본 덱 112장 (1.4.0 HANDOFF-083: 일기토 데스매치 2장 복귀 · 1.4.0 M6: 5초의 심판 1 · 미믹 상자 2 · 전기자석파 2; 1.4.0 D5: 이세계 트럭 1 · 일기토 데스매치 2장 → 종목별 일기토 6장, 신규 11장 = 2·2·2·2·1·2, D5; 80 + 1.3 신규: 성게 2 · 이프리트 1 · 피라 대출 1 · 회유책 1 · 수은 가드 2 · 민트초코 1 · 긴급수리 1)")
 
 
 func test_act_06_objection_resets_one_victory_record() -> void:

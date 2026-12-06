@@ -1,6 +1,6 @@
 # File: res://core_engine/cards/card_duel.gd
 # Class: class_name CardDuel
-# Role: 일기토 카드. ACT_09 일기토 데스매치(6종 랜덤 미니게임, 1.4.0부터 덱에서 빠짐)와
+# Role: 일기토 카드. ACT_09 일기토 데스매치(7종 랜덤 미니게임, 1.4.0 HANDOFF-083으로 덱 복귀)와
 #       1.4.0 종목별 일기토 6종 ACT_09A~F (V1_4 6.4-b · 10.7 I1~I3: 카드에 적힌 종목을 바로 시작, 랜덤 슬롯 생략).
 #       내 턴 시작에 상대 1명과 결투(DuelRules): 이긴 사람의 말은 +3칸, 진 사람의 선두 말은 출발선으로 (대상을 안 고르면 가장 앞선 상대)
 class_name CardDuel

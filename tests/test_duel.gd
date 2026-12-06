@@ -1,6 +1,6 @@
 # File: res://tests/test_duel.gd
 # Class: class_name TestDuel
-# Role: ACT_09 일기토 데스매치 검증 - 6종 미니게임 준비값·판정(가위바위보·할리갈리·컬링·석양의 무법자·E카드·스피키 룰렛), 대상 지목, 행동 잠금, 패자 선두 말 자동 사출, 하극상 +5칸, 시간 초과, 동기화, 봇 밸런스
+# Role: ACT_09 일기토 데스매치 검증 - 7종 미니게임 준비값·판정(가위바위보·할리갈리·컬링·석양의 무법자·E카드·스피키 룰렛), 대상 지목, 행동 잠금, 패자 선두 말 자동 사출, 하극상 +5칸, 시간 초과, 동기화, 봇 밸런스
 class_name TestDuel
 extends TestCase
 
@@ -90,7 +90,7 @@ func test_game_is_drawn_at_random_from_six() -> void:
 		_challenge(manager)
 		seen[int(manager.pending_duel()["game"])] = true
 		_dispose(manager)
-	check_eq(seen.size(), DuelRules.GAME_COUNT, "6종이 모두 추첨된다")
+	check_eq(seen.size(), DuelRules.GAME_COUNT, "7종이 모두 추첨된다 (5초의 심판 포함)")
 
 
 func test_rps_winner_ejects_the_losers_lead_pawn_and_advances_three() -> void:

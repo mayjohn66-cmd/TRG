@@ -213,7 +213,7 @@ func test_shared_hand_merges_plays_and_redistributes() -> void:
 
 
 func test_duel_cards_split_into_six_fixed_games() -> void:
-	check(not ReleaseGate.card_open(&"ACT_09") and CardRegistry.deck_copies(&"ACT_09") == 0, "1.4.0부터 일기토 데스매치는 덱에서 빠진다")
+	check(ReleaseGate.card_open(&"ACT_09") and CardRegistry.deck_copies(&"ACT_09") == 2, "일기토 데스매치 2장은 종목별 일기토 7종과 함께 덱에 있다 (HANDOFF-083)")
 	var names: Array[String] = []
 	for id: StringName in CardDuel.GAME_OF:
 		check_eq(CardRegistry.deck_copies(id), 1, "%s 1장" % id)

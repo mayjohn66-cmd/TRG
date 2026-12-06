@@ -155,6 +155,13 @@ func _icon(game_id: int, at: Vector2, pen: CanvasItem = null) -> void:
 			pen.draw_circle(at, 16, Color("429da8"))
 			pen.draw_circle(at, 11, Color("b7e4dd"))
 			pen.draw_arc(at, 11, 0, TAU, 24, Color("286d80"), 2, true)
+		DuelRules.Game.STOPWATCH:
+			# 5초의 심판: 초시계 (몸체 · 꼭지 · 5초 바늘)
+			pen.draw_rect(Rect2(at + Vector2(-4, -21), Vector2(8, 6)), Color("66526e"))
+			pen.draw_circle(at + Vector2(0, 2), 15, Color("66526e"))
+			pen.draw_circle(at + Vector2(0, 2), 12, Color("fff4dc"))
+			pen.draw_line(at + Vector2(0, 2), at + Vector2(0, -7), Color("d76585"), 3, true)
+			pen.draw_line(at + Vector2(0, 2), at + Vector2(6, 5), Color("66526e"), 3, true)
 		DuelRules.Game.BARREL:
 			pen.draw_texture_rect(PUMPKIN, Rect2(at - Vector2(31, 29), Vector2(62, 58)), false)
 

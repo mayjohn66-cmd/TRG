@@ -1,6 +1,6 @@
 # File: res://core_engine/duel_rules.gd
 # Class: class_name DuelRules
-# Role: ACT_09 일기토 데스매치(운명의 데스매치 결투장)의 순수 규칙 - 6종 미니게임 추첨·준비값(카드 순서·신호 시각·폭탄 구멍), 입력 검증, 승패 판정, 결과 문구,
+# Role: ACT_09 일기토 데스매치(운명의 데스매치 결투장)의 순수 규칙 - 7종 미니게임 추첨·준비값(카드 순서·신호 시각·폭탄 구멍), 입력 검증, 승패 판정, 결과 문구,
 #       승자 +3칸 전진과 패자 선두 말 사출 실행. 입력 대기와 타이머는 TurnManager가, 화면은 DuelArena가 맡는다.
 #       순발력 게임은 각자 자기 화면에서 잰 [미니게임 시작부터 누른 시각(ms)]을 한 번 보내고, 엔진은 둘 다 모이면 판정한다 (락스텝·봇 공통).
 class_name DuelRules
@@ -9,8 +9,8 @@ extends RefCounted
 enum Game { RPS, HALLI, CURLING, QUICKDRAW, ECARD, BARREL, STOPWATCH }
 enum Hand { ROCK, SCISSORS, PAPER }
 
-## 옛 ACT_09(무작위 종목)가 뽑는 종목 수. 1.4.0 M6 「5초의 심판」(STOPWATCH)은 ACT_09G 카드로만 시작한다 (무작위 슬롯에 없다).
-const GAME_COUNT: int = 6
+## ACT_09(무작위 종목)가 뽑는 종목 수. 1.4.0 HANDOFF-083: 「5초의 심판」(STOPWATCH)까지 7종 전부가 추첨 슬롯에 들어간다.
+const GAME_COUNT: int = 7
 const GAME_NAMES: Array[String] = ["묵찌빠 단두대", "할리갈리 디럭스", "병뚜껑 절벽 컬링", "석양의 무법자", "엘리아스 E카드", "스피키 룰렛", "5초의 심판"]
 const GAME_RULES: Array[String] = [
 	"3초 안에 가위·바위·보! 같은 손이면 다시 골라 승부를 낸다",

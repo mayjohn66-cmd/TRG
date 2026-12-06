@@ -1,6 +1,6 @@
 # File: res://scenes/duel_arena.gd
 # Class: class_name DuelArena
-# Role: ACT_09 운명의 데스매치 결투장 (DuelArenaModal). 보드 한가운데에 열려 카지노 릴 종목 추첨 -> 종목 안내 -> 6종 초고속 미니게임
+# Role: ACT_09 운명의 데스매치 결투장 (DuelArenaModal). 보드 한가운데에 열려 카지노 릴 종목 추첨 -> 종목 안내 -> 7종 초고속 미니게임
 #       (묵찌빠 단두대 / 할리갈리 디럭스 / 병뚜껑 절벽 컬링 / 석양의 무법자 / 엘리아스 E카드 / 스피키 룰렛) -> 승패 공개 -> 결과를 보여 주고 닫히며 queue_free된다.
 #       승패는 엔진(TurnManager·DuelRules)이 정한다. 이 화면은 로컬 자리의 입력(손·카드·누른 시각·게이지 값·구멍)만 value_chosen으로 내보내고 엔진 이벤트를 큐로 받아 연출한다.
 class_name DuelArena

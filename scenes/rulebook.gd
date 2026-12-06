@@ -2835,7 +2835,7 @@ func _ch_cards() -> Dictionary:
 		{"title": "카드 쓰는 법", "art": &"play_card", "tone": Color("f0c14e"), "chips": ["손패 기본 최대 %d장" % GameEnums.MAX_HAND_SIZE],
 			"summary": "방어 카드를 뺀 모든 카드는 내 차례 [b]굴리기 전에[/b] 보드판으로 끌어다 놓아 써요. 카드 설명 맨 앞의 [b][ ] 머리표[/b]가 세부 종류예요.",
 			"rows": [["방어 (파랑)", "공격받으면 팝업에서 쓸지 물어봐요 · 잡기·공격·함정·만능 방어"], ["발동 (주황)", "놓으면 바로 효과 · 아래 네 종류"], ["공격 발동", "상대를 노려요. 공격 경보가 뜨고 [b]공격 방어[/b]로 막힐 수 있어요"], ["버프 발동", "내 말이나 내 굴림을 도와요"], ["너프 발동", "상대를 약하게 하지만 공격은 아니라서 막을 수 없어요"], ["기타 발동", "모두에게 걸리거나 걸린 상태를 풀어요"], ["함정 (보라)", "칸을 골라 숨겨 깔기 · 코너 함정은 코너에 공개로"], ["소환 (청록)", "상단 코너에 중립 기물을 불러내요 · 라운드 끝마다 움직여요"], ["오이 카드", "모브 큐이의 오이를 밟으면 받는 덱 밖 카드. 굴리기 전 한 장으로 먹어 치워요 (효과 없음)"], ["손패", "기본 최대 %d장 · 에심당 뽈사탕마다 +1장" % GameEnums.MAX_HAND_SIZE]],
-			"tip": "일기토 데스매치는 [b]상대 프로필이나 말 위에[/b] 놓으면 그 상대와 붙어요. 종목은 6종 중 무작위!"},
+			"tip": "일기토 데스매치는 [b]상대 프로필이나 말 위에[/b] 놓으면 그 상대와 붙어요. 종목은 7종 중 무작위!"},
 	]
 	for card_id: StringName in CardRegistry.DECK_COMPOSITION.keys():
 		if not ReleaseGate.card_open(card_id):
@@ -2869,7 +2869,7 @@ func _ch_cards() -> Dictionary:
 		if CardSkin.SELF_RISK.has(card_id):
 			(data["rows"] as Array).append(["주의", CardSkin.SELF_RISK[card_id]])  # 카드 앞면에는 경고 아이콘
 		if card_id == &"ACT_09":
-			# 일기토 데스매치: 6종 미니게임 중 하나가 무작위로 뽑힌다
+			# 일기토 데스매치: 7종 미니게임 중 하나가 무작위로 뽑힌다
 			for game: int in DuelRules.GAME_COUNT:
 				(data["rows"] as Array).append([DuelRules.game_title(game), DuelRules.GAME_RULES[game]])
 		elif CardDuel.game_of(card_id) >= 0:

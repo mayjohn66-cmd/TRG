@@ -1517,7 +1517,7 @@ v%s · 비공식 팬 제작 게임 · 원작 제작사와 무관한 비영리 �
 인생게임 회전 룰렛,Game of Life Roulette,人生ゲーム回転ルーレット
 인술! 통나무 바꿔치기! -모모,Ninja art! Log substitution! -Momo,忍術！変わり身の術！ -モモ
 일기토 데스매치,1v1 Deathmatch,一騎討ちデスマッチ
-일기토 데스매치는 [b]상대 프로필이나 말 위에[/b] 놓으면 그 상대와 붙어요. 종목은 6종 중 무작위!,Drop the 1v1 Deathmatch [b]on a rival's profile or pawn[/b] to fight them. The event is 1 of 6 at random!,一騎討ちデスマッチは[b]相手のプロフィールか駒の上に[/b]置くと、その相手と対決します。種目は6種からランダム！
+일기토 데스매치는 [b]상대 프로필이나 말 위에[/b] 놓으면 그 상대와 붙어요. 종목은 7종 중 무작위!,Drop the 1v1 Deathmatch [b]on a rival's profile or pawn[/b] to fight them. The event is 1 of 7 at random!,一騎討ちデスマッチは[b]相手のプロフィールか駒の上に[/b]置くと、その相手と対決します。種目は7種からランダム！
 일반 함정은 코너·빵집·옷장·부스터 발판을 뺀 칸에 깔아요,"Normal traps go anywhere except corners, Bakeries, Wardrobes and Boost Pads",通常の罠はコーナー・パン屋・クローゼット・ブースター足場以外のマスに仕掛けます
 일치 없음,No match,一致なし
 "입문·힐링: 컴퓨터가 내 말을 자주 봐주고, 나를 노리는 공격 카드도 덜 써요",Beginner/Chill: the computer often goes easy on you and uses fewer attack cards on you,入門・癒し: コンピューターが自分の駒をよく見逃してくれ、自分を狙う攻撃カードも控えめです
@@ -1556,8 +1556,8 @@ v%s · 비공식 팬 제작 게임 · 원작 제작사와 무관한 비영리 �
 저격수의 표적,Sniper's Mark,スナイパーの標的
 저격할 적 말이 없습니다,No enemy pawn to snipe,狙撃する敵の駒がありません
 저리비켜! 나 바쁜몸이라고! -슈팡,Move it! I'm a busy girl! -Shupang,どいてどいて！アタシは忙しい身なんだから！ -シュパン
-"적 1명과 6종 랜덤 미니게임 데스매치! 승자 말 +3칸, 패자 선두 말 사출","Deathmatch vs 1 rival in 1 of 6 random minigames! Winner +3 spaces, loser's lead pawn knocked off",敵1人と6種のランダムミニゲームでデスマッチ！ 勝者の駒 +3マス、敗者の先頭駒を射出
-"적 1명과 6종 랜덤 미니게임 데스매치! 승자 말 +{p1}칸, 패자 선두 말 사출","Deathmatch vs 1 rival in 1 of 6 random minigames! Winner +{p1} spaces, loser's lead pawn knocked off",敵1人と6種のランダムミニゲームでデスマッチ！ 勝者の駒 +{p1}マス、敗者の先頭駒を射出
+"적 1명과 7종 랜덤 미니게임 데스매치! 승자 말 +3칸, 패자 선두 말 사출","Deathmatch vs 1 rival in 1 of 7 random minigames! Winner +3 spaces, loser's lead pawn knocked off",敵1人と7種のランダムミニゲームでデスマッチ！ 勝者の駒 +3マス、敗者の先頭駒を射出
+"적 1명과 7종 랜덤 미니게임 데스매치! 승자 말 +{p1}칸, 패자 선두 말 사출","Deathmatch vs 1 rival in 1 of 7 random minigames! Winner +{p1} spaces, loser's lead pawn knocked off",敵1人と7種のランダムミニゲームでデスマッチ！ 勝者の駒 +{p1}マス、敗者の先頭駒を射出
 적 말 위에 멈추면 그 말은 출발선으로,Stop on an enemy pawn to send it to Start,敵の駒の上に止まると、その駒はスタート地点へ
 적 말 위에 멈추면 잡기!,Stop on an enemy pawn to capture it!,敵の駒の上に止まると捕獲！
 적 말을 {p1}회 처치,KO enemy pawns {p1} times,敵の駒を{p1}回撃破
@@ -3390,7 +3390,7 @@ TRPG,TRPG,TRPG
 [공격 발동] 특수 승리 기록 1개를 0으로 초기화 (공격에 반응하는 방어 카드는 아님),[Attack] Reset 1 Special Victory progress counter to 0 (not a defense card).,[攻撃発動] 特殊勝利の記録1つを0に初期化する (防御カードではない)
 [공격 발동] 고른 한 변의 설치물 전부 붕괴,[Attack] Collapse all objects on one chosen side,[攻撃発動] 選んだ一辺の設置物をすべて崩壊させる
 [공격 발동] 내 꼴찌 말 ↔ 1등 적 선두 말 위치 교환,[Attack] Swap my last pawn ↔ the leading enemy pawn,[攻撃発動] 自分の最下位駒 ↔ 1位の敵の先頭駒の位置を入れ替える
-"[공격 발동] 적 1명과 6종 랜덤 미니게임 데스매치! 승자 말 +3칸, 패자 선두 말 사출","[Attack] Deathmatch vs 1 rival in 1 of 6 random minigames! Winner +3 spaces, loser's lead pawn knocked off",[攻撃発動] 敵1人と6種のランダムミニゲームでデスマッチ！ 勝者の駒 +3マス、敗者の先頭駒を射出
+"[공격 발동] 적 1명과 7종 랜덤 미니게임 데스매치! 승자 말 +3칸, 패자 선두 말 사출","[Attack] Deathmatch vs 1 rival in 1 of 7 random minigames! Winner +3 spaces, loser's lead pawn knocked off",[攻撃発動] 敵1人と7種のランダムミニゲームでデスマッチ！ 勝者の駒 +3マス、敗者の先頭駒を射出
 [공격 발동] 내 선두 말 앞 3칸의 적 사출 + 설치물 파괴,[Attack] Knock off enemies 3 spaces ahead of my lead + destroy objects,[攻撃発動] 自分の先頭駒の前方3マス以内の敵を射出 + 設置物を破壊
 [버프 발동] 다음 굴림 결과를 1~6칸 중 직접 지정,[Buff] Set your next roll to 1~6 yourself,[バフ発動] 次の出目結果を1~6マスの中から直接指定する
 [버프 발동] 이번 턴이 끝나면 한 턴 더,[Buff] Take an extra turn right after this turn ends.,[バフ発動] このターンが終わると、もう1ターン行う
@@ -3545,8 +3545,8 @@ TRPG,TRPG,TRPG
 [너프 발동] 지정한 플레이어의 특수 승리 기록 1개를 0으로 초기화,[Nerf] Reset 1 Special Victory record of the chosen player to 0.,[デバフ発動] 指定した人の特殊勝利の記録1つを0に初期化
 [공격 발동] 고른 한 변의 설치물 전부 파괴,[Attack] Destroy all installations along one chosen side of the board.,[攻撃発動] 選んだ一辺の設置物をすべて破壊する
 [공격 발동] 내 꼴찌 말 ↔ 1등 상대의 선두 말 위치 교환,[Attack] Swap your last pawn with the lead pawn of the top-ranked opponent.,[攻撃発動] 自分の最下位駒 ↔ 1位の相手の先頭駒を入れ替え
-"[공격 발동] 상대 1명과 6종 랜덤 미니게임 데스매치! 승자 말 +{p1}칸 전진, 패자 선두 말을 출발선으로 사출","[Attack] 1v1 random minigame (of 6) vs 1 opponent! Winner's pawn advances +{p1} spaces, loser's lead pawn is ejected to the start line.",[攻撃発動] 相手1人と6種ランダムミニゲームで対決！勝者の駒が+{p1}マス前進、敗者の先頭駒はスタート地点へ射出
-"[공격 발동] 상대 1명과 6종 랜덤 미니게임 데스매치! 승자 말 +3칸 전진, 패자 선두 말을 출발선으로 사출","[Attack] 1v1 random minigame (of 6) vs 1 opponent! Winner's pawn advances +3 spaces, loser's lead pawn is ejected to the start line.",[攻撃発動] 相手1人と6種ランダムミニゲームで対決！勝者の駒が+3マス前進、敗者の先頭駒はスタート地点へ射出
+"[공격 발동] 상대 1명과 7종 랜덤 미니게임 데스매치! 승자 말 +{p1}칸 전진, 패자 선두 말을 출발선으로 사출","[Attack] 1v1 random minigame (of 7) vs 1 opponent! Winner's pawn advances +{p1} spaces, loser's lead pawn is ejected to the start line.",[攻撃発動] 相手1人と7種ランダムミニゲームで対決！勝者の駒が+{p1}マス前進、敗者の先頭駒はスタート地点へ射出
+"[공격 발동] 상대 1명과 7종 랜덤 미니게임 데스매치! 승자 말 +3칸 전진, 패자 선두 말을 출발선으로 사출","[Attack] 1v1 random minigame (of 7) vs 1 opponent! Winner's pawn advances +3 spaces, loser's lead pawn is ejected to the start line.",[攻撃発動] 相手1人と7種ランダムミニゲームで対決！勝者の駒が+3マス前進、敗者の先頭駒はスタート地点へ射出
 [공격 발동] 내 선두 말 앞 {p1}칸 안의 적 말을 출발선으로 사출 + 설치물 파괴,[Attack] Eject enemy pawns to the start line + destroy installations within {p1} spaces ahead of your lead pawn.,[攻撃発動] 自分の先頭駒の前方{p1}マス以内の敵の駒をスタート地点へ射出＋設置物を破壊
 [공격 발동] 내 선두 말 앞 3칸 안의 적 말을 출발선으로 사출 + 설치물 파괴,[Attack] Eject enemy pawns to the start line + destroy installations within 3 spaces ahead of your lead pawn.,[攻撃発動] 自分の先頭駒の前方3マス以内の敵の駒をスタート地点へ射出＋設置物を破壊
 [버프 발동] 이번 굴림 결과를 1~6칸 중 직접 지정,[Buff] Directly choose this roll's result from 1 to 6.,[バフ発動] 今回の出目を1〜6マスの中から直接指定する
