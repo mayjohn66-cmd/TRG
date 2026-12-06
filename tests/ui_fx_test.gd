@@ -2129,6 +2129,10 @@ func _play_one_duel(game: int) -> void:
 					if arena._clock >= DuelRules.reaction_mark(game, arena.setup_data) + 0.1:
 						arena._press(arena.challenger)
 						arena._press(arena.defender)
+				DuelRules.Game.STOPWATCH:  # HANDOFF-083: 7종 추첨에 들어온 5초의 심판 — 5초를 넘기면 둘 다 멈춘다
+					if arena._clock >= 5.0:
+						arena._press(arena.challenger)
+						arena._press(arena.defender)
 				DuelRules.Game.BARREL:
 					for hole: int in DuelRules.BARREL_HOLES:
 						if not arena._opened_holes.has(hole):

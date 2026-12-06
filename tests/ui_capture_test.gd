@@ -7,6 +7,7 @@ var frames: int = 0
 func _process(_delta: float) -> bool:
 	frames += 1
 	if frames == 1:
+		MatchPhase.early_peace_enabled = false  # 잡기 연출 검사: HANDOFF-087 1~3R 초반 보호는 test_match_phase가 본다
 		GameSession.avatar_id = &"avatar_03"
 		board = load("res://scenes/main_board.tscn").instantiate()
 		board.instant_roll_for_test = true

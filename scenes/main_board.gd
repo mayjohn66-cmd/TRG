@@ -8422,7 +8422,7 @@ func _pawn_prediction(pawn: PlayerPawn) -> Dictionary:
 	for leader: PlayerPawn in state.leaders_at(dest):
 		if leader.owner_id != pawn.owner_id:
 			if MatchPhase.blocks_move_capture(state):
-				return {"text": "공존 (초반 보호)", "good": false}  # HANDOFF-087: 1~3R에는 잡지 않고 함께 선다
+				return {"text": "공존", "good": false}  # HANDOFF-087: 1~3R에는 잡지 않고 함께 선다
 			if not MoveExecutor.is_capture_immune(state, leader):
 				return {"text": "처치!", "good": true}
 		elif leader != pawn:

@@ -2911,6 +2911,6 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 ### 7.153-af 5단계 매치 페이즈 + 일기토 데스매치 복귀 (HANDOFF-087·083, dev)
 - 기획 확정(docs `93d72156`) 후 착수. 새 `core_engine/rules/match_phase.gd`(MatchPhase): 단계·라벨·색, `early_peace(round)` = 스위치 켜짐 && round < draft_start, 경계는 `TempoUp.stage_rounds`로 계산(스피드전 4R 개전·과열 동시, 일정 표에서 개전 단독 줄 생략). 이동 보너스·리벤지·드래프트 풀은 그대로 TempoUp 0~3.
 - 초반 보호: `MoveExecutor._resolve_captures`(스킬 메타 없는 이동만)와 `_checkers_jump`에서 막음 → 도미노 연쇄도 자연히 없음. `send_to_start` 직접 경로(카드·함정·필살기)는 그대로. 봇 `has_capturable_enemy`·`humans_caught_by`도 0, `BotTemper.early_mercy` 삭제(대체). 순수 함수라 동기화 불필요.
-- UI: `scenes/phase_badge.gd`(상단 배지, 글자 17→11 자동 맞춤), 타임라인 칩 단계 색 테두리·PhaseTag(폭 초과 시 마지막 단계명 + 글자 7까지 축소), 1R/4R 배너(`phase_prep`/`phase_open`, 개전은 game_start 효과음), 이동 미리보기 "공존 (초반 보호)", 도감 `_phase_entry` + 잡기 요약 줄. 번역 22줄.
+- UI: `scenes/phase_badge.gd`(상단 배지, 글자 17→11 자동 맞춤), 타임라인 칩 단계 색 테두리·PhaseTag(폭 초과 시 마지막 단계명 + 글자 7까지 축소), 1R/4R 배너(`phase_prep`/`phase_open`, 개전은 game_start 효과음), 이동 미리보기 "공존", 도감 `_phase_entry` + 잡기 요약 줄. 번역 22줄.
 - 테스트: `test_match_phase.gd`(REAL_DRAFT_SCHEDULE, 일반/스피드 경계·공존·4R 새 도착 잡기·업기 유지·체커 킹·카드 사출·봇·스위치), 옛 `test_soft_levels_do_not_capture_humans_before_the_first_draft` 삭제, ui_layout_ux 타임라인 기대값 갱신.
 - HANDOFF-083: `ReleaseGate.CARD_UNTIL` 비움(ACT_09 2장 복귀, 덱 112), `DuelRules.GAME_COUNT` 7, 슬롯 STOPWATCH 그림, 6종→7종 문구·번역, 업데이트 소식 반영.

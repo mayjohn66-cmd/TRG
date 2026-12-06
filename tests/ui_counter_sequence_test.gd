@@ -13,6 +13,7 @@ var _started: bool = false
 func _process(_delta: float) -> bool:
 	if not _started:
 		_started = true
+		MatchPhase.early_peace_enabled = false  # 잡기 연출 검사: HANDOFF-087 1~3R 초반 보호는 test_match_phase가 본다
 		_run()
 	return false
 

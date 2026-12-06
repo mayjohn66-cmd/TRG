@@ -1,6 +1,7 @@
 extends SceneTree
 func _initialize() -> void:call_deferred("run")
 func run() -> void:
+	MatchPhase.early_peace_enabled = false  # 잡기 연출 검사: HANDOFF-087 1~3R 초반 보호는 test_match_phase가 본다
 	BoardSpec.apply(24)
 	var count:=0;var failures: Array=[]
 	var script:=load("res://tests/test_live_hotfix.gd")
