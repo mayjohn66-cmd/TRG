@@ -137,7 +137,7 @@ const BOARDS: Array[Dictionary] = [
 			# 잭 오 랜턴 (V1_4 2.3·9.1): 호박밭에서 호박 6개를 거둬 거대 잭 오 랜턴을 깨운다 (스피키가 튀어나온 멈춤은 세지 않는다)
 			"LAW_02": {"name": "잭 오 랜턴", "condition": "호박밭에 {p1}회 멈춤",
 				"card_title": {"ko": "[특수 승리] 잭 오 랜턴", "en": "[Special Win] Jack-o'-Lantern", "ja": "[特殊勝利] ジャック・オー・ランタン"},
-				"icon": "laws/LAW_02_JACK_O_LANTERN.png", "stage": &"jack_o_lantern",
+				"icon": "laws/LAW_02_JACK_O_LANTERN_V02.png", "stage": &"jack_o_lantern",
 				"win_reason": "호박밭 %d회 수확 · 잭 오 랜턴 완성!", "result_phrase": "JACK-O'-LANTERN!", "geometry_key": "LAW_02:G",
 				"theme": {"font": "bungee", "headline": "JACK-O'-LANTERN!", "lines": "JACK-O'-\nLANTERN!", "ink": "1a0f24", "accent": "ff8c1a", "tilt": -0.055},
 				"paper": "f5ead8", "comic_title": {"upper": "ffd8a8", "lower": "ffffff", "shadow": "7a3306"}},
