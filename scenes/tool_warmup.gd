@@ -15,6 +15,8 @@ signal warmed(tool_id: StringName)
 const ORDER: Array[StringName] = [
 	&"YUT", &"SLOT_777", &"LIFE_ROULETTE", &"REVOLVER", &"DICE_MAHJONG", &"DICE_YACHT",
 	&"DICE_DARTS", &"DICE_CAPSULE", &"DICE_PIRATE", &"DICE_COOKIE", &"DICE_SCRATCH",
+	# 1.4.0 도구: 처음 꺼낼 때 셰이더 준비로 한 프레임 100ms 넘게 멈칫했다 (노래방 점수판 제보)
+	&"DICE_KARAOKE", &"DICE_SODA", &"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_PUNCH",
 ]
 ## 하나를 몇 프레임 그리나.
 const RENDER_FRAMES: int = 3
@@ -43,10 +45,18 @@ func _init() -> void:
 
 
 ## 판이 시작될 때 부른다. 이미 그려 둔 것은 다시 그리지 않는다.
-func start() -> void:
+## first: 지금 누군가 들고 있는 도구 (랜덤 도구 스타트 등) — 1라운드부터 꺼낼 수 있으니 먼저 그린다.
+func start(first: Array[StringName] = []) -> void:
 	_rng.seed = 7
 	_queue = []
+	var order: Array[StringName] = []
+	for id: StringName in first:
+		if ORDER.has(id) and not order.has(id):
+			order.append(id)
 	for id: StringName in ORDER:
+		if not order.has(id):
+			order.append(id)
+	for id: StringName in order:
 		if not _kept.has(id) and not _handed.has(id):
 			_queue.append(id)
 	_cooldown = GAP
@@ -134,6 +144,9 @@ func _make(id: StringName) -> Control:
 		&"DICE_PIRATE": return PirateBarrelView.new()
 		&"DICE_COOKIE": return FortuneCookieView.new()
 		&"DICE_SCRATCH": return ScratchTicketView.new()
+		&"DICE_PUNCH": return PunchMachineView.new()
+	if V140ToolView.KINDS.has(id):
+		return V140ToolView.new()
 	return null
 
 
@@ -146,6 +159,22 @@ func _pose(id: StringName, view: Control) -> void:
 		&"REVOLVER": (view as ToyFlagGun3D).begin(true, 4, 0)
 		&"DICE_MAHJONG": (view as MahjongSlam3D).begin([0, 9, 27])
 		&"DICE_YACHT": (view as YachtRoll3D).begin([1, 2, 3, 4, 5], [0, 1, 2, 3, 4])
+		&"DICE_PUNCH":
+			var punch: BaseJudgmentTool = ToolRegistry.create(id)
+			(view as PunchMachineView).begin(punch.roll(_rng).to_dict() if punch != null else {}, 0.8)
+		&"DICE_KARAOKE", &"DICE_SODA", &"DICE_CROC", &"DICE_FUKUBIKI":
+			# 결과 장면(점수판 불빛·100점 빛줄기·터진 캔 등)까지 그려 그 재질도 준비한다
+			var tool: BaseJudgmentTool = ToolRegistry.create(id)
+			var result: Dictionary = tool.roll(_rng).to_dict() if tool != null else {}
+			if id == &"DICE_KARAOKE":
+				var details: Dictionary = (result.get("details", {}) as Dictionary).duplicate()
+				details["score"] = 100
+				details["perfect"] = true
+				result["details"] = details
+			var v140 := view as V140ToolView
+			v140.begin(id, result)
+			v140.apply_time(float(V140ToolView.SETTLE_AT.get(id, 1.0)) + 0.05)
+			return
 		_:
 			var tool: BaseJudgmentTool = ToolRegistry.create(id)
 			view.call("begin", tool.roll(_rng).details if tool != null else {})

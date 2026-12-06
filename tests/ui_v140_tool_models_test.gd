@@ -130,7 +130,7 @@ func run() -> void:
 			for digit:int in 3:
 				for segment:int in 7:
 					var material:StandardMaterial3D=view._parts.digits[digit][segment].material_override
-					check(material.emission_enabled==((expected[digit]&(1<<segment))!=0),"100 is unambiguously drawn by seven LED segments")
+					check((material.emission!=Color.BLACK)==((expected[digit]&(1<<segment))!=0),"100 is unambiguously drawn by seven LED segments")  # 발광은 늘 켜 두고 색으로 켠다 (셰이더 전환 멈칫 방지)
 			check(view._root.find_children("*","Label3D",true,false).is_empty(),"LED score uses geometry, not an enlarged font texture")
 			var bezel:MeshInstance3D=view._parts.monitor_bezel
 			var glass:MeshInstance3D=view._parts.monitor_glass

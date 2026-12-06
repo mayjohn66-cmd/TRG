@@ -8957,7 +8957,12 @@ func _start_tool_warmup() -> void:
 		add_child(_warmup)
 		move_child(_warmup, 0)  # 보드·배경보다 먼저 그려 밑에 깔린다
 	_warmup.position = _board_center()
-	_warmup.start()
+	var held: Array[StringName] = []
+	if state != null:
+		for player_id: Variant in state.tools:
+			if state.tools[player_id] != null:
+				held.append(StringName(state.tools[player_id].tool_id))
+	_warmup.start(held)
 
 
 ## 증강 드래프트가 열리면 제시된 기물 진화 증강이 줄 수 있는 기물 그림을 미리 읽어 둔다 (최적화, 1.4.0).

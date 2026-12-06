@@ -467,7 +467,8 @@ func _apply_karaoke(t: float) -> void:
 			var material:StandardMaterial3D=_parts["digits"][digit][segment].material_override
 			var on:bool=(DIGIT_SEGMENTS[value] & (1<<segment))!=0 and (digit>0 or shown>=100)
 			material.albedo_color=Color("b0f778") if on else Color("163f3a")
-			material.emission_enabled=on;material.emission=Color("91e959") if on else Color.BLACK
+			material.emission_enabled=true  # 켜고 끄면 셰이더가 바뀌어 첫 점수 세기에서 멈칫한다 — 늘 켜 두고 색만 바꾼다
+			material.emission=Color("91e959") if on else Color.BLACK
 			material.emission_energy_multiplier=0.45
 	var perfect:bool=bool(_details.get("perfect",false))
 	(_parts["mic"] as Node3D).rotation.z=-0.28+0.035*sin(t*28.0)*(1.0-smoothstep(0.5,0.6,t))

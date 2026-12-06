@@ -2914,3 +2914,8 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - UI: `scenes/phase_badge.gd`(상단 배지, 글자 17→11 자동 맞춤), 타임라인 칩 단계 색 테두리·PhaseTag(폭 초과 시 마지막 단계명 + 글자 7까지 축소), 1R/4R 배너(`phase_prep`/`phase_open`, 개전은 game_start 효과음), 이동 미리보기 "공존", 도감 `_phase_entry` + 잡기 요약 줄. 번역 22줄.
 - 테스트: `test_match_phase.gd`(REAL_DRAFT_SCHEDULE, 일반/스피드 경계·공존·4R 새 도착 잡기·업기 유지·체커 킹·카드 사출·봇·스위치), 옛 `test_soft_levels_do_not_capture_humans_before_the_first_draft` 삭제, ui_layout_ux 타임라인 기대값 갱신.
 - HANDOFF-083: `ReleaseGate.CARD_UNTIL` 비움(ACT_09 2장 복귀, 덱 112), `DuelRules.GAME_COUNT` 7, 슬롯 STOPWATCH 그림, 6종→7종 문구·번역, 업데이트 소식 반영.
+
+### 7.153-ag 노래방 점수판 꺼낼 때 멈칫 (사용자 제보 "노래방 점수판 꺼내는데 살짝 로딩 걸리는데 분석해봐")
+- 측정(xvfb 실제 렌더): 노래방 첫 꺼내기 프레임 142ms, 같은 판 두 번째는 멈칫 없음, 탄산캔을 먼저 꺼내도 노래방 첫 회 131ms → 도구별 재질 셰이더 첫 준비. CPU 쪽은 모델 생성 ~3ms, 효과음 합성 2~8ms로 작음.
+- 원인: `ToolWarmup.ORDER`가 1.3.1 도구까지만 있고 1.4.0 도구 5종 누락. 또 `_apply_karaoke`가 숫자 칸마다 `emission_enabled`를 켰다 꺼 셰이더 변형이 바뀜.
+- 수정: ORDER에 DICE_KARAOKE·SODA·CROC·FUKUBIKI·PUNCH 추가, `_make`/`_pose`(V140ToolView는 실제 굴림 + 노래방 100점으로 결과 시각까지 그림), `start(first)`로 들고 있는 도구 우선, 점수판 발광 상시 켜고 색만 변경. 미리 그린 뒤 첫 꺼내기 최대 31ms. 펀치 머신은 연출에 넘기지 않고(축소 보관 크기 복원 경로가 없어서) 판 끝까지 들고 있다.
