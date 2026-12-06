@@ -81,7 +81,7 @@
      - `[기본 규칙] → [잡기]`·`[한 턴]` 요약에 **5단계 매치 페이즈 (`1~3R 준비[잡기 불가] → 4R 개전 → 8R 과열 → 14R 광기 → 20R 대붕괴`)** 반영 + 한·영·일 동시 번역.
 - **반드시 지킬 제약:**
   - `TurnSnapshot`·`CNT_01` 되감기·온라인 락스텝 결정성 및 기존 `TempoUp(0~3)`·`min_tempo` 불변, `PhaseBadge (320, 12) 176×40` 고정 좌표 비겹침 엄수, 카드·함정·스피키·소환수는 `1~3R`에도 막지 않는다.
-- **참조 기획서:** [`Visual_Asset_Guide_Draft.md` 7.4절 A·G](visual/Visual_Asset_Guide_Draft.md#g-5단계-매치-페이즈-준비--개전--과열--광기--대붕괴-ui-배치--라운드-테두리-시각화-규격-handoff-087) · [`EDGE_CASE_SPEC.md` 1.7절](EDGE_CASE_SPEC.md#17-템포-업--라운드-흐름--봇-행동-경계) · [`UI_INTERACTION_SPEC.md` 5.1절·5.6절](UI_INTERACTION_SPEC.md#51-상단-정보-바--우상단-액션-로그) · [`GDD_TDD_Master.md` 4.1절](GDD_TDD_Master.md#41-게임-진행-흐름--8단계-상태-머신)
+- **참조 기획서:** [`Visual_Asset_Guide_Draft.md` 7.4절 A·G](visual/Visual_Asset_Guide_Draft.md#g-5단계-매치-페이즈-준비--개전--과열--광기--대붕괴-ui-배치--라운드-테두리-시각화-규격-handoff-087) · [`EDGE_CASE_SPEC.md` 1.7절](EDGE_CASE_SPEC.md#17-템포-업--라운드-흐름--봇-행동-경계) · [`UI_INTERACTION_SPEC.md` 5.1절·5.6절](UI_INTERACTION_SPEC.md#51-상단-정보-바--우상단-액션-로그) · [`GDD_TDD_Master.md` 3.2절](GDD_TDD_Master.md#32-8단계-턴-상태-머신-turnmanager)
 - **완료 기준 (검증):**
   - `1~3R` 말끼리 공존(미사출/미방어팝업/미리벤지)·내 말 업기 정상·공격 카드/함정/스피키 정상 사출·`4R` 전환 후 기존 공존 말 유지 및 새 이동 잡기 정상·`CNT_01` 되감기 단위 테스트 + `PhaseBadge(320,12)` 비겹침·5단계 라운드 칩 테두리 색·`4R/8R/14R/20R` 전환 태그·`4R` 개전 배너·PC/모바일 한·영·일 UI 테스트 통과.
 
