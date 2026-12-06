@@ -17,6 +17,11 @@
      },
      "items": [
       {
+       "ko": "5단계 매치 흐름 [준비 → 개전 → 과열 → 광기 → 대붕괴]: 화면 위 배지와 라운드 칸 테두리로 지금 단계를 보여 줘요. 1~3라운드(준비)에는 말끼리 잡지 않고 같은 칸에 함께 서요 (카드·함정은 그대로), 4라운드 [개전!]부터 잡기 시작",
+       "en": "5-phase match flow [Ready → Clash → Overheat → Frenzy → Meltdown]: a badge at the top and the round chip borders show the current phase. In rounds 1–3 (Ready) pieces don't capture each other and share the tile instead (cards and traps still work); capturing starts at round 4 [Clash!]",
+       "ja": "5段階のマッチ進行［準備 → 開戦 → オーバーヒート → 狂気 → 大崩壊］：画面上のバッジとラウンドマスの枠色で今の段階を表示します。1〜3ラウンド（準備）は駒同士で取らず同じマスに並びます（カード・罠はそのまま）。4ラウンド［開戦！］から取れるようになります"
+      },
+      {
        "ko": "새 보드판 [유령 늪]: 호박밭에 숨은 스피키(딱 멈추면 업힌 말까지 출발선으로!), 말을 다른 곳으로 보내는 차원문 2곳, 전용 특수 승리 법전 [잭 오 랜턴]",
        "en": "New board [Ghost Swamp]: Speaki hides in the pumpkin patches (stop right on one and your whole stack goes back to start!), 2 Rifts that send pieces elsewhere, and its own special-victory Codex [Jack-o'-Lantern]",
        "ja": "新ボード［幽霊沼］：かぼちゃ畑に隠れたスピキ（ちょうど止まるとおんぶした駒ごとスタートへ！）、駒を別の場所へ送る次元の扉2か所、専用の特殊勝利法典［ジャック・オー・ランタン］"
@@ -32,14 +37,14 @@
        "ja": "新しい駒進化［おやつ］4種（グミベア・ミニドーナツ・ミニプリン・マカロン）と［ミニおもちゃ］4種（ドミノブロック・スーパーボール・ハンドスピナー・ブロック）、必殺技つき"
       },
       {
-       "ko": "새 생떼 카드: [계획대로]·[역주행 표지판]·[서버 롤백]·[핵폭탄이 감지되었습니다]·[변신!]·[그림자 분신술]·[이세계 트럭]·[미믹 상자]·[전기자석파] (기본 덱 110장)",
-       "en": "New Tantrum Cards: [Just As Planned], [Wrong-Way Sign], [Server Rollback], [Nuclear Launch Detected], [Transform!], [Shadow Clone Jutsu], [Isekai Truck], [Mimic Chest] and [Thunder Wave] (base deck is now 110 cards)",
-       "ja": "新しい駄々っ子カード：［計画通り］・［逆走標識］・［サーバーロールバック］・［核ミサイルが感知されました］・［へんしん！］・［影分身の術］・［異世界トラック］・［ミミック箱］・［でんじは］（基本デッキ110枚）"
+       "ko": "새 생떼 카드: [계획대로]·[역주행 표지판]·[서버 롤백]·[핵폭탄이 감지되었습니다]·[변신!]·[그림자 분신술]·[이세계 트럭]·[미믹 상자]·[전기자석파] (기본 덱 112장)",
+       "en": "New Tantrum Cards: [Just As Planned], [Wrong-Way Sign], [Server Rollback], [Nuclear Launch Detected], [Transform!], [Shadow Clone Jutsu], [Isekai Truck], [Mimic Chest] and [Thunder Wave] (base deck is now 112 cards)",
+       "ja": "新しい駄々っ子カード：［計画通り］・［逆走標識］・［サーバーロールバック］・［核ミサイルが感知されました］・［へんしん！］・［影分身の術］・［異世界トラック］・［ミミック箱］・［でんじは］（基本デッキ112枚）"
       },
       {
-       "ko": "[일기토 데스매치]가 종목별 카드 7장으로 나뉘었어요: 카드마다 그 종목으로 바로 결투하고, 새 종목 [5초의 심판](가려진 스톱워치를 5.00초에 멈추기)이 생겼어요",
-       "en": "[1v1 Deathmatch] is now 7 separate cards, one per event: each card starts its event right away, including the new [Five-Second Judgment] (stop a hidden stopwatch at 5.00 seconds)",
-       "ja": "［一騎討ちデスマッチ］が種目ごとのカード7枚に分かれました：カードごとにその種目ですぐ決闘し、新種目［5秒の審判］（隠れたストップウォッチを5.00秒で止める）が加わりました"
+       "ko": "[일기토 데스매치]가 종목별 카드 7장으로 나뉘었어요: 카드마다 그 종목으로 바로 결투하고, 새 종목 [5초의 심판](가려진 스톱워치를 5.00초에 멈추기)이 생겼어요. 원래 [일기토 데스매치] 카드도 돌아와 7종 중 무작위로 결투해요",
+       "en": "[1v1 Deathmatch] is now 7 separate cards, one per event: each card starts its event right away, including the new [Five-Second Judgment] (stop a hidden stopwatch at 5.00 seconds). The original [1v1 Deathmatch] card is back too and picks one of the 7 events at random",
+       "ja": "［一騎討ちデスマッチ］が種目ごとのカード7枚に分かれました：カードごとにその種目ですぐ決闘し、新種目［5秒の審判］（隠れたストップウォッチを5.00秒で止める）が加わりました。元の［一騎討ちデスマッチ］も復活し、7種からランダムで決闘します"
       },
       {
        "ko": "새 초증강 [핑거 스냅]·[전원 공용 손패], 새 즉발 보급 증강 [리로딩]·[총동원령]",

@@ -410,6 +410,8 @@ const IMPORTANT_WORDS: Array[String] = ["처치", "사출", "밟음", "방어", 
 var _phase_label: Label = null
 ## 화면 위쪽 가운데 [증강 타임라인]: 증강이 나오는 라운드(1·4·7…)를 미리 보여 준다 (2026-11 제보 "증강이 언제 나오는지 알려주면 좋겠음").
 var _augment_timeline: AugmentTimeline = null
+var _phase_badge: PhaseBadge = null  ## HANDOFF-087 상단 매치 단계 배지 (320, 12)
+var _phase_open_announced: bool = false  ## 4R 개전! 배너는 판마다 한 번
 var _queue_label: Label = null
 var _pick_banner: Label = null
 var _pick_cancel: Button = null
@@ -2528,12 +2530,20 @@ func _build_augment_timeline() -> void:
 	_augment_timeline.position = Vector2((DESIGN_SIZE.x - _augment_timeline.size.x) * 0.5, 4.0)
 	_augment_timeline.z_index = 1
 	add_child(_augment_timeline)
+	_phase_badge = PhaseBadge.new()
+	_phase_badge.z_index = 1
+	_phase_badge.hide()
+	add_child(_phase_badge)
 
 
 ## 증강 타임라인을 지금 라운드에 맞춘다. 판이 끝났거나 증강이 꺼진 판(검사용)에서는 숨긴다.
 func _refresh_augment_timeline() -> void:
 	if _augment_timeline == null or manager == null or state == null:
 		return
+	if _phase_badge != null:
+		_phase_badge.visible = not manager.is_game_over and state.round_number >= 1
+		if _phase_badge.visible:
+			_phase_badge.refresh(state.round_number)
 	var show: bool = manager.draft_enabled and not manager.is_game_over and state.round_number >= 1
 	_augment_timeline.visible = show
 	if not show:
@@ -5452,6 +5462,21 @@ func _check_round_banner() -> void:
 	if not status_lines.is_empty():
 		round_options["sub"] = "\n".join(PackedStringArray(status_lines))
 	_announce("라운드", "ROUND %d" % state.round_number, "", COLOR_GOLD, null, 1.0, true, round_options)
+	_announce_match_phase()
+
+
+## HANDOFF-087 단계 전환 안내 (라운드 배너 뒤, 같은 연출 큐): 1R 시작에 짧은 민트 띠, 첫 증강 라운드(4R) 증강 확인 창이 닫힌 뒤 [개전!] 배너 1회.
+## 과열·광기·대붕괴는 기존 템포 업 경고가 맡는다 (스피드전 4R은 개전 배너 뒤에 템포 업 경고가 이어진다).
+func _announce_match_phase() -> void:
+	if not MatchPhase.early_peace_enabled or GameEnums.draft_start <= 1:
+		return
+	if state.round_number == 1:
+		_announce("매치 단계", "준비 단계", "1~3R 말끼리 잡기 불가", MatchPhase.COLORS[MatchPhase.Phase.PREP], null, 1.2, true, {"key": "phase_prep", "sub": "1~3R 말끼리 잡기 불가"})
+	elif state.round_number == GameEnums.draft_start and not _phase_open_announced:
+		_phase_open_announced = true
+		if _fx_on():
+			Sfx.play(&"game_start")
+		_announce("매치 단계", "개전!", "초반 보호 종료 — 이제부터 말끼리 잡기 가능!", MatchPhase.COLORS[MatchPhase.Phase.OPEN], null, 1.2, true, {"key": "phase_open", "sub": "초반 보호 종료 — 이제부터 말끼리 잡기 가능!"})
 
 
 ## 굴림 눈금이 늘어난 이유를 원인별로 한 줄로: "슈파볼트 탑승 +1 · 코너·상점·물약 버프 +2 · 카드 +4". (이유가 안 맞으면 "가속 보너스")
@@ -8396,6 +8421,8 @@ func _pawn_prediction(pawn: PlayerPawn) -> Dictionary:
 	var allied: bool = false
 	for leader: PlayerPawn in state.leaders_at(dest):
 		if leader.owner_id != pawn.owner_id:
+			if MatchPhase.blocks_move_capture(state):
+				return {"text": "공존 (초반 보호)", "good": false}  # HANDOFF-087: 1~3R에는 잡지 않고 함께 선다
 			if not MoveExecutor.is_capture_immune(state, leader):
 				return {"text": "처치!", "good": true}
 		elif leader != pawn:

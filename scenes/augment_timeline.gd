@@ -1,6 +1,7 @@
 # File: res://scenes/augment_timeline.gd
 # Class: class_name AugmentTimeline
-# Role: 라운드별 칸을 한 줄에 표시한다. 증강 숫자는 노랑, 템포 업이 시작되는 칸의 테두리는 빨강이다.
+# Role: 라운드별 칸을 한 줄에 표시한다. 증강 숫자는 노랑, 칸 테두리(지금 칸은 채움)는 그 라운드의 매치 단계 색이다 (HANDOFF-087:
+#       준비 민트 · 개전 골드 · 과열 주황 · 광기 진홍 · 대붕괴 보라). 단계가 바뀌는 라운드(4·8·14·20R) 칩 위 오른쪽에 작은 전환 태그.
 class_name AugmentTimeline
 extends Control
 
@@ -30,6 +31,9 @@ var rounds: Array[Dictionary] = []
 var caption_kind: StringName = &"none"
 var caption_rounds: int = 0
 var _numbers: Array[Label] = []
+## 칩마다 붙는 전환 태그 (칩의 자식이라 슬라이드·확대를 함께 따라간다).
+const TAG_FONT_SIZE := 11
+const TAG_HEIGHT := 14.0
 var _spare: Label
 var _slide: Tween
 var _current_round := 0
@@ -118,6 +122,20 @@ func _init() -> void:
 		tile.shadow_size = 3
 		tile.shadow_offset = Vector2(0, 2)
 		number.add_theme_stylebox_override("normal", tile)
+		var tag := Label.new()
+		tag.name = "PhaseTag"
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		tag.add_theme_font_size_override("font_size", TAG_FONT_SIZE)
+		tag.add_theme_color_override("font_color", Color.WHITE)
+		var tag_box := StyleBoxFlat.new()
+		tag_box.set_corner_radius_all(int(TAG_HEIGHT * 0.5))
+		tag_box.content_margin_left = 4
+		tag_box.content_margin_right = 4
+		tag.add_theme_stylebox_override("normal", tag_box)
+		tag.hide()
+		number.add_child(tag)
 		number.hide()
 		add_child(number)
 		_numbers.append(number)
@@ -149,11 +167,12 @@ func refresh(current: int, pending_now: bool, cap: int, animate: bool = true) ->
 		number.add_theme_color_override("font_color", COLOR_GOLD if entry["draft"] else (Color.WHITE if on_teal else COLOR_INK))
 		number.add_theme_color_override("font_outline_color", COLOR_GOLD_OUTLINE)
 		number.add_theme_constant_override("outline_size", 5 if entry["draft"] else 0)
-		var starts_tempo := available and TempoUp.is_stage_round(int(entry["round"]))
+		var phase_color: Color = MatchPhase.COLORS[MatchPhase.phase(int(entry["round"]))] if available else COLOR_EMPTY_EDGE
 		var tile := number.get_theme_stylebox("normal") as StyleBoxFlat
-		tile.bg_color = COLOR_CURRENT if entry["current"] else (COLOR_CHIP if available else COLOR_EMPTY)
-		tile.border_color = COLOR_TEMPO if starts_tempo else (COLOR_EDGE if available else COLOR_EMPTY_EDGE)
-		tile.set_border_width_all(3 if starts_tempo else 1)
+		tile.bg_color = phase_color if entry["current"] else (COLOR_CHIP if available else COLOR_EMPTY)
+		tile.border_color = phase_color.darkened(0.2) if entry["current"] else phase_color
+		tile.set_border_width_all(3)
+		_paint_tag(number.get_node("PhaseTag") as Label, int(entry["round"]) if available else 0)
 
 	var notice: String
 	match caption_kind:
@@ -165,7 +184,35 @@ func refresh(current: int, pending_now: bool, cap: int, animate: bool = true) ->
 			notice = L10n.t("다음 증강까지 %d라운드") % caption_rounds
 		_:
 			notice = L10n.t("남은 증강 없음")
-	tooltip_text = notice + "\n" + L10n.t("노란 숫자는 증강 라운드, 붉은 테두리는 템포 업이 시작되는 라운드를 뜻합니다. 템포 업 1단계부터 고급 증강(법전 등), 2단계부터 초증강도 증강 선택지에 합류합니다.")
+	var schedule: Array[String] = []
+	for row: Array in MatchPhase.schedule():
+		schedule.append("%s %s" % [row[0], L10n.t(str(row[1]))])
+	tooltip_text = notice + "\n" + L10n.t("노란 숫자는 증강 라운드, 칸 테두리 색은 매치 단계(준비·개전·과열·광기·대붕괴)를 뜻합니다. 과열부터 고급 증강(법전 등), 광기부터 초증강도 증강 선택지에 합류합니다.") + "\n" + "\n".join(PackedStringArray(schedule))
+
+
+## 단계가 바뀌는 라운드 칩 위 오른쪽의 미니 전환 태그. 칩 폭을 넘으면 마지막 단계 이름 하나로 줄인다 (툴팁에 동시 시작 표기).
+func _paint_tag(tag: Label, round_number: int) -> void:
+	var starts: Array[int] = MatchPhase.starts_at(round_number) if round_number > 1 else ([] as Array[int])
+	if starts.is_empty():
+		tag.hide()
+		return
+	var names: Array[String] = []
+	for stage: int in starts:
+		names.append(L10n.t(MatchPhase.NAMES[stage]))
+	var font: Font = tag.get_theme_font("font")
+	var text: String = "·".join(PackedStringArray(names))
+	if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_FONT_SIZE).x + 8.0 > CHIP_WIDTH:
+		text = names.back()
+	var font_size: int = TAG_FONT_SIZE
+	while font_size > 7 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 8.0 > CHIP_WIDTH:
+		font_size -= 1  # 긴 번역(オーバーヒート 등)은 글자를 줄여 칩 폭 안에 둔다
+	tag.add_theme_font_size_override("font_size", font_size)
+	tag.text = text
+	var width: float = minf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 8.0, CHIP_WIDTH)
+	tag.size = Vector2(width, TAG_HEIGHT)
+	tag.position = Vector2(CHIP_WIDTH - width + 2.0, -1.0)  # 확대된 현재 칸도 타임라인 위쪽에서 잘리지 않게
+	(tag.get_theme_stylebox("normal") as StyleBoxFlat).bg_color = MatchPhase.COLORS[starts.back()]
+	tag.show()
 
 
 func _chip_position(index: int) -> Vector2:

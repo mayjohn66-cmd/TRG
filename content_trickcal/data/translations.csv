@@ -4066,3 +4066,25 @@ Lv.6 용암: 시작 판정 도구 무작위 · 함정 비공개 · 초증강 2�
 흔들수록 +3칸! 너무 흔들면 펑! 적당할 때 따세요.,Each shake is +3! Shake too much and it bursts! Open it at the right time.,振るほど+3マス！振りすぎるとプシュッ！ほどよいところで開けよう。
 흔들지 않고 바로 따도 2칸 · 2번 흔들고 따기가 평균 가장 멀리,Opening without shaking still gives 2 · shaking twice then opening goes farthest on average,振らずにすぐ開けても2マス・2回振って開けるのが平均で一番遠い
 흰 구슬 (4/10),White ball (4/10),白い玉 (4/10)
+"노란 숫자는 증강 라운드, 칸 테두리 색은 매치 단계(준비·개전·과열·광기·대붕괴)를 뜻합니다. 과열부터 고급 증강(법전 등), 광기부터 초증강도 증강 선택지에 합류합니다.","Yellow numbers are augment rounds; each chip's border color shows the match phase (Ready · Clash · Overheat · Frenzy · Meltdown). Advanced augments (laws, etc.) join from Overheat, and super augments from Frenzy.",黄色の数字は増強ラウンド、枠の色はマッチ段階（準備・開戦・オーバーヒート・狂気・大崩壊）を表します。オーバーヒートから上級増強（法典など）、狂気から超増強も選択肢に加わります。
+매치 단계,Match Phase,マッチ段階
+준비 단계,Ready Phase,準備段階
+1~3R 말끼리 잡기 불가,Rounds 1–3: pawns can't capture each other,1〜3R 駒同士の捕獲不可
+개전!,Clash!,開戦！
+초반 보호 종료 — 이제부터 말끼리 잡기 가능!,Early protection over — pawns can now capture each other!,序盤の保護終了 — ここから駒同士の捕獲が可能！
+공존 (초반 보호),Share (early protection),共存（序盤保護）
+한 판은 [b]준비 → 개전 → 과열 → 광기 → 대붕괴[/b] 5단계로 흘러가요. 화면 위 배지와 라운드 칸 테두리 색이 지금 단계를 알려 줘요.,A match flows through 5 phases: [b]Ready → Clash → Overheat → Frenzy → Meltdown[/b]. The badge at the top and the round chips' border colors show the current phase.,1試合は[b]準備 → 開戦 → オーバーヒート → 狂気 → 大崩壊[/b]の5段階で進みます。上のバッジとラウンド枠の色が今の段階を教えてくれます。
+준비(1~3R)에는 말끼리 잡지 않고 같은 칸에 함께 서요 (카드·함정·필살기는 그대로),"During Ready (rounds 1–3) pawns don't capture each other and share the space instead (cards, traps and ultimates still work)",準備（1〜3R）は駒同士で捕まえず同じマスに並びます（カード・罠・必殺技はそのまま）
+첫 증강 뒤 [b]개전![/b]부터 말끼리 잡기가 시작돼요,"After the first augment, captures between pawns begin with [b]Clash![/b]",最初の増強の後、[b]開戦！[/b]から駒同士の捕獲が始まります
+스피드전은 4라운드에 개전과 과열이 함께 시작해요,"In Speed matches, Clash and Overheat both start on round 4",スピード戦では4ラウンドに開戦とオーバーヒートが同時に始まります
+초반 보호,Early protection,序盤保護
+1~3R(준비)에는 말끼리 잡지 않고 같은 칸에 함께 서요 · 카드·함정은 그대로,In rounds 1–3 (Ready) pawns share the space instead of capturing · cards and traps still work,1〜3R（準備）は駒同士で捕まえず同じマスに並びます · カード・罠はそのまま
+개전,Clash,開戦
+준비 · 잡기 불가,Ready · No captures,準備 · 捕獲不可
+개전 · 잡기 가능,Clash · Captures on,開戦 · 捕獲可能
+과열 · 이동 +1,Overheat · Move +1,オーバーヒート · 移動+1
+광기 · 이동 +2,Frenzy · Move +2,狂気 · 移動+2
+대붕괴 · 이동 +3,Meltdown · Move +3,大崩壊 · 移動+3
+개전·과열 · 이동 +1,Clash·Overheat · Move +1,開戦・オーバーヒート · 移動+1
+개전·과열,Clash·Overheat,開戦・オーバーヒート
+5단계,5 phases,5段階

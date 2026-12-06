@@ -86,8 +86,8 @@ static func would_stack(state: GameState, pawn: PlayerPawn, destination: int) ->
 
 ## 그 타일에 이 말이 잡을 수 있는 적 대표 말이 있는가 (출발선 제외, 잡기 면역 제외).
 static func has_capturable_enemy(state: GameState, pawn: PlayerPawn, tile: int) -> bool:
-	if tile == GameEnums.GOAL_TILE:
-		return false
+	if tile == GameEnums.GOAL_TILE or MatchPhase.blocks_move_capture(state):
+		return false  # HANDOFF-087 초반 보호: 1~3라운드 이동 잡기 보너스 0
 	for other: PlayerPawn in state.leaders_at(tile):
 		if other.owner_id != pawn.owner_id and not MoveExecutor.is_capture_immune(state, other):
 			return true

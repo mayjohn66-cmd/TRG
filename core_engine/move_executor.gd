@@ -477,8 +477,8 @@ static func _forget_attack(state: GameState, serial: int, victim: int) -> void:
 
 ## 체커 킹: 지나가는 칸의 적 대표 말을 모두 뛰어넘으며 잡는다 (백돌 방어막은 막는다).
 static func _checkers_jump(state: GameState, mover: PlayerPawn, tile: int, report: MoveReport) -> void:
-	if tile == GameEnums.GOAL_TILE:
-		return
+	if tile == GameEnums.GOAL_TILE or MatchPhase.blocks_move_capture(state):
+		return  # HANDOFF-087 초반 보호: 스침 처치도 1~3라운드에는 없다
 	state.begin_attack({"kind": &"capture", "attacker": mover.owner_id, "attacker_pawn": mover.entity_id, "tile": tile})
 	_checkers_jump_at(state, mover, tile, report)
 	state.end_attack()
@@ -927,6 +927,8 @@ static func _resolve_captures(state: GameState, mover: PlayerPawn, ctx: RuleCont
 		return
 	if SuperStatus.pacifist_active(state, mover.owner_id):
 		return  # 평화주의자: 아무도 잡을 수 없다 (같은 칸에 함께 선다)
+	if MatchPhase.blocks_move_capture(state) and StringName(ctx.metadata.get("skill", &"")) == &"":
+		return  # HANDOFF-087 초반 보호(1~3라운드): 이동 중에는 아무도 잡지 않고 같은 칸에 함께 선다 (필살기 이동은 막지 않는다)
 	var blind: bool = SuperStatus.blind_active(state)  # 눈먼 자의 도시: 같은 편 말도 잡는다
 	var enemies: Array[PlayerPawn] = []
 	for leader: PlayerPawn in state.leaders_at(mover.current_tile_idx):
