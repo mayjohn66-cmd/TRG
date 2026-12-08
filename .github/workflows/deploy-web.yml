@@ -14,6 +14,7 @@ on:
         default: full
         options:
           - full
+          - card-motion
           - live-hotfix
           - ramen
           - train
@@ -78,7 +79,9 @@ jobs:
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
           REQUESTED_SCOPE: ${{ inputs.validation }}
         run: |
-          if [[ "${REQUESTED_SCOPE}" == "live-hotfix" || "${COMMIT_MESSAGE}" == *"[check:live-hotfix]"* ]]; then
+          if [[ "${REQUESTED_SCOPE}" == "card-motion" || "${COMMIT_MESSAGE}" == *"[check:card-motion]"* ]]; then
+            echo "scope=card-motion" >> "${GITHUB_OUTPUT}"
+          elif [[ "${REQUESTED_SCOPE}" == "live-hotfix" || "${COMMIT_MESSAGE}" == *"[check:live-hotfix]"* ]]; then
             echo "scope=live-hotfix" >> "${GITHUB_OUTPUT}"
           elif [[ "${REQUESTED_SCOPE}" == "food-profile" || "${COMMIT_MESSAGE}" == *"[check:food-profile]"* ]]; then
             echo "scope=food-profile" >> "${GITHUB_OUTPUT}"
@@ -248,6 +251,16 @@ jobs:
           godot --headless --audio-driver Dummy --path . -s res://tests/ui_jack_lantern_icon_test.gd 2>&1 | tee /tmp/jack_icon.log
           grep -q 'JACK_ICON: 7 checks, 0 failures' /tmp/jack_icon.log
           if grep -Eq 'SCRIPT ERROR|SHADER ERROR' /tmp/jack_icon.log; then exit 1; fi
+
+      - name: Check card effects without illustrated cutins
+        if: steps.validation.outputs.scope == 'card-motion'
+        run: |
+          set -euo pipefail
+          godot --headless --audio-driver Dummy --path . -s res://tests/ui_v140_card_motion_test.gd 2>&1 | tee /tmp/card_motion.log
+          grep -q 'CARD_MOTION_OK' /tmp/card_motion.log
+          if grep -Eq 'SCRIPT ERROR|SHADER ERROR|Lambda capture' /tmp/card_motion.log; then exit 1; fi
+          TEST_ONLY=test_v140_cards godot --headless --audio-driver Dummy --path . -s res://tests/run_tests.gd
+          godot --headless --audio-driver Dummy --path . -s res://tests/ui_v140_sfx_audit.gd
 
       - name: Check shared warning icon presentation script
         if: steps.validation.outputs.scope == 'warning-icon'

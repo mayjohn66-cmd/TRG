@@ -3747,7 +3747,7 @@ func _play_rations_fx(pawn_id: int, player: int) -> void:
 	await _play_expansion_card_fx(&"rations", at, at)
 
 
-## 1.4.0 카드·초증강 전용 컷인 (V140Cutin): 연출 큐 한 단계로 재생하고 끝날 때까지 기다린다.
+## 공통 사용 알림 뒤 실제 보드 효과만 재생한다 (신규 카드 삽화 컷인 없음).
 ## Build only resolved visual jobs; never draw, burn, move or reroll gameplay here.
 func _build_v140_augment_motion(kind: StringName, data: Dictionary) -> V140AugmentMotion:
 	var fx := V140AugmentMotion.new()
@@ -3809,23 +3809,8 @@ func _play_v140_augment_effect(kind: StringName, data: Dictionary = {}) -> void:
 		_refresh_roll_pad()
 
 
-func _play_v140_cutin(kind: StringName, text: String = "") -> void:
-	if not _fx_on():
-		return
-	var generation: int = _fx_generation
-	var cutin := V140Cutin.new()
-	add_child(cutin)
-	cutin.play(kind, text, _motion_pace())
-	while generation == _fx_generation and is_instance_valid(cutin) and not cutin.complete:
-		await get_tree().process_frame
-	if is_instance_valid(cutin):
-		cutin.cancel()
-		cutin.queue_free()
-
-
 func _play_mimic_trap(at: Vector2) -> void:
 	var generation: int = _fx_generation
-	await _play_v140_cutin(&"trap_mimic")
 	if generation != _fx_generation or not _fx_on() or not is_instance_valid(_pawn_layer):
 		return
 	var eru := Sprite2D.new()
@@ -3838,13 +3823,23 @@ func _play_mimic_trap(at: Vector2) -> void:
 	eru.position = at - Vector2(0, 24)
 	var full := Vector2.ONE * (82.0 / eru.texture.get_width())
 	eru.scale = full * Vector2(0.55, 0.25)
+	var audio := PresentationAudio.new()
+	var pace := _motion_pace()
+	var cues: Array[Dictionary] = [PresentationAudio.cue(0.0, &"cover_rip", -7.0), PresentationAudio.cue(0.16, &"mimic_chomp", -7.0)]
+	audio.start(eru, cues)
+	var start := Time.get_ticks_msec()
+	var tail := PresentationAudio.tail(cues, pace)
 	var motion := eru.create_tween()
-	motion.tween_property(eru, "scale", full, 0.16 * _motion_pace()).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	motion.tween_property(eru, "scale", full * Vector2(1.13, 0.68), 0.12 * _motion_pace())
-	motion.tween_property(eru, "scale", full, 0.12 * _motion_pace())
-	motion.tween_property(eru, "modulate:a", 0.0, 0.14 * _motion_pace())
-	while generation == _fx_generation and is_instance_valid(eru) and motion.is_running():
+	motion.tween_property(eru, "scale", full, 0.16 * pace).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	motion.tween_property(eru, "scale", full * Vector2(1.13, 0.68), 0.12 * pace)
+	motion.tween_property(eru, "scale", full, 0.12 * pace)
+	motion.tween_property(eru, "modulate:a", 0.0, 0.14 * pace)
+	while generation == _fx_generation and is_instance_valid(eru):
+		var elapsed := (Time.get_ticks_msec() - start) / 1000.0
+		audio.advance(elapsed / pace)
+		if not motion.is_running() and elapsed >= tail: break
 		await get_tree().process_frame
+	audio.cancel()
 	if is_instance_valid(eru):
 		motion.kill()
 		eru.queue_free()
@@ -3859,7 +3854,7 @@ func _v140_tile_point(tile: int) -> Vector2:
 	return get_global_transform().affine_inverse() * (_pawn_layer.get_global_transform() * _tile_center(tile))
 
 
-## An awaited visual step after the illustration; it never edits a card, pawn, deck or RNG.
+## Await the actual effect after the shared card-use notification; gameplay stays unchanged.
 func _play_v140_motion(kind: StringName, data: Dictionary = {}) -> void:
 	if not _fx_on(): return
 	var generation: int = _fx_generation
@@ -3924,8 +3919,6 @@ func _play_v140_motion(kind: StringName, data: Dictionary = {}) -> void:
 func _play_v140_trap(kind: StringName, tile: int, pawn_id: int) -> void:
 	var generation: int = _fx_generation
 	var subtitle := L10n.t("남은 이동이 거꾸로!") if kind == &"reverse" else L10n.tf("찌릿! 다음 굴림 -%d", [CardRegistry.param(&"TRP_13", TrapMagnet.PENALTY)])
-	await _play_v140_cutin(kind, subtitle)
-	if generation != _fx_generation: return
 	await _play_v140_motion(kind, {"tile": tile})
 	if generation == _fx_generation and kind == &"emp":
 		var pawn := state.get_pawn(pawn_id)
@@ -3938,13 +3931,6 @@ func _play_v140_trap(kind: StringName, tile: int, pawn_id: int) -> void:
 func _play_v140_card_use(kind: StringName, player: int, data: Dictionary) -> void:
 	var generation: int = _fx_generation
 	var copied: StringName = StringName(data.get("mimic_of", &""))
-	var caption := ""
-	if kind == &"mimic":
-		caption = L10n.tf("[%s] 따라 하기", [_card_name(copied)]) if copied != &"" else L10n.t("따라 할 카드가 없어 카드 2장")
-	elif kind == &"shadow":
-		caption = L10n.t("이번 굴림을 말 2개에 나눠요")
-	await _play_v140_cutin(kind, caption)
-	if generation != _fx_generation: return
 	if kind == &"mimic":
 		await _play_v140_motion(&"copy", {"player": player, "card": copied, "params": data.get("params", {})})
 		if generation != _fx_generation: return
@@ -14459,24 +14445,20 @@ func _on_event(kind: StringName, data: Dictionary) -> void:
 						enqueue_step(_play_cucumber_eat.bind(player, true), -1, false)
 					if card_id == &"CNT_11" and _fx_on():
 						enqueue_step(_play_emergency_repair.bind(player), -1, false)
-					if card_id == &"CNT_16" and _fx_on():  # 1.4.0 계획대로 [기타 방어]: 맞은 연출 뒤에 안경 번쩍 + 카드 3장
-						enqueue_step(_play_v140_cutin.bind(&"planned", L10n.t("그대로 맞고 카드 3장")), -1, false)
 				elif card_id == &"ACT_24":
 					_fx_when_announced(_play_pira_loan.bind(player))
 				elif card_id == &"ACT_28":  # 1.4.0 변신!: 따라 한 카드 이름을 함께
+					_announce_gate("카드 발동", "카드 발동!", "", PLAYER_COLORS[player], _make_card_preview(card_id), 1.1, {"key": "card", "sub": _player_name(player)})
 					if _fx_on() and StringName(data.get("mimic_of", &"")) == &"ACT_36":
 						_nuke_pending[int((data.get("params", {}) as Dictionary).get("tile", -1))] = true
 					_fx_when_announced(_play_v140_card_use.bind(&"mimic", player, data.duplicate(true)))
-				elif card_id == &"ACT_31":
-					_fx_when_announced(_play_v140_cutin.bind(&"rollback", ""))
 				elif card_id == &"ACT_32":
+					_announce_gate("카드 발동", "카드 발동!", "", PLAYER_COLORS[player], _make_card_preview(card_id), 1.1, {"key": "card", "sub": _player_name(player)})
 					_fx_when_announced(_play_v140_card_use.bind(&"shadow", player, data.duplicate(true)))
 				elif card_id == &"ACT_36":
 					if _fx_on(): _nuke_pending[int((data.get("params", {}) as Dictionary).get("tile", -1))] = true
 					_announce_gate(ATTACK_TAG, "공격!", "", PLAYER_COLORS[player], _make_card_preview(card_id), 1.1, {"key": "attack", "sub": _player_name(player)})
 					_fx_when_announced(_play_v140_card_use.bind(&"nuke_warning", player, data.duplicate(true)))
-				elif card_id == &"SUM_05":
-					_fx_when_announced(_play_v140_cutin.bind(&"truck"))
 				elif card_id == &"ACT_25":
 					_play_appease_release(player)
 				elif card_id == &"ACT_23":

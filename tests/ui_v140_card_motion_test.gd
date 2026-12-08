@@ -58,6 +58,9 @@ func run() -> void:
 	board.manager.set_process(false)
 	board.set_process(false)
 	board.instant_roll_for_test = false
+	var illustration_cutins: Array[Node] = []
+	board.child_entered_tree.connect(func(node: Node) -> void:
+		if node is V140Cutin: illustration_cutins.append(node))
 	board._play_v140_motion(&"aim", {"player": 1, "tile": 5})
 	await process_frame
 	expect(board.get_node_or_null("CardActionMotion") != null, "real board creates awaited action layer")
@@ -72,6 +75,22 @@ func run() -> void:
 	await board._play_v140_card_use(&"nuke_warning", 1, {"params": {"tile": 5}})
 	expect(board._nuke_marks.has(5) and not board._nuke_pending.has(5), "awaited aiming releases the actual warning mark")
 	expect(board.state.nukes.size() == 1 and board.state.rng.state == aim_rng, "aiming cannot detonate or reroll the armed nuke")
+	await board._play_v140_card_use(&"mimic", 1, {"mimic_of": &"ACT_31"})
+	await board._play_v140_card_use(&"shadow", 1, {})
+	await board._play_v140_trap(&"reverse", 5, 11)
+	await board._play_v140_trap(&"emp", 5, 11)
+	await board._play_mimic_trap(board._v140_tile_point(5))
+	expect(illustration_cutins.is_empty(), "new card and trap routes never insert illustrated cutins")
+	expect(board.state.rng.state == aim_rng, "removing cutins keeps gameplay RNG unchanged")
+	for id: StringName in [&"ACT_28", &"ACT_31", &"ACT_32", &"SUM_05"]:
+		board._reset_presentation()
+		board._announcer.instant = false
+		var serial: int = board._announcer._serial
+		var queued_previews: int = board._announcement_extras.get_child_count() if is_instance_valid(board._announcement_extras) else 0
+		board._on_event(&"card_played", {"player_id": 1, "card_id": id, "queued": false, "params": {}})
+		var after_previews: int = board._announcement_extras.get_child_count() if is_instance_valid(board._announcement_extras) else 0
+		expect(board._announcer._serial > serial or after_previews > queued_previews, "%s displays or queues the shared card-use notification" % id)
+	board._reset_presentation()
 	var truck := board.state.spawn_npc(BoardSpec.halfway_tile, GameEnums.NpcBehavior.CHASE_NEAREST, 1, NpcSweep.TRUCK_ID)
 	await process_frame
 	var truck_view: Node2D = board._npc_views.get(truck.entity_id)
