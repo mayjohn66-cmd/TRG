@@ -52,6 +52,8 @@ var moving: bool = false
 var _last_serial: int = -1
 var settled: bool = false
 
+var _face: Control
+var _shake_tween: Tween
 var _panel: Panel
 var _style: StyleBoxFlat
 var _header_panel: Panel
@@ -75,6 +77,12 @@ func _init() -> void:
 	pivot_offset = SIZE * 0.5
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
+	_face = Control.new()
+	_face.name = "CounterFace"
+	_face.size = SIZE
+	_face.pivot_offset = SIZE*0.5
+	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_face)
 	_style = StyleBoxFlat.new()
 	_style.set_corner_radius_all(16)
 	_style.set_border_width_all(4)
@@ -85,26 +93,30 @@ func _init() -> void:
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.size = SIZE
 	_panel.add_theme_stylebox_override("panel", _style)
-	add_child(_panel)
+	_face.add_child(_panel)
 	_header_style = StyleBoxFlat.new()
 	_header_style.corner_radius_top_left = 12
 	_header_style.corner_radius_top_right = 12
+	_header_style.border_width_bottom = 1
+	_header_style.border_color = Color(OUTLINE,0.25)
 	_header_panel = Panel.new()
 	_header_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_header_panel.position = Vector2(4, 4)
 	_header_panel.size = Vector2(SIZE.x - 8, HEADER_HEIGHT)
 	_header_panel.add_theme_stylebox_override("panel", _header_style)
-	add_child(_header_panel)
+	_face.add_child(_header_panel)
 	_header_label = _make_label(14, Color.WHITE)
+	_header_label.add_theme_color_override("font_outline_color",OUTLINE)
+	_header_label.add_theme_constant_override("outline_size",3)
 	_header_label.position = _header_panel.position
 	_header_label.size = _header_panel.size
 	_header_label.clip_text = true
-	add_child(_header_label)
+	_face.add_child(_header_label)
 	_row = HBoxContainer.new()
 	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_row.add_theme_constant_override("separation", 14)
-	add_child(_row)
+	_face.add_child(_row)
 	_number = _make_label(NUMBER_SIZE, NUMBER[0])
 	ResultTypography.apply(_number)
 	_number.add_theme_color_override("font_outline_color", OUTLINE)
@@ -120,11 +132,14 @@ func _init() -> void:
 	_dots.position = Vector2(0, SIZE.y - 18)
 	_dots.size = Vector2(SIZE.x, 12)
 	_dots.draw.connect(_draw_dots)
-	add_child(_dots)
+	_face.add_child(_dots)
 	_delta = _make_label(16, Color.WHITE)
+	ResultTypography.apply(_delta,ResultTypography.NORMAL)
+	_delta.add_theme_color_override("font_outline_color",OUTLINE)
+	_delta.add_theme_constant_override("outline_size",4)
 	_delta.size = Vector2(46, 24)
 	_delta.visible = false
-	add_child(_delta)
+	_face.add_child(_delta)
 
 
 func _make_label(font_size: int, color: Color) -> Label:
@@ -272,7 +287,8 @@ func present(result: Dictionary, roller: int, key: String, pace: float = 1.0, an
 	var stacking: bool = bool(info.get("stacking", false))
 	chain_key = key if stacking else ""
 	moving = false
-	var was_kind: int = kind
+	var was_settled: bool = settled
+	_stop_motion()
 	kind = int(info["kind"])
 	steps = int(info["steps"])
 	header = str(info["header"])
@@ -288,26 +304,24 @@ func present(result: Dictionary, roller: int, key: String, pace: float = 1.0, an
 	var popping: bool = not visible
 	visible = true
 	if not animate:
-		scale = Vector2.ONE
-		_delta.visible = false
 		return
 	var delta: int = int(info.get("delta", 0))
-	_kill(_tween)
-	_tween = create_tween()
 	if popping:
-		scale = Vector2.ONE * 0.7
-		_tween.tween_property(self, "scale", Vector2.ONE, 0.14 * pace).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	elif kind == Kind.FAIL and was_kind != Kind.FAIL:
-		var base: Vector2 = position
+		_tween = create_tween()
+		_face.scale = Vector2.ONE*0.7
+		_tween.tween_property(_face,"scale",Vector2.ONE,0.14*pace).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	elif kind != Kind.FAIL and (delta != 0 or kind == Kind.GOLD or (settled and not was_settled)):
+		_tween = create_tween()
+		_tween.tween_property(_face,"scale",Vector2.ONE*1.24,0.07*pace).set_ease(Tween.EASE_OUT)
+		_tween.tween_property(_face,"scale",Vector2.ONE,0.11*pace).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if kind == Kind.FAIL:
+		_shake_tween = create_tween()
 		for i: int in 4:
-			_tween.tween_property(self, "position", base + Vector2(8.0 if i % 2 == 0 else -8.0, 0), 0.044 * pace)
-		_tween.tween_property(self, "position", base, 0.044 * pace)
-	elif delta != 0:
-		scale = Vector2.ONE
-		_tween.tween_property(self, "scale", Vector2.ONE * 1.24, 0.07 * pace).set_ease(Tween.EASE_OUT)
-		_tween.tween_property(self, "scale", Vector2.ONE, 0.11 * pace).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			_shake_tween.tween_property(_face,"position",Vector2(8.0 if i%2 == 0 else -8.0,0),0.044*pace)
+		_shake_tween.tween_property(_face,"position",Vector2.ZERO,0.044*pace)
 	if delta != 0:
-		_pop_delta(delta, pace)
+		_pop_delta(delta,pace)
+
 
 
 ## 칩 큐 모드인가 (선투척 스택이 2개 이상 쌓였다).
@@ -360,6 +374,7 @@ func split_chip(first: int, rest: int) -> void:
 
 
 func _show_chip(index: int) -> void:
+	_stop_motion()
 	chips_used = index
 	chip_index = index
 	steps = chips[index]
@@ -380,8 +395,7 @@ func fade_after(hold: float, pace: float = 1.0) -> void:
 
 
 func hide_now() -> void:
-	_kill(_tween)
-	_kill(_delta_tween)
+	_stop_motion()
 	_kill(_fade_tween)
 	visible = false
 	settled = true
@@ -403,6 +417,20 @@ func reset() -> void:
 	player_id = -1
 	steps = 0
 
+
+## Stop every visual clock and restore the face, never the layout anchor.
+func _stop_motion() -> void:
+	_kill(_tween)
+	_kill(_shake_tween)
+	_kill(_delta_tween)
+	_tween = null
+	_shake_tween = null
+	_delta_tween = null
+	scale = Vector2.ONE
+	_face.position = Vector2.ZERO
+	_face.scale = Vector2.ONE
+	_delta.visible = false
+	_delta.modulate.a = 1.0
 
 func _kill(tween: Tween) -> void:
 	if tween != null and tween.is_valid():
@@ -457,6 +485,7 @@ func _draw_dots() -> void:
 	for i: int in dots_total:
 		var lit: bool = i < dots_on
 		var center := Vector2(start_x + gap * i, 6.0)
+		_dots.draw_circle(center,radius+0.8,Color(OUTLINE,0.55))
 		_dots.draw_circle(center, radius, (BORDER[kind] if lit else Color(0.75, 0.72, 0.66)))
 		if lit:
 			_dots.draw_circle(center, radius * 0.45, Color(1, 1, 1, 0.55))
@@ -504,5 +533,8 @@ func _pop_delta(delta: int, pace: float) -> void:
 	_delta.visible = true
 	_delta_tween = create_tween()
 	_delta_tween.tween_property(_delta, "position:y", -30.0, 0.45 * pace).set_ease(Tween.EASE_OUT)
-	_delta_tween.parallel().tween_property(_delta, "modulate:a", 0.0, 0.45 * pace).set_delay(0.15 * pace)
-	_delta_tween.tween_callback(func() -> void: _delta.visible = false)
+	_delta_tween.parallel().tween_property(_delta, "modulate:a", 0.0, 0.30 * pace).set_delay(0.15 * pace)
+	_delta_tween.tween_callback(_hide_delta)
+
+func _hide_delta() -> void:
+	_delta.visible = false

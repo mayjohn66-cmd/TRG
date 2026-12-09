@@ -225,6 +225,16 @@ jobs:
           grep -q 'ROLL_SUCCESS_OK' /tmp/roll_history.log
           if grep -Eq 'SCRIPT ERROR|SHADER ERROR' /tmp/roll_history.log; then exit 1; fi
 
+      - name: Check hero counter states and interrupted motion
+        if: steps.validation.outputs.scope == 'full' || steps.validation.outputs.scope == 'roll-history'
+        run: |
+          set -euo pipefail
+          godot --headless --audio-driver Dummy --path . -s res://tests/ui_hero_step_counter_test.gd 2>&1 | tee /tmp/hero_counter.log
+          grep -q 'HERO_COUNTER:.*0 failures' /tmp/hero_counter.log
+          godot --headless --audio-driver Dummy --path . -s res://tests/ui_hero_counter_motion_test.gd 2>&1 | tee -a /tmp/hero_counter.log
+          grep -q 'HERO_COUNTER_MOTION_OK' /tmp/hero_counter.log
+          if grep -Eq 'SCRIPT ERROR|SHADER ERROR' /tmp/hero_counter.log; then exit 1; fi
+
       - name: Check own food and remote profile eating
         if: steps.validation.outputs.scope == 'food-profile' || steps.validation.outputs.scope == 'full'
         run: |
