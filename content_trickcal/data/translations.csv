@@ -2697,8 +2697,8 @@ PROGRESS / 진행률,PROGRESS,PROGRESS／進行度
 대폭등!,BULL MARKET!,大暴騰！
 대폭락!,BEAR MARKET!,大暴落！
 빛기둥이 지나는 내 말과 설치물도 소각됩니다,Your own pawns and installations in the beam path are also burned,光柱の通り道にある自分の駒と設置物も焼却されます
-눈금표: 낙(0칸+턴 종료 · 보너스 던지기면 쌓은 윷은 지킴) / 도(1) / 개(2) / 걸(3) / 윷(4칸+한번더) / 모(5칸+한번더) · 윷·모는 최대 3번 더 쌓았다가 나온 순서대로 이동,Table: Nak(0+End Turn; on a bonus throw the stack is kept) / Do(1) / Gae(2) / Geol(3) / Yut(4+Extra Roll) / Mo(5+Extra Roll) · Yut/Mo stack up to 3 more, then move in order,出目表: 落(0マス+番終了・ボーナス投げなら溜めは残る) / ド(1) / ゲ(2) / ゴル(3) / ユッ(4+もう1回) / モ(5+もう1回) · ユッ・モは最大3回まで溜めて出た順に移動
-• 눈금표: 낙(0칸+턴 종료 · 보너스 던지기면 쌓은 윷은 지킴) / 도(1) / 개(2) / 걸(3) / 윷(4칸+한번더) / 모(5칸+한번더) · 윷·모는 최대 3번 더 쌓았다가 나온 순서대로 이동,• Table: Nak(0+End Turn; on a bonus throw the stack is kept) / Do(1) / Gae(2) / Geol(3) / Yut(4+Extra Roll) / Mo(5+Extra Roll) · Yut/Mo stack up to 3 more, then move in order,• 出目表: 落(0マス+番終了・ボーナス投げなら溜めは残る) / ド(1) / ゲ(2) / ゴル(3) / ユッ(4+もう1回) / モ(5+もう1回) · ユッ・モは最大3回まで溜めて出た順に移動
+눈금표: 낙(0칸+턴 종료 · 보너스 던지기면 쌓은 윷은 지킴) / 도(1) / 개(2) / 걸(3) / 윷(4칸+한번더) / 모(5칸+한번더) · 윷·모는 최대 3번 더 쌓았다가 나온 순서대로 이동,Table: Nak(0+End Turn; on a bonus throw the stack is kept) / Do(1) / Gae(2) / Geol(3) / Yut(4+Extra Roll) / Mo(5+Extra Roll) · Yut/Mo stack up to 3 more then move in order,出目表: 落(0マス+番終了・ボーナス投げなら溜めは残る) / ド(1) / ゲ(2) / ゴル(3) / ユッ(4+もう1回) / モ(5+もう1回) · ユッ・モは最大3回まで溜めて出た順に移動
+• 눈금표: 낙(0칸+턴 종료 · 보너스 던지기면 쌓은 윷은 지킴) / 도(1) / 개(2) / 걸(3) / 윷(4칸+한번더) / 모(5칸+한번더) · 윷·모는 최대 3번 더 쌓았다가 나온 순서대로 이동,• Table: Nak(0+End Turn; on a bonus throw the stack is kept) / Do(1) / Gae(2) / Geol(3) / Yut(4+Extra Roll) / Mo(5+Extra Roll) · Yut/Mo stack up to 3 more then move in order,• 出目表: 落(0マス+番終了・ボーナス投げなら溜めは残る) / ド(1) / ゲ(2) / ゴル(3) / ユッ(4+もう1回) / モ(5+もう1回) · ユッ・モは最大3回まで溜めて出た順に移動
 • 시세표: 주가(시작 6)만큼 전진 · 매번 ±3 등락 / ★상한가 20칸 / 상장폐지: 0칸 + 선두 말 사출,• Ticker: Advance by price (starts at 6) · ±3 each roll / ★Limit Up 20 / Delisted: 0 + lead pawn ejected,• 相場表: 株価(初期6)だけ前進・毎回±3変動 / ★ストップ高20マス / 上場廃止: 0マス+先頭の駒が射出
 • 과녁표: 숫자 1~6 × 싱글·더블·트리플 / ★불스아이 10칸 + 한 번 더,• Board: Number 1~6 × Single/Double/Triple / ★Bullseye 10 + Extra Roll,• 的表: 数字1〜6 × シングル・ダブル・トリプル / ★ブルズアイ10マス+もう1回
 ◆ 승리 조건: 방해령 {p1}종(베루·사리·메죵)을 모두 손패에 모은 채 내 차례 종료,"◆ Win Condition: End your turn holding all {p1} Meddling Spirits (Beru, Sari, Mejong) in hand",◆ 勝利条件: 妨害霊{p1}種(ベル・サリ・メジョン)をすべて手札に集めたまま自分のターンを終える
@@ -4161,3 +4161,4 @@ pinball","ピンボール
 낙! 윷가락이 판 밖으로 - 쌓은 윷은 지키고 던지기 끝,Nak! The sticks flew off the board - the stacked throws are kept and throwing ends,落！ユッが盤の外へ - 溜めた出目は残して投げ終了
 0칸 - 쌓은 칩은 지키고 투척 끝,0 spaces - stacked chips are kept and throwing ends,0マス - 溜めたチップは残して投げ終了
 [b]한 번 더![/b]는 먼저 다 굴려 칸 칩으로 쌓은 뒤 나온 순서대로 움직여요 (보너스 굴림이 실패해도 쌓은 칩은 지켜요),"[b]Roll again![/b] means you roll everything first, stack the results as chips, then move them in order (a failed bonus roll keeps the chips you stacked)",[b]もう1回！[/b]は先に全部振ってマスのチップを溜め、出た順に動きます（ボーナスの振りが失敗しても溜めたチップは残ります）
+투척 종료,Throw over,投げ終了
