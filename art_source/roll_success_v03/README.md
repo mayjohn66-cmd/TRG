@@ -9,3 +9,11 @@ Subjects: empty spent brass casing with hollow mouth; blank thin horizontal wood
 Runtime: 256 square RGBA for trophies, aspect preserved; alpha-fringe-aware crop; 256x12 rope, 256x40 tray. Runtime compression lossy .85 + mipmaps + alpha border. convert.gd reads an external sources.json mapping asset IDs to native source PNG paths. Exact selected source/runtime SHA-256 in art.source.json. Stick text is a localized one-line Label, not baked lettering.
 
 Motion: preserve settled nodes on append/rollback; knot follows same rope curve through resize; lighter can tilt; capsule shell rocks rather than spinning a full turn. Settle ~.30s then stop processing. Existing ink marks, game probabilities, trigger rules, counts and shelf UI bounds unchanged.
+
+## Follow-up: actual 3D reuse (2026-12-10)
+
+User explicitly chose live 3D reuse over the previous 2D-only shelf specification. Revolver casing, scratched ticket, soda can, raffle ball and capsule now use RollTrophyModels and a shared live 3D shelf viewport. Existing optimized capsule/ticket/revolver meshes and the main V140 soda/ball builders are reused. The five replacement sprite files are preserved as art history but excluded from web export. Ice cream sticks and omikuji remain 2D to match their current main presentations. Native originals and their provenance above remain unchanged.
+
+Only the newest object moves; final frame explicitly freezes the viewport after frame_post_draw. One active shelf viewport, shared packed templates/meshes/materials, max six objects. Per six objects: casing 2304, tickets 708, cans 4248, balls 1008, capsules 9096 triangles. Scratch tickets also share one frozen print viewport. No new model files or image payloads. Existing success rules and RNG unchanged.
+
+Validation: ROLL_SUCCESS_OK 357; ROLL_HISTORY_OK; native NATIVE_IDLE_VIEWPORTS_DISABLED; native board screenshots. Preview outside repository at output/roll-shelf-3d/trophy-shelf-3d.webp.

@@ -37,8 +37,8 @@ func run() -> void:
 	var gun := ToolRussianRoulette.new()
 	gun.load_chamber(5)
 	show_result(gun.roll(rng))
-	check(history.visible and history._success._stamps.size()==1 and history._success._vp==null and history._success._props.is_empty(),"safe pull drops one brass casing with no 3D world")
-	check(str(history._success._stamps[0].texture.resource_path).ends_with("roll_success_v03/casing.webp"),"revolver trophy is the casing sprite")
+	check(history.visible and history._success._stamps.size()==1 and history._success._vp!=null and history._success._shelf_models.size()==1,"safe pull reuses one real 3D brass casing")
+	check(history._success._shelf_models[0].find_child("BrassCase",true,false)!=null,"revolver trophy reuses the cartridge brass mesh")
 	check(history._success.find_child("CurrentBonus",true,false)==null,"left +N number is gone")
 	history._success._process(0.7)
 	check(not history._success.is_processing(),"casing settles and stops")
@@ -150,7 +150,11 @@ func v02_shelf() -> void:
 		show_result(sample.win)
 		check(history.success_count==1 and display._stamps.size()==1 and history.visible,"%s: success adds one trophy" % id)
 		var mark: TextureRect = display._stamps[0]
-		check(str(mark.texture.resource_path)==RollSuccessDisplay.trophy_path(id),"%s: uses its assigned trophy sprite" % id)
+		if id in RollTrophyModels.TOOLS:
+			check(mark.texture == null and display._shelf_models.size()==1,"%s: real model replaces sprite" % id)
+			check(display._shelf_models[0].get_meta("source_tool")==id,"%s: uses its matching source model" % id)
+		else:
+			check(str(mark.texture.resource_path)==RollSuccessDisplay.trophy_path(id),"%s: uses its assigned trophy sprite" % id)
 		check(mark.mouse_filter==Control.MOUSE_FILTER_IGNORE and display.mouse_filter==Control.MOUSE_FILTER_IGNORE,"%s: trophies never block input" % id)
 		check(display.is_processing() and display._age < RollSuccessDisplay.SETTLE,"%s: new trophy animates" % id)
 		display._process(0.15)
@@ -169,7 +173,28 @@ func v02_shelf() -> void:
 			var r := Rect2(shown.position,shown.size).grow(-shown.size.x*(0.38 if RollSuccessDisplay.shelf_mode(id)=="stack" else 0.12))
 			inside = inside and r.position.x>=-4.0 and r.end.x<=display.size.x+4.0 and r.position.y>=-4.0 and r.end.y<=display.size.y+4.0
 		check(inside,"%s: six trophies stay inside the shelf (%s)" % [id,display.size])
-		check(display.find_children("*","MeshInstance3D",true,false).is_empty() and display._vp==null,"%s: 2D only (0 tris)" % id)
+		if id in RollTrophyModels.TOOLS:
+			check(display._shelf_models.size()==6 and display._vp!=null,"%s: six actual model instances" % id)
+			check(display.find_children("ReusedTrophy3D","SubViewport",true,false).size()==1,"%s: one shared 3D viewport" % id)
+			check(display._vp.render_target_update_mode != SubViewport.UPDATE_ALWAYS,"%s: no continuous rendering after settle" % id)
+			if id == &"DICE_CAPSULE":
+				for index: int in 3:
+					var bounds := RollTrophyModels.bounds_of(display._shelf_models[index])
+					var tray_top := (display.size.y*0.5-display._tray.position.y)*RollSuccessDisplay.WORLD_PER_PIXEL
+					check(absf(bounds.position.y-tray_top) < 0.08,"capsule halves sit on the tray, not in midair")
+			var oldest := display._shelf_models[0]
+			var meshes := oldest.find_children("*","MeshInstance3D",true,false)
+			var next_meshes := display._shelf_models[1].find_children("*","MeshInstance3D",true,false)
+			check(not meshes.is_empty() and meshes[0].mesh == next_meshes[0].mesh,"%s: instances share source mesh memory" % id)
+			var tris := 0
+			for model: Node3D in display._shelf_models:
+				for mesh: Node in model.find_children("*","MeshInstance3D",true,false): tris += mesh.mesh.get_faces().size()/3
+			check(tris <= 10000,"%s: six trophies stay below 10k triangles (%d)" % [id,tris])
+			display.set_count(10,true)
+			check(display._shelf_models[0] == oldest,"%s: previous model instances preserved" % id)
+			display._process(1.0)
+		else:
+			check(display.find_children("*","MeshInstance3D",true,false).is_empty() and display._vp==null,"%s: remains 2D" % id)
 		match RollSuccessDisplay.shelf_mode(id):
 			"hang": check(display.find_child("ShrineRope",false,false)!=null,"omikuji hangs from a shrine rope")
 			"roll": check(display.find_child("WoodTray",false,false)!=null,"%s rolls onto a wooden tray" % id)

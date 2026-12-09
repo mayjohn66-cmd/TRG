@@ -1,6 +1,6 @@
 ## Success-only trophies: lit 3D props, printed ink stamps, and (HANDOFF-094 v02) 2D shelf trophies.
 ## v02 전리품 선반: 도구마다 현실 물건(탄피·막대·오미쿠지·복권·빈 캔·구슬·캡슐·이빨·칼·도장)이 왼쪽에 쌓인다.
-## 전부 2D 스프라이트 + 짧은 트윈(정착 ~0.3초 뒤 _process 중단), 추가 3D 0 tris.
+## Existing 3D tool props are reused on one shared viewport; other marks stay 2D.
 class_name RollSuccessDisplay
 extends Control
 
@@ -38,6 +38,10 @@ var _stamp_rest: Vector2
 var _stamp_turn: float = 0.0
 var _rope: Line2D
 var _tray: Panel
+var _shelf_models: Array[Node3D] = []
+var _shelf_camera: Camera3D
+var _ticket_print: SubViewport
+const WORLD_PER_PIXEL := 0.01
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -68,6 +72,7 @@ func clear() -> void:
 	_age = 1.0
 	_props.clear()
 	_stamps.clear()
+	_shelf_models.clear()
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
@@ -76,6 +81,8 @@ func clear() -> void:
 	_pile = null
 	_rope = null
 	_tray = null
+	_shelf_camera = null
+	_ticket_print = null
 	set_process(false)
 	hide()
 
@@ -114,26 +121,33 @@ func set_count(total: int, animate: bool = false) -> void:
 			_rest = _props[_latest].position
 			_rotation = _props[_latest].rotation
 	else:
+		var use_models := tool_id in RollTrophyModels.TOOLS
+		if use_models and _vp == null: _build_shelf_world()
 		# Preserve settled sprites when another success arrives.
 		while _stamps.size() > mini(count, MAX_SHOWN):
 			var old: TextureRect = _stamps.pop_back()
 			remove_child(old)
 			old.queue_free()
+			if use_models:
+				var old_model: Node3D = _shelf_models.pop_back()
+				_pile.remove_child(old_model)
+				old_model.queue_free()
 		_build_fixtures()
-		var tex: Texture2D = load(trophy_path(tool_id)) if TROPHIES.has(tool_id) else load("res://assets/ui/trickcal/roll_success_v01/%s.webp" % STAMPS.get(tool_id,"star"))
+		var tex: Texture2D = null if use_models else (load(trophy_path(tool_id)) if TROPHIES.has(tool_id) else load("res://assets/ui/trickcal/roll_success_v01/%s.webp" % STAMPS.get(tool_id,"star")))
 		for i: int in range(_stamps.size(), mini(count,MAX_SHOWN)):
 			var mark := TextureRect.new()
 			mark.texture = tex
 			mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var ink := ShaderMaterial.new()
-			ink.shader = preload("res://scenes/roll_stamp_outline.gdshader")
-			ink.set_shader_parameter("ink_grain", 0.0)
-			if trophy_of(tool_id) in PAINTED:
-				ink.set_shader_parameter("outline_px", 0.65)
-				ink.set_shader_parameter("outline_color", Color("3b2a1e"))
-			mark.material = ink
+			if not use_models:
+				var ink := ShaderMaterial.new()
+				ink.shader = preload("res://scenes/roll_stamp_outline.gdshader")
+				ink.set_shader_parameter("ink_grain", 0.0)
+				if trophy_of(tool_id) in PAINTED:
+					ink.set_shader_parameter("outline_px", 0.65)
+					ink.set_shader_parameter("outline_color", Color("3b2a1e"))
+				mark.material = ink
 			if tool_id == &"DICE_ICECREAM":
 				var burn := Label.new()
 				burn.name = "BurnedLabel"
@@ -149,11 +163,16 @@ func set_count(total: int, animate: bool = false) -> void:
 				mark.name = "BullseyeStamp%d" % (i + 1)
 			add_child(mark)
 			_stamps.append(mark)
+			if use_models:
+				var prop := RollTrophyModels.make(tool_id, _ticket_print.get_texture() if _ticket_print != null else null)
+				_pile.add_child(prop)
+				_shelf_models.append(prop)
 		_latest = _stamps.size()-1
 	_layout()
 	_age = 0.0 if animate and total > previous else 1.0
 	show()
 	_pose()
+	_sync_shelf_models()
 	set_process(_age < _settle_time())
 	_update_viewport()
 
@@ -210,7 +229,7 @@ func _slot(i: int) -> Dictionary:
 			var col: int = i % 3
 			# 받침 위 한 줄 3개, 그 위 줄은 사이사이에 얹힌다 (구슬·캡슐 더미)
 			var x: float = size.x * 0.5 + (col - 1) * 58.0 - edge * 0.5 + row * 14.0
-			var y := size.y - edge - 22.0 - row * 30.0
+			var y := size.y - edge - 22.0 - row * (16.0 if tool_id == &"DICE_CAPSULE" else 30.0)
 			return {"pos": Vector2(x, y), "edge": edge, "turn": 0.0}
 		"hang":
 			var edge := 70.0
@@ -229,6 +248,9 @@ func _rope_y(x: float) -> float:
 
 func _layout() -> void:
 	if _view != null: _view.size = size
+	if _shelf_camera != null:
+		_vp.size = Vector2i(size * 3.0)
+		_shelf_camera.size = size.y * WORLD_PER_PIXEL
 	if _rope != null:
 		_rope.points = PackedVector2Array([Vector2(6, 16), Vector2(size.x * 0.5, 24), Vector2(size.x - 6, 16)])
 	if _tray != null:
@@ -243,7 +265,8 @@ func _layout() -> void:
 		if burn != null:
 			burn.position = Vector2(edge * 0.2, edge * 0.5 - 6.0)
 			burn.size = Vector2(edge * 0.6, 12.0)
-		(mark.material as ShaderMaterial).set_shader_parameter("draw_size", mark.size)
+		if mark.material is ShaderMaterial:
+			(mark.material as ShaderMaterial).set_shader_parameter("draw_size", mark.size)
 		# 매달린 오미쿠지는 매듭(위 가운데)을 축으로 흔들린다
 		mark.pivot_offset = Vector2(edge * 0.5, edge * 0.12) if _mode() == "hang" else mark.size*0.5
 		mark.position = slot["pos"]
@@ -253,10 +276,13 @@ func _layout() -> void:
 	if _latest >= 0 and _latest < _stamps.size():
 		_stamp_rest = _stamps[_latest].position
 		_stamp_turn = _stamps[_latest].rotation
+	_sync_shelf_models()
+	if _vp != null: _update_viewport()
 
 func _process(delta: float) -> void:
 	_age += delta
 	_pose()
+	_sync_shelf_models()
 	if _age >= _settle_time(): set_process(false)
 	_update_viewport()
 
@@ -323,6 +349,79 @@ func _pose() -> void:
 func _update_viewport() -> void:
 	if _vp != null:
 		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if is_processing() else SubViewport.UPDATE_ONCE
+		if not is_processing(): _freeze_after_draw(_vp)
+
+## Keep the final frame, then explicitly disable the render target as well.
+func _freeze_after_draw(view: SubViewport) -> void:
+	await RenderingServer.frame_post_draw
+	if not is_instance_valid(view): return
+	if view == _ticket_print or (view == _vp and not is_processing()):
+		view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+
+## 2D motion anchors drive actual 3D transforms in a shared camera plane.
+func _sync_shelf_models() -> void:
+	for i: int in _shelf_models.size():
+		var mark := _stamps[i]
+		var model := _shelf_models[i]
+		var center := mark.position + mark.size * 0.5
+		model.position = Vector3((center.x-size.x*0.5)*WORLD_PER_PIXEL, (size.y*0.5-center.y)*WORLD_PER_PIXEL, i*0.035)
+		model.rotation = Vector3(0, sin(_age*PI/SETTLE)*0.12 if i == _latest and _age < SETTLE else 0.0, -mark.rotation)
+		model.scale = Vector3.ONE * mark.size.x * 0.88 * WORLD_PER_PIXEL * mark.scale.x
+		model.visible = mark.modulate.a > 0.01
+
+func _build_shelf_world() -> void:
+	_vp = SubViewport.new()
+	_vp.name = "ReusedTrophy3D"
+	_vp.size = Vector2i(custom_minimum_size * 3.0)
+	_vp.transparent_bg = true
+	_vp.own_world_3d = true
+	_vp.msaa_3d = Viewport.MSAA_2X
+	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(_vp)
+	_view = TextureRect.new()
+	_view.name = "SharedTrophyView"
+	_view.texture = _vp.get_texture()
+	_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_view)
+	var environment := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0,0,0,0)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("fff3dc")
+	env.ambient_light_energy = 0.65
+	environment.environment = env
+	_vp.add_child(environment)
+	var key := DirectionalLight3D.new()
+	key.rotation_degrees = Vector3(-40,-35,0)
+	key.light_energy = 1.15
+	_vp.add_child(key)
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(-25,140,0)
+	fill.light_energy = 0.5
+	_vp.add_child(fill)
+	_shelf_camera = Camera3D.new()
+	_shelf_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_shelf_camera.size = custom_minimum_size.y * WORLD_PER_PIXEL
+	_shelf_camera.position = Vector3(0,0,8)
+	_shelf_camera.current = true
+	_vp.add_child(_shelf_camera)
+	_pile = Node3D.new()
+	_vp.add_child(_pile)
+	if tool_id == &"DICE_SCRATCH":
+		_ticket_print = SubViewport.new()
+		_ticket_print.name = "SharedWinningTicketPrint"
+		_ticket_print.size = Vector2i(ScratchTicketView.TicketPrint.SIZE)
+		_ticket_print.disable_3d = true
+		_ticket_print.render_target_update_mode = SubViewport.UPDATE_ONCE
+		add_child(_ticket_print)
+		var print_face := ScratchTicketView.TicketPrint.new()
+		print_face.cells = [0,0,0]
+		print_face.gold = [true,true,true]
+		print_face.roll_time = ScratchTicketView.TOTAL_TIME
+		_ticket_print.add_child(print_face)
+		_freeze_after_draw(_ticket_print)
 
 func _build_world() -> void:
 	_vp = SubViewport.new()
