@@ -2945,3 +2945,12 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - 사용자 피드백: "결과가 사라지고 칸수를 보여주는 게 아니라, 움직이는 칸수를 추가로 보여준 다음 같이 지우자".
 - RollPresenter: `HeroStepCounter.shows(_mode)`인 도구는 연출이 끝나도 바로 숨기지 않고 `_result_hold`로 `result_hold_time`(MainBoard `HERO_COUNTER_HOLD`=1.1 × 연출 속도) 동안 남긴 뒤 0.2초에 걸쳐 사라진다. 직접 조작(hand gate) 도구도 같다. 투척 도구(D6·친치로·윷)의 남김 시간도 같은 값으로 맞춘다(기존 0.5초).
 - 카운터 `fade_after(HERO_COUNTER_HOLD)`와 같은 순간(연출 끝 → `_reveal_roll`)에 시작해 함께 사라진다.
+
+### 7.153-am HANDOFF-093 "한 번 더!" 선투척 스택 전 도구 통일
+- 엔진 `TurnManager._apply_roll_result`: 윷 전용이던 쌓기(`yut_stack`)를 모든 도구로 넓혔다. `reroll`이면 칩을 `move_queue`에 쌓고 바로 `PHASE_TURN_BEGIN`(카드 단계부터, 턴당 카드 1장 유지). `_stack_chips`로 이번 투척의 굴림 수를 세고 `GameEnums.MAX_STACK_CHIPS`=4에서 멈춘다(넘친 한 번 더!는 `details.stack_more=false`). 이동 뒤 다시 굴리던 `_bonus_roll_pending` 경로는 이제 윷말 필살기만 쓴다.
+- 1안: 칩이 쌓인 뒤 `ends_turn` 결과(낙·쇼벤·버스트 등)는 `ends_turn=false, steps=0, details.stack_kept=N`으로 바꿔 알리고 투척만 끝낸다(리바이브 없음). 도박사 과열도 보너스 굴림이면 같은 처리. 첫 굴림 실패는 그대로 턴 종료. 치킨게임 4종(`can_continue`)은 불변.
+- 윷 `낙` 히든 보정·3회 뒤 도/개/걸 상한·템포 업(첫 굴림만)·피라 대출은 그대로. 되감기(`_begin_turn`)·턴 넘김에서 `_stack_chips` 초기화.
+- HeroStepCounter: 연쇄 합산(`CHAIN_TOOLS`)을 칩 큐로 교체 — `state_for(result, previous, chips_before)`가 `chips`·`chip_index`·`stacking`을 돌려준다. 투척이 끝나면 `begin_moves(move_queue, 1.1초)` → "이동 1/N", `move_resolved`·`turn_skipped`마다 `use_chip`, 그림자 분신술은 `split_chip`. 칩 줄이 있으면 숫자 40px.
+- RollPresenter·MainBoard: 보너스 실패 알약 "0칸 · 투척 종료"(윷은 "낙 · 투척 종료"), "이동 실패!" 카드 생략, 기록 "0칸 - 쌓은 칩은 지키고 투척 끝". `_stack_continues(result)`면 카드 매트·스테이지 시점을 떠나지 않는다.
+- 도감 "굴리는 도구" 요약에 한 번 더! 규칙 한 줄, 윷 규칙표(dice_table·tool_registry) 문구 갱신, 번역 7줄.
+- 시험: test_turn_manager 새 5개(전 도구 FIFO·4칩 상한·보너스 실패 보존·첫 굴림 실패·스택 초기화) + 윷 낙 보존, test_special_victory·test_trpg_tools 갱신, ui_hero_step_counter 353 checks.

@@ -1173,7 +1173,9 @@ func _build(tool_id: StringName) -> void:
 			_yut_3d.begin(face,_power)
 			var yut_details: Dictionary = _result.get("details", {})
 			var caption: String = ""
-			if bool(_result.get("ends_turn",false)) and int(yut_details.get("lost",0)) > 0:
+			if int(yut_details.get("stack_kept",0)) > 0:
+				caption = "%s · 투척 종료" % YUT_NAMES[face]  # HANDOFF-093: 보너스 던지기 낙 → 쌓은 윷은 지키고 던지기만 끝
+			elif bool(_result.get("ends_turn",false)) and int(yut_details.get("lost",0)) > 0:
 				caption = "%s · 쌓인 윷이 모두 날아갔다 · 턴 종료" % YUT_NAMES[face]  # 낙: 쌓인 눈금도 사라진다
 			elif HeroStepCounter.shows(&"YUT") and bool(_result.get("reroll",false)):
 				caption = "%s · 쌓음!" % YUT_NAMES[face]  # HANDOFF-092: 쌓인 칸수·한 번 더는 우상단 카운터 (윷·모 캡션에 "한 번 더" 금지)
@@ -1447,7 +1449,14 @@ func _card_move_text() -> String:
 	return "%d칸 전진" % maxi(steps, 0)
 
 
+## HANDOFF-093: 보너스 굴림이 실패했지만 앞서 쌓은 칩을 지켰다 (이 굴림만 0칸, 투척 종료).
+func _stack_kept() -> bool:
+	return int((_result.get("details", {}) as Dictionary).get("stack_kept", 0)) > 0
+
+
 func _make_card_result(caption: String) -> void:
+	if _stack_kept() and caption != "" and not caption.ends_with("투척 종료"):
+		caption = "0칸 · 투척 종료"
 	_card_result_caption = caption
 	if HeroStepCounter.shows(_mode) and _mode != &"REVOLVER":
 		# HANDOFF-091: 소품 아래 반투명 상태 알약 (숫자는 HeroStepCounter가 맡는다)
@@ -1601,7 +1610,7 @@ func _update_3d_die(t: float) -> void:
 		if _die_label is ToolStatusPill:
 			# HANDOFF-092: 친치로는 족보 이름만, D6은 알약 없음 (칸수는 HeroStepCounter)
 			var pill := _die_label as ToolStatusPill
-			var hand_text: String = ToolChinchiro.hand_name(toss_details) + (" · 턴 종료" if oops else "") if _mode == &"CHINCHIRO" and toss_details.has("hand") else ""
+			var hand_text: String = ToolChinchiro.hand_name(toss_details) + ((" · 투척 종료" if _stack_kept() else " · 턴 종료") if oops else "") if _mode == &"CHINCHIRO" and toss_details.has("hand") else ""
 			pill.show_status(hand_text, ToolStatusPill.kind_for(_result), 520.0)
 		elif _mode == &"CHINCHIRO" and toss_details.has("hand"):
 			# 족보 이름과 칸 (쇼벤은 0칸 · 턴 종료)

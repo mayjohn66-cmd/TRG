@@ -88,7 +88,7 @@ func test_timeouts_drive_every_phase() -> void:
 	_dispose(manager)
 
 
-func test_bonus_roll_moves_first_then_rolls_again_keeping_one_card_per_turn() -> void:
+func test_bonus_roll_stacks_first_then_moves_in_order_keeping_one_card_per_turn() -> void:
 	var manager: TurnManager = _new_manager()
 	_set_tool(manager, 1, ScriptedTool.new([ScriptedTool.reroll_of(4), 2]))
 	manager.state.give_card(1, &"ACT_04")
@@ -97,21 +97,92 @@ func test_bonus_roll_moves_first_then_rolls_again_keeping_one_card_per_turn() ->
 	check(manager.card_played_this_turn(), "굴리기 전에 카드 1장")
 	_do(manager, 1, &"proceed")
 	_do(manager, 1, &"roll")
-	check_eq(manager.current_state, Phase.PHASE_SELECT_PAWN, "추가 굴림이 나와도 이번 눈금으로 먼저 움직인다")
-	check_eq(manager.move_queue, int_array([8]), "눈금 4 + 로켓 부스터 4")
-	_do(manager, 1, &"select_pawn", {"pawn_id": 11})
-	check_eq(manager.state.get_pawn(11).current_tile_idx, 8, "첫 이동")
-	check_eq(manager.current_state, Phase.PHASE_TURN_BEGIN, "이동이 끝나면 같은 사람이 다시 굴린다 (카드 단계부터)")
-	check_eq(manager.state.current_player, 1, "아직 내 차례")
+	check_eq(manager.current_state, Phase.PHASE_TURN_BEGIN, "HANDOFF-093: 한 번 더!는 움직이지 않고 칩을 쌓은 채 다시 굴린다 (카드 단계부터)")
+	check_eq(manager.move_queue, int_array([8]), "눈금 4 + 로켓 부스터 4가 첫 칩")
+	check_eq(manager.state.get_pawn(11).current_tile_idx, 0, "아직 아무 말도 움직이지 않았다")
 	check(manager.card_played_this_turn(), "카드는 턴당 1장 그대로: 추가 굴림이라고 다시 열리지 않는다")
 	var rejected: Array = _rejections(manager)
 	_do(manager, 1, &"play_card", {"card_id": &"ACT_04"})
 	check_eq(rejected.size(), 1, "두 번째 카드는 거절")
 	_do(manager, 1, &"proceed")
 	_do(manager, 1, &"roll")
+	check_eq(manager.current_state, Phase.PHASE_SELECT_PAWN, "한 번 더!가 없으면 투척이 끝나고 말을 고른다")
+	check_eq(manager.move_queue, int_array([8, 2]), "칩은 나온 순서대로")
+	_do(manager, 1, &"select_pawn", {"pawn_id": 11})
+	check_eq(manager.state.get_pawn(11).current_tile_idx, 8, "첫 칩으로 첫 이동")
 	_do(manager, 1, &"select_pawn", {"pawn_id": 12})
-	check_eq(manager.state.get_pawn(12).current_tile_idx, 2, "추가 굴림 눈금으로 두 번째 이동")
-	check_eq(manager.state.current_player, 2, "추가 굴림이 끝나면 턴 종료")
+	check_eq(manager.state.get_pawn(12).current_tile_idx, 2, "두 번째 칩으로 두 번째 이동")
+	check_eq(manager.state.current_player, 2, "칩을 다 쓰면 턴 종료")
+	_dispose(manager)
+
+
+func _reroll_of(tool_id: StringName, steps: int) -> RollResult:
+	var result: RollResult = RollResult.make(tool_id, steps, {})
+	result.reroll = true
+	return result
+
+
+func _fail_of(tool_id: StringName) -> RollResult:
+	var result: RollResult = RollResult.make(tool_id, 0, {})
+	result.ends_turn = true
+	return result
+
+
+func test_every_extra_roll_tool_stacks_chips_fifo() -> void:
+	for tool_id: StringName in [&"LIFE_ROULETTE", &"CHINCHIRO", &"DICE_MAHJONG", &"DICE_TAROT", &"DICE_YACHT", &"DICE_BLACKJACK", &"DICE_DARTS", &"DICE_OMIKUJI", &"DICE_ICECREAM", &"DICE_CAPSULE", &"DICE_SCRATCH", &"DICE_FUKUBIKI", &"DICE_KARAOKE"]:
+		var manager: TurnManager = _new_manager()
+		manager._apply_roll_result(_reroll_of(tool_id, 7))  # dice_table 범위 보정으로 눈금은 도구마다 달라질 수 있다
+		check(manager.current_state == Phase.PHASE_TURN_BEGIN and manager.move_queue.size() == 1, "%s: 한 번 더!는 칩으로 쌓고 다시 굴린다" % tool_id)
+		var first: int = manager.move_queue[0]
+		manager._apply_roll_result(RollResult.make(tool_id, 5, {}))
+		check(manager.current_state == Phase.PHASE_SELECT_PAWN and manager.move_queue.size() == 2 and manager.move_queue[0] == first, "%s: 투척이 끝나면 나온 순서대로 칩이 남는다" % tool_id)
+		var second: int = manager.move_queue[1]
+		_do(manager, 1, &"select_pawn", {"pawn_id": 11})
+		check_eq(manager.move_queue, int_array([second]), "%s: 맨 앞 칩부터 쓴다" % tool_id)
+		_dispose(manager)
+
+
+func test_extra_roll_chain_caps_at_four_chips() -> void:
+	var manager: TurnManager = _new_manager()
+	var events: Array = _collect_events(manager)
+	for i: int in 3:
+		manager._apply_roll_result(_reroll_of(&"LIFE_ROULETTE", i + 1))
+		check_eq(manager.current_state, Phase.PHASE_TURN_BEGIN, "%d번째 한 번 더!까지는 다시 굴린다" % (i + 1))
+	manager._apply_roll_result(_reroll_of(&"LIFE_ROULETTE", 4))
+	check_eq(manager.current_state, Phase.PHASE_SELECT_PAWN, "4칩째의 한 번 더!는 더 굴리지 않고 이동으로 넘어간다")
+	check_eq(manager.move_queue, int_array([1, 2, 3, 4]), "최대 4칩")
+	var last: Dictionary = events.filter(func(e: Dictionary) -> bool: return e["kind"] == &"roll_resolved").back()
+	check(not bool(last["data"]["result"]["details"].get("stack_more", true)), "상한에 걸린 굴림은 stack_more=false를 싣는다 (연출이 다시 굴리지 않는다)")
+	_dispose(manager)
+
+
+func test_bonus_roll_failure_keeps_the_stacked_chips() -> void:
+	for tool_id: StringName in [&"CHINCHIRO", &"DICE_BLACKJACK", &"DICE_OMIKUJI", &"DICE_TAROT", &"DICE_HWATU"]:
+		var manager: TurnManager = _new_manager()
+		var events: Array = _collect_events(manager)
+		manager._apply_roll_result(_reroll_of(tool_id, 4))
+		manager._apply_roll_result(_reroll_of(tool_id, 5))
+		manager._apply_roll_result(_fail_of(tool_id))
+		check_eq(manager.state.current_player, 1, "%s: 보너스 굴림 실패에도 차례가 이어진다" % tool_id)
+		check(manager.current_state == Phase.PHASE_SELECT_PAWN and manager.move_queue == int_array([4, 5]), "%s: 앞선 칩을 지키고 이동 단계로" % tool_id)
+		var fail: Dictionary = events.filter(func(e: Dictionary) -> bool: return e["kind"] == &"roll_resolved").back()
+		var result: Dictionary = fail["data"]["result"]
+		check(not bool(result["ends_turn"]) and int(result["steps"]) == 0 and int(result["details"].get("stack_kept", 0)) == 2, "%s: 실패한 굴림은 0칸, 지킨 칩 수(2)를 싣는다" % tool_id)
+		_dispose(manager)
+
+
+func test_first_roll_failure_still_ends_the_turn() -> void:
+	var manager: TurnManager = _new_manager()
+	manager._apply_roll_result(_fail_of(&"CHINCHIRO"))
+	check_eq(manager.state.current_player, 2, "첫 굴림 실패는 그대로 0칸 + 턴 종료")
+	_dispose(manager)
+
+
+func test_stack_resets_after_moving_for_a_later_bonus_roll() -> void:
+	var manager: TurnManager = _new_manager()
+	manager._apply_roll_result(_reroll_of(&"LIFE_ROULETTE", 3))
+	manager._apply_roll_result(RollResult.make(&"LIFE_ROULETTE", 2, {}))
+	check_eq(manager._stack_chips, 0, "투척이 끝나면 스택 카운터는 0")
 	_dispose(manager)
 
 
@@ -952,17 +1023,19 @@ func test_yut_and_mo_stack_then_each_value_moves_a_chosen_pawn() -> void:
 	_dispose(manager)
 
 
-func test_nak_after_stacked_yut_ends_the_turn_and_loses_the_stack() -> void:
+func test_nak_after_stacked_yut_keeps_the_stack_and_ends_the_throw() -> void:
 	var manager: TurnManager = _new_manager()
 	var events: Array = _collect_events(manager)
 	manager._apply_roll_result(_yut(4, true))
 	manager._apply_roll_result(_yut(5, true))
 	manager._apply_roll_result(_yut(0, false, true))  # 낙
-	check_eq(manager.state.current_player, 2, "낙이 나오면 쌓인 윷이 있어도 바로 턴이 끝난다")
-	check(manager.move_queue.is_empty(), "쌓인 눈금은 모두 사라진다")
-	check_eq(manager.state.get_pawn(11).current_tile_idx, 0, "아무 말도 움직이지 않았다")
+	check_eq(manager.state.current_player, 1, "HANDOFF-093 1안: 보너스 던지기의 낙은 투척만 끝낸다")
+	check(manager.current_state == Phase.PHASE_SELECT_PAWN and manager.move_queue == int_array([4, 5]), "쌓인 윷·모는 그대로 남아 순서대로 움직인다")
 	var nak_event: Dictionary = events.filter(func(e: Dictionary) -> bool: return e["kind"] == &"roll_resolved").back()
-	check(bool(nak_event["data"]["result"]["ends_turn"]) and int(nak_event["data"]["result"]["details"].get("lost", 0)) == 2, "낙 이벤트는 턴 종료이고 날아간 쌓인 눈금 수(2)를 싣는다")
+	check(not bool(nak_event["data"]["result"]["ends_turn"]) and int(nak_event["data"]["result"]["details"].get("stack_kept", 0)) == 2, "낙 이벤트는 0칸이고 지킨 칩 수(2)를 싣는다")
+	_do(manager, 1, &"select_pawn", {"pawn_id": 11})
+	_do(manager, 1, &"select_pawn", {"pawn_id": 12})
+	check_eq(manager.state.current_player, 2, "칩을 다 쓰면 다음 플레이어")
 	_dispose(manager)
 
 

@@ -14416,6 +14416,7 @@ func _on_event(kind: StringName, data: Dictionary) -> void:
 				_log_line("[업기] P%d: 그냥 두기 - 개별 유지" % data["player_id"], Color("adb5bd"))
 		&"move_resolved":
 			_follow_up_pawns.erase(int(data.get("pawn_id", -1)))
+			_hero_counter_use_chip()  # HANDOFF-093: 칩 하나로 움직였다 → 다음 칩
 			_log_move(data)
 			_start_beat(BEAT_AFTER_MOVE)
 			_bakery_feedback(data)
@@ -14426,6 +14427,7 @@ func _on_event(kind: StringName, data: Dictionary) -> void:
 			var hacked: int = int(data["player_id"])
 			_log_line("[해킹] %s의 이번 턴은 자동 진행됩니다" % _player_name(hacked), Color("20c997"))
 		&"turn_skipped":
+			_hero_counter_use_chip()  # 움직일 말이 없어 버린 칩
 			_record(int(data["player_id"]), "움직일 수 있는 말이 없어 이동 실패")
 			_announce_move_failed("움직일 수 있는 말이 없어", int(data["player_id"]), "구속 중이거나 선택할 수 있는 말이 없습니다")
 		&"card_played":
@@ -14514,6 +14516,8 @@ func _on_event(kind: StringName, data: Dictionary) -> void:
 				_flash_screen(Color(1.0, 0.85, 0.6), 0.35)
 			_refresh_structures()
 		&"shadow_split":  # 그림자 분신술 (1.4.0)
+			if _hero_counter != null and _hero_counter.moving:
+				_hero_counter.split_chip(int(data["first"]), int(data["rest"]))
 			_log_line("[그림자 분신술] %d칸 + %d칸으로 나눠 움직입니다. 나머지는 다른 말을 고르세요" % [int(data["first"]), int(data["rest"])], Color("ffd43b"))
 		&"shared_hand_dissolved":  # 전원 공용 손패가 풀렸다 (1.4.0)
 			_log_line("[전원 공용 손패] 공용 손패를 꼴찌부터 1장씩 나눠 가졌습니다", Color("ffd43b"))
@@ -14683,9 +14687,13 @@ func _roll_text(data: Dictionary) -> String:
 	var result: Dictionary = data["result"]
 	var details: Dictionary = result["details"]
 	var text: String = ""
+	if int(details.get("stack_kept", 0)) > 0 and result["tool_id"] != &"YUT":
+		return "0칸 - 쌓은 칩은 지키고 투척 끝"  # HANDOFF-093 보너스 굴림 실패
 	match result["tool_id"]:
 		&"YUT":
-			if result["ends_turn"]:
+			if int(details.get("stack_kept", 0)) > 0:
+				text += "낙! 윷가락이 판 밖으로 - 쌓은 윷은 지키고 던지기 끝"
+			elif result["ends_turn"]:
 				text += "낙! 윷가락이 판 밖으로 - 쌓인 윷도 모두 날아가고 턴 종료" if int(details.get("lost", 0)) > 0 else "낙! 윷가락이 판 밖으로 - 0칸, 턴 종료"
 			elif bool(result.get("reroll", false)):
 				text += "%s (%d칸 쌓음 · 한 번 더)" % [YUT_NAMES.get(int(details.get("face", result["steps"])), "?"), result["steps"]]
@@ -15526,7 +15534,7 @@ func _handle_roll_event(data: Dictionary) -> void:
 	await _presenter.play(tool_id, result, _pending_power, int(data.get("chain_index", 0)) > 0)
 	if generation != _fx_generation or serial != _fx_serial:
 		return
-	if CARD_TABLE_TOOLS.has(tool_id) and not bool(result.get("can_continue", false)):
+	if CARD_TABLE_TOOLS.has(tool_id) and not bool(result.get("can_continue", false)) and not _stack_continues(result):
 		await _leave_card_view()
 		if generation != _fx_generation or serial != _fx_serial:
 			return
@@ -15562,7 +15570,8 @@ func _play_table_roll(data: Dictionary) -> void:
 		if _holdem_exchange!=null:
 			_holdem_exchange.queue_free()
 			_holdem_exchange=null
-		await _leave_card_view()  # 카드를 다 본 뒤 보드 시점으로 돌아와서 말이 움직인다
+		if not _stack_continues(result):  # HANDOFF-093: 한 번 더!로 이어 굴리면 매트를 치우지 않는다
+			await _leave_card_view()  # 카드를 다 본 뒤 보드 시점으로 돌아와서 말이 움직인다
 		if generation!=_fx_generation or serial!=_fx_serial: return
 	_fx_busy=false
 	_reveal_roll(data)
@@ -15590,7 +15599,7 @@ func _handle_stage_roll(data: Dictionary) -> void:
 	await _play_stage(stage, tool_id, result)
 	if generation != _fx_generation or serial != _fx_serial:
 		return
-	if CARD_VIEW_STAGES.has(tool_id) and not bool(result.get("can_continue", false)) and _card_view_tool == tool_id:
+	if CARD_VIEW_STAGES.has(tool_id) and not bool(result.get("can_continue", false)) and _card_view_tool == tool_id and not _stack_continues(result):
 		await get_tree().create_timer(0.6).timeout  # 확정한 족보를 케이스에서 잠깐 보여 준 뒤
 		if generation != _fx_generation or serial != _fx_serial:
 			return
@@ -15601,6 +15610,11 @@ func _handle_stage_roll(data: Dictionary) -> void:
 	_fx_busy = false
 	_reveal_roll(data)
 	_refresh_all()
+
+
+## HANDOFF-093: 이 결과 뒤에 "한 번 더!"로 같은 사람이 바로 이어 굴리는가 (소품·카드 매트를 치우지 않고 같은 무대에서 이어 간다).
+static func _stack_continues(result: Dictionary) -> bool:
+	return bool(result.get("reroll", false)) and bool((result.get("details", {}) as Dictionary).get("stack_more", false))
 
 
 func _play_stage(stage: Control, tool_id: StringName, result: Dictionary) -> void:
@@ -15637,6 +15651,10 @@ func _reveal_roll(data: Dictionary) -> void:
 	var roller: int = int(data["player_id"])
 	var roll_steps: int = int((data["result"] as Dictionary).get("steps", 0))
 	var roll_tool: StringName = (data["result"] as Dictionary).get("tool_id", &"")
+	if int(details.get("stack_kept", 0)) > 0:
+		# HANDOFF-093: 보너스 굴림 실패 — 이 굴림만 0칸, 앞서 쌓은 칩으로 이동한다. "이동 실패!" 카드 대신 카운터의 "0칸 · 투척 종료".
+		_profile_react(roller, false)
+		return
 	if bool(details.get("shoben", false)):
 		_profile_react(roller, false)
 	elif (roll_tool == &"SLOT_777" and roll_steps >= 20) or (roll_tool == &"DICE_MAHJONG" and roll_steps >= 12) or (roll_tool == &"HOLDEM" and roll_steps >= 15):
@@ -17138,6 +17156,18 @@ func _hero_counter_present(data: Dictionary, early: bool = false) -> void:
 	_hero_counter_place(StringName(result["tool_id"]))
 	if _hero_counter.settled and animate and not early:
 		_hero_counter.fade_after(HERO_COUNTER_HOLD, _motion_pace())
+	elif not early and _hero_counter.chips.size() >= 2 and not _hero_counter.settled:
+		# HANDOFF-093: 투척이 끝난 스택은 결과를 잠깐 보인 뒤 "이동 1/N"으로 바뀌어 칩을 쓰는 순서를 따라간다.
+		var details: Dictionary = result.get("details", {})
+		var more: bool = bool(result.get("reroll", false)) and bool(details.get("stack_more", true))
+		if not more:
+			_hero_counter.begin_moves(manager.move_queue, HERO_COUNTER_HOLD if animate else 0.0, _motion_pace())
+
+
+func _hero_counter_use_chip() -> void:
+	if _hero_counter != null and _hero_counter.moving:
+		var animate: bool = _fx_on() and not instant_roll_for_test
+		_hero_counter.use_chip(HERO_COUNTER_HOLD if animate else 0.0, _motion_pace())
 
 
 ## 자리: 기본 (876, 124). 판 가운데 카드 매트 도구(블랙잭·야추)가 펼쳐져 있으면 그 스테이지 우상단 12px 안쪽.

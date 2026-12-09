@@ -78,9 +78,7 @@ func test_turn_manager_applies_results() -> void:
 		if kind == &"roll_resolved":
 			indices.append(int(data.get("chain_index", -1))))
 	manager._apply_roll_result(ToolOmikuji.of_fortune(&"great"))
-	manager.move_queue.clear()
-	manager._close_resolution_window()
-	check_eq(manager.current_state, TurnManager.State.PHASE_TURN_BEGIN, "extra roll reopens the card phase")
+	check_eq(manager.current_state, TurnManager.State.PHASE_TURN_BEGIN, "extra roll reopens the card phase (HANDOFF-093: 칩을 쌓은 채 바로 다시 굴린다)")
 	manager._apply_roll_result(ToolOmikuji.of_fortune(&"great"))
 	manager.advance_to_next_player()
 	manager._apply_roll_result(ToolIceCream.of_again())

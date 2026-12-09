@@ -135,11 +135,12 @@ func test_roll_chain_is_recorded_by_the_turn_manager() -> void:
 	add_law(manager.state, "LAW_07")
 	manager.state.tools[1] = ScriptedTool.new([ScriptedTool.reroll_of(1), ScriptedTool.reroll_of(1), ScriptedTool.reroll_of(1), 1])
 	for i: int in 4:
-		# 추가 굴림은 이동한 뒤 다시 굴린다: 굴림 -> 말 선택 -> (카드 단계) -> 굴림 ...
+		# HANDOFF-093: 추가 굴림은 이동하지 않고 칩을 쌓은 채 다시 굴린다: 굴림 -> (카드 단계) -> 굴림 ... -> 칩 순서대로 말 선택
 		manager.act(&"proceed", {"player_id": 1})
 		manager.act(&"roll", {"player_id": 1})
-		if i < 3:
-			check(manager.state.rankings.is_empty(), "차례 도중(%d번째 굴림)에는 아직 졸업하지 않는다" % (i + 1))
+		check(manager.state.rankings.is_empty(), "차례 도중(%d번째 굴림)에는 아직 졸업하지 않는다" % (i + 1))
+	check_eq(manager.move_queue, int_array([1, 1, 1, 1]), "칩 4개가 쌓였다")
+	for i: int in 4:
 		manager.act(&"select_pawn", {"player_id": 1, "pawn_id": 11})
 	check_eq(manager.state.stat(1, VictoryLaw.BEST_CHAIN), 4, "한 차례 4연속 굴림 기록")
 	check_eq(manager.state.rankings, int_array([1, 2]), "차례가 끝나는 순간 판정: 초전도체 달성 -> 1위 졸업, 남은 P2는 2위")

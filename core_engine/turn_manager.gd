@@ -94,6 +94,8 @@ var peer_to_player: Dictionary = {1: 1}
 
 var move_queue: Array[int] = []
 var _roll_chain: int = 0
+## HANDOFF-093 선투척 스택: 이번 투척 단계에서 "한 번 더!"로 이어 굴린 횟수 (이동 단계로 넘어가면 0).
+var _stack_chips: int = 0
 ## 이번 굴림의 파워 게이지 값 (1.3.1 풀 파워, NAN = 게이지를 쓰지 않았다). 굴림 행동에 실려 오므로 락스텝으로 같다.
 var _roll_power: float = NAN
 ## 이번 라운드에 차례를 마친 플레이어 (졸업·휴식으로 건너뛴 차례 포함). 리버스로 방향이 바뀌어도 모두 정확히 한 번씩 하고 라운드가 끝난다.
@@ -263,6 +265,7 @@ func reverse_turn_order() -> void:
 func advance_to_next_player() -> void:
 	_extra_turn_pending = false
 	_bonus_roll_pending = false
+	_stack_chips = 0
 	_counter_offer = {}
 	var leaving: int = current_player_id()
 	if state != null:
@@ -1726,6 +1729,7 @@ func _begin_turn(new_turn: bool = true) -> void:
 	_stack_offer = {}
 	command_stack.begin_turn()
 	_roll_chain = 0
+	_stack_chips = 0
 	_roll_power = NAN
 	_move_report = null
 	if new_turn:
@@ -1865,13 +1869,25 @@ func _apply_roll_result(result: RollResult) -> void:
 		state.forced_roll.erase(roller_id)
 	if state.is_banned(roller_id):
 		result.reroll = false  # 알고리즘 밴: 리롤 금지
-	# 윷놀이 규칙 (2026-11): 윷·모는 바로 움직이지 않고 쌓아 두며 계속 던지고, 쌓인 눈금은 끝난 뒤 하나씩 말을 골라 움직인다.
-	# 낙이 나오면 쌓인 눈금이 있어도 모두 사라지고 0칸 + 턴 종료 (ends_turn 분기가 move_queue를 비운다).
-	var yut_stack: bool = result.tool_id == &"YUT"
-	if yut_stack:
-		result.details["stored"] = move_queue.size()
-		if result.ends_turn:
-			result.details["lost"] = move_queue.size()  # 연출용: 날아간 쌓인 눈금 수
+	# HANDOFF-093 선투척 스택 (전 도구 통일): "한 번 더!"가 나오면 바로 움직이지 않고 눈금을 칩으로 쌓은 채 계속 굴리고,
+	# 투척이 끝나면 쌓인 칩을 나온 순서대로(FIFO) 하나씩 말을 골라 움직인다. 추가 굴림은 최대 3회 (칩 최대 4개).
+	# 보너스 굴림이 실패(낙·쇼벤·버스트·대흉 등 ends_turn)해도 앞서 쌓은 칩은 지키고 투척만 끝낸다 (1안: 예외 없음).
+	var stacked: int = move_queue.size() if _stack_chips > 0 else 0
+	if stacked > 0 or result.tool_id == &"YUT":
+		result.details["stored"] = stacked
+	if result.ends_turn and stacked > 0:
+		result.ends_turn = false
+		result.reroll = false
+		result.steps = 0
+		result.details["stack_kept"] = stacked  # 연출용: 지켜 낸 칩 수 ("0칸 · 투척 종료")
+		_emit_event(&"roll_resolved", {"player_id": roller_id, "result": result.to_dict(), "chain_index": _roll_chain})
+		_roll_chain += 1
+		_stack_chips = 0
+		_enter_interrupt_roll()
+		return
+	var stack_more: bool = result.reroll and not result.can_continue and _stack_chips + 1 < GameEnums.MAX_STACK_CHIPS and _roll_chain + 1 < GameEnums.MAX_REROLL_CHAIN
+	if result.reroll and not result.can_continue:
+		result.details["stack_more"] = stack_more  # false면 "한 번 더!"가 떠도 상한이라 더 굴리지 않는다
 	_emit_event(&"roll_resolved", {"player_id": roller_id, "result": result.to_dict(), "chain_index": _roll_chain})
 	if bool(result.details.get("eject_leader", false)):
 		_delist_eject(roller_id)  # 주식 차트 상장폐지: 내 선두 말이 대기실로
@@ -1895,6 +1911,12 @@ func _apply_roll_result(result: RollResult) -> void:
 		# [초증강] 주사위 도박사의 영혼: 이번 라운드 이동 거리 2배! 단 눈금이 1 이하면 과열: 이동 없이(0칸) 이번 차례가 바로 끝난다.
 		if int(state.gambler_round.get(roller, -1)) == state.round_number and ctx.dice_value <= SuperAugments.gambler_overheat_at():
 			_emit_event(&"gambler_busted", {"player_id": roller, "roll": ctx.dice_value})
+			if _stack_chips > 0 and not move_queue.is_empty():
+				# HANDOFF-093 1안: 보너스 굴림의 과열은 이 굴림만 버리고, 앞서 쌓은 칩으로 움직인다
+				_roll_chain += 1
+				_stack_chips = 0
+				_enter_interrupt_roll()
+				return
 			_try_revive(roller)
 			move_queue.clear()
 			advance_to_next_player()
@@ -1950,15 +1972,13 @@ func _apply_roll_result(result: RollResult) -> void:
 	SpecialVictory.note_session(state, current_player_id(), VictoryLaw.BEST_CHAIN, _roll_chain)  # 🏆 초전도체 무한 동력
 	if _roll_chain >= 2 and state.rulebook.has_law("LAW_07"):
 		_emit_event(&"law_chain_combo", {"player_id": current_player_id(), "chain": _roll_chain, "goal": SpecialVictory.goal_of(state, "LAW_07")})  # 1.01 콤보 배너
-	# 추가 굴림(윷·모, 야추, 역만, 블랙잭, 타로, 룰렛 대박): 이번 눈금으로 먼저 움직이고, 이동이 끝난 뒤 다시 굴린다.
-	# 카드는 턴당 1장 그대로다 (추가 굴림 앞에 카드 단계가 다시 오지만, 이미 냈으면 더 낼 수 없다).
-	if result.reroll and _roll_chain < GameEnums.MAX_REROLL_CHAIN:
-		if yut_stack:
-			# 윷·모: 이동하지 않고 눈금을 쌓은 채 바로 다시 던진다 (카드 단계부터 다시, 턴당 카드 1장 제한은 이어진다).
-			_bonus_roll_pending = false
-			change_state(State.PHASE_TURN_BEGIN)
-			return
-		_bonus_roll_pending = true
+	# 추가 굴림(윷·모, 야추, 역만, 블랙잭, 타로, 룰렛 ★7 등 "한 번 더!"): 이동하지 않고 칩을 쌓은 채 바로 다시 굴린다.
+	# 카드 단계부터 다시 오지만 턴당 카드 1장 제한은 이어진다.
+	_stack_chips += 1
+	if stack_more:
+		change_state(State.PHASE_TURN_BEGIN)
+		return
+	_stack_chips = 0
 	_enter_interrupt_roll()
 
 

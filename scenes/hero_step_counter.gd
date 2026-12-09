@@ -18,7 +18,9 @@ const TOOLS: Array[StringName] = [&"DICE_CROC", &"DICE_SODA", &"REVOLVER", &"DIC
 const HERO_COUNTER_EXCLUDED_TOOLS: Array[StringName] = []
 ## 대박 표시(금테 "대박! ★")로 보는 결과 표시
 const JACKPOT_FLAGS: Array[String] = ["jackpot", "overload", "golden", "secret", "perfect", "bull", "world", "yakuman", "blackjack"]
-const CHAIN_TOOLS: Array[StringName] = [&"YUT", &"DICE_ICECREAM"]
+## 합산 누적형 4종 (치킨게임): 멈출 때까지 하나의 총합. 나머지 "한 번 더!" 도구는 HANDOFF-093 선투척 스택(칩 큐)으로 보여 준다.
+const SUM_TOOLS: Array[StringName] = [&"DICE_CROC", &"DICE_SODA", &"REVOLVER", &"DICE_PIRATE"]
+const CHIP_HEIGHT: float = 17.0
 
 enum Kind { PROGRESS, FAIL, GOLD }
 
@@ -38,9 +40,14 @@ var dots_total: int = 0
 var dots_on: int = 0
 var tool_id: StringName = &""
 var player_id: int = -1
-## 연쇄 도구(윷·아이스크림)의 이번 차례 합계와 그 차례 표시 (player:turn).
-var chain_total: int = 0
+## HANDOFF-093 선투척 스택: 이번 차례에 쌓은 눈금 칩 (나온 순서)과 그 차례 표시 (player:turn).
+## chip_index: 강조할 칩 (던지는 중에는 방금 쌓은 칩, 이동 중에는 지금 쓰는 칩, -1이면 없음). chips_used: 이미 쓴 칩 수 (흐리게).
+var chips: Array[int] = []
+var chip_index: int = -1
+var chips_used: int = 0
 var chain_key: String = ""
+## 칩을 다 쓸 때까지 남아 이동을 따라가는 중인가 (투척이 끝난 스택).
+var moving: bool = false
 ## 마지막으로 보여 준 결과가 끝난 결과(확정·실패)인가 — 곧 사라진다.
 var _last_serial: int = -1
 var settled: bool = false
@@ -130,9 +137,10 @@ func _make_label(font_size: int, color: Color) -> Label:
 	return label
 
 
-## 이 굴림 결과를 카운터 상태로 바꾼다 (순수 계산). previous: 같은 도구에서 직전에 보인 칸수, chain_before: 연쇄 도구의 이번 차례 합계.
-## 반환 {steps, kind, header, unit, dots_total, dots_on, delta, chain_after}. 대상이 아니면 빈 사전.
-static func state_for(result: Dictionary, previous: int = 0, chain_before: int = 0) -> Dictionary:
+## 이 굴림 결과를 카운터 상태로 바꾼다 (순수 계산). previous: 같은 도구에서 직전에 보인 칸수, chips_before: 이번 차례에 앞서 쌓은 칩.
+## 반환 {steps, kind, header, unit, dots_total, dots_on, delta, chips, chip_index, stacking}. 대상이 아니면 빈 사전.
+## HANDOFF-093: "한 번 더!"(재굴림)·쌓인 칩이 있는 굴림은 합계가 아니라 이번 눈금 + 칩 큐 [4] [5] [2]로 보여 준다.
+static func state_for(result: Dictionary, previous: int = 0, chips_before: Array = []) -> Dictionary:
 	var id: StringName = StringName(result.get("tool_id", &""))
 	if not shows(id):
 		return {}
@@ -140,7 +148,7 @@ static func state_for(result: Dictionary, previous: int = 0, chain_before: int =
 	var value: int = int(result.get("steps", 0))
 	var going: bool = bool(result.get("can_continue", false))
 	var again: bool = bool(result.get("reroll", false))
-	var out := {"steps": value, "kind": Kind.PROGRESS, "header": "현재 누적", "dots_total": 0, "dots_on": 0, "chain_after": 0}
+	var out := {"steps": value, "kind": Kind.PROGRESS, "header": "현재 누적", "dots_total": 0, "dots_on": 0, "chips": [], "chip_index": -1, "stacking": false}
 	var failed: bool = bool(result.get("ends_turn", false))
 	var full: bool = bool(details.get("full", false))
 	match id:
@@ -169,14 +177,31 @@ static func state_for(result: Dictionary, previous: int = 0, chain_before: int =
 			if going:
 				value = int(details.get("preview_steps", value))
 				out["header"] = "현재 예상"
-		&"D6", &"CHINCHIRO", &"LIFE_ROULETTE", &"SLOT_777", &"DICE_STOCK", &"DICE_DARTS", &"DICE_OMIKUJI", &"DICE_COOKIE", &"DICE_CAPSULE", &"HOLDEM", &"DICE_HWATU", &"DICE_MAHJONG", &"DICE_TAROT", &"DICE_PINBALL", &"DICE_SCRATCH", &"DICE_FUKUBIKI", &"DICE_KARAOKE", &"DICE_PUNCH":
-			pass  # 아래 단발 공통 처리
-		&"YUT", &"DICE_ICECREAM":
-			value = 0 if failed else chain_before + value
-			out["chain_after"] = 0 if (failed or not again) else value
-			if failed:
-				previous = chain_before
 	out["dots_on"] = maxi(int(out["dots_on"]), 0)
+	# HANDOFF-093 선투척 스택: 한 번 더!로 쌓는 중이거나, 앞서 쌓은 칩이 있는 굴림 (투척 끝·보너스 실패)
+	var kept: int = int(details.get("stack_kept", 0))
+	if not going and not SUM_TOOLS.has(id) and (again or kept > 0 or not chips_before.is_empty()):
+		var queue: Array = chips_before.duplicate()
+		out["stacking"] = true
+		out["dots_total"] = 0
+		if kept > 0 or failed:
+			out["kind"] = Kind.FAIL
+			out["header"] = "0칸 · 투척 종료"
+			out["steps"] = 0
+			out["delta"] = 0
+			out["chip_index"] = -1
+		else:
+			queue.append(value)
+			out["kind"] = Kind.GOLD if again else Kind.PROGRESS
+			out["header"] = "한 번 더! ★" if again and bool(details.get("stack_more", true)) else "이동 확정!"
+			if id == &"DICE_BLACKJACK" and bool(details.get("blackjack", false)):
+				out["header"] = "BLACKJACK ★"
+			out["steps"] = value
+			out["delta"] = 0
+			out["chip_index"] = queue.size() - 1
+		out["chips"] = queue
+		out["unit"] = "칸!" if out["kind"] == Kind.FAIL else ("칸 ★" if out["kind"] == Kind.GOLD else "칸")
+		return out
 	var single: bool = not TOOLS.has(id)
 	if single:
 		if going and details.has("preview_steps"):
@@ -188,14 +213,14 @@ static func state_for(result: Dictionary, previous: int = 0, chain_before: int =
 		out["kind"] = Kind.FAIL
 		out["header"] = "실패! 턴 종료"
 		# 사라진 칸수: 직전에 보인 누적 (윷의 lost는 날아간 눈금 개수라 칸수가 아니다)
-		out["delta"] = -(previous if CHAIN_TOOLS.has(id) else maxi(previous, int(details.get("lost", 0))))
+		out["delta"] = -maxi(previous, int(details.get("lost", 0)))
 		value = 0
 	elif going:
 		out["delta"] = value - previous
 	else:
 		out["kind"] = Kind.GOLD if (full or again) else Kind.PROGRESS
 		out["header"] = "한 번 더! ★" if again else (("대박! ★" if single else "최대 누적 ★") if full else "이동 확정!")
-		out["delta"] = value - previous if CHAIN_TOOLS.has(id) else 0
+		out["delta"] = 0
 	if id == &"DICE_BLACKJACK" and full and not failed:
 		out["header"] = "BLACKJACK ★"
 	out["steps"] = value
@@ -236,13 +261,17 @@ func present(result: Dictionary, roller: int, key: String, pace: float = 1.0, an
 	_last_serial = serial
 	var same: bool = visible and id == tool_id and roller == player_id and not settled
 	var previous: int = steps if same else 0
-	var chain_before: int = chain_total if (CHAIN_TOOLS.has(id) and chain_key == key) else 0
-	var info: Dictionary = state_for(result, previous, chain_before)
+	var chips_before: Array = chips.duplicate() if (chain_key == key and roller == player_id and not moving) else []
+	var info: Dictionary = state_for(result, previous, chips_before)
 	tool_id = id
 	player_id = roller
-	if CHAIN_TOOLS.has(id):
-		chain_total = int(info["chain_after"])
-		chain_key = key if chain_total > 0 else ""
+	_kill(_fade_tween)
+	chips.assign(info.get("chips", []))
+	chip_index = int(info.get("chip_index", -1))
+	chips_used = 0
+	var stacking: bool = bool(info.get("stacking", false))
+	chain_key = key if stacking else ""
+	moving = false
 	var was_kind: int = kind
 	kind = int(info["kind"])
 	steps = int(info["steps"])
@@ -250,7 +279,9 @@ func present(result: Dictionary, roller: int, key: String, pace: float = 1.0, an
 	unit = str(info["unit"])
 	dots_total = int(info["dots_total"])
 	dots_on = int(info["dots_on"])
-	settled = not bool(result.get("can_continue", false)) and not (CHAIN_TOOLS.has(id) and chain_total > 0)
+	# 한 번 더!로 쌓는 중이거나 칩이 2개 이상 쌓인 스택은 남는다 (이동은 begin_moves / use_chip이 따라간다).
+	var stacking_more: bool = stacking and bool(result.get("reroll", false)) and bool((result.get("details", {}) as Dictionary).get("stack_more", true))
+	settled = not bool(result.get("can_continue", false)) and not stacking_more and chips.size() < 2
 	_paint()
 	_kill(_fade_tween)
 	modulate.a = 1.0
@@ -279,6 +310,66 @@ func present(result: Dictionary, roller: int, key: String, pace: float = 1.0, an
 		_pop_delta(delta, pace)
 
 
+## 칩 큐 모드인가 (선투척 스택이 2개 이상 쌓였다).
+func chip_mode() -> bool:
+	return visible and chips.size() >= 2
+
+
+## 투척이 끝난 스택: hold초 뒤 첫 칩부터 "이동 1/N"으로 바꿔 이동을 따라간다. queue: 엔진의 실제 이동 대기열 (보너스가 붙은 눈금, 개수가 같을 때만 쓴다).
+func begin_moves(queue: Array, hold: float, pace: float = 1.0) -> void:
+	if chips.size() < 2 or moving:
+		return
+	if queue.size() == chips.size():
+		chips.assign(queue)
+	moving = true
+	_kill(_fade_tween)
+	if hold <= 0.0:
+		_show_chip(0)
+		return
+	_fade_tween = create_tween()
+	_fade_tween.tween_interval(hold * pace)
+	_fade_tween.tween_callback(_show_chip.bind(0))
+
+
+## 칩 하나로 이동이 끝났다: 다음 칩을 강조하고, 다 썼으면 잠깐 뒤 사라진다.
+func use_chip(hold: float, pace: float = 1.0) -> void:
+	if not moving or chips.is_empty() or not visible:
+		return
+	_kill(_fade_tween)
+	chips_used = mini(chips_used + 1, chips.size())
+	if chips_used >= chips.size():
+		chip_index = -1
+		header = "이동 완료!"
+		settled = true
+		_paint()
+		if hold <= 0.0:
+			hide_now()
+		else:
+			fade_after(hold, pace)
+		return
+	_show_chip(chips_used)
+
+
+## 그림자 분신술: 지금 칩을 first + rest 두 개로 나눈다.
+func split_chip(first: int, rest: int) -> void:
+	if not moving or chips_used >= chips.size():
+		return
+	chips[chips_used] = first
+	chips.insert(chips_used + 1, rest)
+	_show_chip(chips_used)
+
+
+func _show_chip(index: int) -> void:
+	chips_used = index
+	chip_index = index
+	steps = chips[index]
+	kind = Kind.PROGRESS
+	header = L10n.t("이동 %d/%d") % [index + 1, chips.size()]
+	unit = "칸"
+	modulate.a = 1.0
+	_paint()
+
+
 ## 끝난 결과(확정·실패)는 잠깐 보인 뒤 사라진다.
 func fade_after(hold: float, pace: float = 1.0) -> void:
 	_kill(_fade_tween)
@@ -303,7 +394,10 @@ func hide_now() -> void:
 func reset() -> void:
 	hide_now()
 	_last_serial = -1
-	chain_total = 0
+	chips.clear()
+	chip_index = -1
+	chips_used = 0
+	moving = false
 	chain_key = ""
 	tool_id = &""
 	player_id = -1
@@ -332,9 +426,9 @@ func _paint() -> void:
 		_unit.text = "tiles" + _unit.text.substr(4)  # 영어 복수형 (5 tiles / 1 tile)
 	# 숫자 + 단위를 가운데에 한 줄로 놓는다 (넓으면 함께 줄인다).
 	var top: float = 4.0 + HEADER_HEIGHT
-	var bottom: float = SIZE.y - (18.0 if dots_total > 0 else 6.0)
-	var number_size: int = NUMBER_SIZE
-	var unit_size: int = UNIT_SIZE
+	var bottom: float = SIZE.y - (18.0 if dots_total > 0 else (CHIP_HEIGHT + 7.0 if not chips.is_empty() else 6.0))
+	var number_size: int = NUMBER_SIZE if chips.is_empty() else 40  # 칩 줄이 있으면 숫자 줄을 낮춘다
+	var unit_size: int = UNIT_SIZE if chips.is_empty() else 20
 	while true:
 		_number.add_theme_font_size_override("font_size", number_size)
 		_unit.add_theme_font_size_override("font_size", unit_size)
@@ -345,11 +439,16 @@ func _paint() -> void:
 		unit_size = maxi(16, unit_size - 1)
 	_row.position = Vector2(6.0, top - 2.0)
 	_row.size = Vector2(SIZE.x - 12.0, bottom - top + 2.0)
-	_dots.visible = dots_total > 0
+	_dots.visible = dots_total > 0 or not chips.is_empty()
+	_dots.position = Vector2(0, SIZE.y - (CHIP_HEIGHT + 6.0 if not chips.is_empty() else 18.0))
+	_dots.size = Vector2(SIZE.x, CHIP_HEIGHT if not chips.is_empty() else 12.0)
 	_dots.queue_redraw()
 
 
 func _draw_dots() -> void:
+	if not chips.is_empty():
+		_draw_chips()
+		return
 	if dots_total <= 0:
 		return
 	var gap: float = 14.0 if dots_total <= 5 else 11.0
@@ -361,6 +460,34 @@ func _draw_dots() -> void:
 		_dots.draw_circle(center, radius, (BORDER[kind] if lit else Color(0.75, 0.72, 0.66)))
 		if lit:
 			_dots.draw_circle(center, radius * 0.45, Color(1, 1, 1, 0.55))
+
+
+## 칩 큐 [4] [5] [2]: 강조 칩은 진한 테두리·흰 바탕, 쓴 칩은 흐리게.
+func _draw_chips() -> void:
+	var font: Font = _header_label.get_theme_font("font")
+	var font_size: int = 13
+	var widths: Array[float] = []
+	var total: float = 0.0
+	for value: int in chips:
+		var w: float = maxf(font.get_string_size(str(value), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 12.0, 22.0)
+		widths.append(w)
+		total += w
+	var gap: float = 5.0
+	total += gap * (chips.size() - 1)
+	var x: float = (SIZE.x - total) * 0.5
+	for i: int in chips.size():
+		var rect := Rect2(x, 0.0, widths[i], CHIP_HEIGHT)
+		var used: bool = moving and i < chips_used
+		var lit: bool = i == chip_index
+		var box := StyleBoxFlat.new()
+		box.set_corner_radius_all(6)
+		box.bg_color = Color.WHITE if lit else (Color(0.86, 0.83, 0.78) if used else Color("fff1c2"))
+		box.set_border_width_all(2 if lit else 1)
+		box.border_color = BORDER[kind] if lit else (Color(0.7, 0.66, 0.6) if used else Color("da9210"))
+		_dots.draw_style_box(box, rect)
+		var text_w: float = font.get_string_size(str(chips[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		_dots.draw_string(font, Vector2(x + (widths[i] - text_w) * 0.5, CHIP_HEIGHT * 0.5 + font_size * 0.36), str(chips[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.55, 0.5, 0.45) if used else OUTLINE)
+		x += widths[i] + gap
 
 
 func _pop_delta(delta: int, pace: float) -> void:

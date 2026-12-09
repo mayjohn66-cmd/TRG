@@ -74,19 +74,24 @@ func _pure() -> void:
 	s = HeroStepCounter.state_for(_res(&"DICE_YACHT", 12, {"hand": &"yacht", "rerolls_left": 0}, false, false, true), 7)
 	expect(s.kind == Kind.GOLD and s.header == "한 번 더! ★", "야추 YACHT 한 번 더 (%s)" % s)
 	# 윷: 윷(4) → 모(5) 쌓기 → 개(2) 확정 = 11칸 / 낙이면 0칸!
-	s = HeroStepCounter.state_for(_res(&"YUT", 4, {"face": 4}, false, false, true), 0, 0)
-	expect(s.kind == Kind.GOLD and s.steps == 4 and s.chain_after == 4 and s.header == "한 번 더! ★", "윷 한 번 더 (%s)" % s)
-	s = HeroStepCounter.state_for(_res(&"YUT", 5, {"face": 5}, false, false, true), 4, 4)
-	expect(s.steps == 9 and s.delta == 5 and s.chain_after == 9, "모 연쇄 합산 9칸 (%s)" % s)
-	s = HeroStepCounter.state_for(_res(&"YUT", 2, {"face": 2}), 9, 9)
-	expect(s.steps == 11 and s.chain_after == 0 and s.header == "이동 확정!", "개로 확정 11칸 (%s)" % s)
-	s = HeroStepCounter.state_for(_res(&"YUT", 0, {"face": 0, "nak": true, "lost": 2}, false, true), 9, 9)
-	expect(s.kind == Kind.FAIL and s.steps == 0 and s.delta == -9 and s.chain_after == 0, "낙: 쌓인 9칸 → 0칸! (%s)" % s)
-	# 아이스크림: ★한번 더 3칸 + 4칸 = 7칸
-	s = HeroStepCounter.state_for(_res(&"DICE_ICECREAM", 3, {"spaces": 3, "again": true}, false, false, true), 0, 0)
-	expect(s.kind == Kind.GOLD and s.chain_after == 3, "아이스크림 한 번 더 (%s)" % s)
-	s = HeroStepCounter.state_for(_res(&"DICE_ICECREAM", 4, {"spaces": 4, "again": false}), 3, 3)
-	expect(s.steps == 7 and s.header == "이동 확정!", "아이스크림 합계 7칸 (%s)" % s)
+	# HANDOFF-093 선투척 스택: 합계 대신 이번 눈금 + 칩 큐 [4] [5] [2]
+	s = HeroStepCounter.state_for(_res(&"YUT", 4, {"face": 4, "stack_more": true}, false, false, true), 0, [])
+	expect(s.kind == Kind.GOLD and s.steps == 4 and s.chips == [4] and s.chip_index == 0 and s.header == "한 번 더! ★" and s.stacking, "윷 한 번 더: 칩 [4] (%s)" % s)
+	s = HeroStepCounter.state_for(_res(&"YUT", 5, {"face": 5, "stored": 1, "stack_more": true}, false, false, true), 4, [4])
+	expect(s.steps == 5 and s.chips == [4, 5] and s.chip_index == 1, "모: 합산 9칸이 아니라 지금 눈금 5 + 칩 [4] [5] (%s)" % s)
+	s = HeroStepCounter.state_for(_res(&"YUT", 2, {"face": 2, "stored": 2}), 5, [4, 5])
+	expect(s.steps == 2 and s.chips == [4, 5, 2] and s.header == "이동 확정!" and s.kind == Kind.PROGRESS, "개로 투척 끝: 칩 [4] [5] [2] (%s)" % s)
+	s = HeroStepCounter.state_for(_res(&"YUT", 0, {"face": 0, "stored": 2, "stack_kept": 2}), 5, [4, 5])
+	expect(s.kind == Kind.FAIL and s.steps == 0 and s.chips == [4, 5] and s.header == "0칸 · 투척 종료" and s.chip_index == -1, "보너스 낙: 0칸 · 투척 종료, 칩 [4] [5] 보존 (%s)" % s)
+	s = HeroStepCounter.state_for(_res(&"LIFE_ROULETTE", 7, {"stack_more": false}, false, false, true), 0, [3, 3, 3])
+	expect(s.chips == [3, 3, 3, 7] and s.header == "이동 확정!", "4칩 상한: 한 번 더!여도 더 굴리지 않으면 이동 확정 (%s)" % s)
+	# 아이스크림: ★한번 더 3칸 → 4칸 = 칩 [3] [4]
+	s = HeroStepCounter.state_for(_res(&"DICE_ICECREAM", 3, {"spaces": 3, "again": true}, false, false, true), 0, [])
+	expect(s.kind == Kind.GOLD and s.chips == [3], "아이스크림 한 번 더 (%s)" % s)
+	s = HeroStepCounter.state_for(_res(&"DICE_ICECREAM", 4, {"spaces": 4, "again": false, "stored": 1}), 3, [3])
+	expect(s.steps == 4 and s.chips == [3, 4] and s.header == "이동 확정!", "아이스크림 칩 [3] [4] (%s)" % s)
+	# 합산 누적형 4종은 칩 큐를 쓰지 않는다
+	expect(not HeroStepCounter.state_for(_res(&"DICE_CROC", 5, {"accumulated": 5, "presses": 2}), 2, [9]).stacking, "악어는 단일 총합")
 	# HANDOFF-092 단발 18종: 일반 확정 · 0칸 실패 · 한 번 더 · 대박
 	for id: StringName in HeroStepCounter.SINGLE_TOOLS:
 		var plain: Dictionary = HeroStepCounter.state_for(_res(id, 5, {}))
@@ -134,12 +139,23 @@ func _board_checks() -> void:
 	# 되감기·연출 초기화로 지운다
 	board._reset_presentation()
 	expect(not counter.visible, "연출 초기화(세대 전환) 때 잔류 0건")
-	# 윷 연쇄: 같은 차례에서 합산, 다음 차례는 새로
-	board._hero_counter_present({"player_id": pid, "_history_turn": 7, "result": _res(&"YUT", 4, {"face": 4}, false, false, true)})
-	board._hero_counter_present({"player_id": pid, "_history_turn": 7, "result": _res(&"YUT", 3, {"face": 3})})
-	expect(counter.steps == 7 and counter.header == "이동 확정!", "윷 연쇄 합산 7칸 (%d)" % counter.steps)
+	# HANDOFF-093 윷 선투척 스택: 칩 큐 → 이동 1/N → 칩을 쓸 때마다 다음 칩 → 다 쓰면 사라짐
+	board._hero_counter_present({"player_id": pid, "_history_turn": 7, "result": _res(&"YUT", 4, {"face": 4, "stack_more": true}, false, false, true)})
+	expect(counter.visible and not counter.settled and counter.chips == [4] and counter._dots.visible, "윷: 칩 [4]을 쌓고 남는다")
+	board._hero_counter_present({"player_id": pid, "_history_turn": 7, "result": _res(&"YUT", 3, {"face": 3, "stored": 1})})
+	expect(counter.chips == [4, 3] and counter.moving and counter.header == "이동 1/2" and counter.steps == 4 and counter.chip_index == 0, "투척 끝: 첫 칩 4칸부터 '이동 1/2' (%s %s)" % [counter.header, counter.chips])
+	board._hero_counter_use_chip()
+	expect(counter.header == "이동 2/2" and counter.steps == 3 and counter.chip_index == 1 and counter.chips_used == 1, "첫 칩을 쓰면 다음 칩 3칸")
+	board._hero_counter_use_chip()
+	expect(not counter.visible, "칩을 다 쓰면 사라진다 (즉시 모드)")
 	board._hero_counter_present({"player_id": pid, "_history_turn": 8, "result": _res(&"YUT", 2, {"face": 2})})
-	expect(counter.steps == 2, "다음 차례 윷은 새로 센다 (%d)" % counter.steps)
+	expect(counter.steps == 2 and counter.chips.is_empty(), "다음 차례 윷은 새로 센다 (%d)" % counter.steps)
+	# 보너스 실패: 앞선 칩을 지킨 채 이동으로
+	board._hero_counter_present({"player_id": pid, "_history_turn": 10, "result": _res(&"CHINCHIRO", 12, {"stack_more": true}, false, false, true)})
+	board._hero_counter_present({"player_id": pid, "_history_turn": 10, "result": _res(&"CHINCHIRO", 5, {"stack_more": true, "stored": 1}, false, false, true)})
+	board._hero_counter_present({"player_id": pid, "_history_turn": 10, "result": _res(&"CHINCHIRO", 0, {"shoben": true, "stored": 2, "stack_kept": 2})})
+	expect(counter.chips == [12, 5] and counter.moving and counter.header == "이동 1/2", "쇼벤 보너스 실패 뒤 칩 [12] [5]로 이동 (%s %s)" % [counter.header, counter.chips])
+	counter.reset()
 	# 진행 중인데 차례가 다른 사람에게 넘어가면 치운다
 	board._hero_counter_present({"player_id": pid, "_history_turn": 9, "result": _res(&"REVOLVER", 3, {"fired": false, "accumulated": 3}, true)})
 	board._hero_counter_sync(pid % 4 + 1)
@@ -147,7 +163,7 @@ func _board_checks() -> void:
 	# 3개 언어 글자 맞춤: 상단 띠·숫자+단위가 상자 안에 들어간다
 	for lang: String in ["ko", "en", "ja"]:
 		L10n.set_language(lang)
-		for header: String in ["현재 누적", "실패! 턴 종료", "최대 누적 ★", "한 번 더! ★", "이동 확정!", "현재 예상", "현재 칸수", "BLACKJACK ★"]:
+		for header: String in ["현재 누적", "실패! 턴 종료", "최대 누적 ★", "한 번 더! ★", "이동 확정!", "현재 예상", "현재 칸수", "BLACKJACK ★", "0칸 · 투척 종료", "이동 완료!"]:
 			counter.header = header
 			counter.steps = 12
 			counter.unit = "칸 ★"
@@ -157,6 +173,18 @@ func _board_checks() -> void:
 			expect(head_font.get_string_size(counter._header_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, head_size).x <= counter._header_panel.size.x, "%s 상단 띠 '%s' 맞춤" % [lang, counter._header_label.text])
 			expect(counter._row.position.x + counter._unit.position.x + counter._unit.get_minimum_size().x <= HeroStepCounter.SIZE.x - 4.0 and counter._number.get_minimum_size().x + counter._unit.get_minimum_size().x + 14.0 <= counter._row.size.x, "%s 숫자+단위 '%s' 상자 안" % [lang, counter._unit.text])
 		expect(L10n.t("실패! 턴 종료") != "실패! 턴 종료" or lang == "ko", "%s 번역 있음" % lang)
+		expect((L10n.t("0칸 · 투척 종료") != "0칸 · 투척 종료" and L10n.t("이동 %d/%d") != "이동 %d/%d") or lang == "ko", "%s HANDOFF-093 번역 있음" % lang)
+		# 칩 큐 4개 (두 자리 눈금)도 상자 폭 안
+		counter.chips.assign([12, 24, 10, 8])
+		counter.chip_index = 1
+		counter._paint()
+		var chip_font: Font = counter._header_label.get_theme_font("font")
+		var chip_w: float = 0.0
+		for v: int in counter.chips:
+			chip_w += maxf(chip_font.get_string_size(str(v), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 12.0, 22.0)
+		expect(chip_w + 15.0 <= HeroStepCounter.SIZE.x - 8.0 and counter._dots.position.y + counter._dots.size.y <= HeroStepCounter.SIZE.y, "%s 칩 4개가 상자 안" % lang)
+		expect(counter._number.get_theme_font_size("font_size") <= 40 and counter._dots.position.y >= counter._row.position.y + 50.0, "%s 칩 줄이 있으면 숫자를 줄이고 칩은 숫자 아래" % lang)
+		counter.chips.clear()
 	L10n.set_language("ko")
 	_pill_checks()
 	_finish()
