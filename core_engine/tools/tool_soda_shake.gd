@@ -89,9 +89,9 @@ func _reset() -> void:
 
 static func caption(details: Dictionary, steps: int, can_continue: bool = false) -> String:
 	if bool(details.get("burst", false)):
-		return "펑! 캔이 터졌다! 누적 %d칸 사라짐, 턴 종료" % int(details.get("lost", 0))
+		return "펑! 거품 폭발 · 턴 종료"
 	if bool(details.get("full", false)):
-		return "4번 흔들어도 무사! %d칸 확정" % steps
+		return "4번 흔들어도 무사! ★"
 	if can_continue:
-		return "흔들흔들! %d번 · 누적 %d칸" % [int(details.get("shakes", 0)), steps]
-	return "치익! %d칸 이동 확정" % steps
+		return "쉬익! %d회 흔들기 성공" % int(details.get("shakes", 0))
+	return "치익! 캔 따기 · 이동 확정"

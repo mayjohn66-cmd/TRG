@@ -104,9 +104,9 @@ func _reset() -> void:
 
 static func caption(details: Dictionary, steps: int, can_continue: bool = false) -> String:
 	if bool(details.get("popped", false)):
-		return "해적이 튀어나왔다! 누적 %d칸 사라짐, 턴 종료" % int(details.get("lost", 0))
+		return "펑! 해적 등장 · 턴 종료"
 	if bool(details.get("full", false)):
-		return "칼 7개 모두 무사! %d칸 확정" % steps
+		return "칼 7개 모두 무사! ★"
 	if can_continue:
-		return "푹! 칼 %d개 · 누적 %d칸" % [int(details.get("swords", 0)), steps]
-	return "멈추고 %d칸 이동 확정" % steps
+		return "푹! 칼 %d개 안전" % int(details.get("swords", 0))
+	return "멈추고 이동 확정"

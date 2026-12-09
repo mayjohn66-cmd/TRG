@@ -411,6 +411,7 @@ var _phase_label: Label = null
 ## 화면 위쪽 가운데 [증강 타임라인]: 증강이 나오는 라운드(1·4·7…)를 미리 보여 준다 (2026-11 제보 "증강이 언제 나오는지 알려주면 좋겠음").
 var _augment_timeline: AugmentTimeline = null
 var _phase_badge: PhaseBadge = null  ## HANDOFF-087 상단 매치 단계 배지 (320, 12)
+var _hero_counter: HeroStepCounter = null  ## HANDOFF-091 누적·다단계 도구 대형 칸수 카운터 (876, 124)
 var _phase_open_announced: bool = false  ## 4R 개전! 배너는 판마다 한 번
 var _queue_label: Label = null
 var _pick_banner: Label = null
@@ -2534,6 +2535,9 @@ func _build_augment_timeline() -> void:
 	_phase_badge.z_index = 1
 	_phase_badge.hide()
 	add_child(_phase_badge)
+	_hero_counter = HeroStepCounter.new()
+	_hero_counter.z_index = 70  # 판 위 도구 연출보다 위, 확인 창(우선 레이어)보다는 아래
+	add_child(_hero_counter)
 
 
 ## 증강 타임라인을 지금 라운드에 맞춘다. 판이 끝났거나 증강이 꺼진 판(검사용)에서는 숨긴다.
@@ -8682,6 +8686,7 @@ func _npc_label(npc: NeutralNPC) -> String:
 
 func _refresh_controls() -> void:
 	var player_id: int = manager.current_player_id()
+	_hero_counter_sync(player_id)
 	var current_phase: TurnManager.State = manager.current_state
 	var tool: BaseJudgmentTool = state.tools[player_id]
 	var over: bool = manager.is_game_over
@@ -10584,6 +10589,7 @@ func _reset_presentation() -> void:
 		_presenter.table_scale = 1.0
 	_aim_pawn = -1
 	_fx_generation += 1
+	if _hero_counter != null: _hero_counter.reset()
 	_trap_pending.clear()
 	_nuke_pending.clear()
 	var victory_layer: CanvasLayer = get_node_or_null("VictoryCutsceneLayer") as CanvasLayer
@@ -14649,6 +14655,7 @@ func _on_event(kind: StringName, data: Dictionary) -> void:
 			_note_defense_success(saved_pawns, StringName(data["card_id"]) != &"CNT_09")
 		&"turn_rewound":
 			_roll_history.clear()
+			if _hero_counter != null: _hero_counter.reset()
 			_record(int(data["player_id"]), "이번 턴이 통째로 되감겼습니다")
 			# 되감기는 방어 카드의 효과다: [방어 발동!]이 이미 떴으니 따로 띄우지 않는다 (기록에만).
 		&"extra_turn":
@@ -14740,13 +14747,13 @@ func _roll_text(data: Dictionary) -> String:
 		&"DICE_OMIKUJI":
 			text += OmikujiView.caption(details, int(result["steps"]))
 		&"DICE_ICECREAM":
-			text += IceCreamView.caption(details, int(result["steps"]))
+			text += IceCreamView.caption(details, int(result["steps"])) + (" · %d칸" % int(result["steps"]) if bool(details.get("again", false)) else "")
 		&"DICE_COOKIE":
 			text += FortuneCookieView.caption(details, int(result["steps"]))
 		&"DICE_CAPSULE":
 			text += CapsuleGachaView.caption(details, int(result["steps"]))
 		&"DICE_PIRATE":
-			text += PirateBarrelView.caption(details, int(result["steps"]), bool(result.get("can_continue", false)))
+			text += PirateBarrelView.caption(details, int(result["steps"]), bool(result.get("can_continue", false))) + ("" if bool(details.get("popped", false)) else " · %d칸" % int(result["steps"]))
 		&"DICE_SCRATCH":
 			var faces: PackedStringArray = []
 			for cell: int in (details["cells"] as Array).size():
@@ -15605,6 +15612,7 @@ func _announce_move_failed(headline: String, player_id: int, body: String = "") 
 
 
 func _reveal_roll(data: Dictionary) -> void:
+	_hero_counter_present(data)
 	_roll_history.reveal(int(data.get("_history_turn",_roll_turn_serial)),int(data["player_id"]),data["result"])
 	_place_roll_history()
 	_show_gambler_flash(int(data["player_id"]),(data["result"] as Dictionary).get("tool_id",&""))
@@ -17084,3 +17092,52 @@ func _refresh_rest_prop() -> void:
 func rest_prop() -> ToolRestProp:
 	return _rest_prop
 
+
+# ---------------------------------------------------------------------------
+# HANDOFF-091 누적·다단계 판정 도구 대형 칸수 카운터 (HeroStepCounter · A안)
+# ---------------------------------------------------------------------------
+
+## 공개된 굴림 결과로 카운터를 갱신한다 (8종만). 끝난 결과(확정·실패)는 잠깐 보인 뒤 사라진다.
+func _hero_counter_present(data: Dictionary) -> void:
+	if _hero_counter == null:
+		return
+	var result: Dictionary = data["result"]
+	if not HeroStepCounter.TOOLS.has(StringName(result.get("tool_id", &""))):
+		return
+	var roller: int = int(data["player_id"])
+	var key: String = "%d:%d" % [roller, int(data.get("_history_turn", _roll_turn_serial))]
+	var animate: bool = _fx_on() and not instant_roll_for_test
+	_hero_counter.present(result, roller, key, _motion_pace(), animate)
+	_hero_counter_place(StringName(result["tool_id"]))
+	if _hero_counter.settled and animate:
+		_hero_counter.fade_after(1.1, _motion_pace())
+
+
+## 자리: 기본 (876, 124). 판 가운데 카드 매트 도구(블랙잭·야추)가 펼쳐져 있으면 그 스테이지 우상단 12px 안쪽.
+func _hero_counter_place(tool_id: StringName) -> void:
+	var at: Vector2 = HeroStepCounter.POSITION
+	var stage: Control = _stage_blackjack if tool_id == &"DICE_BLACKJACK" else (_stage_yacht if tool_id == &"DICE_YACHT" else null)
+	if stage != null and is_instance_valid(stage) and stage.is_visible_in_tree():
+		var rect: Rect2 = stage.get_global_rect()
+		var to_local: Transform2D = get_global_transform().affine_inverse()
+		var top_right: Vector2 = to_local * Vector2(rect.end.x, rect.position.y)
+		var top_left: Vector2 = to_local * rect.position
+		var inside := Vector2(top_right.x - HeroStepCounter.SIZE.x - 12.0, top_right.y + 12.0)
+		if inside.x >= top_left.x and inside.y >= 72.0:
+			at = inside
+	_hero_counter.position = at
+
+
+## 차례가 다른 사람에게 넘어갔는데 진행 중 카운터가 남아 있으면 치운다 (시간 초과·취소 대비).
+func _hero_counter_sync(current: int) -> void:
+	if _hero_counter == null or not _hero_counter.visible:
+		return
+	if manager.is_game_over or (_hero_counter.player_id != current and not _hero_counter.settled):
+		_hero_counter.reset()
+	elif _hero_counter.settled and not (_fx_on() and not instant_roll_for_test) and _hero_counter.player_id != current:
+		_hero_counter.reset()
+
+
+## 테스트용.
+func hero_counter() -> HeroStepCounter:
+	return _hero_counter

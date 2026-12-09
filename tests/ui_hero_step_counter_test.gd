@@ -1,0 +1,193 @@
+# File: res://tests/ui_hero_step_counter_test.gd
+# Role: HANDOFF-091 누적·다단계 판정 도구 대형 칸수 카운터(HeroStepCounter) 검증.
+#       8종 상태 계산(진행 중 누적·0칸 실패·확정/최대/한 번 더), 연쇄 합산(윷·아이스크림), 우상단 고정 자리·HUD 비겹침,
+#       실제 판에서 결과 공개 시 표시 · 다른 도구는 숨김 · 되감기/차례 넘김 정리, 한·영·일 글자 맞춤.
+extends SceneTree
+
+const Kind := HeroStepCounter.Kind
+var failures: Array[String] = []
+var checks: int = 0
+var frames: int = 0
+var board: MainBoard
+
+
+func expect(ok: bool, message: String) -> void:
+	checks += 1
+	if not ok:
+		failures.append(message)
+
+
+func _process(_delta: float) -> bool:
+	frames += 1
+	if frames == 1:
+		_pure()
+		board = load("res://scenes/main_board.tscn").instantiate()
+		board.instant_roll_for_test = true
+		root.add_child(board)
+	if frames == 4:
+		_board_checks()
+	return false
+
+
+static func _res(id: StringName, steps: int, details: Dictionary, going: bool = false, ends: bool = false, again: bool = false) -> Dictionary:
+	return {"tool_id": id, "steps": steps, "details": details, "can_continue": going, "ends_turn": ends, "reroll": again}
+
+
+func _pure() -> void:
+	var s: Dictionary
+	# 악어: 이빨 2개 안전(5칸) → 물림 0칸! (-5)
+	s = HeroStepCounter.state_for(_res(&"DICE_CROC", 5, {"bitten": false, "accumulated": 5, "presses": 2}, true), 2)
+	expect(s.kind == Kind.PROGRESS and s.steps == 5 and s.delta == 3 and s.dots_total == 4 and s.dots_on == 2 and s.header == "현재 누적" and s.unit == "칸", "악어 진행 중: 5칸 +3, 도트 2/4 (%s)" % s)
+	s = HeroStepCounter.state_for(_res(&"DICE_CROC", 0, {"bitten": true, "lost": 5, "presses": 3}, false, true), 5)
+	expect(s.kind == Kind.FAIL and s.steps == 0 and s.delta == -5 and s.unit == "칸!" and s.header == "실패! 턴 종료" and s.dots_on == 2, "악어 물림: 0칸! -5 (%s)" % s)
+	s = HeroStepCounter.state_for(_res(&"DICE_CROC", 12, {"bitten": false, "accumulated": 12, "presses": 4, "full": true}), 8)
+	expect(s.kind == Kind.GOLD and s.steps == 12 and s.header == "최대 누적 ★" and s.unit == "칸 ★", "악어 4회 전부: 12칸 ★ 최대 누적 (%s)" % s)
+	s = HeroStepCounter.state_for(_res(&"DICE_CROC", 5, {"bitten": false, "accumulated": 5, "presses": 2, "voluntary": true}), 5)
+	expect(s.kind == Kind.PROGRESS and s.header == "이동 확정!" and s.delta == 0, "악어 멈추고 확정 (%s)" % s)
+	# 탄산캔: 흔들기 진행 / 폭발 / 4회 만점
+	s = HeroStepCounter.state_for(_res(&"DICE_SODA", 8, {"burst": false, "accumulated": 8, "shakes": 2}, true), 5)
+	expect(s.steps == 8 and s.delta == 3 and s.dots_on == 2 and s.dots_total == 4, "탄산 2회 흔들기 (%s)" % s)
+	s = HeroStepCounter.state_for(_res(&"DICE_SODA", 0, {"burst": true, "lost": 8, "shakes": 3}, false, true), 8)
+	expect(s.kind == Kind.FAIL and s.delta == -8 and s.dots_on == 2, "탄산 폭발 (%s)" % s)
+	# 리볼버: 빈 약실 누적 / 발사
+	s = HeroStepCounter.state_for(_res(&"REVOLVER", 6, {"fired": false, "accumulated": 6}, true), 3)
+	expect(s.steps == 6 and s.dots_total == 5 and s.dots_on == 2, "리볼버 2발 생존 (%s)" % s)
+	s = HeroStepCounter.state_for(_res(&"REVOLVER", 0, {"fired": true, "lost": 6}, false, true), 6)
+	expect(s.kind == Kind.FAIL and s.delta == -6, "리볼버 발사 (%s)" % s)
+	s = HeroStepCounter.state_for(_res(&"REVOLVER", 15, {"fired": false, "accumulated": 15}), 12)
+	expect(s.kind == Kind.GOLD and s.header == "최대 누적 ★", "리볼버 최대 (%s)" % s)
+	# 해적: 칼 진행 / 해적 탈출
+	s = HeroStepCounter.state_for(_res(&"DICE_PIRATE", 6, {"popped": false, "accumulated": 6, "swords": 3}, true), 4)
+	expect(s.steps == 6 and s.dots_total == 7 and s.dots_on == 3, "해적 칼 3개 (%s)" % s)
+	s = HeroStepCounter.state_for(_res(&"DICE_PIRATE", 0, {"popped": true, "lost": 6, "swords": 4}, false, true), 6)
+	expect(s.kind == Kind.FAIL and s.dots_on == 3, "해적 탈출 (%s)" % s)
+	# 블랙잭: 현재 칸수 / 버스트 / 21
+	s = HeroStepCounter.state_for(_res(&"DICE_BLACKJACK", 6, {"total": 16, "preview_steps": 6}, true), 3)
+	expect(s.steps == 6 and s.header == "현재 칸수" and s.dots_total == 0, "블랙잭 합계 16 → 6칸 (%s)" % s)
+	s = HeroStepCounter.state_for(_res(&"DICE_BLACKJACK", 0, {"total": 24, "bust": true}, false, true), 6)
+	expect(s.kind == Kind.FAIL and s.steps == 0 and s.delta == -6, "블랙잭 버스트 (%s)" % s)
+	s = HeroStepCounter.state_for(_res(&"DICE_BLACKJACK", 11, {"total": 21, "blackjack": true}, false, false, true), 6)
+	expect(s.kind == Kind.GOLD and s.header == "BLACKJACK ★" and s.steps == 11, "블랙잭 21 황금 (%s)" % s)
+	# 야추: 현재 예상 + 남은 리롤 도트
+	s = HeroStepCounter.state_for(_res(&"DICE_YACHT", 7, {"preview_steps": 7, "rerolls_left": 1}, true), 5)
+	expect(s.steps == 7 and s.header == "현재 예상" and s.dots_total == 2 and s.dots_on == 1, "야추 현재 예상 (%s)" % s)
+	s = HeroStepCounter.state_for(_res(&"DICE_YACHT", 12, {"hand": &"yacht", "rerolls_left": 0}, false, false, true), 7)
+	expect(s.kind == Kind.GOLD and s.header == "한 번 더! ★", "야추 YACHT 한 번 더 (%s)" % s)
+	# 윷: 윷(4) → 모(5) 쌓기 → 개(2) 확정 = 11칸 / 낙이면 0칸!
+	s = HeroStepCounter.state_for(_res(&"YUT", 4, {"face": 4}, false, false, true), 0, 0)
+	expect(s.kind == Kind.GOLD and s.steps == 4 and s.chain_after == 4 and s.header == "한 번 더! ★", "윷 한 번 더 (%s)" % s)
+	s = HeroStepCounter.state_for(_res(&"YUT", 5, {"face": 5}, false, false, true), 4, 4)
+	expect(s.steps == 9 and s.delta == 5 and s.chain_after == 9, "모 연쇄 합산 9칸 (%s)" % s)
+	s = HeroStepCounter.state_for(_res(&"YUT", 2, {"face": 2}), 9, 9)
+	expect(s.steps == 11 and s.chain_after == 0 and s.header == "이동 확정!", "개로 확정 11칸 (%s)" % s)
+	s = HeroStepCounter.state_for(_res(&"YUT", 0, {"face": 0, "nak": true, "lost": 2}, false, true), 9, 9)
+	expect(s.kind == Kind.FAIL and s.steps == 0 and s.delta == -9 and s.chain_after == 0, "낙: 쌓인 9칸 → 0칸! (%s)" % s)
+	# 아이스크림: ★한번 더 3칸 + 4칸 = 7칸
+	s = HeroStepCounter.state_for(_res(&"DICE_ICECREAM", 3, {"spaces": 3, "again": true}, false, false, true), 0, 0)
+	expect(s.kind == Kind.GOLD and s.chain_after == 3, "아이스크림 한 번 더 (%s)" % s)
+	s = HeroStepCounter.state_for(_res(&"DICE_ICECREAM", 4, {"spaces": 4, "again": false}), 3, 3)
+	expect(s.steps == 7 and s.header == "이동 확정!", "아이스크림 합계 7칸 (%s)" % s)
+	# 대상 밖 도구는 표시하지 않는다
+	expect(HeroStepCounter.state_for(_res(&"D6", 4, {})).is_empty() and HeroStepCounter.state_for(_res(&"DICE_KARAOKE", 6, {})).is_empty(), "단발 도구(주사위·노래방)는 카운터 없음")
+	expect(HeroStepCounter.TOOLS.size() == 8, "8종 공통 적용")
+
+
+func _board_checks() -> void:
+	var counter: HeroStepCounter = board.hero_counter()
+	expect(counter != null and not counter.visible, "판 시작에는 카운터가 숨어 있다")
+	if counter == null:
+		_finish()
+		return
+	# 자리: (876, 124) 188×106 — 상단 라운드 바·우상단 프로필·우측 도구 카드와 비겹침
+	expect(counter.position == Vector2(876, 124) and counter.size == Vector2(188, 106), "우상단 (876,124) 188×106")
+	var rect := Rect2(counter.position, counter.size)
+	expect(rect.position.y >= 69.0 + 50.0, "상단 라운드 바(y≤69)와 55px 이격")
+	expect(rect.end.x <= 1124.0 - 50.0, "우상단 프로필(x≥1124)과 60px 이격")
+	expect(rect.end.y <= 326.0 - 90.0, "우측 도구 카드(y≥326)와 96px 이격")
+	if board._phase_badge != null:
+		expect(not rect.intersects(Rect2(board._phase_badge.position, board._phase_badge.size)), "매치 단계 배지와 겹치지 않는다")
+	expect(counter.mouse_filter == Control.MOUSE_FILTER_IGNORE, "카운터는 입력을 막지 않는다 (소품 클릭 영역 0% 간섭)")
+	var pid: int = board.manager.current_player_id()
+	# 결과 공개 경로로 진행 → 실패 → 정리
+	board._hero_counter_present({"player_id": pid, "_history_turn": 1, "result": _res(&"DICE_CROC", 2, {"bitten": false, "accumulated": 2, "presses": 1}, true)})
+	expect(counter.visible and counter.steps == 2 and counter.kind == Kind.PROGRESS and counter._number.text == "2", "악어 첫 성공: 2칸 표시")
+	board._hero_counter_present({"player_id": pid, "_history_turn": 1, "result": _res(&"DICE_CROC", 5, {"bitten": false, "accumulated": 5, "presses": 2}, true)})
+	expect(counter.steps == 5 and counter.dots_on == 2 and not counter.settled, "이빨 2개: 5칸 · 도트 2")
+	board._hero_counter_present({"player_id": pid, "_history_turn": 1, "result": _res(&"DICE_CROC", 0, {"bitten": true, "lost": 5, "presses": 3}, false, true)})
+	expect(counter.kind == Kind.FAIL and counter._number.text == "0" and counter._unit.text == "칸!" and counter.settled, "물림: 0칸!")
+	# 다른 도구 결과는 카운터를 건드리지 않는다
+	board._hero_counter_present({"player_id": pid, "_history_turn": 1, "result": _res(&"D6", 3, {})})
+	expect(counter.kind == Kind.FAIL, "주사위 결과는 카운터와 무관")
+	# 되감기·연출 초기화로 지운다
+	board._reset_presentation()
+	expect(not counter.visible, "연출 초기화(세대 전환) 때 잔류 0건")
+	# 윷 연쇄: 같은 차례에서 합산, 다음 차례는 새로
+	board._hero_counter_present({"player_id": pid, "_history_turn": 7, "result": _res(&"YUT", 4, {"face": 4}, false, false, true)})
+	board._hero_counter_present({"player_id": pid, "_history_turn": 7, "result": _res(&"YUT", 3, {"face": 3})})
+	expect(counter.steps == 7 and counter.header == "이동 확정!", "윷 연쇄 합산 7칸 (%d)" % counter.steps)
+	board._hero_counter_present({"player_id": pid, "_history_turn": 8, "result": _res(&"YUT", 2, {"face": 2})})
+	expect(counter.steps == 2, "다음 차례 윷은 새로 센다 (%d)" % counter.steps)
+	# 진행 중인데 차례가 다른 사람에게 넘어가면 치운다
+	board._hero_counter_present({"player_id": pid, "_history_turn": 9, "result": _res(&"REVOLVER", 3, {"fired": false, "accumulated": 3}, true)})
+	board._hero_counter_sync(pid % 4 + 1)
+	expect(not counter.visible, "차례가 넘어가면 진행 중 카운터를 치운다")
+	# 3개 언어 글자 맞춤: 상단 띠·숫자+단위가 상자 안에 들어간다
+	for lang: String in ["ko", "en", "ja"]:
+		L10n.set_language(lang)
+		for header: String in ["현재 누적", "실패! 턴 종료", "최대 누적 ★", "한 번 더! ★", "이동 확정!", "현재 예상", "현재 칸수", "BLACKJACK ★"]:
+			counter.header = header
+			counter.steps = 12
+			counter.unit = "칸 ★"
+			counter._paint()
+			var head_font: Font = counter._header_label.get_theme_font("font")
+			var head_size: int = counter._header_label.get_theme_font_size("font_size")
+			expect(head_font.get_string_size(counter._header_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, head_size).x <= counter._header_panel.size.x, "%s 상단 띠 '%s' 맞춤" % [lang, counter._header_label.text])
+			expect(counter._row.position.x + counter._unit.position.x + counter._unit.get_minimum_size().x <= HeroStepCounter.SIZE.x - 4.0 and counter._number.get_minimum_size().x + counter._unit.get_minimum_size().x + 14.0 <= counter._row.size.x, "%s 숫자+단위 '%s' 상자 안" % [lang, counter._unit.text])
+		expect(L10n.t("실패! 턴 종료") != "실패! 턴 종료" or lang == "ko", "%s 번역 있음" % lang)
+	L10n.set_language("ko")
+	_pill_checks()
+	_finish()
+
+
+## HANDOFF-091 ToolStatusPill: 색 종류·문구 압축(누적 숫자 없음)·3개 언어 폭.
+func _pill_checks() -> void:
+	expect(ToolStatusPill.kind_for(_res(&"DICE_CROC", 0, {"bitten": true}, false, true)) == ToolStatusPill.Kind.FAIL, "알약: 함정 이빨은 실패색")
+	expect(ToolStatusPill.kind_for(_res(&"DICE_CROC", 12, {"full": true})) == ToolStatusPill.Kind.JACKPOT, "알약: 4개 무사는 대박색")
+	expect(ToolStatusPill.kind_for(_res(&"DICE_ICECREAM", 3, {"again": true}, false, false, true)) == ToolStatusPill.Kind.JACKPOT, "알약: 한번 더는 대박색")
+	expect(ToolStatusPill.kind_for(_res(&"DICE_CROC", 5, {"presses": 2}, true)) == ToolStatusPill.Kind.NORMAL, "알약: 진행 중은 평소색")
+	expect(ToolStatusPill.style_for(ToolStatusPill.Kind.NORMAL).bg_color.is_equal_approx(Color("2c221a", 0.82)), "알약 평소 #2C221A α0.82")
+	expect(ToolStatusPill.style_for(ToolStatusPill.Kind.FAIL).bg_color.is_equal_approx(Color("8e1a2c", 0.90)), "알약 실패 #8E1A2C α0.90")
+	expect(ToolStatusPill.style_for(ToolStatusPill.Kind.JACKPOT).bg_color.is_equal_approx(Color("3a2a10", 0.88)), "알약 대박 #3A2A10 α0.88")
+	var captions: Array[String] = [
+		ToolCrocRoulette.caption({"presses": 2}, 5, true), ToolCrocRoulette.caption({"bitten": true, "lost": 5}, 0), ToolCrocRoulette.caption({"full": true}, 12), ToolCrocRoulette.caption({"voluntary": true}, 5),
+		ToolSodaShake.caption({"shakes": 2}, 8, true), ToolSodaShake.caption({"burst": true, "lost": 8}, 0), ToolSodaShake.caption({"full": true}, 14), ToolSodaShake.caption({}, 5),
+		ToolPirateRoulette.caption({"swords": 3}, 6, true), ToolPirateRoulette.caption({"popped": true, "lost": 6}, 0), ToolPirateRoulette.caption({"full": true}, 14), ToolPirateRoulette.caption({}, 6),
+		ToolIceCream.caption({"again": true, "spaces": 3}, 3)]
+	for text: String in captions:
+		expect(not text.contains("누적") and not text.contains("%d칸" % 5) and not text.contains("사라짐"), "알약 문구에 누적 숫자 없음: %s" % text)
+	var pill := ToolStatusPill.new()
+	root.add_child(pill)
+	for lang: String in ["ko", "en", "ja"]:
+		L10n.set_language(lang)
+		for text: String in captions:
+			pill.text = text
+			pill.add_theme_font_size_override("font_size", ToolStatusPill.FONT_SIZE)
+			var width: float = pill.pill_width(300.0)
+			expect(width <= 300.0 and pill.get_theme_font_size("font_size") >= 14, "%s 알약 '%s' 폭 %.0f" % [lang, L10n.t(text), width])
+			expect(L10n.t(text) != text or lang == "ko", "%s 알약 번역 있음: %s" % [lang, text])
+	L10n.set_language("ko")
+	pill.queue_free()
+	# 판정 연출(RollPresenter): 악어 결과 글자가 알약으로 뜬다
+	var presenter := RollPresenter.new()
+	root.add_child(presenter)
+	presenter.play(&"DICE_CROC", _res(&"DICE_CROC", 0, {"bitten": true, "lost": 5, "presses": 3, "teeth": [0, 1, 2]}, false, true), 1.0)
+	expect(presenter._die_label is ToolStatusPill and (presenter._die_label as ToolStatusPill).kind == ToolStatusPill.Kind.FAIL, "연출: 악어 실패 캡션은 빨간 알약")
+	expect(presenter._die_label.custom_minimum_size.y == ToolStatusPill.HEIGHT, "연출: 알약 높이 %d" % int(ToolStatusPill.HEIGHT))
+	presenter.queue_free()
+
+
+func _finish() -> void:
+	for failure: String in failures:
+		printerr("HERO_COUNTER_FAIL ", failure)
+	print("HERO_COUNTER: %d checks, %d failures" % [checks, failures.size()])
+	quit(0 if failures.is_empty() else 1)

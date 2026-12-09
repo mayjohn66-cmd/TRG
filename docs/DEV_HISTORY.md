@@ -2924,3 +2924,9 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - 재현(xvfb 실제 렌더, 카드 → 말 고르기 → 끌어 당겨 발사): 엔진 판정·사출·턴 진행은 정상인데 펭귄 그림이 적 말 근처에서 보드 밖 위쪽으로 날아감.
 - 원인: `_on_penguin_flew`가 신호 시점에 `_project(from/to)`로 화면 좌표를 만들었는데, 그때는 `_alkkagi_camera`가 위에서 본 시점(1)이라 평면 좌표로 계산됨. 연출은 공격 알림 뒤 마름모 시점에서 재생.
 - 수정: 좌표·접촉점 계산을 enqueue_step 안(재생 시점)으로 옮김. 조준 안내 `AlkkagiStage.aim_hint`로 카드 조준은 펭귄 문구(번역 추가).
+
+### 7.153-ai HANDOFF-091 HeroStepCounter + ToolStatusPill
+- `HeroStepCounter`(scenes/hero_step_counter.gd, MainBoard 자식 z70, (876,124) 188×106): `_reveal_roll` 한 곳에서 `state_for(result, previous, chain_before)`로 진행·실패·금테 3상태 계산. 진행 증가 1.0→1.24→1.0 0.18s + +N 0.45s, 실패 ±8px 0.22s 흔들림·-N, 등장 0.14s, 확정 후 1.1s 머문 뒤 0.18s 퇴장. 윷·아이스크림은 `플레이어:_roll_turn_serial` 키로 연쇄 합산. 블랙잭(합계-10, 21 금테, 버스트 0칸!)·야추(현재 예상 + 남은 재굴림 점) 무대가 보이면 무대 오른쪽 위 12px 안쪽.
+- 정리: CNT_01 되감기·`_reset_presentation`(세대 증가)에서 즉시 제거, `_refresh_controls`에서 다른 사람 차례·게임 끝이면 제거. 숫자+단위는 HBox(간격 14)로 Bangers 기울기·외곽선 겹침 해결, 넓으면 함께 줄임. 영어 tile→tiles.
+- `ToolStatusPill`(Label, H32, 평소 #2C221A α0.82·실패 #8E1A2C α0.90·대박 #3A2A10 α0.88): RollPresenter `_make_card_result`(악어·탄산·해적·아이스크림·후쿠비키·노래방·펀치)와 V140DirectControl 결과 캡션에 적용. 악어·탄산·해적·아이스크림 캡션에서 누적 숫자 제거(기록 줄에는 칸수를 덧붙여 유지). 번역 24줄.
+- 시험: tests/ui_hero_step_counter_test.gd 190 checks (8종 상태·정리·HUD 비겹침·3개 언어 글자 맞춤·알약 색·문구·폭).

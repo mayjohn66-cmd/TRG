@@ -16,6 +16,7 @@ var _pressed: Array = []
 var _panel: Panel
 var _title: Label
 var _caption: Label
+var _pill: ToolStatusPill  ## HANDOFF-091 결과 캡션 알약
 var _stop: Button
 var _cancel: Button
 var _turn: Button
@@ -97,6 +98,9 @@ func _ready() -> void:
 	_caption = _label(18)
 	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_caption.minimum_size_changed.connect(_layout.call_deferred)
+	_pill = ToolStatusPill.new()
+	_pill.visible = false
+	_panel.add_child(_pill)
 	_cancel = _button("취소", func() -> void:
 		if not committed: canceled.emit())
 	_stop = _button("멈추고 이동 확정", func() -> void: _commit(&"stop", {}))
@@ -174,8 +178,24 @@ func _layout() -> void:
 		_caption.position = Vector2(16, view.position.y + V140ToolView.SIZE.y * factor + 4)
 		_caption.size = Vector2(_panel.size.x - 32, 52)
 	for button: Button in [_stop, _turn, _cancel]: button.size = Vector2(controls_width, 52)
+	_place_pill()
 	_place_teeth()
 	_place_prop_buttons()
+
+## 결과 알약: 판 위 결과면 소품 바로 아래 가운데, 아니면 오른쪽 안내 칸 맨 위 (버튼과 겹치지 않는다).
+func _place_pill() -> void:
+	if _pill == null or not _pill.visible:
+		return
+	var column := Rect2(_caption.position, Vector2(_caption.size.x, ToolStatusPill.HEIGHT))
+	var width: float = _pill.pill_width(column.size.x)
+	_pill.custom_minimum_size = Vector2(width, ToolStatusPill.HEIGHT)
+	_pill.size = Vector2(width, ToolStatusPill.HEIGHT)
+	_pill.position = Vector2(column.position.x + (column.size.x - width) * 0.5, column.position.y + 4.0)
+
+
+func pill() -> ToolStatusPill:
+	return _pill
+
 
 func _style_hit_target(button: Button) -> void:
 	var hover := UiSkin.surface(Color(1, .95, .65, .16), Color("d7bc6b"), 2, 22)
@@ -254,6 +274,7 @@ func _lock() -> void:
 		_layout()
 
 func _unlock() -> void:
+	if _pill != null: _pill.visible = false
 	_input_audio.start(self)
 	_ratchet_step=0
 	committed = false
@@ -274,9 +295,9 @@ func _unlock() -> void:
 		teeth[i].disabled = _pressed.has(i)
 		teeth[i].visible = not _pressed.has(i)
 	match tool_id:
-		&"DICE_CROC": _caption.text = L10n.tf("이빨 선택 · 누적 %d칸", [int(get_meta("accumulated", 0))])
+		&"DICE_CROC": _caption.text = L10n.t("누를 이빨을 고르세요")
 		&"DICE_FUKUBIKI": _caption.text = L10n.t("손잡이를 눌러 돌리세요.")
-		&"DICE_SODA": _caption.text = L10n.tf("%d회 흔듦 · 누적 %d칸", [_shakes, ToolSodaShake.BASE_STEPS + ToolSodaShake.STEPS_PER_SHAKE * _shakes])
+		&"DICE_SODA": _caption.text = L10n.tf("%d회 흔듦", [_shakes])
 		&"DICE_KARAOKE": _caption.text = L10n.t("마이크를 눌러 노래하세요.")
 	if _title != null: _layout()  # 재선택 시 결과 라벨과 버튼 배치를 복원한다.
 
@@ -293,6 +314,7 @@ func start_result(result: Dictionary, pace: float = 1.0) -> void:
 	if tool_id == &"DICE_SODA" and bool(result.get("can_continue", false)): _duration = 1.3
 	_lock()
 	_caption.text = ""
+	_pill.visible = false
 	if not _cashout: view.begin(tool_id, result)
 	var cues: Array[Dictionary] = []
 	if _cashout: cues.append(PresentationAudio.cue(.1, &"good", -6))
@@ -328,7 +350,12 @@ func _process(delta: float) -> void:
 		elif tool_id == &"DICE_FUKUBIKI":
 			view._parts["drum"].rotation.z = lerpf(-_release_angle, -TAU * 2.5, smoothstep(.05, .8, _clock))
 		if _cashout or view.settled:
-			_caption.text = V140ToolView.caption(tool_id, _result.get("details", {}), int(_result.get("steps", 0)), bool(_result.get("can_continue", false)))
+			if not _pill.visible:
+				_caption.text = ""
+				_pill.text = V140ToolView.caption(tool_id, _result.get("details", {}), int(_result.get("steps", 0)), bool(_result.get("can_continue", false)))
+				_pill.set_kind(ToolStatusPill.kind_for(_result))
+				_pill.visible = true
+				_place_pill()
 		_audio.advance(_clock)
 		result_done = _clock >= _duration
 	_place_teeth()

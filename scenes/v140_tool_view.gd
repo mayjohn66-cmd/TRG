@@ -43,11 +43,7 @@ func _init() -> void:
 static func caption(tool_id: StringName, details: Dictionary, steps: int, can_continue: bool = false) -> String:
 	match tool_id:
 		&"DICE_CROC": return ToolCrocRoulette.caption(details, steps, can_continue)
-		&"DICE_SODA":
-			if bool(details.get("burst", false)): return L10n.tf("펑! 캔이 터졌다! 누적 %d칸 사라짐, 턴 종료", [int(details.get("lost", 0))])
-			if bool(details.get("full", false)): return L10n.tf("4번 흔들어도 무사! %d칸 확정", [steps])
-			if can_continue: return L10n.tf("흔들흔들! %d번 · 누적 %d칸", [int(details.get("shakes", 0)), steps])
-			return L10n.tf("치익! %d칸 이동 확정", [steps])
+		&"DICE_SODA": return ToolSodaShake.caption(details, steps, can_continue)
 		&"DICE_KARAOKE":
 			if bool(details.get("perfect", false)): return L10n.tf("★100점! 서비스 연장 %d칸 + 한 번 더!", [steps])
 			return L10n.tf("%d점 → %d칸", [int(details.get("score", 0)), steps])

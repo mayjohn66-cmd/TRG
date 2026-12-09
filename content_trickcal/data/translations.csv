@@ -4089,3 +4089,27 @@ Lv.6 용암: 시작 판정 도구 무작위 · 함정 비공개 · 초증강 2�
 개전·과열 · 이동 +1,Clash·Overheat · Move +1,開戦・オーバーヒート · 移動+1
 개전·과열,Clash·Overheat,開戦・オーバーヒート
 5단계,5 phases,5段階
+현재 누적,Banked,現在の累計
+실패! 턴 종료,Fail! Turn over,失敗！ターン終了
+최대 누적 ★,Max stack ★,最大累計 ★
+한 번 더! ★,One more! ★,もう一回！ ★
+이동 확정!,Move locked!,移動確定！
+현재 예상,Current hand,現在の予想
+현재 칸수,Current spaces,現在のマス数
+BLACKJACK ★,BLACKJACK ★,BLACKJACK ★
+칸!,tile!,マス！
+칸 ★,tile ★,マス ★
+콰직! 함정 이빨 · 턴 종료,Chomp! Trap tooth · Turn over,ガブッ！罠の歯・ターン終了
+이빨 4개 모두 무사! ★,All 4 teeth safe! ★,歯4本すべて無事！ ★
+딸깍! 이빨 %d개 안전,Click! %d teeth safe,カチッ！歯%d本セーフ
+멈추고 이동 확정,Stopped · Move locked,ストップ・移動確定
+펑! 거품 폭발 · 턴 종료,Pop! Foam burst · Turn over,プシャッ！泡が爆発・ターン終了
+4번 흔들어도 무사! ★,Safe after 4 shakes! ★,4回振っても無事！ ★
+쉬익! %d회 흔들기 성공,Fizz! %d shakes safe,シュワッ！%d回シェイク成功
+치익! 캔 따기 · 이동 확정,Pssst! Can open · Move locked,プシュッ！缶を開けて移動確定
+펑! 해적 등장 · 턴 종료,Pop! Pirate out · Turn over,ポン！海賊登場・ターン終了
+칼 7개 모두 무사! ★,All 7 swords safe! ★,剣7本すべて無事！ ★
+푹! 칼 %d개 안전,Thunk! %d swords safe,ブスッ！剣%d本セーフ
+★한번 더! 새 아이스크림,★One more! Fresh ice cream,★もう1回！新しいアイス
+누를 이빨을 고르세요,Pick a tooth to press,押す歯を選んでください
+%d회 흔듦,%d shakes,%d回振った

@@ -35,6 +35,8 @@ const YUT_TRAVEL_TIME: float = 0.42
 const TOSS_HEIGHT: float = 150.0
 const TOSS_CONTACTS: Array[float] = [0.60, 0.84, 1.0]
 ## 보드 위에 내려놓는 도구 (1.3.1): 굴린 사람 쪽에서 들고 와 보드 한가운데에 '탁' 내려놓는다 (바닥 그림자·먼지). 팝업이 아니라 판 위의 물건처럼.
+## HANDOFF-091 ToolStatusPill을 쓰는 도구 (누적형 4종 + 1.4.0 단발 도구)
+const PILL_TOOLS: Array[StringName] = [&"DICE_CROC", &"DICE_SODA", &"DICE_PIRATE", &"DICE_ICECREAM", &"DICE_FUKUBIKI", &"DICE_KARAOKE", &"DICE_PUNCH"]
 const PLACE_TOOLS: Array[StringName] = [&"LIFE_ROULETTE", &"SLOT_777", &"REVOLVER", &"DICE_STOCK", &"DICE_DARTS", &"DICE_OMIKUJI", &"DICE_CAPSULE", &"DICE_PIRATE", &"DICE_COOKIE", &"DICE_ICECREAM"]  # 스크래치 복권은 카드 시점(판 위 계산대)에서 (MainBoard.CARD_TABLE_TOOLS)
 ## 들고 오는 시간과 내려놓은 뒤 눌렸다 펴지는 시간 (연출 시계는 멈추지 않는다: 결과 시각은 그대로).
 const PLACE_TIME: float = 0.26
@@ -1405,6 +1407,18 @@ func _card_move_text() -> String:
 
 func _make_card_result(caption: String) -> void:
 	_card_result_caption = caption
+	if PILL_TOOLS.has(_mode):
+		# HANDOFF-091: 소품 아래 반투명 상태 알약 (숫자는 HeroStepCounter가 맡는다)
+		var pill := ToolStatusPill.new()
+		pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_root.add_child(pill)
+		pill.text = caption
+		pill.set_kind(ToolStatusPill.kind_for(_result))
+		pill.custom_minimum_size = Vector2(pill.pill_width(560.0), ToolStatusPill.HEIGHT)
+		pill.text = ""
+		pill.modulate.a = 0.0
+		_die_label = pill
+		return
 	var px: int = RESULT_STAMP_PX - 8 if TOSS_TOOLS.has(_mode) else 22
 	_die_label = _label("", px, Color("ffe066") if TOSS_TOOLS.has(_mode) else Color("fff3bf"))
 	_outline(_die_label, 16 if TOSS_TOOLS.has(_mode) else 10)
