@@ -551,6 +551,8 @@ func _test_board_toss() -> void:
 	_expect(absf(peak - RollPresenter.PUNCH_SCALE) < 0.025, "착지 반동은 짧고 작게 마감한다 (%.2f)" % peak)
 	_expect(presenter._die_label.global_position.y < presenter.position.y + presenter.size.y / 2.0, "결과 글자는 주사위 위")
 	presenter._process(RollPresenter.LINGER_TIME + RollPresenter.FADE_TIME)
+	_expect(presenter.visible, "칸수 카운터가 떠 있는 동안 주사위도 남는다 (같이 사라진다)")
+	presenter._process(presenter.result_hold_time)
 	_expect(not presenter.visible and presenter.scale == Vector2.ONE, "잠깐 남았다가 사라진다")
 	presenter.cancel()
 	_expect(not presenter._contact_fx.visible and presenter.rotation == 0.0, "취소하면 접지 이펙트·기울기를 남기지 않는다")
@@ -647,6 +649,8 @@ func _test_presenters() -> void:
 	for card: int in cards:
 		expected.append(RollPresenter.card_text(card))
 	_expect(presenter.last_display == " ".join(PackedStringArray(expected)), "홀덤 최종 카드 (%s)" % presenter.last_display)
+	_expect(presenter.visible and presenter._result_hold >= 0.0, "칸수 카운터와 같이 사라지도록 결과를 잠깐 남긴다")
+	presenter._process(presenter.result_hold_time + RollPresenter.FADE_TIME + 0.01)
 	_expect(not presenter.visible, "연출이 끝나면 패널이 숨겨져야 한다")
 	# 화투: 새로 뒤집는 패만 뒤집히고 이미 나온 패는 앞면으로 놓인다 (고! 한 번)
 	var hwatu_result: Dictionary = {"tool_id": &"DICE_HWATU", "steps": 7, "details": {"cards": [1, 5, 40], "new_cards": [40], "hand": &"kkeut", "label": "3끗", "go_count": 1, "go_type": &"gwang", "bonus": 5, "accumulated": 7}}
@@ -763,6 +767,7 @@ func _test_mahjong_landings() -> void:
 	_expect(Engine.time_scale==original_time_scale,"contact hold never pauses the game or network clock")
 	view.tile_landed.disconnect(observer)
 	presenter._process(presenter._total)
+	presenter._process(presenter.result_hold_time + RollPresenter.FADE_TIME + 0.01)
 	_expect(not presenter.active and not presenter.visible,"mahjong completes and releases presenter")
 	_expect(view.render_view.render_target_update_mode==SubViewport.UPDATE_DISABLED,"completed 3D mahjong stops rendering")
 	presenter.play(&"DICE_MAHJONG",{"steps":5,"details":{"tiles":[0,1,2],"label":"슌쯔"}})
