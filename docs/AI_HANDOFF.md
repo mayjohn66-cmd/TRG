@@ -41,7 +41,7 @@
 
 | ID | 우선순위 | 상태 | 대상 역할 | 대상 브랜치 | 요약 |
 |---|---|---|---|---|---|
-| **`HANDOFF-094`** | `P1` | `대기(TODO)` | 2D 아트 · 개발 · UI AI | **`dev`** *(1.4.0 수정 · `next` 동기화)* | **좌측 연속 성공 「전리품 선반」 12종 확장 (`RollSuccess v02`)** — 러시안 룰렛 **황동 탄피** 낙하 · 아이스크림 **나무 막대** · 오미쿠지 **신사 끈+종이 매달기** · 스크래치 **다 긁은 당첨 복권** · 탄산 **빈 캔** · 후쿠비키 **무지개 구슬** · 캡슐 **열린 황금 캡슐** + 악어 이빨/해적 칼/노래방 100/친치로 붉은6/다트 불스아이 5종 (전부 2D 경량 `0 tris`, 합계 `≤ 250 KB`) |
+| **`HANDOFF-094`** | `P1` | `검토(REVIEW)` | 2D 아트 · 개발 · UI AI | **`dev`** *(1.4.0 수정 · `next` 동기화)* | **좌측 연속 성공 「전리품 선반」 12종 확장 (`RollSuccess v02`)** — 러시안 룰렛 **황동 탄피** 낙하 · 아이스크림 **나무 막대** · 오미쿠지 **신사 끈+종이 매달기** · 스크래치 **다 긁은 당첨 복권** · 탄산 **빈 캔** · 후쿠비키 **무지개 구슬** · 캡슐 **열린 황금 캡슐** + 악어 이빨/해적 칼/노래방 100/친치로 붉은6/다트 불스아이 5종 (전부 2D 경량 `0 tris`, 합계 `≤ 250 KB`) |
 | **`HANDOFF-093`** | `P1` | `검토요청(REVIEW) — 개발 완료 · dev 3f91e303` | 개발 · UI AI | **`dev`** *(1.4.0 수정 · `next` 동기화)* | **판정 도구 `한 번 더!` 전수 「선투척 스택 → 순서대로(FIFO) 분배 이동」 통일 & 보너스 굴림 `0칸 실패` 시 앞선 스택 보존(1안 · 예외 0개) + `HeroStepCounter` 눈금 칩 큐 표기** — 윷 외 모든 `한 번 더!` 도구도 이동 전 연속 굴림(최대 3회 추가 = 최대 4칩), 윷 `낙` 포함 보너스 실패 시 앞선 칩 보존, 배지 내 칩 큐 `[4] [5] [2]` 표기 |
 | **`HANDOFF-092`** | `P1` | `검토요청(REVIEW)` | 개발 · UI AI | **`dev`** *(1.4.0 수정 · `next` 동기화)* | **판정 도구 26종 전체 표기법 최대 통일 (`HeroStepCounter` · `ToolStatusPill` 단발 18종 확장 + 중앙 중복 숫자 제거)** — 기존 누적 8종(`HANDOFF-091`)을 넘어 나머지 단발 18종(`D6`·`친치로`·`룰렛`·`슬롯`·`주식`·`다트`·`오미쿠지`·`포츈쿠키`·`캡슐`·`홀덤`·`화투`·`마작`·`타로`·`핀볼`·`스크래치`·`후쿠비키`·`노래방`·`펀치`)까지 우상단 대형 배지(`이동 확정!` / `0칸!` / `한 번 더! ★` / `대박! ★`) + 하단 알약 족보 압축으로 최대 통일(개별 제외 쉽게 상수 분리) |
 | **`HANDOFF-087`** | `P1` | `검토요청(REVIEW) — 개발 완료 · dev c3f537ae 배포` | 개발 · UI AI | **`dev`** *(1.4.0 수정)* | **5단계 매치 페이즈 시각화 (`준비→개전→과열→광기→대붕괴`) & 초반 보호 구간 (`1~3R` 말끼리 잡기 불가)** — 상단 통합 `PhaseBadge(320,12)` + **라운드 칩 테두리 단계별 색상**(`4R·8R·14R·20R` 전환 태그) + `4R` `TempoUp` 공용 `개전!` 배너 + 전 모드 `1~3R` 이동 중 처치 일괄 차단(공존, 능동 카드·함정·필살기 정상) + 스피드전 동적 경계 |
@@ -65,7 +65,7 @@
 ### `[HANDOFF-094]` 좌측 연속 성공 「전리품 선반」 12종 확장 (`RollSuccess v02` — 탄피 · 아이스크림 막대 · 오미쿠지 끈 · 다 긁은 복권 · 빈 탄산 캔 등)
 
 - **대상 역할 / 브랜치:** 2D 아트 · 개발 · UI AI (`assets/ui/trickcal/roll_success_v02/` · `scenes/main_board_roll_success.gd` · `tests/ui_roll_success_test.gd`) / **`dev` (`1.4.0` 수정 · `next` 동기화)**
-- **우선순위 / 상태:** `높음(P1)` / `대기(TODO)` — 사용자 확정 (`2026-12-09`, 우상단 `HeroStepCounter`가 칸수 숫자를 전담하게 됨에 따라 좌측 영역을 각 도구의 현실 물건이 쌓이는 「전리품 선반」으로 18종 전체 완비 확정)
+- **우선순위 / 상태:** `높음(P1)` / `검토(REVIEW)` — 사용자 확정 (`2026-12-09`, 우상단 `HeroStepCounter`가 칸수 숫자를 전담하게 됨에 따라 좌측 영역을 각 도구의 현실 물건이 쌓이는 「전리품 선반」으로 18종 전체 완비 확정)
 - **확정 시각 도감:** [`roll_success_v02_trophies.png`](visual/spec_media/roll_success_v02_trophies.png) · [`roll_success_marks_guide.png`](visual/spec_media/roll_success_marks_guide.png)
 - **전달 내용 (세부 규격 [`PRESENTATION_SPEC.md` 2.7절](PRESENTATION_SPEC.md#27-좌측-연속-성공-마크--3d-트로피--결과-표찰-시스템-rollsuccess--rollhistory-규약) · [`Visual_Asset_Guide_Draft.md` 7.4절 I](visual/Visual_Asset_Guide_Draft.md#i-좌측-연속-성공-마크--3d-트로피--결과-표찰-rollsuccess--rollhistory-배치-및-에셋-규격) 준수):**
   1. **실물 낙하 · 적재 · 매달기 계열 7종 (2D 경량 스프라이트 + 트윈 모션, 추가 3D `0 tris`):**
@@ -93,7 +93,10 @@
 - **완료 기준 (검증):**
   - `tests/ui_roll_success_test.gd` 확장: 기존 6종 + 신규/개선 12종 = 총 18종 전체 트리거·미추가 필터·최근 6개 상한·정착 후 `_process` 정지·`CNT_01` 되감기 초기화·PC(`1366×768`)/모바일(`844×390`) 좌측 로그 및 `HeroStepCounter` 비겹침 + 2D 자산 예산(`≤ 250 KB`, `0 tris`) + 전체 CI 통과.
 - **작업 AI 완료 보고 (완료 시 기록):**
-  - *(구현 완료 후 커밋 해시 · 자산 용량 · 검증 결과 기록)*
+  - **dev `0b940f00`** (`next` 동기화) — `scenes/roll_success_display.gd`(`TROPHIES` 12종 · 쌓는 방식 drop/stack/hang/slap/roll/stamp · `SUM_TOOLS` 4종) · `scenes/roll_success_history.gd`(리볼버 `+N` 숫자 제거 → 탄피, 합산 도구 성공 = 안전한 시도·자발 확정 제외) · 기존 별·초승달·엄지척·윷/모·점수봉·배팅 칩 6종 유지.
+  - **자산:** `assets/ui/trickcal/roll_success_v02/*.webp` 12종 256×256 RGBA, 합계 **약 78KB (≤ 250KB)**, 임포트 lossy 0.85 + mipmaps + alpha border, **추가 3D 0 tris**. 원본 `art_source/roll_success_v02/draw_trophies.py`(PIL 벡터 · 갈색 외곽선 `#3B2A1E` 셀 채색, 잉크 도장 3종은 v01 평면 잉크) · SHA `art.source.json` · 원본·manifest 웹 내보내기 제외.
+  - **수명·성능:** 결과 공개(`reveal`) 때만 추가, 최신 1개만 0.3초 트윈 뒤 `_process` 정지, 최근 6개 표시(총횟수 유지), `MOUSE_FILTER_IGNORE`, 턴·플레이어·도구 변경·되감기 즉시 비움. 규칙·확률·RNG 변경 0.
+  - **검증:** `ui_roll_success_test` **ROLL_SUCCESS_OK 310** (18종 전수 트리거·미추가 필터·6개 상한·정착 후 정지·초기화·예산·실제 판 1366×768/844×390 HeroStepCounter·최근 기록 비겹침), `ui_roll_history_test` OK, 로컬 전체 CI 통과(단위 975 tests 0 failures).
 
 ---
 
