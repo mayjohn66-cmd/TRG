@@ -44,9 +44,7 @@ static func caption(tool_id: StringName, details: Dictionary, steps: int, can_co
 	match tool_id:
 		&"DICE_CROC": return ToolCrocRoulette.caption(details, steps, can_continue)
 		&"DICE_SODA": return ToolSodaShake.caption(details, steps, can_continue)
-		&"DICE_KARAOKE":
-			if bool(details.get("perfect", false)): return L10n.tf("★100점! 서비스 연장 %d칸 + 한 번 더!", [steps])
-			return L10n.tf("%d점 → %d칸", [int(details.get("score", 0)), steps])
+		&"DICE_KARAOKE": return ToolKaraoke.caption(details, steps)
 		&"DICE_FUKUBIKI": return ToolFukubiki.caption(details, steps)
 	return ""
 

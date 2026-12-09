@@ -46,5 +46,5 @@ static func of_steps(steps: int) -> RollResult:
 
 static func caption(details: Dictionary, steps: int) -> String:
 	if bool(details.get("overload", false)):
-		return "★%03d점! 기계 과부하 %d칸!" % [int(details.get("score", 0)), steps]
-	return "%03d점 → %d칸" % [int(details.get("score", 0)), steps]
+		return "★%03d점! 기계 과부하!" % int(details.get("score", 0))
+	return "%03d점 펀치!" % int(details.get("score", 0))

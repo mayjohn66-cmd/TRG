@@ -58,10 +58,10 @@ func apply_time(t: float) -> void:
 
 static func caption(details: Dictionary, steps: int) -> String:
 	match StringName(details.get("event",&"")):
-		ToolStockChart.EVENT_LIMIT_UP: return "대폭등! (Bull Market) · %d칸 전진" % steps
+		ToolStockChart.EVENT_LIMIT_UP: return "★상한가 폭등!"
 		ToolStockChart.EVENT_DELISTED: return "대폭락! (Bear Market)\n이동 없이 선두 말 사출"
 	var delta := int(details.get("delta",0))
-	return "주가 %d (%s%d) · %d칸 전진" % [int(details.get("price",steps)),"+" if delta>=0 else "",delta,steps]
+	return "주가 %d (%s%d)" % [int(details.get("price",steps)),"+" if delta>=0 else "",delta]
 
 ## 화면 밝기 (0 = 꺼진 화면, 1 = 다 켜짐).
 func screen_on() -> float:

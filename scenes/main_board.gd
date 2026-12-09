@@ -411,6 +411,8 @@ var _phase_label: Label = null
 ## 화면 위쪽 가운데 [증강 타임라인]: 증강이 나오는 라운드(1·4·7…)를 미리 보여 준다 (2026-11 제보 "증강이 언제 나오는지 알려주면 좋겠음").
 var _augment_timeline: AugmentTimeline = null
 var _phase_badge: PhaseBadge = null  ## HANDOFF-087 상단 매치 단계 배지 (320, 12)
+var _hero_pending: Dictionary = {}  ## HANDOFF-092 연출 중인 굴림 (결과 글자가 뜨는 순간 카운터를 띄운다)
+var _hero_roll_serial: int = 0
 var _hero_counter: HeroStepCounter = null  ## HANDOFF-091 누적·다단계 도구 대형 칸수 카운터 (876, 124)
 var _phase_open_announced: bool = false  ## 4R 개전! 배너는 판마다 한 번
 var _queue_label: Label = null
@@ -10589,6 +10591,7 @@ func _reset_presentation() -> void:
 		_presenter.table_scale = 1.0
 	_aim_pawn = -1
 	_fx_generation += 1
+	_hero_pending = {}
 	if _hero_counter != null: _hero_counter.reset()
 	_trap_pending.clear()
 	_nuke_pending.clear()
@@ -14655,6 +14658,7 @@ func _on_event(kind: StringName, data: Dictionary) -> void:
 			_note_defense_success(saved_pawns, StringName(data["card_id"]) != &"CNT_09")
 		&"turn_rewound":
 			_roll_history.clear()
+			_hero_pending = {}
 			if _hero_counter != null: _hero_counter.reset()
 			_record(int(data["player_id"]), "이번 턴이 통째로 되감겼습니다")
 			# 되감기는 방어 카드의 효과다: [방어 발동!]이 이미 떴으니 따로 띄우지 않는다 (기록에만).
@@ -14747,13 +14751,13 @@ func _roll_text(data: Dictionary) -> String:
 		&"DICE_OMIKUJI":
 			text += OmikujiView.caption(details, int(result["steps"]))
 		&"DICE_ICECREAM":
-			text += IceCreamView.caption(details, int(result["steps"])) + (" · %d칸" % int(result["steps"]) if bool(details.get("again", false)) else "")
+			text += IceCreamView.caption(details, int(result["steps"]))
 		&"DICE_COOKIE":
 			text += FortuneCookieView.caption(details, int(result["steps"]))
 		&"DICE_CAPSULE":
 			text += CapsuleGachaView.caption(details, int(result["steps"]))
 		&"DICE_PIRATE":
-			text += PirateBarrelView.caption(details, int(result["steps"]), bool(result.get("can_continue", false))) + ("" if bool(details.get("popped", false)) else " · %d칸" % int(result["steps"]))
+			text += PirateBarrelView.caption(details, int(result["steps"]), bool(result.get("can_continue", false)))
 		&"DICE_SCRATCH":
 			var faces: PackedStringArray = []
 			for cell: int in (details["cells"] as Array).size():
@@ -14765,9 +14769,15 @@ func _roll_text(data: Dictionary) -> String:
 			else:
 				text += ("%d칸 이동 확정" if details.get("voluntary",false) or not result.get("can_continue",false) else "찰칵! 누적 %d칸") % result["steps"]
 		_: text += "%d칸" % result["steps"]
+	# HANDOFF-091·092: 화면 알약 문구에서 칸수를 뺐으므로 기록 줄에는 칸수를 덧붙여 남긴다.
+	if LOG_STEP_SUFFIX_TOOLS.has(StringName(result["tool_id"])) and not bool(result.get("ends_turn", false)):
+		text += " → %d칸" % int(result["steps"])
 	if result["reroll"]:
 		text += "  ★ 재굴림!"
 	return text
+
+
+const LOG_STEP_SUFFIX_TOOLS: Array[StringName] = [&"DICE_STOCK", &"DICE_DARTS", &"DICE_OMIKUJI", &"DICE_ICECREAM", &"DICE_COOKIE", &"DICE_CAPSULE", &"DICE_PIRATE", &"DICE_SCRATCH"]
 
 
 func _log_move(data: Dictionary) -> void:
@@ -15211,6 +15221,7 @@ func _build_roll_fx() -> void:
 	_danger_label.visible = false
 	add_child(_danger_label)
 	_presenter = RollPresenter.new()
+	_presenter.result_shown.connect(_on_presenter_result_shown)
 	add_child(_presenter)
 	_roll_history = RollHistory.new()
 	add_child(_roll_history)
@@ -15408,6 +15419,9 @@ func _on_stage_stand() -> void:
 func _handle_roll_event(data: Dictionary) -> void:
 	data = data.duplicate()
 	data["_history_turn"] = _roll_turn_serial
+	_hero_roll_serial += 1
+	data["_hero_serial"] = _hero_roll_serial
+	_hero_pending = data
 	var result: Dictionary = data["result"]
 	var tool_id: StringName = result["tool_id"]
 	_roll_history.arm(_roll_turn_serial,int(data["player_id"]),tool_id)
@@ -15636,6 +15650,8 @@ func _reveal_roll(data: Dictionary) -> void:
 		if bool(details.get("bust", false)):
 			_announce_bust(roller, int(details["total"]))
 			return
+		if HeroStepCounter.shows(roll_tool):
+			return  # HANDOFF-092: 칸수는 우상단 카운터가 보여 준다 (가운데 "N칸 전진!" 띠 중복 금지)
 		if roll_tool==&"DICE_BLACKJACK":
 			var heading: String = "BLACKJACK!" if bool(details.get("blackjack",false)) else L10n.tf("합계 %d",[int(details["total"])])
 			var summary: String = L10n.tf("%d칸 확정",[roll_steps])
@@ -15657,7 +15673,9 @@ func _reveal_roll(data: Dictionary) -> void:
 		_announce_move_failed(fail_name, roller)  # 1.3.1 글 줄이기: [낙!]·[망통!] 같은 큰 글자로 충분하다 (굴림 설명은 기록에)
 		return
 	if _presenter.tossing and not instant_roll_for_test and RollPresenter.TOSS_TOOLS.has(roll_tool):
-		return  # 보드 위로 던진 주사위·윷이 바로 위에 "N칸 전진!"을 띄웠다: 같은 말을 띠로 또 하지 않는다
+		return
+	if HeroStepCounter.shows(roll_tool):
+		return  # HANDOFF-092: 칸수는 우상단 HeroStepCounter가 맡는다 (가운데 띠로 같은 숫자를 또 띄우지 않는다)  # 보드 위로 던진 주사위·윷이 바로 위에 "N칸 전진!"을 띄웠다: 같은 말을 띠로 또 하지 않는다
 	_show_center_banner(_short_roll_banner(data["result"]), Color("ff8787") if fired else Color("fff3bf"))
 
 
@@ -17098,18 +17116,24 @@ func rest_prop() -> ToolRestProp:
 # ---------------------------------------------------------------------------
 
 ## 공개된 굴림 결과로 카운터를 갱신한다 (8종만). 끝난 결과(확정·실패)는 잠깐 보인 뒤 사라진다.
-func _hero_counter_present(data: Dictionary) -> void:
+## HANDOFF-092: 판정 연출의 결과 글자가 처음 보인 순간 카운터도 함께 띄운다 (_reveal_roll은 같은 굴림이면 다시 세지 않는다).
+func _on_presenter_result_shown() -> void:
+	if not _hero_pending.is_empty():
+		_hero_counter_present(_hero_pending, true)
+
+
+func _hero_counter_present(data: Dictionary, early: bool = false) -> void:
 	if _hero_counter == null:
 		return
 	var result: Dictionary = data["result"]
-	if not HeroStepCounter.TOOLS.has(StringName(result.get("tool_id", &""))):
+	if not HeroStepCounter.shows(StringName(result.get("tool_id", &""))):
 		return
 	var roller: int = int(data["player_id"])
 	var key: String = "%d:%d" % [roller, int(data.get("_history_turn", _roll_turn_serial))]
 	var animate: bool = _fx_on() and not instant_roll_for_test
-	_hero_counter.present(result, roller, key, _motion_pace(), animate)
+	_hero_counter.present(result, roller, key, _motion_pace(), animate, int(data.get("_hero_serial", -1)))
 	_hero_counter_place(StringName(result["tool_id"]))
-	if _hero_counter.settled and animate:
+	if _hero_counter.settled and animate and not early:
 		_hero_counter.fade_after(1.1, _motion_pace())
 
 

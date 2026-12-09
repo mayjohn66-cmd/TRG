@@ -45,5 +45,5 @@ static func of_ball(ball_id: StringName) -> RollResult:
 static func caption(details: Dictionary, steps: int) -> String:
 	var ball: StringName = StringName(str(details.get("ball", "white")))
 	if bool(details.get("jackpot", false)):
-		return "★무지개 특등! %d칸 + 한 번 더!" % steps
-	return "%s → %d칸" % [str(BALL_NAMES.get(ball, "구슬")), steps]
+		return "★무지개 특등! 한 번 더!"
+	return "%s 당첨!" % str(BALL_NAMES.get(ball, "구슬"))

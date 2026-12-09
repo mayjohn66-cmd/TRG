@@ -60,6 +60,6 @@ static func caption(details: Dictionary, steps: int) -> String:
 	var matches: int = int(details.get("matches", 0))
 	var golden: String = " ★황금 2배" if bool(details.get("golden", false)) else ""
 	match matches:
-		3: return "3개 일치! %d칸 + 한 번 더%s" % [steps, golden]
-		0: return "꽝! 0칸"
-	return "%d개 일치 → %d칸%s" % [matches, steps, golden]
+		3: return "3개 일치! 한 번 더%s" % golden
+		0: return "꽝! 턴 종료"
+	return "%d개 일치!%s" % [matches, golden]

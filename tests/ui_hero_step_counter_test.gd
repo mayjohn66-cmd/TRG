@@ -87,8 +87,21 @@ func _pure() -> void:
 	expect(s.kind == Kind.GOLD and s.chain_after == 3, "아이스크림 한 번 더 (%s)" % s)
 	s = HeroStepCounter.state_for(_res(&"DICE_ICECREAM", 4, {"spaces": 4, "again": false}), 3, 3)
 	expect(s.steps == 7 and s.header == "이동 확정!", "아이스크림 합계 7칸 (%s)" % s)
-	# 대상 밖 도구는 표시하지 않는다
-	expect(HeroStepCounter.state_for(_res(&"D6", 4, {})).is_empty() and HeroStepCounter.state_for(_res(&"DICE_KARAOKE", 6, {})).is_empty(), "단발 도구(주사위·노래방)는 카운터 없음")
+	# HANDOFF-092 단발 18종: 일반 확정 · 0칸 실패 · 한 번 더 · 대박
+	for id: StringName in HeroStepCounter.SINGLE_TOOLS:
+		var plain: Dictionary = HeroStepCounter.state_for(_res(id, 5, {}))
+		expect(plain.steps == 5 and plain.kind == Kind.PROGRESS and plain.header == "이동 확정!" and plain.dots_total == 0 and plain.delta == 0, "%s 일반 확정 5칸 (%s)" % [id, plain])
+		var zero: Dictionary = HeroStepCounter.state_for(_res(id, 0, {}, false, true))
+		expect(zero.steps == 0 and zero.kind == Kind.FAIL and zero.header == "실패! 턴 종료" and zero.unit == "칸!", "%s 0칸 실패 (%s)" % [id, zero])
+		var again: Dictionary = HeroStepCounter.state_for(_res(id, 6, {}, false, false, true))
+		expect(again.kind == Kind.GOLD and again.header == "한 번 더! ★" and again.unit == "칸 ★", "%s 한 번 더 (%s)" % [id, again])
+	expect(HeroStepCounter.state_for(_res(&"DICE_PUNCH", 9, {"overload": true})).header == "대박! ★", "펀치 과부하는 대박")
+	expect(HeroStepCounter.state_for(_res(&"DICE_STOCK", 10, {"event": ToolStockChart.EVENT_LIMIT_UP})).header == "대박! ★", "주식 상한가는 대박")
+	expect(HeroStepCounter.state_for(_res(&"CHINCHIRO", 0, {"shoben": true}, false, true)).kind == Kind.FAIL, "친치로 쇼벤 0칸!")
+	var hold: Dictionary = HeroStepCounter.state_for(_res(&"HOLDEM", 0, {"preview_steps": 8}, true))
+	expect(hold.steps == 8 and hold.header == "현재 칸수" and hold.kind == Kind.PROGRESS, "홀덤 교환 전: 현재 칸수 (%s)" % hold)
+	expect(HeroStepCounter.SINGLE_TOOLS.size() + HeroStepCounter.TOOLS.size() == 26, "26종 전수 (%d)" % (HeroStepCounter.SINGLE_TOOLS.size() + HeroStepCounter.TOOLS.size()))
+	expect(HeroStepCounter.HERO_COUNTER_EXCLUDED_TOOLS.is_empty() and HeroStepCounter.shows(&"D6") and not HeroStepCounter.shows(&"UNKNOWN_TOOL"), "제외 목록 기본 빈 배열 · 모르는 도구는 안 띄움")
 	expect(HeroStepCounter.TOOLS.size() == 8, "8종 공통 적용")
 
 
@@ -115,9 +128,9 @@ func _board_checks() -> void:
 	expect(counter.steps == 5 and counter.dots_on == 2 and not counter.settled, "이빨 2개: 5칸 · 도트 2")
 	board._hero_counter_present({"player_id": pid, "_history_turn": 1, "result": _res(&"DICE_CROC", 0, {"bitten": true, "lost": 5, "presses": 3}, false, true)})
 	expect(counter.kind == Kind.FAIL and counter._number.text == "0" and counter._unit.text == "칸!" and counter.settled, "물림: 0칸!")
-	# 다른 도구 결과는 카운터를 건드리지 않는다
+	# 주사위 결과는 새 단발 표시로 바뀐다 (이동 확정 3칸)
 	board._hero_counter_present({"player_id": pid, "_history_turn": 1, "result": _res(&"D6", 3, {})})
-	expect(counter.kind == Kind.FAIL, "주사위 결과는 카운터와 무관")
+	expect(counter.kind == Kind.PROGRESS and counter.steps == 3 and counter.header == "이동 확정!" and counter.settled and not counter._dots.visible, "주사위: 이동 확정 3칸 (점 없음)")
 	# 되감기·연출 초기화로 지운다
 	board._reset_presentation()
 	expect(not counter.visible, "연출 초기화(세대 전환) 때 잔류 0건")
@@ -162,9 +175,13 @@ func _pill_checks() -> void:
 		ToolCrocRoulette.caption({"presses": 2}, 5, true), ToolCrocRoulette.caption({"bitten": true, "lost": 5}, 0), ToolCrocRoulette.caption({"full": true}, 12), ToolCrocRoulette.caption({"voluntary": true}, 5),
 		ToolSodaShake.caption({"shakes": 2}, 8, true), ToolSodaShake.caption({"burst": true, "lost": 8}, 0), ToolSodaShake.caption({"full": true}, 14), ToolSodaShake.caption({}, 5),
 		ToolPirateRoulette.caption({"swords": 3}, 6, true), ToolPirateRoulette.caption({"popped": true, "lost": 6}, 0), ToolPirateRoulette.caption({"full": true}, 14), ToolPirateRoulette.caption({}, 6),
-		ToolIceCream.caption({"again": true, "spaces": 3}, 3)]
+		ToolIceCream.caption({"again": true, "spaces": 3}, 3),
+		# HANDOFF-092 단발 도구
+		ToolFortuneCookie.caption({"jackpot": true}, 9), ToolFortuneCookie.caption({}, 5), ToolCapsuleGacha.caption({"name": "곰"}, 5),
+		ToolScratchLottery.caption({"matches": 0}, 0), ToolScratchLottery.caption({"matches": 2}, 5), StockChartView.caption({"event": ToolStockChart.EVENT_LIMIT_UP}, 10),
+		ToolDarts.hit_text({"bull": true}, 10), ToolFukubiki.caption({"ball": "gold"}, 5), ToolKaraoke.caption({"score": 87}, 5), ToolPunch.caption({"score": 512}, 5), ToolPunch.caption({"score": 999, "overload": true}, 12)]
 	for text: String in captions:
-		expect(not text.contains("누적") and not text.contains("%d칸" % 5) and not text.contains("사라짐"), "알약 문구에 누적 숫자 없음: %s" % text)
+		expect(not text.contains("누적") and not text.contains("%d칸" % 5) and not text.contains("→") and not text.contains("사라짐"), "알약 문구에 칸수 없음: %s" % text)
 	var pill := ToolStatusPill.new()
 	root.add_child(pill)
 	for lang: String in ["ko", "en", "ja"]:

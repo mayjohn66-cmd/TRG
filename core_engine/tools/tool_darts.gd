@@ -55,5 +55,5 @@ static func wedge_number(angle: float) -> int:
 ## 결과 한 줄 ("트리플 5 → 15칸", "★불스아이! 10칸 + 한 번 더").
 static func hit_text(details: Dictionary, steps: int) -> String:
 	if bool(details.get("bull", false)):
-		return "★불스아이! %d칸 + 한 번 더" % steps
-	return "%s %d → %d칸" % [str(details.get("ring", "싱글")), int(details.get("number", 0)), steps]
+		return "★불스아이! 한 번 더"
+	return "%s %d!" % [str(details.get("ring", "싱글")), int(details.get("number", 0))]

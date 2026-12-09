@@ -13,6 +13,11 @@ const HEADER_HEIGHT: float = 24.0
 ## 이 카운터를 쓰는 도구 8종.
 const TOOLS: Array[StringName] = [&"DICE_CROC", &"DICE_SODA", &"REVOLVER", &"DICE_PIRATE", &"DICE_BLACKJACK", &"DICE_YACHT", &"YUT", &"DICE_ICECREAM"]
 ## 재굴림으로 칸수가 이어 쌓이는 도구 (한 차례 안에서 합산).
+## HANDOFF-092: 나머지 판정 도구는 결과 공개 때 한 번 팝인 (단발·확정형, 진행 점 없음). 26종 모두 기본 적용.
+## 실기에서 어색한 도구는 여기에 한 줄로 넣어 뺀다 (그 도구는 예전 "N칸 전진" 글자로 돌아간다).
+const HERO_COUNTER_EXCLUDED_TOOLS: Array[StringName] = []
+## 대박 표시(금테 "대박! ★")로 보는 결과 표시
+const JACKPOT_FLAGS: Array[String] = ["jackpot", "overload", "golden", "secret", "perfect", "bull", "world", "yakuman", "blackjack"]
 const CHAIN_TOOLS: Array[StringName] = [&"YUT", &"DICE_ICECREAM"]
 
 enum Kind { PROGRESS, FAIL, GOLD }
@@ -37,6 +42,7 @@ var player_id: int = -1
 var chain_total: int = 0
 var chain_key: String = ""
 ## 마지막으로 보여 준 결과가 끝난 결과(확정·실패)인가 — 곧 사라진다.
+var _last_serial: int = -1
 var settled: bool = false
 
 var _panel: Panel
@@ -128,7 +134,7 @@ func _make_label(font_size: int, color: Color) -> Label:
 ## 반환 {steps, kind, header, unit, dots_total, dots_on, delta, chain_after}. 대상이 아니면 빈 사전.
 static func state_for(result: Dictionary, previous: int = 0, chain_before: int = 0) -> Dictionary:
 	var id: StringName = StringName(result.get("tool_id", &""))
-	if not TOOLS.has(id):
+	if not shows(id):
 		return {}
 	var details: Dictionary = result.get("details", {})
 	var value: int = int(result.get("steps", 0))
@@ -163,12 +169,21 @@ static func state_for(result: Dictionary, previous: int = 0, chain_before: int =
 			if going:
 				value = int(details.get("preview_steps", value))
 				out["header"] = "현재 예상"
+		&"D6", &"CHINCHIRO", &"LIFE_ROULETTE", &"SLOT_777", &"DICE_STOCK", &"DICE_DARTS", &"DICE_OMIKUJI", &"DICE_COOKIE", &"DICE_CAPSULE", &"HOLDEM", &"DICE_HWATU", &"DICE_MAHJONG", &"DICE_TAROT", &"DICE_PINBALL", &"DICE_SCRATCH", &"DICE_FUKUBIKI", &"DICE_KARAOKE", &"DICE_PUNCH":
+			pass  # 아래 단발 공통 처리
 		&"YUT", &"DICE_ICECREAM":
 			value = 0 if failed else chain_before + value
 			out["chain_after"] = 0 if (failed or not again) else value
 			if failed:
 				previous = chain_before
 	out["dots_on"] = maxi(int(out["dots_on"]), 0)
+	var single: bool = not TOOLS.has(id)
+	if single:
+		if going and details.has("preview_steps"):
+			value = int(details.get("preview_steps", value))  # 홀덤 교환 전: 지금 족보 칸수
+			out["header"] = "현재 칸수"
+		failed = not going and (failed or value <= 0)
+		full = is_jackpot(id, details, value)
 	if failed:
 		out["kind"] = Kind.FAIL
 		out["header"] = "실패! 턴 종료"
@@ -179,7 +194,7 @@ static func state_for(result: Dictionary, previous: int = 0, chain_before: int =
 		out["delta"] = value - previous
 	else:
 		out["kind"] = Kind.GOLD if (full or again) else Kind.PROGRESS
-		out["header"] = "한 번 더! ★" if again else ("최대 누적 ★" if full else "이동 확정!")
+		out["header"] = "한 번 더! ★" if again else (("대박! ★" if single else "최대 누적 ★") if full else "이동 확정!")
 		out["delta"] = value - previous if CHAIN_TOOLS.has(id) else 0
 	if id == &"DICE_BLACKJACK" and full and not failed:
 		out["header"] = "BLACKJACK ★"
@@ -188,12 +203,37 @@ static func state_for(result: Dictionary, previous: int = 0, chain_before: int =
 	return out
 
 
+## 이 도구 결과를 카운터에 띄우는가 (26종 기본, 제외 목록만 뺀다). 알 수 없는 도구는 띄우지 않는다.
+static func shows(tool_id: StringName) -> bool:
+	return (TOOLS.has(tool_id) or SINGLE_TOOLS.has(tool_id)) and not HERO_COUNTER_EXCLUDED_TOOLS.has(tool_id)
+
+
+const SINGLE_TOOLS: Array[StringName] = [&"D6", &"CHINCHIRO", &"LIFE_ROULETTE", &"SLOT_777", &"DICE_STOCK", &"DICE_DARTS", &"DICE_OMIKUJI", &"DICE_COOKIE", &"DICE_CAPSULE", &"HOLDEM", &"DICE_HWATU", &"DICE_MAHJONG", &"DICE_TAROT", &"DICE_PINBALL", &"DICE_SCRATCH", &"DICE_FUKUBIKI", &"DICE_KARAOKE", &"DICE_PUNCH"]
+
+
+## 단발 도구의 대박(재굴림 아님): 표시 사전 + 주식 상한가·슬롯 777·핀볼 ★10·홀덤 스트레이트 플러시.
+static func is_jackpot(tool_id: StringName, details: Dictionary, value: int) -> bool:
+	for key: String in JACKPOT_FLAGS:
+		if bool(details.get(key, false)):
+			return true
+	match tool_id:
+		&"DICE_STOCK": return StringName(details.get("event", &"")) == ToolStockChart.EVENT_LIMIT_UP
+		&"DICE_PINBALL": return int(details.get("value", 0)) == 10
+		&"HOLDEM": return StringName(details.get("hand", &"")) == &"straight_flush"
+		&"SLOT_777": return value >= 20
+	return false
+
+
 ## 굴림 결과 하나를 보여 준다. pace: 연출 배속(1 = 보통, 클수록 느림). animate: 헤드리스·즉시 모드는 false.
-func present(result: Dictionary, roller: int, key: String, pace: float = 1.0, animate: bool = true) -> void:
+## serial: 굴림 하나의 번호 (같은 굴림을 결과 글자 순간과 _reveal_roll에서 두 번 불러도 한 번만 센다). -1이면 매번 새 굴림.
+func present(result: Dictionary, roller: int, key: String, pace: float = 1.0, animate: bool = true, serial: int = -1) -> void:
 	var id: StringName = StringName(result.get("tool_id", &""))
-	if not TOOLS.has(id):
+	if not shows(id):
 		hide_now()
 		return
+	if serial >= 0 and serial == _last_serial:
+		return  # 결과 글자가 뜰 때 이미 띄웠다 (_reveal_roll에서 같은 굴림으로 다시 부름)
+	_last_serial = serial
 	var same: bool = visible and id == tool_id and roller == player_id and not settled
 	var previous: int = steps if same else 0
 	var chain_before: int = chain_total if (CHAIN_TOOLS.has(id) and chain_key == key) else 0
@@ -262,6 +302,7 @@ func hide_now() -> void:
 ## 차례가 바뀌는 등 다시 시작: 연쇄 합계까지 지운다.
 func reset() -> void:
 	hide_now()
+	_last_serial = -1
 	chain_total = 0
 	chain_key = ""
 	tool_id = &""

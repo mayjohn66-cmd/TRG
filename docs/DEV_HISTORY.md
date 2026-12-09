@@ -2930,3 +2930,10 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - 정리: CNT_01 되감기·`_reset_presentation`(세대 증가)에서 즉시 제거, `_refresh_controls`에서 다른 사람 차례·게임 끝이면 제거. 숫자+단위는 HBox(간격 14)로 Bangers 기울기·외곽선 겹침 해결, 넓으면 함께 줄임. 영어 tile→tiles.
 - `ToolStatusPill`(Label, H32, 평소 #2C221A α0.82·실패 #8E1A2C α0.90·대박 #3A2A10 α0.88): RollPresenter `_make_card_result`(악어·탄산·해적·아이스크림·후쿠비키·노래방·펀치)와 V140DirectControl 결과 캡션에 적용. 악어·탄산·해적·아이스크림 캡션에서 누적 숫자 제거(기록 줄에는 칸수를 덧붙여 유지). 번역 24줄.
 - 시험: tests/ui_hero_step_counter_test.gd 190 checks (8종 상태·정리·HUD 비겹침·3개 언어 글자 맞춤·알약 색·문구·폭).
+
+### 7.153-aj HANDOFF-092 판정 도구 26종 칸수 표기 통일
+- `HeroStepCounter.SINGLE_TOOLS` 18종 추가(누적 8종과 합쳐 26종), `shows(tool)` = 26종 − `HERO_COUNTER_EXCLUDED_TOOLS`(기본 빈 배열). 단발형: 진행 점 없음·숫자 세로 가운데, 일반 `이동 확정!`, `steps==0`·`ends_turn` → 빨간 `0칸!`, 재굴림 `한 번 더! ★`, 대박(표시 사전 jackpot·overload·golden·secret·perfect·bull·world·yakuman + 주식 상한가·핀볼 ★10·홀덤 스트레이트 플러시·슬롯 20칸 이상) `대박! ★`. 홀덤 교환 전은 `현재 칸수`(preview_steps).
+- 같은 순간 표시: RollPresenter `result_shown` 신호(결과 글자가 처음 보인 프레임) → MainBoard `_on_presenter_result_shown`이 카운터를 띄우고, `_reveal_roll`은 같은 굴림 번호(`_hero_serial`)면 다시 세지 않는다(윷·아이스크림 연쇄 이중 합산 방지).
+- 중복 숫자 제거: 가운데 `_short_roll_banner`("N칸 전진!")·블랙잭 칸수 띠를 카운터 대상이면 생략. 투척 도장: D6 숨김, 친치로 족보 알약. 룰렛은 눈금이 곧 칸수라 알약 생략(★7만 "★7! 한 번 더"). 슬롯·홀덤·화투·마작은 `_with_move()`로 족보 이름만, 타로는 카드 이름. 엔진 캡션(오미쿠지·쿠키·캡슐·스크래치·주식·다트·후쿠비키·노래방·펀치·아이스크림)에서 칸수 제거, 기록 줄은 `LOG_STEP_SUFFIX_TOOLS`로 " → N칸" 유지. 번역 25줄.
+- 알약: 카운터 대상 도구 전체(리볼버 제외)에 ToolStatusPill. 시험 326 checks.
+- 실기 관찰: 꺼내기형 도구(슬롯·펀치·주식 등)는 결과 글자가 연출 마지막 순간에 떠서 알약은 소품과 아주 잠깐 겹치고, 이후 카운터만 1.1초 남는다(연출 길이는 그대로 둠).

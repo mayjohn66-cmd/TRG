@@ -38,4 +38,4 @@ static func of_again() -> RollResult:
 static func caption(details: Dictionary, steps: int) -> String:
 	if bool(details.get("again", false)):
 		return "★한번 더! 새 아이스크림"
-	return "막대에 %d칸 → %d칸" % [int(details.get("spaces", steps)), steps]
+	return "막대에 %d칸" % int(details.get("spaces", steps))

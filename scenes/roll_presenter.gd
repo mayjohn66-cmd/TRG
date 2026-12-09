@@ -8,6 +8,9 @@ extends PanelContainer
 
 ## 연출이 끝났다 (취소 포함). play()는 이 시그널을 await 한다.
 signal finished
+## HANDOFF-092: 결과 글자(알약)가 처음 보인 순간 (MainBoard가 HeroStepCounter를 같은 순간 띄운다)
+signal result_shown
+var _shown_sent: bool = false
 
 const SUPPORTED: Array[StringName] = [&"D6", &"CHINCHIRO", &"YUT", &"LIFE_ROULETTE", &"SLOT_777", &"HOLDEM", &"DICE_HWATU", &"DICE_MAHJONG", &"DICE_TAROT", &"REVOLVER", &"DICE_STOCK", &"DICE_DARTS", &"DICE_OMIKUJI", &"DICE_ICECREAM", &"DICE_COOKIE", &"DICE_CAPSULE", &"DICE_PIRATE", &"DICE_SCRATCH", &"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE", &"DICE_PUNCH"]
 const YUT_NAMES: Dictionary = {0: "낙", 1: "도", 2: "개", 3: "걸", 4: "윷", 5: "모"}
@@ -35,8 +38,6 @@ const YUT_TRAVEL_TIME: float = 0.42
 const TOSS_HEIGHT: float = 150.0
 const TOSS_CONTACTS: Array[float] = [0.60, 0.84, 1.0]
 ## 보드 위에 내려놓는 도구 (1.3.1): 굴린 사람 쪽에서 들고 와 보드 한가운데에 '탁' 내려놓는다 (바닥 그림자·먼지). 팝업이 아니라 판 위의 물건처럼.
-## HANDOFF-091 ToolStatusPill을 쓰는 도구 (누적형 4종 + 1.4.0 단발 도구)
-const PILL_TOOLS: Array[StringName] = [&"DICE_CROC", &"DICE_SODA", &"DICE_PIRATE", &"DICE_ICECREAM", &"DICE_FUKUBIKI", &"DICE_KARAOKE", &"DICE_PUNCH"]
 const PLACE_TOOLS: Array[StringName] = [&"LIFE_ROULETTE", &"SLOT_777", &"REVOLVER", &"DICE_STOCK", &"DICE_DARTS", &"DICE_OMIKUJI", &"DICE_CAPSULE", &"DICE_PIRATE", &"DICE_COOKIE", &"DICE_ICECREAM"]  # 스크래치 복권은 카드 시점(판 위 계산대)에서 (MainBoard.CARD_TABLE_TOOLS)
 ## 들고 오는 시간과 내려놓은 뒤 눌렸다 펴지는 시간 (연출 시계는 멈추지 않는다: 결과 시각은 그대로).
 const PLACE_TIME: float = 0.26
@@ -274,6 +275,7 @@ static func real_time(tool_id: StringName, native: float) -> float:
 ## power: 0~1 파워 게이지 값 - 셔플 속도·회전 수·펀치 크기 같은 '연출'에만 쓰이고 결과(눈금)에는 영향이 없다.
 func play(tool_id: StringName, result: Dictionary, power: float = 0.5, continues_chain: bool = false) -> void:
 	_stop_playback()
+	_shown_sent = false
 	if not continues_chain or hold_owner != _kept_prop_owner or tool_id != _kept_prop_tool:
 		_kept_prop_count = 0
 		_kept_prop_owner = hold_owner
@@ -801,6 +803,9 @@ func hold_augmented_result(seconds: float, caption: String) -> void:
 
 func _process(delta: float) -> void:
 	_refresh_input_filter()
+	if not _shown_sent and (active or _linger >= 0.0) and _die_label != null and is_instance_valid(_die_label) and _die_label.modulate.a >= 0.99:
+		_shown_sent = true
+		result_shown.emit()
 	if _linger >= 0.0 and not active:
 		if _augment_hold>0.0:
 			_augment_hold = maxf(_augment_hold-delta,0.0)
@@ -1130,8 +1135,12 @@ func _build(tool_id: StringName) -> void:
 				_dice_3d.begin_chinchiro(thrown, int(toss_details.get("out_index", -1)), _power)
 			else:
 				_dice_3d.begin(_final_face, _power, tool_id)
-			_die_label = _label("", RESULT_STAMP_PX, Color("ffe066"))
-			_outline(_die_label, 16)
+			if HeroStepCounter.shows(tool_id):
+				_die_label = ToolStatusPill.new()  # HANDOFF-092: 칸수는 우상단 카운터, 주사위 위에는 족보 알약만
+				_die_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			else:
+				_die_label = _label("", RESULT_STAMP_PX, Color("ffe066"))
+				_outline(_die_label, 16)
 			_die_label.modulate.a = 0.0  # 뜸 들이는 동안 숨겨 두고 끝날 때(잔상 시작) 쾅 찍는다
 			_root.add_child(_die_label)
 		&"YUT":
@@ -1150,6 +1159,12 @@ func _build(tool_id: StringName) -> void:
 			var caption: String = ""
 			if bool(_result.get("ends_turn",false)) and int(yut_details.get("lost",0)) > 0:
 				caption = "%s · 쌓인 윷이 모두 날아갔다 · 턴 종료" % YUT_NAMES[face]  # 낙: 쌓인 눈금도 사라진다
+			elif HeroStepCounter.shows(&"YUT") and bool(_result.get("reroll",false)):
+				caption = "%s · 쌓고 한 번 더!" % YUT_NAMES[face]  # HANDOFF-092: 쌓인 칸수는 우상단 카운터
+			elif HeroStepCounter.shows(&"YUT") and int(yut_details.get("stored",0)) > 0:
+				caption = "%s · 이제 이동!" % YUT_NAMES[face]
+			elif HeroStepCounter.shows(&"YUT"):
+				caption = "%s · 턴 종료" % YUT_NAMES[face] if bool(_result.get("ends_turn",false)) else "%s!" % YUT_NAMES[face]
 			elif bool(_result.get("reroll",false)):
 				caption = "%s · %d칸 쌓음 · 한 번 더!" % [YUT_NAMES[face], int(_result.get("steps",0))]  # 윷·모는 바로 움직이지 않고 쌓는다
 			elif int(yut_details.get("stored",0)) > 0:
@@ -1173,6 +1188,8 @@ func _build(tool_id: StringName) -> void:
 			var caption: String = "%d · %s" % [_final_face,_card_move_text()]
 			if bool(_result.get("reroll",false)):
 				caption += " · 한 번 더"
+			if HeroStepCounter.shows(&"LIFE_ROULETTE"):
+				caption = "★%d! 한 번 더" % _final_face if bool(_result.get("reroll",false)) else ""  # 눈금이 곧 칸수: 알약 생략
 			_make_card_result(caption)
 		&"REVOLVER":
 			_title.text = "러시안 룰렛 · 폭죽 리볼버"
@@ -1208,7 +1225,7 @@ func _build(tool_id: StringName) -> void:
 			_slot_lever_drag=false
 			_slot_lever_touch=-1
 			if _slot_lever_gate: _slot_3d.set_lever_pull(0.0)
-			_make_card_result("%s · %s" % [SlotMachine3D.result_title(_slot_3d.result_values),_card_move_text()])
+			_make_card_result(_with_move(SlotMachine3D.result_title(_slot_3d.result_values)))
 		&"HOLDEM":
 			_build_holdem()
 		&"DICE_HWATU": _build_hwatu()
@@ -1320,7 +1337,7 @@ func _build_holdem() -> void:
 	if bool(_result.get("can_continue", false)):
 		_make_card_result("%s · %s" % [hand_name, "바꿀 카드를 고르세요"])
 	else:
-		_make_card_result("%s · %s" % [hand_name, _card_move_text()])
+		_make_card_result(_with_move(hand_name))
 
 
 ## 화투: 기존 공개 패는 그대로 두고 새 패만 뒤집는다.
@@ -1336,7 +1353,7 @@ func _build_hwatu() -> void:
 		_card_faces.append(ToolHwatu.card_name(int(card)))
 		mask.append(fresh.has(card))
 	_build_illustrated_row(models, mask, Vector2(104, 148))
-	_make_card_result("%s · %s" % [details.get("label", ""), _card_move_text()])
+	_make_card_result(_with_move(str(details.get("label", ""))))
 
 
 ## 마작: 고정된 세 패를 0.24초 간격으로 탁, 탁, 탁 내려놓는다.
@@ -1362,7 +1379,7 @@ func _build_mahjong() -> void:
 		name_label.custom_minimum_size = Vector2(118,24)
 		names.add_child(name_label)
 		_mahjong_names.append(name_label)
-	var caption: String = "%s · %s" % [details.get("label", ""),_card_move_text()]
+	var caption: String = _with_move(str(details.get("label", "")))
 	if bool(_result.get("reroll",false)):
 		caption += " · 한 번 더"
 	_make_card_result(caption)
@@ -1391,11 +1408,20 @@ func _build_tarot() -> void:
 		mask.append(index == flipped)
 	_build_illustrated_row(models, mask, Vector2(96, 156), true)
 	var text: String = "%s · %s" % [JudgmentCardArt.TAROT[fate][1], "0칸, 턴 종료" if bool(_result.get("ends_turn", false)) else _card_move_text()]
+	if HeroStepCounter.shows(&"DICE_TAROT"):
+		text = JudgmentCardArt.TAROT[fate][1] + (" · 턴 종료" if bool(_result.get("ends_turn", false)) else "!")
 	if bool(_result.get("reroll", false)):
 		text += " · 한 번 더"
 	if details.has("blessing_booked"):
 		text += " · 다음 굴림 +%d" % int(details.blessing_booked)
 	_make_card_result(text)
+
+
+## HANDOFF-092: 카운터가 칸수를 맡는 도구는 족보·사건 이름만, 제외 도구는 예전처럼 " · N칸 전진"을 붙인다.
+func _with_move(head: String) -> String:
+	if HeroStepCounter.shows(_mode):
+		return head + ("!" if not head.ends_with("!") else "")
+	return "%s · %s" % [head, _card_move_text()]
 
 
 func _card_move_text() -> String:
@@ -1407,7 +1433,7 @@ func _card_move_text() -> String:
 
 func _make_card_result(caption: String) -> void:
 	_card_result_caption = caption
-	if PILL_TOOLS.has(_mode):
+	if HeroStepCounter.shows(_mode) and _mode != &"REVOLVER":
 		# HANDOFF-091: 소품 아래 반투명 상태 알약 (숫자는 HeroStepCounter가 맡는다)
 		var pill := ToolStatusPill.new()
 		pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -1417,6 +1443,9 @@ func _make_card_result(caption: String) -> void:
 		pill.custom_minimum_size = Vector2(pill.pill_width(560.0), ToolStatusPill.HEIGHT)
 		pill.text = ""
 		pill.modulate.a = 0.0
+		if caption == "":
+			pill.visible = false  # 눈금이 곧 칸수인 도구(룰렛 등): 알약 생략
+			pill.set_meta("empty", true)
 		_die_label = pill
 		return
 	var px: int = RESULT_STAMP_PX - 8 if TOSS_TOOLS.has(_mode) else 22
@@ -1553,12 +1582,17 @@ func _update_3d_die(t: float) -> void:
 		last_display = str(steps)
 		var toss_details: Dictionary = _result.get("details", {})
 		var oops: bool = bool(toss_details.get("shoben", false))
-		if _mode == &"CHINCHIRO" and toss_details.has("hand"):
+		if _die_label is ToolStatusPill:
+			# HANDOFF-092: 친치로는 족보 이름만, D6은 알약 없음 (칸수는 HeroStepCounter)
+			var pill := _die_label as ToolStatusPill
+			var hand_text: String = ToolChinchiro.hand_name(toss_details) + (" · 턴 종료" if oops else "") if _mode == &"CHINCHIRO" and toss_details.has("hand") else ""
+			pill.show_status(hand_text, ToolStatusPill.kind_for(_result), 520.0)
+		elif _mode == &"CHINCHIRO" and toss_details.has("hand"):
 			# 족보 이름과 칸 (쇼벤은 0칸 · 턴 종료)
 			_die_label.text = ToolChinchiro.hand_name(toss_details) + ("" if oops else " · %d칸 전진!" % steps)
 		else:
 			_die_label.text = "%d칸 전진!" % steps
-		if oops:
+		if oops and not _die_label is ToolStatusPill:
 			_die_label.add_theme_color_override("font_color", Color("ff8787"))
 
 

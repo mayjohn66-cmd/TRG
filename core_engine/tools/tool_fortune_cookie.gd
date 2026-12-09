@@ -43,5 +43,5 @@ static func of_steps(steps: int, lucky: int = 7) -> RollResult:
 
 static func caption(details: Dictionary, steps: int) -> String:
 	if bool(details.get("jackpot", false)):
-		return "★대박 쿠키! %d칸" % steps
-	return "쿠키 속 종이 → %d칸" % steps
+		return "★대박 쿠키!"
+	return "쿠키 속 종이 펼침!"

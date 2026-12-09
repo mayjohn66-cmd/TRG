@@ -48,5 +48,5 @@ static func of_steps(steps: int) -> RollResult:
 
 static func caption(details: Dictionary, steps: int) -> String:
 	if bool(details.get("perfect", false)):
-		return "★100점! 서비스 연장 %d칸 + 한 번 더!" % steps
-	return "%d점 → %d칸" % [int(details.get("score", 0)), steps]
+		return "★100점! 서비스 연장 + 한 번 더!"
+	return "%d점 열창!" % int(details.get("score", 0))

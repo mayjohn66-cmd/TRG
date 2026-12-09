@@ -50,5 +50,5 @@ static func of_prize(avatar: StringName) -> RollResult:
 static func caption(details: Dictionary, steps: int) -> String:
 	var name: String = str(details.get("name", ""))
 	if bool(details.get("secret", false)):
-		return "★시크릿 %s 미니어처! %d칸 + 한 번 더" % [name, steps]
-	return "%s 미니어처 → %d칸" % [name, steps]
+		return "★시크릿 %s 미니어처! 한 번 더" % name
+	return "%s 미니어처!" % name

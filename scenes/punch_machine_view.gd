@@ -31,9 +31,7 @@ func _init() -> void:
 
 
 static func caption(details: Dictionary, steps: int) -> String:
- if bool(details.get("overload", false)):
-  return L10n.tf("★%03d점! 기계 과부하 %d칸!", [int(details.get("score", 0)), steps])
- return L10n.tf("%03d점 → %d칸", [int(details.get("score", 0)), steps])
+ return ToolPunch.caption(details, steps)  # HANDOFF-092: 칸수는 HeroStepCounter
 
 
 ## 효과음 시각 [시각, 소리, dB].

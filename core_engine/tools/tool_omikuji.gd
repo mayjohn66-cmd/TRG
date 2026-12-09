@@ -52,7 +52,7 @@ static func caption(details: Dictionary, steps: int) -> String:
 	var key: StringName = StringName(details.get("fortune", &"good"))
 	var label: String = str(details.get("label", "길"))
 	if key == &"great":
-		return "★%s! %d칸 + 한 번 더" % [label, steps]
+		return "★%s! 한 번 더" % label
 	if key == &"worst":
-		return "%s… 0칸, 턴 종료" % label
-	return "%s → %d칸" % [label, steps]
+		return "%s… 턴 종료" % label
+	return "%s!" % label
