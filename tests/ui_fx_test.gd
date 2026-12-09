@@ -541,7 +541,7 @@ func _test_board_toss() -> void:
 	_expect(presenter.active and presenter._die_label.modulate.a == 0.0, "멈춘 뒤 바로 결과를 띄우지 않고 뜸을 들인다 (1.3.1)")
 	presenter._process(RollPresenter.RESULT_SUSPENSE)
 	_expect(not presenter.active and presenter.visible, "뜸이 끝나면 결과와 함께 끝난다 (입력이 풀리고 그림은 잠깐 남는다)")
-	_expect(presenter._die_label.text == "5칸 전진!" and presenter.last_display == "5", "주사위 위에 N칸 전진! (%s)" % presenter._die_label.text)
+	_expect(presenter._die_label is ToolStatusPill and not presenter._die_label.visible and presenter.last_display == "5", "HANDOFF-092: 주사위 위 N칸 전진 숨김 (칸수는 카운터) (%s)" % presenter._die_label.text)
 	var landed: Vector2 = presenter._dice_3d.get_global_transform() * (presenter._dice_3d.size / 2.0)
 	_expect(landed.distance_to(presenter.center + RollPresenter.TOSS_LAND_OFFSET) < 1.0, "결과 글자가 나타나도 착지한 주사위 중심은 움직이지 않는다")
 	var peak: float = 0.0
@@ -694,7 +694,7 @@ func _test_illustrated_judgment_cards() -> void:
 	presenter._update(1.03)
 	await process_frame
 	_expect(presenter._card_flipped == [true,true,true,true,true], "all five poker cards reveal in order")
-	_expect(presenter._die_label.text.contains("1칸 전진"), "poker caption uses engine movement")
+	_expect(not presenter._die_label.text.contains("칸") and presenter._die_label.text.ends_with("!"), "HANDOFF-092: poker caption shows hand name only (%s)" % presenter._die_label.text)
 	for index: int in presenter._cards.size():
 		var card: JudgmentCard = presenter._cards[index] as JudgmentCard
 		_expect(card._front.size.x > 0 and card._front.get_child_count() > 0 and not card._back.visible, "revealed front has populated artwork and no back")
@@ -708,7 +708,7 @@ func _test_illustrated_judgment_cards() -> void:
 	presenter._update(0.10)
 	_expect((presenter._cards[0] as JudgmentCard).face_up and not (presenter._cards[1] as JudgmentCard).face_up, "known Hwatu stays face up while the fresh card is hidden")
 	presenter._update(0.43)
-	_expect(presenter._die_label.text == "망통 · 이동 없음", "zero movement remains zero without a false forward result")
+	_expect(presenter._die_label.text == "망통!", "zero movement remains zero without a false forward result (%s)" % presenter._die_label.text)
 	presenter.cancel()
 	for selected: int in 5:
 		var fate: StringName = ToolTarot.FATES[selected]
@@ -719,7 +719,7 @@ func _test_illustrated_judgment_cards() -> void:
 		_expect(presenter._card_flipped.count(true) == 0 and presenter._die_label.text.is_empty() and presenter.last_display.is_empty(), "tarot fate remains hidden during focus and first flip half")
 		presenter._update(0.65)
 		_expect(presenter._card_flipped.count(true) == 1, "tarot reveals exactly one card at every selection position")
-		_expect(presenter._die_label.text.contains("이동 없음"), "zero engine movement is shown as no movement")
+		_expect(not presenter._die_label.text.contains("전진"), "zero engine movement is not shown as forward (%s)" % presenter._die_label.text)
 		for index: int in 5:
 			var card: JudgmentCard = presenter._cards[index] as JudgmentCard
 			_expect(card.face_up == (index == selected), "only the actual selected tarot card is face up")
@@ -759,7 +759,7 @@ func _test_mahjong_landings() -> void:
 	presenter._update(MahjongSlam3D.RESULT_TIME+0.01)
 	_expect(events==[0,1,2],"exactly three landing events fire, without duplicate sounds")
 	_expect(view.tile_ids==[27,28,29] and presenter.last_display=="백 발 중","physical fronts match actual engine tile order")
-	_expect(presenter._die_label.text=="대삼원 · 12칸 전진","yakuman displays exact movement (재굴림은 성공 도장으로 보여 주고 '한 번 더' 문구는 뺀다, roll-success-v01)")
+	_expect(presenter._die_label.text=="대삼원!","yakuman displays exact movement (재굴림은 성공 도장으로 보여 주고 '한 번 더' 문구는 뺀다, roll-success-v01)")
 	_expect(Engine.time_scale==original_time_scale,"contact hold never pauses the game or network clock")
 	view.tile_landed.disconnect(observer)
 	presenter._process(presenter._total)
@@ -805,7 +805,7 @@ func _test_yut_throw() -> void:
 	_expect(not view.shadows[3].visible,"escaped stick has no floating board shadow")
 	_expect(events==[0,1,2,3],"exactly four primary landing events occur")
 	_expect(view.displayed_value()==0 and presenter.last_display=="낙","marked stick off the mat and engine 낙 agree")
-	_expect(presenter._die_label.text=="낙 · 0칸, 턴 종료","낙 is shown as 0 steps and the turn ends")
+	_expect(presenter._die_label.text=="낙 · 턴 종료","낙 is shown as turn end (0칸은 카운터) (%s)" % presenter._die_label.text)
 	view.stick_landed.disconnect(observer)
 	presenter._process(presenter._total)
 	_expect(not presenter.active and view.render_view.render_target_update_mode==SubViewport.UPDATE_DISABLED,"completion releases input and stops Yut rendering")
@@ -843,7 +843,7 @@ func _test_roulette_spin() -> void:
 	presenter._update(RouletteSpin3D.RESULT_TIME+0.001)
 	presenter._update(RouletteSpin3D.RESULT_TIME+0.01)
 	_expect(view.displayed_value()==7 and presenter.last_display=="7","real gold seven sector aligns with fixed pointer")
-	_expect(presenter._die_label.text=="7 · 7칸 전진","roulette shows movement (재굴림은 별 도장, '한 번 더' 문구 없음)")
+	_expect(presenter._die_label.text in ["", "★7!"],"roulette: 눈금이 곧 칸수라 알약 생략·★만 (재굴림은 별 도장, '한 번 더' 문구 없음)")
 	_expect(ticks.size()==view.tick_times.size(),"boundary events occur once, including skipped frames")
 	view.tick_passed.disconnect(observer)
 	presenter._process(presenter._total)
@@ -908,7 +908,7 @@ func _test_slot_machine() -> void:
 	presenter._update(SlotMachine3D.RESULT_TIME+0.001)
 	presenter._update(SlotMachine3D.RESULT_TIME+0.01)
 	_expect(stops==[0,1,2],"slot emits exactly three distinct stop events")
-	_expect(presenter.last_display=="7|7|7" and presenter._die_label.text=="777 잭팟! · 20칸 전진","physical jackpot and engine movement agree")
+	_expect(presenter.last_display=="7|7|7" and presenter._die_label.text=="777 잭팟!","physical jackpot shown by name (칸수는 카운터) (%s)" % presenter._die_label.text)
 	_expect(view._sign.text=="777 잭팟!" and view.winning_reels==[true,true,true],"jackpot sign and matching lamps use actual symbols")
 	view.reel_stopped.disconnect(observer)
 	presenter._process(presenter._total)
@@ -1071,7 +1071,7 @@ func _test_gauge_and_lock() -> void:
 	_expect(not _board._fx_busy, "연출이 끝나면 입력 잠금이 풀린다")
 	_expect(_board._presenter.last_display == str(int((rolled[0]["result"] as Dictionary)["steps"])), "연출의 최종 눈금이 엔진 결과와 같아야 한다 (%s)" % _board._presenter.last_display)
 	# 보드 위로 던진 주사위는 팝업·결과 띠 대신 주사위 바로 위에 "N칸 전진!"을 띄운 채 잠깐 남고, 입력은 이미 풀려 있다
-	_expect(_board._presenter.tossing and _board._presenter.visible and _board._presenter._die_label.text.contains("칸"), "투척 결과가 주사위 위에 뜬다 (%s)" % _board._presenter._die_label.text)
+	_expect(_board._presenter.tossing and _board._presenter.visible and _board._hero_counter.visible and _board._hero_counter.steps == int((rolled[0]["result"] as Dictionary)["steps"]), "HANDOFF-092: 투척 결과 칸수는 우상단 카운터에 뜬다 (%d)" % _board._hero_counter.steps)
 	_expect(not _board._center_banner.visible, "투척 결과를 띠로 또 띄우지 않는다")
 	_expect(_board._presenter.get_theme_stylebox("panel") is StyleBoxEmpty, "네모난 팝업 상자가 없다")
 	# 키보드: R을 한 번 누르면 굴린다

@@ -4133,8 +4133,8 @@ BLACKJACK ★,BLACKJACK ★,BLACKJACK ★
 막대에 %d칸,%d on the stick,棒に%dマス
 ★%s! 한 번 더,★%s! One more,★%s！もう1回
 %s… 턴 종료,%s… Turn over,%s… ターン終了
-%s · 쌓고 한 번 더!,%s · Stacked · One more!,%s・ためてもう1回！
+%s · 쌓음!,%s · Stacked!,%s・ため！
 %s · 이제 이동!,%s · Move now!,%s・いざ移動！
 %s · 턴 종료,%s · Turn over,%s・ターン終了
-★%d! 한 번 더,★%d! One more,★%d！もう1回
+★%d!,★%d!,★%d！
 대박! ★,Jackpot! ★,大当たり！ ★

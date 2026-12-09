@@ -1160,7 +1160,7 @@ func _build(tool_id: StringName) -> void:
 			if bool(_result.get("ends_turn",false)) and int(yut_details.get("lost",0)) > 0:
 				caption = "%s · 쌓인 윷이 모두 날아갔다 · 턴 종료" % YUT_NAMES[face]  # 낙: 쌓인 눈금도 사라진다
 			elif HeroStepCounter.shows(&"YUT") and bool(_result.get("reroll",false)):
-				caption = "%s · 쌓고 한 번 더!" % YUT_NAMES[face]  # HANDOFF-092: 쌓인 칸수는 우상단 카운터
+				caption = "%s · 쌓음!" % YUT_NAMES[face]  # HANDOFF-092: 쌓인 칸수·한 번 더는 우상단 카운터 (윷·모 캡션에 "한 번 더" 금지)
 			elif HeroStepCounter.shows(&"YUT") and int(yut_details.get("stored",0)) > 0:
 				caption = "%s · 이제 이동!" % YUT_NAMES[face]
 			elif HeroStepCounter.shows(&"YUT"):
@@ -1189,7 +1189,7 @@ func _build(tool_id: StringName) -> void:
 			if bool(_result.get("reroll",false)):
 				caption += " · 한 번 더"
 			if HeroStepCounter.shows(&"LIFE_ROULETTE"):
-				caption = "★%d! 한 번 더" % _final_face if bool(_result.get("reroll",false)) else ""  # 눈금이 곧 칸수: 알약 생략
+				caption = "★%d!" % _final_face if bool(_result.get("reroll",false)) else ""  # 눈금이 곧 칸수: 알약 생략 (한 번 더는 카운터 머리글)
 			_make_card_result(caption)
 		&"REVOLVER":
 			_title.text = "러시안 룰렛 · 폭죽 리볼버"
