@@ -2958,3 +2958,10 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 ### 7.153-an 윷 규칙표 일본어 문구 줄임
 - 3f91e303 웹 배포가 UI_TEXT_FIT_FAIL로 실패(일본어 TOOL_YUT 증강 카드 상세가 3/4줄에서 잘림). 일본어 문구를 "出目表: 落(0+番終了・追加時は溜め維持) / … · ユッ・モ最大3回溜め順に移動"로 줄여 augments_table·dice_table·translations 세 곳에 반영. 로컬 ui_text_fit OK, 단위 975개 통과.
 - 이어서 e0eae666 배포는 영어/일본어 UI 스모크(`SMOKE_AI=1`)가 20라운드에서 멈춰 실패: P1(사람 자리)에 회유책(ACT_25) 창이 떴는데 스모크가 [굴리기]만 눌러 `appease_pending`으로 계속 거절됨. 게임 문제가 아니라 시험 조작기 빈틈이라 `tests/ui_smoke.gd`가 회유책 창 버튼(없으면 `appease_pass`)을 누르도록 보강.
+
+### 7.153-ao HANDOFF-094 좌측 연속 성공 「전리품 선반」 12종 (RollSuccess v02)
+- 자산: `assets/ui/trickcal/roll_success_v02/` 12종 256×256 WebP(합계 약 78KB ≤ 250KB, 임포트 lossy 0.85 + mipmaps + alpha border), 추가 3D 0 tris. 원본은 `art_source/roll_success_v02/draw_trophies.py`(PIL 벡터, 굵은 갈색 외곽선 #3B2A1E 셀 채색 · 잉크 도장 3종은 v01 평면 잉크) — `art_source/*`·`*.source.json`은 웹 내보내기 제외, SHA는 `art.source.json`.
+- `RollSuccessDisplay`: `TROPHIES`(도구 → 스프라이트·쌓는 방식) 추가. drop(탄피 3·2·1 더미·빈 캔) · stack(아이스크림 막대) · hang(신사 끈 `ShrineRope` + 오미쿠지 흔들림) · slap(복권 착! 겹치기) · roll(목제 받침 `WoodTray` 위로 구슬·캡슐) · stamp(악어 이빨·칼·노래방 100·붉은 6·불스아이). 최신 것만 0.3초 트윈 후 `_process` 정지, 최근 6개 표시(총횟수 유지), 전부 `MOUSE_FILTER_IGNORE`.
+- 성공 판정: 한 번 더 도구(아이스크림·오미쿠지 대길·스크래치 3일치·후쿠비키 무지개·캡슐 시크릿·노래방 100·친치로 666·다트 불스아이)는 `reroll`, 합산 도구(`SUM_TOOLS` 리볼버·탄산·악어·해적)는 안전하게 넘긴 시도(스스로 [따기]·[멈추기]한 확정 제외). 실패·일반 확정은 추가하지 않는다.
+- 리볼버 좌측 `+N` 숫자(`CurrentBonus`)와 숨김 처리를 걷어 내고 탄피 선반으로 교체(칸수 숫자는 HeroStepCounter 전담).
+- 시험: `ui_roll_success_test` 310 checks(18종 전수·미추가 필터·6개 상한·정착 후 정지·되감기/도구 변경 초기화·자산 예산·실제 판 1366×768/844×390에서 HeroStepCounter·최근 기록 비겹침), `ui_roll_history_test` 리볼버 기대값 갱신.

@@ -1,0 +1,132 @@
+{
+  "handoff": "HANDOFF-094 RollSuccess v02",
+  "tool": "PIL vector drawing (art_source/roll_success_v02/draw_trophies.py)",
+  "source_sha256": "ab9d42fd84e8a6da0406fae3f6c523c6bcfdb134d40c84e1781fdd08c1824e86",
+  "style": "Trickcal cel: bold brown outline #3B2A1E, base + shadow band + highlight; ink stamps flat (v01 style)",
+  "encoding": "WebP lossy q85, 256x256 RGBA (4x supersampled, Lanczos)",
+  "total_bytes": 78514,
+  "budget_bytes": 256000,
+  "tris": 0,
+  "files": [
+    {
+      "tool": "REVOLVER",
+      "path": "casing.webp",
+      "bytes": 2256,
+      "sha256": "de7ffc06357462b7b5cce27062f45b2bdc48aa3e7d350552af953061c657ac6a",
+      "size": [
+        256,
+        256
+      ]
+    },
+    {
+      "tool": "DICE_ICECREAM",
+      "path": "icecream_stick.webp",
+      "bytes": 2170,
+      "sha256": "c2ddda25df3402ffe50d9c9a383cdc1955033f7dc8a6bc779b6003c89edcd6d4",
+      "size": [
+        256,
+        256
+      ]
+    },
+    {
+      "tool": "DICE_OMIKUJI",
+      "path": "omikuji.webp",
+      "bytes": 3954,
+      "sha256": "dafd2e02c903c88195ff90edab8d01cd09488f9b3bae214e778fc7152975ae63",
+      "size": [
+        256,
+        256
+      ]
+    },
+    {
+      "tool": "DICE_SCRATCH",
+      "path": "scratch_ticket.webp",
+      "bytes": 4786,
+      "sha256": "8e3d84427a8c2f29d17ff41e195b1b479f088e163c1168d4d2c8130b94c339ac",
+      "size": [
+        256,
+        256
+      ]
+    },
+    {
+      "tool": "DICE_SODA",
+      "path": "soda_can.webp",
+      "bytes": 3838,
+      "sha256": "458aaea68660a122d85fd4a372fea7846d43123e6f7bf30e3142e26067a3f6a0",
+      "size": [
+        256,
+        256
+      ]
+    },
+    {
+      "tool": "DICE_FUKUBIKI",
+      "path": "rainbow_ball.webp",
+      "bytes": 5050,
+      "sha256": "d5257e7a66d2d5dd9bfb3ed1e36784c79264629393494edebc461bccda733037",
+      "size": [
+        256,
+        256
+      ]
+    },
+    {
+      "tool": "DICE_CAPSULE",
+      "path": "capsule_shell.webp",
+      "bytes": 7082,
+      "sha256": "6c3ffa0d94f4fa83162fcf645af7db21fd337200cda8bb148f5ca4e89c7a1dbe",
+      "size": [
+        256,
+        256
+      ]
+    },
+    {
+      "tool": "DICE_CROC",
+      "path": "croc_tooth.webp",
+      "bytes": 4136,
+      "sha256": "519a18262775e58cb555443c8a4a054ec9baf5b5e92cb1d61abb74595962bb3e",
+      "size": [
+        256,
+        256
+      ]
+    },
+    {
+      "tool": "DICE_PIRATE",
+      "path": "pirate_sword.webp",
+      "bytes": 3012,
+      "sha256": "997dbeeecfbb86cce8d254238607212052c8459ffeb999e9cbf92daab052e5e0",
+      "size": [
+        256,
+        256
+      ]
+    },
+    {
+      "tool": "DICE_KARAOKE",
+      "path": "karaoke_100.webp",
+      "bytes": 17158,
+      "sha256": "0572d322cc3f3671791e1c95c5ba470a180c71bfd71f49ea93b2662604dccf73",
+      "size": [
+        256,
+        256
+      ]
+    },
+    {
+      "tool": "CHINCHIRO",
+      "path": "red_six.webp",
+      "bytes": 7082,
+      "sha256": "0c236c2cbc755f08166dd05bf9a0f74f8dd10ffceb42f82b2ee36f0ee7c6c266",
+      "size": [
+        256,
+        256
+      ]
+    },
+    {
+      "tool": "DICE_DARTS",
+      "path": "bullseye.webp",
+      "bytes": 17990,
+      "sha256": "a014e1332279aaba4019354b3365299954c3deaf630d9c749781f865a35a80c4",
+      "size": [
+        256,
+        256
+      ]
+    }
+  ]
+}

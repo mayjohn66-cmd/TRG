@@ -43,15 +43,15 @@ func reveal(turn: int, player: int, result: Dictionary) -> void:
 	# 성공 표식을 쓰는 도구(리볼버 생존·7 당첨·역만·수레바퀴·불스아이·21)는 성공이 쌓였을 때, 그 밖의 도구(윷 등)는 한 번 더가 나온 뒤부터.
 	if bool(result.get("reroll",false)): chained = true
 	visible = success_count>0 if RollSuccessDisplay.supports(tool_id) else chained
-	# 1.3.1 정리: 리볼버의 누적 칸은 [정지] 버튼에 붙는다 (보드 옆 큰 +N 숫자판은 띄우지 않는다)
-	if tool_id == &"REVOLVER": visible = false
+	# HANDOFF-094: 리볼버의 누적 칸 숫자는 우상단 HeroStepCounter가 맡고, 왼쪽에는 생존 격발마다 황동 탄피가 쌓인다.
 	# 윷 말고는 글자판(1  3칸 …)을 쓰지 않으므로, 성공 표식이 없는 도구는 보여 줄 것이 없다
 	if not RollSuccessDisplay.supports(tool_id) and tool_id != &"YUT": visible = false
 
 func _is_success(result: Dictionary, confirmation: bool) -> bool:
 	if not RollSuccessDisplay.supports(tool_id) or bool(result.get("ends_turn",false)): return false
 	var details: Dictionary = result.get("details",{})
-	if tool_id == &"REVOLVER":
+	# 칸을 더해 가는 도구(리볼버·탄산·악어·해적): 안전하게 넘긴 시도마다 하나. [따기]·[멈추기]로 스스로 확정한 결과는 넣지 않는다.
+	if tool_id in RollSuccessDisplay.SUM_TOOLS:
 		return not confirmation and not bool(details.get("fired",false))
 	return bool(result.get("reroll",false))
 
@@ -72,7 +72,6 @@ func _refresh(animate_latest: bool = false) -> void:
 	_rows.visible = not uses_success_markers()
 	_success.visible = uses_success_markers() and success_count>0
 	if uses_success_markers(): _success.set_count(success_count,animate_latest)
-	if tool_id==&"REVOLVER": _success.set_revolver_amount(int(last_result.get("steps",0)),animate_latest)
 	for index: int in range(maxi(0,entries.size()-MAX_VISIBLE),entries.size()) if not uses_success_markers() else []:
 		var latest := index==entries.size()-1
 		var row := _label(24,entries[index].tone)

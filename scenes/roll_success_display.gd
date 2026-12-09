@@ -1,11 +1,26 @@
-## Success-only trophies: lit 3D props, printed ink stamps, or one current revolver score.
+## Success-only trophies: lit 3D props, printed ink stamps, and (HANDOFF-094 v02) 2D shelf trophies.
+## v02 전리품 선반: 도구마다 현실 물건(탄피·막대·오미쿠지·복권·빈 캔·구슬·캡슐·이빨·칼·도장)이 왼쪽에 쌓인다.
+## 전부 2D 스프라이트 + 짧은 트윈(정착 ~0.3초 뒤 _process 중단), 추가 3D 0 tris.
 class_name RollSuccessDisplay
 extends Control
 
-const TOOLS: Array[StringName] = [&"REVOLVER",&"LIFE_ROULETTE",&"DICE_MAHJONG",&"DICE_TAROT",&"DICE_YACHT",&"DICE_BLACKJACK",&"DICE_DARTS"]
 const STACK_TOOLS: Array[StringName] = [&"DICE_MAHJONG",&"DICE_BLACKJACK"]
 const STAMPS := {&"LIFE_ROULETTE":"star",&"DICE_TAROT":"moon",&"DICE_YACHT":"thumb"}
+## v02 전리품: 도구 → [스프라이트 이름, 쌓는 방식]
+## drop 떨어져 쌓임(피라미드) · stack 막대 차곡차곡 · hang 끈에 매달기 · slap 복권 착! 겹치기 · roll 받침 위로 굴러옴 · stamp 도장 쾅!
+const TROPHIES := {
+	&"REVOLVER": ["casing", "drop"], &"DICE_ICECREAM": ["icecream_stick", "stack"], &"DICE_OMIKUJI": ["omikuji", "hang"],
+	&"DICE_SCRATCH": ["scratch_ticket", "slap"], &"DICE_SODA": ["soda_can", "drop"], &"DICE_FUKUBIKI": ["rainbow_ball", "roll"],
+	&"DICE_CAPSULE": ["capsule_shell", "roll"], &"DICE_CROC": ["croc_tooth", "stamp"], &"DICE_PIRATE": ["pirate_sword", "stamp"],
+	&"DICE_KARAOKE": ["karaoke_100", "stamp"], &"CHINCHIRO": ["red_six", "stamp"], &"DICE_DARTS": ["bullseye", "stamp"],
+}
+## 칸을 더해 가며 계속 도전하는 도구: 안전하게 넘긴 시도(스스로 멈춘 확정 제외)가 성공이다.
+const SUM_TOOLS: Array[StringName] = [&"REVOLVER",&"DICE_SODA",&"DICE_CROC",&"DICE_PIRATE"]
+const TOOLS: Array[StringName] = [&"REVOLVER",&"LIFE_ROULETTE",&"DICE_MAHJONG",&"DICE_TAROT",&"DICE_YACHT",&"DICE_BLACKJACK",&"DICE_DARTS",
+	&"DICE_ICECREAM",&"DICE_OMIKUJI",&"DICE_SCRATCH",&"DICE_SODA",&"DICE_FUKUBIKI",&"DICE_CAPSULE",&"DICE_CROC",&"DICE_PIRATE",&"DICE_KARAOKE",&"CHINCHIRO"]
+const ART_DIR := "res://assets/ui/trickcal/roll_success_v02/%s.webp"
 const MAX_SHOWN := 6
+const SETTLE := 0.30  # v02 전리품 정착 시간 (이후 _process 정지)
 var tool_id: StringName = &""
 var count: int = 0
 var _vp: SubViewport
@@ -18,8 +33,9 @@ var _latest: int = -1
 var _rest: Vector3
 var _rotation: Vector3
 var _stamp_rest: Vector2
-var _score: Label
-var _amount: int = -1
+var _stamp_turn: float = 0.0
+var _rope: Line2D
+var _tray: Panel
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -30,8 +46,15 @@ func _init() -> void:
 static func supports(tool: StringName) -> bool:
 	return tool in TOOLS
 
+## 글자판 없이 그림(도장·전리품)만 보이는 도구 (3D 소품을 쌓는 마작·블랙잭 제외).
 static func is_ink_stamp(tool: StringName) -> bool:
-	return STAMPS.has(tool) or tool == &"DICE_DARTS"
+	return STAMPS.has(tool) or TROPHIES.has(tool)
+
+static func trophy_of(tool: StringName) -> String:
+	return str((TROPHIES.get(tool, ["", ""]) as Array)[0])
+
+static func shelf_mode(tool: StringName) -> String:
+	return str((TROPHIES.get(tool, ["", "stamp"]) as Array)[1]) if TROPHIES.has(tool) else "stamp"
 
 func clear() -> void:
 	count = 0
@@ -45,8 +68,8 @@ func clear() -> void:
 	_vp = null
 	_view = null
 	_pile = null
-	_score = null
-	_amount = -1
+	_rope = null
+	_tray = null
 	set_process(false)
 	hide()
 
@@ -56,14 +79,18 @@ func configure(tool: StringName) -> void:
 	tool_id = tool
 	custom_minimum_size = Vector2(246,166) if tool == &"DICE_DARTS" else (Vector2(210,146) if is_ink_stamp(tool) else Vector2(180,102))
 
+func _mode() -> String:
+	return shelf_mode(tool_id)
+
+func _settle_time() -> float:
+	if tool_id in STACK_TOOLS: return 0.56
+	return SETTLE if TROPHIES.has(tool_id) else 0.56
+
 func set_count(total: int, animate: bool = false) -> void:
 	total = maxi(0,total)
 	if total == count: return
 	var previous := count
 	count = total
-	if tool_id == &"REVOLVER":
-		set_revolver_amount(total*3,animate)
-		return
 	if tool_id in STACK_TOOLS:
 		if _vp == null: _build_world()
 		for prop: Node3D in _props:
@@ -85,7 +112,8 @@ func set_count(total: int, animate: bool = false) -> void:
 			remove_child(mark)
 			mark.queue_free()
 		_stamps.clear()
-		var tex: Texture2D = load("res://assets/ui/trickcal/roll_success_v01/target.svg") if tool_id == &"DICE_DARTS" else load("res://assets/ui/trickcal/roll_success_v01/%s.webp" % STAMPS.get(tool_id,"star"))
+		_build_fixtures()
+		var tex: Texture2D = load(ART_DIR % trophy_of(tool_id)) if TROPHIES.has(tool_id) else load("res://assets/ui/trickcal/roll_success_v01/%s.webp" % STAMPS.get(tool_id,"star"))
 		for i: int in mini(count,MAX_SHOWN):
 			var mark := TextureRect.new()
 			mark.texture = tex
@@ -94,8 +122,9 @@ func set_count(total: int, animate: bool = false) -> void:
 			mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var ink := ShaderMaterial.new()
 			ink.shader = preload("res://scenes/roll_stamp_outline.gdshader")
-			ink.set_shader_parameter("ink_grain", 1.0 if tool_id == &"DICE_DARTS" else 0.0)
+			ink.set_shader_parameter("ink_grain", 0.0)
 			mark.material = ink
+			mark.name = ("%s%d" % [trophy_of(tool_id).to_pascal_case(), i + 1]) if TROPHIES.has(tool_id) else ("Stamp%d" % (i + 1))
 			if tool_id == &"DICE_DARTS":
 				mark.name = "BullseyeStamp%d" % (i + 1)
 			add_child(mark)
@@ -105,66 +134,116 @@ func set_count(total: int, animate: bool = false) -> void:
 	_age = 0.0 if animate and total > previous else 1.0
 	show()
 	_pose()
-	set_process(_age < 0.56)
+	set_process(_age < _settle_time())
 	_update_viewport()
 
-func set_revolver_amount(value: int, animate: bool = false) -> void:
-	value = maxi(0,value)
-	if _score != null and _amount == value: return
-	if _score == null:
-		_score = Label.new()
-		_score.name = "CurrentBonus"
-		_score.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_score.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_score.add_theme_font_size_override("font_size",64)
-		_score.add_theme_color_override("font_outline_color",Color("fff8df"))
-		_score.add_theme_constant_override("outline_size",4)
-		add_child(_score)
-	_amount = value
-	_score.text = "+%d" % value
-	_score.add_theme_color_override("font_color",Color("ad3445") if value==0 else Color("337354"))
-	_age = 0.0 if animate else 1.0
-	_layout()
-	_pose()
-	set_process(animate)
+## 끈(오미쿠지)·목제 받침(구슬·캡슐) 같은 선반 고정물은 첫 전리품과 함께 한 번만 만든다.
+func _build_fixtures() -> void:
+	if _mode() == "hang" and _rope == null:
+		_rope = Line2D.new()
+		_rope.name = "ShrineRope"
+		_rope.width = 5.0
+		_rope.default_color = Color("b0483c")
+		_rope.begin_cap_mode = Line2D.LINE_CAP_ROUND
+		_rope.end_cap_mode = Line2D.LINE_CAP_ROUND
+		add_child(_rope)
+		move_child(_rope, 0)
+	if _mode() == "roll" and _tray == null:
+		_tray = Panel.new()
+		_tray.name = "WoodTray"
+		_tray.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var wood := StyleBoxFlat.new()
+		wood.bg_color = Color("c98d52")
+		wood.border_color = Color("3b2a1e")
+		wood.set_border_width_all(3)
+		wood.set_corner_radius_all(10)
+		_tray.add_theme_stylebox_override("panel", wood)
+		add_child(_tray)
+		move_child(_tray, 0)
+
+## i번째(0부터) 전리품의 정착 위치·크기·기울기.
+func _slot(i: int) -> Dictionary:
+	var mode := _mode()
+	var n := _stamps.size()
+	match mode:
+		"drop":
+			# 바닥에 3·2·1 피라미드로 쌓인다
+			# 탄피는 눕혀 쌓으니 낮고 촘촘하게, 캔은 세워 쌓는다
+			var casing := tool_id == &"REVOLVER"
+			var edge := 70.0 if casing else 58.0
+			var rise := 17.0 if casing else 40.0
+			var row: int = 0 if i < 3 else (1 if i < 5 else 2)
+			var col: int = i - int([0, 3, 5][row])
+			var in_row: int = int([3, 2, 1][row])
+			var x: float = size.x * 0.5 + (col - (in_row - 1) * 0.5) * (62.0 if casing else 60.0) - edge * 0.5
+			var y := size.y - edge - (14.0 if casing else 2.0) - row * rise
+			return {"pos": Vector2(x, y), "edge": edge, "turn": deg_to_rad([-6.0, 5.0, -3.0, 7.0, -5.0, 4.0][i % 6])}
+		"stack":
+			var edge := 112.0
+			return {"pos": Vector2(size.x * 0.5 - edge * 0.5 + (6.0 if i % 2 else -6.0), size.y - edge * 0.5 - 22.0 - i * 15.0), "edge": edge, "turn": deg_to_rad(-4.0 if i % 2 else 3.0)}
+		"slap":
+			var edge := 104.0
+			var step := (size.x - edge - 8.0) / 5.0
+			return {"pos": Vector2(4.0 + i * step, size.y * 0.5 - edge * 0.5 + (6.0 if i % 2 else -6.0)), "edge": edge, "turn": deg_to_rad(-9.0 if i % 2 == 0 else 7.0)}
+		"roll":
+			var edge := 56.0
+			var row: int = 0 if i < 3 else 1
+			var col: int = i % 3
+			# 받침 위 한 줄 3개, 그 위 줄은 사이사이에 얹힌다 (구슬·캡슐 더미)
+			var x: float = size.x * 0.5 + (col - 1) * 58.0 - edge * 0.5 + row * 14.0
+			var y := size.y - edge - 22.0 - row * 30.0
+			return {"pos": Vector2(x, y), "edge": edge, "turn": 0.0}
+		"hang":
+			var edge := 70.0
+			var pitch := (size.x - edge) / maxf(5.0, 1.0)
+			return {"pos": Vector2(i * pitch, 14.0 - edge * 0.12), "edge": edge, "turn": 0.0}
+	# stamp: 기존 별·초승달·엄지척과 같은 3×2 격자
+	var stamp_edge := 74.0 if tool_id == &"DICE_DARTS" else 62.0
+	var pitch := 81.0 if tool_id == &"DICE_DARTS" else 69.0
+	return {"pos": Vector2((size.x-(pitch*2.0+stamp_edge))*0.5+(i%3)*pitch, 7.0+(i/3)*(80.0 if tool_id == &"DICE_DARTS" else 69.0)),
+		"edge": stamp_edge, "turn": deg_to_rad(-8.0 if i%2==0 else 6.0)}
 
 func _layout() -> void:
-	if _score != null:
-		_score.size = size
-		_score.pivot_offset = size*0.5
 	if _view != null: _view.size = size
+	if _rope != null:
+		_rope.points = PackedVector2Array([Vector2(6, 16), Vector2(size.x * 0.5, 24), Vector2(size.x - 6, 16)])
+	if _tray != null:
+		_tray.position = Vector2(10, size.y - 30)
+		_tray.size = Vector2(size.x - 20, 22)
 	for i: int in _stamps.size():
 		var mark := _stamps[i]
-		var edge := 74.0 if tool_id == &"DICE_DARTS" else 62.0
-		var pitch := 81.0 if tool_id == &"DICE_DARTS" else 69.0
+		var slot := _slot(i)
+		var edge: float = slot["edge"]
 		mark.size = Vector2(edge,edge)
 		(mark.material as ShaderMaterial).set_shader_parameter("draw_size", mark.size)
-		mark.pivot_offset = mark.size*0.5
-		mark.position = Vector2((size.x-(pitch*2.0+edge))*0.5+(i%3)*pitch, 7.0+(i/3)*(80.0 if tool_id == &"DICE_DARTS" else 69.0))
-		mark.rotation = deg_to_rad(-8.0 if i%2==0 else 6.0)
+		# 매달린 오미쿠지는 매듭(위 가운데)을 축으로 흔들린다
+		mark.pivot_offset = Vector2(edge * 0.5, edge * 0.12) if _mode() == "hang" else mark.size*0.5
+		mark.position = slot["pos"]
+		mark.rotation = slot["turn"]
+		mark.scale = Vector2.ONE
+		mark.modulate.a = 1.0
 	if _latest >= 0 and _latest < _stamps.size():
 		_stamp_rest = _stamps[_latest].position
+		_stamp_turn = _stamps[_latest].rotation
 
 func _process(delta: float) -> void:
 	_age += delta
 	_pose()
-	if _age >= (0.20 if tool_id==&"REVOLVER" else 0.56): set_process(false)
+	if _age >= _settle_time(): set_process(false)
 	_update_viewport()
 
 func _pose() -> void:
-	if _score != null:
-		var progress := clampf(_age/0.18,0.0,1.0)
-		_score.scale = Vector2.ONE*lerpf(1.18,1.0,1.0-pow(1.0-progress,3.0))
-		return
 	if _latest < 0: return
 	if tool_id in STACK_TOOLS and _latest < _props.size():
 		var p := clampf(_age/0.42,0.0,1.0)
 		var lift := 1.55*pow(1.0-p/0.72,2.0) if p<0.72 else sin((p-0.72)/0.28*PI)*0.12
 		_props[_latest].position = _rest+Vector3(0,lift,0)
 		_props[_latest].rotation = _rotation+Vector3(0,0,(1.0-p)*0.28)
-	elif _latest < _stamps.size():
-		var mark := _stamps[_latest]
+		return
+	if _latest >= _stamps.size(): return
+	var mark := _stamps[_latest]
+	if not TROPHIES.has(tool_id) or _mode() == "stamp":
+		# 도장 쾅!: 크게 → 눌림 → 제자리, 짧은 떨림
 		var p := clampf(_age/0.14,0.0,1.0)
 		var settle := clampf((_age-0.14)/0.15,0.0,1.0)
 		var zoom := lerpf(1.8,0.9,p*p) if _age<0.14 else lerpf(0.9,1.0,1.0-pow(1.0-settle,2.0))
@@ -172,6 +251,44 @@ func _pose() -> void:
 		mark.modulate.a = clampf(_age/0.06,0.0,1.0)
 		var shock := sin(settle*PI*3.0)*(1.0-settle)*2.0 if _age>=0.14 else 0.0
 		mark.position = _stamp_rest+Vector2(shock,0)
+		return
+	var t := clampf(_age / SETTLE, 0.0, 1.0)
+	mark.modulate.a = clampf(_age / 0.05, 0.0, 1.0)
+	mark.scale = Vector2.ONE
+	match _mode():
+		"drop":
+			# 포물선 낙하(쨍그랑·깡!) + 짧은 바운스
+			var fall := 0.7
+			var offset: Vector2
+			if t < fall:
+				var f := t / fall
+				offset = Vector2(lerpf(-26.0, 0.0, f), -96.0 * (1.0 - f * f))
+			else:
+				var b := (t - fall) / (1.0 - fall)
+				offset = Vector2(0, -sin(b * PI) * 9.0 * (1.0 - b))
+			mark.position = _stamp_rest + offset
+			mark.rotation = _stamp_turn + (1.0 - t) * 1.6
+		"stack":
+			mark.position = _stamp_rest + Vector2(0, -60.0 * pow(1.0 - t, 2.0))
+			mark.rotation = _stamp_turn + (1.0 - t) * 0.25
+		"slap":
+			var k := 1.0 - pow(1.0 - t, 3.0)
+			mark.scale = Vector2.ONE * lerpf(1.45, 1.0, k)
+			mark.position = _stamp_rest + Vector2(0, -18.0 * (1.0 - k))
+			mark.rotation = _stamp_turn * k
+		"roll":
+			var k := 1.0 - pow(1.0 - t, 2.0)
+			mark.position = _stamp_rest + Vector2(-110.0 * (1.0 - k), 0)
+			mark.rotation = -TAU * (1.0 - k)
+		"hang":
+			var drop := clampf(t / 0.3, 0.0, 1.0)
+			var swing := clampf((t - 0.3) / 0.7, 0.0, 1.0)
+			mark.position = _stamp_rest + Vector2(0, -24.0 * (1.0 - drop))
+			mark.rotation = sin(swing * PI * 3.0) * 0.32 * (1.0 - swing)
+	if t >= 1.0:
+		mark.position = _stamp_rest
+		mark.rotation = _stamp_turn
+		mark.scale = Vector2.ONE
 
 func _update_viewport() -> void:
 	if _vp != null:

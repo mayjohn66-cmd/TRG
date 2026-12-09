@@ -1,4 +1,5 @@
-## Only the six successful extra-roll trophies and their presentation lifecycle.
+## 연속 성공 전리품(RollSuccess) 18종: v01 6종(윷·별·초승달·엄지척·점수봉·배팅 칩) + HANDOFF-094 v02 12종 전리품 선반.
+## 트리거·미추가 필터·최근 6개 상한·정착 후 _process 정지·되감기 초기화·자산 예산·좌측 로그/HeroStepCounter 비겹침.
 extends SceneTree
 var history: RollSuccessHistory
 var failures: Array[String] = []
@@ -31,27 +32,25 @@ func run() -> void:
 		show_result(yut)
 	check(history._rows.get_child_count()==3 and (history._rows.get_child(1) as Label).text==L10n.t("모"),"Yut Mo use word stamps in order")
 	check(not history._footer.visible and history._footer.text.is_empty(),"Yut bonus caption is removed")
+	# HANDOFF-094: 리볼버는 좌측 숫자 대신 생존 격발마다 황동 탄피가 떨어져 쌓인다 (칸수 숫자는 우상단 HeroStepCounter 전담)
 	tool(&"REVOLVER")
 	var gun := ToolRussianRoulette.new()
 	gun.load_chamber(5)
 	show_result(gun.roll(rng))
-	check(history._success._score.text=="+3" and history._success._vp==null and history._success._props.is_empty(),"safe pull shows +3 with no casing or 3D world")
+	check(history.visible and history._success._stamps.size()==1 and history._success._vp==null and history._success._props.is_empty(),"safe pull drops one brass casing with no 3D world")
+	check(str(history._success._stamps[0].texture.resource_path).ends_with("roll_success_v02/casing.webp"),"revolver trophy is the casing sprite")
+	check(history._success.find_child("CurrentBonus",true,false)==null,"left +N number is gone")
 	history._success._process(0.7)
-	check(history._success._score.scale.is_equal_approx(Vector2.ONE),"current score settles")
+	check(not history._success.is_processing(),"casing settles and stops")
 	show_result(gun.roll(rng))
-	check(history._success._score.text=="+6" and history._success.get_child_count()==1,"second success replaces the single number with +6")
+	check(history.success_count==2 and history._success._stamps.size()==2,"second survival adds a second casing")
 	show_result(gun.cash_out())
-	check(history._success._score.text=="+6","cash out preserves +6 without another increment")
-	tool(&"REVOLVER")
-	gun.load_chamber(5)
-	for pull: int in 5:
-		show_result(gun.roll(rng))
-		check(history._success._score.text=="+%d" % ((pull+1)*3),"number progresses through +3 +6 +9 +12 +15")
+	check(history.success_count==2,"cash out adds no casing")
 	tool(&"REVOLVER")
 	gun.load_chamber(1)
 	show_result(gun.roll(rng))
 	show_result(gun.roll(rng))
-	check(history.success_count==1 and history._success._score.text=="+0" and history._footer.text==L10n.t("턴 종료"),"fired shot shows +0 and turn end without an award")
+	check(history.success_count==1 and history._footer.text==L10n.t("턴 종료"),"fired shot keeps earned casings and adds none")
 	tool(&"LIFE_ROULETTE")
 	var seven := RollResult.make(&"LIFE_ROULETTE",7,{"face":7})
 	seven.reroll = true
@@ -103,6 +102,7 @@ func run() -> void:
 	blackjack._started = true
 	show_result(blackjack._after_draw([9],false))
 	check(history.success_count==1,"bust does not add a chip")
+	await v02_shelf()
 	var state := rng.state
 	history._refresh(false)
 	check(rng.state==state and Engine.time_scale==clock,"display does not change gameplay RNG or time scale")
@@ -110,7 +110,116 @@ func run() -> void:
 	check(history.success_count==0 and history._success._vp==null and not history.visible,"turn reset clears objects and viewport")
 	history.queue_free()
 	await frames()
+	await layout_checks()
 	for failure: String in failures: printerr("ROLL_SUCCESS_FAIL ",failure)
 	if failures.is_empty(): print("ROLL_SUCCESS_OK ",checks)
 	quit(0 if failures.is_empty() else 1)
 
+
+
+func again(id: StringName, steps: int = 3, details: Dictionary = {}) -> RollResult:
+	var result := RollResult.make(id,steps,details)
+	result.reroll = true
+	return result
+
+func plain(id: StringName, steps: int = 3, details: Dictionary = {}) -> RollResult:
+	return RollResult.make(id,steps,details)
+
+## v02 12종: 도구별 성공 결과 하나와 성공이 아닌 결과들(일반 확정·턴 종료·스스로 확정)을 돌려준다.
+func samples(id: StringName) -> Dictionary:
+	var fail := plain(id,0,{})
+	fail.ends_turn = true
+	if id in RollSuccessDisplay.SUM_TOOLS:
+		var going := plain(id,3,{"accumulated":3})
+		going.can_continue = true
+		var full := plain(id,9,{"accumulated":9,"voluntary":false,"full":true})
+		return {"win":going,"also_win":full,"miss":[plain(id,6,{"accumulated":6,"voluntary":true}),fail]}
+	var miss: Array = [plain(id,3,{}),fail]
+	return {"win":again(id,4,{}),"also_win":again(id,5,{}),"miss":miss}
+
+func v02_shelf() -> void:
+	var display := history._success
+	for id: StringName in RollSuccessDisplay.TROPHIES:
+		var sample := samples(id)
+		tool(id)
+		for result: RollResult in sample.miss:
+			show_result(result)
+		check(history.success_count==0 and display._stamps.is_empty(),"%s: ordinary / voluntary / failed results add no trophy" % id)
+		check(not history.visible,"%s: empty shelf stays hidden" % id)
+		tool(id)
+		show_result(sample.win)
+		check(history.success_count==1 and display._stamps.size()==1 and history.visible,"%s: success adds one trophy" % id)
+		var mark: TextureRect = display._stamps[0]
+		check(str(mark.texture.resource_path)==RollSuccessDisplay.ART_DIR % RollSuccessDisplay.trophy_of(id),"%s: uses its v02 sprite" % id)
+		check(mark.mouse_filter==Control.MOUSE_FILTER_IGNORE and display.mouse_filter==Control.MOUSE_FILTER_IGNORE,"%s: trophies never block input" % id)
+		check(display.is_processing() and display._age < RollSuccessDisplay.SETTLE,"%s: new trophy animates" % id)
+		display._process(0.15)
+		check(display.is_processing(),"%s: still moving mid-settle" % id)
+		display._process(0.2)
+		check(not display.is_processing(),"%s: settles within ~0.3s and stops processing" % id)
+		var slot: Dictionary = display._slot(0)
+		check(mark.position.is_equal_approx(slot.pos) and mark.scale.is_equal_approx(Vector2.ONE),"%s: trophy rests on its shelf slot" % id)
+		show_result(sample.also_win)
+		for i: int in 7: show_result(sample.win)
+		check(history.success_count==9 and display._stamps.size()==RollSuccessDisplay.MAX_SHOWN,"%s: total kept, only six shown" % id)
+		display._process(1.0)
+		var inside := true
+		for shown: TextureRect in display._stamps:
+			# 스프라이트 둘레의 투명 여백은 빼고 본다 (막대는 가운데 가로 띠만 그려져 있다)
+			var r := Rect2(shown.position,shown.size).grow(-shown.size.x*(0.38 if RollSuccessDisplay.shelf_mode(id)=="stack" else 0.12))
+			inside = inside and r.position.x>=-4.0 and r.end.x<=display.size.x+4.0 and r.position.y>=-4.0 and r.end.y<=display.size.y+4.0
+		check(inside,"%s: six trophies stay inside the shelf (%s)" % [id,display.size])
+		check(display.find_children("*","MeshInstance3D",true,false).is_empty() and display._vp==null,"%s: 2D only (0 tris)" % id)
+		match RollSuccessDisplay.shelf_mode(id):
+			"hang": check(display.find_child("ShrineRope",false,false)!=null,"omikuji hangs from a shrine rope")
+			"roll": check(display.find_child("WoodTray",false,false)!=null,"%s rolls onto a wooden tray" % id)
+		var stale := history.success_count
+		history.reveal(serial-1,1,sample.win.to_dict())
+		check(history.success_count==stale,"%s: stale reveal cannot add" % id)
+		history.clear()
+		check(display._stamps.is_empty() and display.get_child_count()==0 and not history.visible,"%s: rewind / turn change empties the shelf" % id)
+		await frames(1)
+	tool(&"DICE_CROC")
+	show_result(samples(&"DICE_CROC").win)
+	tool(&"DICE_PIRATE")
+	check(history.success_count==0 and display._stamps.is_empty(),"tool change clears trophies")
+	# 자산 예산: 12종 WebP 합계 250KB 이하
+	var total := 0
+	for id: StringName in RollSuccessDisplay.TROPHIES:
+		var file := FileAccess.open(RollSuccessDisplay.ART_DIR % RollSuccessDisplay.trophy_of(id),FileAccess.READ)
+		check(file!=null,"%s sprite exists" % id)
+		if file!=null: total += file.get_length()
+	check(RollSuccessDisplay.TROPHIES.size()==12 and total<=250*1024,"12 v02 sprites within 250 KB (%d bytes)" % total)
+	var all := {}
+	for id: StringName in RollSuccessDisplay.TOOLS: all[id] = true
+	all[&"YUT"] = true
+	check(all.size()==18,"18 kinds covered (%d)" % all.size())
+
+## 실제 판: 좌측 선반이 우상단 HeroStepCounter·좌측 하단 최근 기록과 겹치지 않는다 (PC 1366×768 · 모바일 844×390).
+func layout_checks() -> void:
+	var board: MainBoard = load("res://scenes/main_board.tscn").instantiate()
+	board.instant_roll_for_test = true
+	root.add_child(board)
+	await frames(4)
+	for window: Vector2i in [Vector2i(1366,768),Vector2i(844,390)]:
+		root.size = window
+		await frames(2)
+		var view := board.get_viewport_rect()
+		var counter := Rect2(board.hero_counter().position,board.hero_counter().size)
+		var log_rect := board._action_log.get_global_rect() if board._action_log!=null and board._action_log.visible else Rect2()
+		var shelf: RollSuccessHistory = board._roll_history
+		for id: StringName in RollSuccessDisplay.TOOLS:
+			serial += 1
+			shelf.arm(serial,1,id)
+			var sample: RollResult = samples(id).win if RollSuccessDisplay.TROPHIES.has(id) else null
+			if sample==null: continue
+			for i: int in 6: shelf.reveal(serial,1,sample.to_dict())
+			board._place_roll_history()
+			var rect := Rect2(shelf.position,shelf.size)
+			check(shelf.visible,"%s shelf visible on the board" % id)
+			check(not rect.intersects(counter),"%s shelf %s clear of HeroStepCounter %s at %s" % [id,rect,counter,window])
+			check(log_rect.size==Vector2.ZERO or not rect.intersects(log_rect),"%s shelf %s clear of recent log %s at %s" % [id,rect,log_rect,window])
+			check(view.encloses(rect),"%s shelf inside the screen at %s" % [id,window])
+		shelf.clear()
+	board.queue_free()
+	await frames(2)

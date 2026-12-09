@@ -111,7 +111,7 @@ func run() -> void:
 	await show_result(gun.roll(rng))
 	await show_result(gun.roll(rng))
 	check(history.entries.map(func(item: Dictionary) -> String: return item.text)==["성공","성공","실패"],"safe shots followed by failure")
-	check(history.success_count==2 and history._success._score.text=="+0","failure resets displayed bonus to zero without another success")
+	check(history.success_count==2 and history._success._stamps.size()==2,"failure keeps the two earned casings without another success")
 	await capture("revolver_fail")
 	board._on_phase_changed(TurnManager.State.PHASE_TURN_BEGIN,1,30)
 	gun.load_chamber(5)
