@@ -182,6 +182,9 @@ var _gun_pull_started: bool = false
 var _speed: float = 1.0
 ## 결과를 보여 준 뒤 남아 있는 시간 (-1이면 남아 있지 않다). 이 동안 입력은 이미 풀려 있다.
 var _linger: float = -1.0
+## 칸수 카운터와 함께 남는 시간 (MainBoard가 카운터와 같은 값으로 맞춘다). 이 시간 뒤 카운터와 함께 사라진다.
+var result_hold_time: float = 1.1
+var _result_hold: float = -1.0
 var _augment_hold := 0.0
 var _ground_shadow: GroundShadow = null
 var _contact_fx: ContactFX = null
@@ -407,6 +410,7 @@ func cancel() -> void:
 
 
 func _stop_playback() -> void:
+	_result_hold = -1.0
 	_new_audio.cancel()
 	_scratch_gate = false
 	_scratch_drag = false
@@ -768,8 +772,9 @@ func _update_linger(t: float) -> void:
 	_place_toss_label(landed)
 	if _mode != &"CHINCHIRO":
 		_update_contacts(_total + t)
-	modulate.a = 1.0 if t < LINGER_TIME else clampf(1.0 - (t - LINGER_TIME) / FADE_TIME, 0.0, 1.0)
-	if t >= LINGER_TIME + FADE_TIME:
+	var hold: float = result_hold_time if HeroStepCounter.shows(_mode) else LINGER_TIME  # 카운터와 같이 사라진다
+	modulate.a = 1.0 if t < hold else clampf(1.0 - (t - hold) / FADE_TIME, 0.0, 1.0)
+	if t >= hold + FADE_TIME:
 		_end_linger()
 
 
@@ -806,6 +811,14 @@ func _process(delta: float) -> void:
 	if not _shown_sent and (active or _linger >= 0.0) and _die_label != null and is_instance_valid(_die_label) and _die_label.modulate.a >= 0.99:
 		_shown_sent = true
 		result_shown.emit()
+	if _result_hold >= 0.0 and not active:
+		_result_hold += delta
+		modulate.a = clampf(1.0 - (_result_hold - result_hold_time) / FADE_TIME, 0.0, 1.0)
+		if _result_hold >= result_hold_time + FADE_TIME:
+			_result_hold = -1.0
+			modulate.a = 1.0
+			visible = false
+		return
 	if _linger >= 0.0 and not active:
 		if _augment_hold>0.0:
 			_augment_hold = maxf(_augment_hold-delta,0.0)
@@ -832,7 +845,8 @@ func _process(delta: float) -> void:
 		if not bool(_result.get("reroll",false)): _kept_prop_count=0
 		elif (_mode==&"DICE_OMIKUJI" and _result.get("details",{}).get("fortune")==&"great") or (_mode==&"DICE_ICECREAM" and bool(_result.get("details",{}).get("again",false))): _kept_prop_count+=1
 		active=false
-		visible=false
+		if HeroStepCounter.shows(_mode): _result_hold=0.0  # 칸수 카운터가 뜰 동안 결과를 남겼다가 같이 사라진다
+		else: visible=false
 		finished.emit()
 		return
 	if placing_time != -1.0:  # 내려놓는 중 (계산대를 기다리는 동안은 음수)
@@ -906,6 +920,8 @@ func _process(delta: float) -> void:
 			_update_linger(0.0)
 		elif _hold_after:
 			holding = true  # 이어서 당길 리볼버: 다음 당기기(play)나 차례 끝(cancel)까지 그대로 둔다
+		elif HeroStepCounter.shows(_mode):
+			_result_hold = 0.0  # HANDOFF-092 후속: 소품·결과 알약을 남긴 채 칸수 카운터를 더해 띄우고, 둘이 같이 사라진다
 		else:
 			visible = false
 		if _dice_3d != null:

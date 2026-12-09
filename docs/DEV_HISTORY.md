@@ -2940,3 +2940,8 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 
 ### 7.153-ak 굴리기 버튼 번역 누락 4건
 - 배포 UI 점검(`UI_SMOKE_FAIL: 영어 화면에 한글이 남지 않는다`)이 `펀치\n날리기`에서 실패. translations.csv에 `펀치\n날리기`·`다트\n던지기`·`칼\n꽂기`·`핀볼\n발사 준비` 줄을 추가.
+
+### 7.153-al 결과 소품과 칸수 카운터를 같이 지우기
+- 사용자 피드백: "결과가 사라지고 칸수를 보여주는 게 아니라, 움직이는 칸수를 추가로 보여준 다음 같이 지우자".
+- RollPresenter: `HeroStepCounter.shows(_mode)`인 도구는 연출이 끝나도 바로 숨기지 않고 `_result_hold`로 `result_hold_time`(MainBoard `HERO_COUNTER_HOLD`=1.1 × 연출 속도) 동안 남긴 뒤 0.2초에 걸쳐 사라진다. 직접 조작(hand gate) 도구도 같다. 투척 도구(D6·친치로·윷)의 남김 시간도 같은 값으로 맞춘다(기존 0.5초).
+- 카운터 `fade_after(HERO_COUNTER_HOLD)`와 같은 순간(연출 끝 → `_reveal_roll`)에 시작해 함께 사라진다.

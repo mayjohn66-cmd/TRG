@@ -15522,6 +15522,7 @@ func _handle_roll_event(data: Dictionary) -> void:
 		_enter_card_view(tool_id)  # 카드는 알까기 시점(위에서 내려다본 판)으로 펼친 판 위에 깐다
 		_presenter.center = _card_table_center()
 		_presenter.table_scale = 1.3  # 당겨 본 판 가운데: 판이 커진 만큼 카드도 크게
+	_presenter.result_hold_time = HERO_COUNTER_HOLD * _motion_pace()  # 결과 소품과 칸수 카운터가 같이 사라진다
 	await _presenter.play(tool_id, result, _pending_power, int(data.get("chain_index", 0)) > 0)
 	if generation != _fx_generation or serial != _fx_serial:
 		return
@@ -17117,6 +17118,8 @@ func rest_prop() -> ToolRestProp:
 
 ## 공개된 굴림 결과로 카운터를 갱신한다 (8종만). 끝난 결과(확정·실패)는 잠깐 보인 뒤 사라진다.
 ## HANDOFF-092: 판정 연출의 결과 글자가 처음 보인 순간 카운터도 함께 띄운다 (_reveal_roll은 같은 굴림이면 다시 세지 않는다).
+const HERO_COUNTER_HOLD: float = 1.1
+
 func _on_presenter_result_shown() -> void:
 	if not _hero_pending.is_empty():
 		_hero_counter_present(_hero_pending, true)
@@ -17134,7 +17137,7 @@ func _hero_counter_present(data: Dictionary, early: bool = false) -> void:
 	_hero_counter.present(result, roller, key, _motion_pace(), animate, int(data.get("_hero_serial", -1)))
 	_hero_counter_place(StringName(result["tool_id"]))
 	if _hero_counter.settled and animate and not early:
-		_hero_counter.fade_after(1.1, _motion_pace())
+		_hero_counter.fade_after(HERO_COUNTER_HOLD, _motion_pace())
 
 
 ## 자리: 기본 (876, 124). 판 가운데 카드 매트 도구(블랙잭·야추)가 펼쳐져 있으면 그 스테이지 우상단 12px 안쪽.
