@@ -116,6 +116,9 @@
   - 구슬과 캡슐 두 껍데기는 실제 월드 메시 꼭짓점의 최저점을 각각 받침 내부 바닥에 맞춤. 회전 AABB의 빈 모서리로 접지하지 않음. 메시별 고유 꼭짓점 캐시 + 약한 접촉 그림자(코드 생성, 신규 이미지/모델 없음). 낙하 시작점·컵/뚜껑 시차·게임 판정·정착 후 렌더링 중지 유지.
   - 검증: `ROLL_SUCCESS_OK 407`(정확한 바닥 접촉/비교차 종이 층/가로 캔 줄/실제 메시 화면 경계 추가), `ROLL_HISTORY_OK`, 네이티브 `NATIVE_IDLE_VIEWPORTS_DISABLED`, 실제 보드 캡처 확인. 미리보기 `output/roll-shelf-ground/trophy-grounded.webp`.
 
+- **웹 반영 완료 (2026-12-10):** 사용자의 웹 배포 요청으로 위 로컬 후속 커밋들을 모두 GitHub `dev`·`next`에 반영. 배포 소스 **`b52b2f58`** (`[check:roll-history]`, 실제 연출 수정 최신 `3426cc32`), 생성된 `web` **`c080a0d1`**. [Deploy web build #797](https://github.com/mayjohn66-cmd/TRG/actions/runs/48377652724)와 [Pages #573](https://github.com/mayjohn66-cmd/TRG/actions/runs/48378998383) 모두 성공.
+  - CI `ROLL_SUCCESS_OK 407`, `ROLL_HISTORY_OK`, 내보낸 메뉴/게임 묶음 검증·용량 검사 통과. 본체 `index.pck` **12.59MiB**, `game.pck` **35.73MiB**. 실제 [최신 웹게임](https://hypereliasmarble.xyz/?v=b52b2f5)에서 HTTP 200 / `BUILD_ID=b52b2f5` / `CURRENT_VERSION=1.4.0+b52b2f5` 확인. 이전 항목의 “웹 미배포” 상태는 이 배포로 해소됨.
+
 ---
 
 ### `[HANDOFF-093]` 판정 도구 `한 번 더!` 전수 「선투척 스택 → 순서대로(FIFO) 분배 이동」 통일 & 보너스 실패 시 앞선 스택 보존 (`1안`) + `HeroStepCounter` 칩 큐 표기
