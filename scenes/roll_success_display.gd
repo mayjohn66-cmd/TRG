@@ -19,6 +19,8 @@ const SUM_TOOLS: Array[StringName] = [&"REVOLVER",&"DICE_SODA",&"DICE_CROC",&"DI
 const TOOLS: Array[StringName] = [&"REVOLVER",&"LIFE_ROULETTE",&"DICE_MAHJONG",&"DICE_TAROT",&"DICE_YACHT",&"DICE_BLACKJACK",&"DICE_DARTS",
 	&"DICE_ICECREAM",&"DICE_OMIKUJI",&"DICE_SCRATCH",&"DICE_SODA",&"DICE_FUKUBIKI",&"DICE_CAPSULE",&"DICE_CROC",&"DICE_PIRATE",&"DICE_KARAOKE",&"CHINCHIRO"]
 const ART_DIR := "res://assets/ui/trickcal/roll_success_v02/%s.webp"
+const PAINTED_DIR := "res://assets/ui/trickcal/roll_success_v03/%s.webp"
+const PAINTED := ["casing", "icecream_stick", "omikuji", "scratch_ticket", "soda_can", "rainbow_ball", "capsule_shell"]
 const MAX_SHOWN := 6
 const SETTLE := 0.30  # v02 전리품 정착 시간 (이후 _process 정지)
 var tool_id: StringName = &""
@@ -52,6 +54,10 @@ static func is_ink_stamp(tool: StringName) -> bool:
 
 static func trophy_of(tool: StringName) -> String:
 	return str((TROPHIES.get(tool, ["", ""]) as Array)[0])
+
+static func trophy_path(tool: StringName) -> String:
+	var item := trophy_of(tool)
+	return (PAINTED_DIR if item in PAINTED else ART_DIR) % item
 
 static func shelf_mode(tool: StringName) -> String:
 	return str((TROPHIES.get(tool, ["", "stamp"]) as Array)[1]) if TROPHIES.has(tool) else "stamp"
@@ -108,13 +114,14 @@ func set_count(total: int, animate: bool = false) -> void:
 			_rest = _props[_latest].position
 			_rotation = _props[_latest].rotation
 	else:
-		for mark: TextureRect in _stamps:
-			remove_child(mark)
-			mark.queue_free()
-		_stamps.clear()
+		# Preserve settled sprites when another success arrives.
+		while _stamps.size() > mini(count, MAX_SHOWN):
+			var old: TextureRect = _stamps.pop_back()
+			remove_child(old)
+			old.queue_free()
 		_build_fixtures()
-		var tex: Texture2D = load(ART_DIR % trophy_of(tool_id)) if TROPHIES.has(tool_id) else load("res://assets/ui/trickcal/roll_success_v01/%s.webp" % STAMPS.get(tool_id,"star"))
-		for i: int in mini(count,MAX_SHOWN):
+		var tex: Texture2D = load(trophy_path(tool_id)) if TROPHIES.has(tool_id) else load("res://assets/ui/trickcal/roll_success_v01/%s.webp" % STAMPS.get(tool_id,"star"))
+		for i: int in range(_stamps.size(), mini(count,MAX_SHOWN)):
 			var mark := TextureRect.new()
 			mark.texture = tex
 			mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -123,7 +130,20 @@ func set_count(total: int, animate: bool = false) -> void:
 			var ink := ShaderMaterial.new()
 			ink.shader = preload("res://scenes/roll_stamp_outline.gdshader")
 			ink.set_shader_parameter("ink_grain", 0.0)
+			if trophy_of(tool_id) in PAINTED:
+				ink.set_shader_parameter("outline_px", 0.65)
+				ink.set_shader_parameter("outline_color", Color("3b2a1e"))
 			mark.material = ink
+			if tool_id == &"DICE_ICECREAM":
+				var burn := Label.new()
+				burn.name = "BurnedLabel"
+				burn.text = L10n.t("한번 더!")
+				burn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				burn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				burn.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				burn.add_theme_font_size_override("font_size", 6)
+				burn.add_theme_color_override("font_color", Color("704426"))
+				mark.add_child(burn)
 			mark.name = ("%s%d" % [trophy_of(tool_id).to_pascal_case(), i + 1]) if TROPHIES.has(tool_id) else ("Stamp%d" % (i + 1))
 			if tool_id == &"DICE_DARTS":
 				mark.name = "BullseyeStamp%d" % (i + 1)
@@ -143,7 +163,10 @@ func _build_fixtures() -> void:
 		_rope = Line2D.new()
 		_rope.name = "ShrineRope"
 		_rope.width = 5.0
-		_rope.default_color = Color("b0483c")
+		_rope.default_color = Color.WHITE
+		_rope.texture = load(PAINTED_DIR % "rope")
+		_rope.texture_mode = Line2D.LINE_TEXTURE_STRETCH
+		_rope.joint_mode = Line2D.LINE_JOINT_ROUND
 		_rope.begin_cap_mode = Line2D.LINE_CAP_ROUND
 		_rope.end_cap_mode = Line2D.LINE_CAP_ROUND
 		add_child(_rope)
@@ -152,11 +175,8 @@ func _build_fixtures() -> void:
 		_tray = Panel.new()
 		_tray.name = "WoodTray"
 		_tray.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var wood := StyleBoxFlat.new()
-		wood.bg_color = Color("c98d52")
-		wood.border_color = Color("3b2a1e")
-		wood.set_border_width_all(3)
-		wood.set_corner_radius_all(10)
+		var wood := StyleBoxTexture.new()
+		wood.texture = load(PAINTED_DIR % "tray")
 		_tray.add_theme_stylebox_override("panel", wood)
 		add_child(_tray)
 		move_child(_tray, 0)
@@ -164,7 +184,6 @@ func _build_fixtures() -> void:
 ## i번째(0부터) 전리품의 정착 위치·크기·기울기.
 func _slot(i: int) -> Dictionary:
 	var mode := _mode()
-	var n := _stamps.size()
 	match mode:
 		"drop":
 			# 바닥에 3·2·1 피라미드로 쌓인다
@@ -196,12 +215,17 @@ func _slot(i: int) -> Dictionary:
 		"hang":
 			var edge := 70.0
 			var pitch := (size.x - edge) / maxf(5.0, 1.0)
-			return {"pos": Vector2(i * pitch, 14.0 - edge * 0.12), "edge": edge, "turn": 0.0}
+			return {"pos": Vector2(i * pitch, _rope_y(i * pitch + edge * 0.5) - edge * 0.12), "edge": edge, "turn": 0.0}
 	# stamp: 기존 별·초승달·엄지척과 같은 3×2 격자
 	var stamp_edge := 74.0 if tool_id == &"DICE_DARTS" else 62.0
 	var pitch := 81.0 if tool_id == &"DICE_DARTS" else 69.0
 	return {"pos": Vector2((size.x-(pitch*2.0+stamp_edge))*0.5+(i%3)*pitch, 7.0+(i/3)*(80.0 if tool_id == &"DICE_DARTS" else 69.0)),
 		"edge": stamp_edge, "turn": deg_to_rad(-8.0 if i%2==0 else 6.0)}
+
+## Shared curve keeps the paper knots on the rope after resizing.
+func _rope_y(x: float) -> float:
+	var t := clampf((x - 6.0) / maxf(size.x - 12.0, 1.0), 0.0, 1.0)
+	return 16.0 + 8.0 * (1.0 - absf(t * 2.0 - 1.0))
 
 func _layout() -> void:
 	if _view != null: _view.size = size
@@ -215,6 +239,10 @@ func _layout() -> void:
 		var slot := _slot(i)
 		var edge: float = slot["edge"]
 		mark.size = Vector2(edge,edge)
+		var burn := mark.get_node_or_null("BurnedLabel") as Label
+		if burn != null:
+			burn.position = Vector2(edge * 0.2, edge * 0.5 - 6.0)
+			burn.size = Vector2(edge * 0.6, 12.0)
 		(mark.material as ShaderMaterial).set_shader_parameter("draw_size", mark.size)
 		# 매달린 오미쿠지는 매듭(위 가운데)을 축으로 흔들린다
 		mark.pivot_offset = Vector2(edge * 0.5, edge * 0.12) if _mode() == "hang" else mark.size*0.5
@@ -267,7 +295,7 @@ func _pose() -> void:
 				var b := (t - fall) / (1.0 - fall)
 				offset = Vector2(0, -sin(b * PI) * 9.0 * (1.0 - b))
 			mark.position = _stamp_rest + offset
-			mark.rotation = _stamp_turn + (1.0 - t) * 1.6
+			mark.rotation = _stamp_turn + (1.0 - t) * (1.6 if tool_id == &"REVOLVER" else 0.32)
 		"stack":
 			mark.position = _stamp_rest + Vector2(0, -60.0 * pow(1.0 - t, 2.0))
 			mark.rotation = _stamp_turn + (1.0 - t) * 0.25
@@ -279,7 +307,9 @@ func _pose() -> void:
 		"roll":
 			var k := 1.0 - pow(1.0 - t, 2.0)
 			mark.position = _stamp_rest + Vector2(-110.0 * (1.0 - k), 0)
-			mark.rotation = -TAU * (1.0 - k)
+			mark.rotation = (-TAU if tool_id == &"DICE_FUKUBIKI" else -0.65) * (1.0 - k)
+			if tool_id == &"DICE_CAPSULE":
+				mark.position.y -= sin(t * PI * 2.0) * 5.0 * (1.0 - t)
 		"hang":
 			var drop := clampf(t / 0.3, 0.0, 1.0)
 			var swing := clampf((t - 0.3) / 0.7, 0.0, 1.0)

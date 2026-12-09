@@ -38,7 +38,7 @@ func run() -> void:
 	gun.load_chamber(5)
 	show_result(gun.roll(rng))
 	check(history.visible and history._success._stamps.size()==1 and history._success._vp==null and history._success._props.is_empty(),"safe pull drops one brass casing with no 3D world")
-	check(str(history._success._stamps[0].texture.resource_path).ends_with("roll_success_v02/casing.webp"),"revolver trophy is the casing sprite")
+	check(str(history._success._stamps[0].texture.resource_path).ends_with("roll_success_v03/casing.webp"),"revolver trophy is the casing sprite")
 	check(history._success.find_child("CurrentBonus",true,false)==null,"left +N number is gone")
 	history._success._process(0.7)
 	check(not history._success.is_processing(),"casing settles and stops")
@@ -150,7 +150,7 @@ func v02_shelf() -> void:
 		show_result(sample.win)
 		check(history.success_count==1 and display._stamps.size()==1 and history.visible,"%s: success adds one trophy" % id)
 		var mark: TextureRect = display._stamps[0]
-		check(str(mark.texture.resource_path)==RollSuccessDisplay.ART_DIR % RollSuccessDisplay.trophy_of(id),"%s: uses its v02 sprite" % id)
+		check(str(mark.texture.resource_path)==RollSuccessDisplay.trophy_path(id),"%s: uses its assigned trophy sprite" % id)
 		check(mark.mouse_filter==Control.MOUSE_FILTER_IGNORE and display.mouse_filter==Control.MOUSE_FILTER_IGNORE,"%s: trophies never block input" % id)
 		check(display.is_processing() and display._age < RollSuccessDisplay.SETTLE,"%s: new trophy animates" % id)
 		display._process(0.15)
@@ -183,12 +183,35 @@ func v02_shelf() -> void:
 	show_result(samples(&"DICE_CROC").win)
 	tool(&"DICE_PIRATE")
 	check(history.success_count==0 and display._stamps.is_empty(),"tool change clears trophies")
+	# Existing props remain stable; paper knots touch the rope after resize.
+	var shelf := RollSuccessDisplay.new()
+	root.add_child(shelf)
+	shelf.configure(&"DICE_OMIKUJI")
+	shelf.size = Vector2(210,146)
+	shelf.set_count(1)
+	var first := shelf._stamps[0]
+	var resting := first.position
+	shelf.set_count(2,true)
+	check(shelf._stamps[0] == first and first.position == resting,"adding trophy preserves settled sprite and pose")
+	shelf.set_count(6)
+	for width: float in [210.0, 280.0]:
+		shelf.size.x = width
+		shelf._layout()
+		for paper: TextureRect in shelf._stamps:
+			var knot := paper.position + paper.pivot_offset
+			check(is_equal_approx(knot.y,shelf._rope_y(knot.x)),"paper knot touches rope after resize")
+	shelf.set_count(1)
+	check(shelf._stamps[0] == first,"count rollback retains oldest trophy")
+	shelf.queue_free()
 	# 자산 예산: 12종 WebP 합계 250KB 이하
 	var total := 0
 	for id: StringName in RollSuccessDisplay.TROPHIES:
-		var file := FileAccess.open(RollSuccessDisplay.ART_DIR % RollSuccessDisplay.trophy_of(id),FileAccess.READ)
+		var file := FileAccess.open(RollSuccessDisplay.trophy_path(id),FileAccess.READ)
 		check(file!=null,"%s sprite exists" % id)
 		if file!=null: total += file.get_length()
+	for fixture: String in ["rope", "tray"]:
+		var file := FileAccess.open(RollSuccessDisplay.PAINTED_DIR % fixture,FileAccess.READ)
+		if file != null: total += file.get_length()
 	check(RollSuccessDisplay.TROPHIES.size()==12 and total<=250*1024,"12 v02 sprites within 250 KB (%d bytes)" % total)
 	var all := {}
 	for id: StringName in RollSuccessDisplay.TOOLS: all[id] = true

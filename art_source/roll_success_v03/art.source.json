@@ -1,0 +1,80 @@
+{
+  "generator": "native image_gen",
+  "date": "2026-12-10",
+  "style": "Hand painted cel shading; brown contour; transparent 2D sprites; seven physical trophies and rope/tray fixtures. Separate prompts per asset.",
+  "conversion": "Godot Image RGBA; alpha>0.10 crop bounds (pixels preserved); preserve aspect, 228px fit in 256 square; fixtures cropped then 256x12 / 256x40; WebP lossy0.85 + mipmaps.",
+  "assets": [
+    {
+      "id": "casing",
+      "source": "art_source/roll_success_v03/casing.png",
+      "source_sha256": "3b680826825f5784a01ae8d013215b301b10f326c128066512e5dbcfe276ad8b",
+      "runtime": "assets/ui/trickcal/roll_success_v03/casing.webp",
+      "runtime_sha256": "e2c4d8c750c7779a7a702c646b268bfbdc62621de1e15e3b4b25e84fea423b0a",
+      "bytes": 7402
+    },
+    {
+      "id": "icecream_stick",
+      "source": "art_source/roll_success_v03/icecream_stick.png",
+      "source_sha256": "50c8fc157a112041d8669d56ed2520d9ce1a9a7e690940375ea7717aa48cb50d",
+      "runtime": "assets/ui/trickcal/roll_success_v03/icecream_stick.webp",
+      "runtime_sha256": "9edce03b06e3731c898e0e81ebb7af62c7d62b483ff8773eb49e423db8e451eb",
+      "bytes": 2218
+    },
+    {
+      "id": "omikuji",
+      "source": "art_source/roll_success_v03/omikuji.png",
+      "source_sha256": "ae9aabbd50d790da86f72fe29bb67a21afa1c479b40c4709dd78f17b9acf3edf",
+      "runtime": "assets/ui/trickcal/roll_success_v03/omikuji.webp",
+      "runtime_sha256": "b645f73d4eb9e2eee9db39f47e2c760e3654d6fac31d32d6a56b914dd436b19e",
+      "bytes": 9378
+    },
+    {
+      "id": "scratch_ticket",
+      "source": "art_source/roll_success_v03/scratch_ticket.png",
+      "source_sha256": "133123e9aaeadf0dee7950cdb34a74e8f429cc115d086acd599147a466f15ce3",
+      "runtime": "assets/ui/trickcal/roll_success_v03/scratch_ticket.webp",
+      "runtime_sha256": "1352bb2c2bd134a18e9a1c9c5c3f184a8d205379fee0f3a4cf099cc8b534ac4c",
+      "bytes": 12784
+    },
+    {
+      "id": "soda_can",
+      "source": "art_source/roll_success_v03/soda_can.png",
+      "source_sha256": "af08d1e36a1e58f8c65bea890c02fb7022bfd165d073e96b2300ac3ab0388cfe",
+      "runtime": "assets/ui/trickcal/roll_success_v03/soda_can.webp",
+      "runtime_sha256": "3ff1781e9b6d49003b23f5db4c2aef32c49810c21a36668d0fb3a82c837bcaa4",
+      "bytes": 11160
+    },
+    {
+      "id": "rainbow_ball",
+      "source": "art_source/roll_success_v03/rainbow_ball.png",
+      "source_sha256": "ef2b358fd51d2f5605da0598f4d200097d8691022924f1cf73f21d3115789dc9",
+      "runtime": "assets/ui/trickcal/roll_success_v03/rainbow_ball.webp",
+      "runtime_sha256": "7c8037131d8fff9f12843a9d353eff280e2160657a3a466d1d8b6ef80177f803",
+      "bytes": 17146
+    },
+    {
+      "id": "capsule_shell",
+      "source": "art_source/roll_success_v03/capsule_shell.png",
+      "source_sha256": "84b6ffac6e5d0282cbaa9e2ee7b93ee0c183099ed93159864a0e320625ba163a",
+      "runtime": "assets/ui/trickcal/roll_success_v03/capsule_shell.webp",
+      "runtime_sha256": "8aa9157a46d7bb597c15f24b59d58d335fdd1c030a7d258ad03815af3dc8a313",
+      "bytes": 11196
+    },
+    {
+      "id": "rope",
+      "source": "art_source/roll_success_v03/rope.png",
+      "source_sha256": "d6db932b8c2abd02ec2f1e9385d4a6dc574c202e7003ea7c606a75266a4ed621",
+      "runtime": "assets/ui/trickcal/roll_success_v03/rope.webp",
+      "runtime_sha256": "e437290999a0edadfe4417e2aed6d23cc3816bef7fcd083f97a3dff25c906f3c",
+      "bytes": 2960
+    },
+    {
+      "id": "tray",
+      "source": "art_source/roll_success_v03/tray.png",
+      "source_sha256": "e71f15b2e5c6200b19217cc4c809913babf6feac0a2f218cceb1e239a71c3aa2",
+      "runtime": "assets/ui/trickcal/roll_success_v03/tray.webp",
+      "runtime_sha256": "ef6ccf01931c1e1abe8911e5f95ff5676e09666b5559f5fdc0576e37ffdfb2e0",
+      "bytes": 5286
+    }
+  ]
+}
