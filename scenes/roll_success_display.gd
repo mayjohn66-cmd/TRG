@@ -42,6 +42,7 @@ var _tray: Panel
 var _shelf_models: Array[Node3D] = []
 var _shelf_camera: Camera3D
 var _ticket_print: SubViewport
+var _contact_shadows: GroundContacts
 const WORLD_PER_PIXEL := 0.01
 
 func _init() -> void:
@@ -84,6 +85,7 @@ func clear() -> void:
 	_tray = null
 	_shelf_camera = null
 	_ticket_print = null
+	_contact_shadows = null
 	set_process(false)
 	hide()
 
@@ -210,23 +212,23 @@ func _slot(i: int) -> Dictionary:
 	match mode:
 		"drop":
 			if tool_id == &"DICE_SODA":
-				# Four real successes: one upright can at a time on the previous rim.
-				var edge := 36.0
-				return {"pos":Vector2(size.x*0.5-edge*0.5+[0.0,0.8,-0.6,0.4][i%4],size.y-edge-2.0-i*31.0),"edge":edge,"turn":deg_to_rad([0.0,0.5,-0.4,0.2][i%4])}
+				# Separate upright cans stand side by side on one floor line.
+				var edge := 50.0
+				return {"pos":Vector2(size.x*0.5-edge*0.5+[-69.0,-23.0,23.0,69.0][i%4],size.y-edge-6.0),"edge":edge,"turn":0.0}
 			var edge := 70.0
 			return {"pos":Vector2(size.x*0.5-edge*0.5+[-12.0,23.0,-32.0,-3.0,34.0,-19.0][i%6],size.y-edge*0.5-22.0+[0.0,-7.0,-6.0,-14.0,-16.0,-26.0][i%6]),"edge":edge,"turn":deg_to_rad([-15.0,17.0,28.0,-6.0,-27.0,9.0][i%6])}
 		"stack":
 			var edge := 112.0
 			return {"pos":Vector2(size.x*0.5-edge*0.5+[-10.0,8.0,-4.0,14.0,-13.0,1.0][i%6],size.y-edge*0.5-18.0+[0.0,-5.0,-9.0,-13.0,-17.0,-20.0][i%6]),"edge":edge,"turn":deg_to_rad([-6.0,9.0,-12.0,4.0,-3.0,12.0][i%6])}
 		"slap":
-			var edge := 104.0
-			return {"pos":Vector2(size.x*0.5-edge*0.5+[-8.0,13.0,-17.0,5.0,24.0,-4.0][i%6],size.y*0.5-edge*0.5+[9.0,3.0,8.0,-3.0,-5.0,-11.0][i%6]),"edge":edge,"turn":deg_to_rad([-11.0,7.0,-18.0,16.0,-4.0,10.0][i%6])}
+			var edge := 116.0
+			return {"pos":Vector2(size.x*0.5-edge*0.5+[0.0,3.0,-2.0,2.0,-3.0,1.0][i%6],size.y*0.5-edge*0.5+15.0-i*2.2),"edge":edge,"turn":deg_to_rad([-3.0,1.0,-1.5,2.0,-0.5,1.0][i%6])}
 		"roll":
 			if tool_id == &"DICE_CAPSULE":
-				var edge := 70.0
-				return {"pos":Vector2(size.x*0.5-edge*0.5+[-13.0,23.0,-27.0,6.0,-20.0,31.0][i%6],size.y-edge-24.0+[0.0,-6.0,-1.0,-11.0,-17.0,-15.0][i%6]),"edge":edge,"turn":0.0}
-			var edge := 48.0
-			return {"pos":Vector2(size.x*0.5-edge*0.5+[-14.0,25.0,-48.0,-5.0,47.0,-34.0][i%6],size.y-edge-24.0+[-1.0,-10.0,-7.0,-34.0,-31.0,-48.0][i%6]),"edge":edge,"turn":deg_to_rad([9.0,-13.0,24.0,-5.0,18.0,-21.0][i%6])}
+				var edge := 54.0
+				return {"pos":Vector2(size.x*0.5-edge*0.5+[-58.0,16.0,-21.0,60.0,-68.0,0.0][i%6],size.y-edge-24.0),"edge":edge,"turn":0.0}
+			var edge := 38.0
+			return {"pos":Vector2(size.x*0.5-edge*0.5+[-18.0,50.0,-86.0,16.0,84.0,-52.0][i%6],size.y-edge-24.0),"edge":edge,"turn":deg_to_rad([9.0,-13.0,24.0,-5.0,18.0,-21.0][i%6])}
 		"hang":
 			var edge := 70.0
 			var pitch := (size.x - edge) / maxf(5.0, 1.0)
@@ -350,17 +352,38 @@ func _freeze_after_draw(view: SubViewport) -> void:
 		view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 ## 2D motion anchors drive actual 3D transforms in a shared camera plane.
+func _floor_world_y() -> float:
+	var floor_pixel := _tray.position.y + 7.0 if _tray != null else size.y - 6.0
+	return (size.y*0.5-floor_pixel)*WORLD_PER_PIXEL
+
 func _sync_shelf_models() -> void:
+	if _contact_shadows != null: _contact_shadows.contacts.clear()
 	for i: int in _shelf_models.size():
 		var mark := _stamps[i]
 		var model := _shelf_models[i]
-		var center := mark.position + mark.size * 0.5
-		model.position = Vector3((center.x-size.x*0.5)*WORLD_PER_PIXEL, (size.y*0.5-center.y)*WORLD_PER_PIXEL, i*0.035)
+		var grounded := tool_id in [&"DICE_SODA",&"DICE_FUKUBIKI"]
+		var slot := _slot(i)
+		var rest_pos: Vector2 = slot.pos
+		var center := (rest_pos if grounded else mark.position) + mark.size*0.5
+		var layer := i*0.08 if tool_id == &"DICE_SCRATCH" else i*0.035
+		model.position = Vector3((center.x-size.x*0.5)*WORLD_PER_PIXEL,(size.y*0.5-center.y)*WORLD_PER_PIXEL,layer)
 		var yaw: float = [0.0,0.7,-0.5,1.1,-1.4,0.35][i%6] if tool_id == &"DICE_FUKUBIKI" else 0.0
-		model.rotation = Vector3(0, yaw + (sin(_age*PI/SETTLE)*0.12 if i == _latest and _age < SETTLE else 0.0), -mark.rotation)
-		model.scale = Vector3.ONE * mark.size.x * 0.88 * WORLD_PER_PIXEL * mark.scale.x
+		model.rotation = Vector3(0,yaw,-float(slot.turn) if grounded else -mark.rotation)
+		model.scale = Vector3.ONE*mark.size.x*0.88*WORLD_PER_PIXEL*mark.scale.x
 		model.visible = mark.modulate.a > 0.01
+		if grounded:
+			model.position.y += _floor_world_y()-RollTrophyModels.lowest_world_y(model)
+			var offset := mark.position-rest_pos
+			model.position += Vector3(offset.x*WORLD_PER_PIXEL,-offset.y*WORLD_PER_PIXEL,0)
 		if tool_id == &"DICE_CAPSULE": _pose_capsule_halves(model,i)
+		elif tool_id == &"DICE_FUKUBIKI": _add_contact(model)
+	if _contact_shadows != null: _contact_shadows.queue_redraw()
+
+func _add_contact(model: Node3D) -> void:
+	if _contact_shadows == null or not model.is_visible_in_tree(): return
+	var height := maxf(0,RollTrophyModels.lowest_world_y(model)-_floor_world_y())
+	var x := model.global_position.x/WORLD_PER_PIXEL+size.x*0.5
+	_contact_shadows.contacts.append({"at":Vector2(x,size.y*0.5-_floor_world_y()/WORLD_PER_PIXEL+1),"width":26.0 if tool_id == &"DICE_FUKUBIKI" else 17.0,"alpha":clampf(1.0-height/0.45,0,1)})
 
 ## Cup and lid share geometry resources, but have separate paths and contact times.
 func _pose_capsule_halves(model: Node3D, index: int) -> void:
@@ -374,6 +397,7 @@ func _pose_capsule_halves(model: Node3D, index: int) -> void:
 		half.position += inverse * Vector3(dx*WORLD_PER_PIXEL,0,0)
 		var tilt: float = [-0.14,0.18,-0.24,0.10,-0.19,0.22][(index+h)%6]
 		half.basis = rest.basis * Basis.from_euler(Vector3(0,tilt*0.6,tilt))
+		half.position += inverse * Vector3(0,_floor_world_y()-RollTrophyModels.lowest_world_y(half),0)
 		var delay := 0.0 if h == 0 else 0.045
 		var t := clampf((_age-delay)/(SETTLE-delay),0.0,1.0) if index == _latest else 1.0
 		if t < 1.0:
@@ -383,6 +407,7 @@ func _pose_capsule_halves(model: Node3D, index: int) -> void:
 			half.position += inverse * Vector3(offset.x*WORLD_PER_PIXEL,-offset.y*WORLD_PER_PIXEL,0)
 			half.basis *= Basis.from_euler(Vector3((1.0-t)*0.7,0,(1.0-t)*(0.55 if h == 0 else -0.7)))
 		half.visible = index != _latest or _age >= delay
+		_add_contact(half)
 
 func _build_shelf_world() -> void:
 	_vp = SubViewport.new()
@@ -399,6 +424,10 @@ func _build_shelf_world() -> void:
 	_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_view)
+	if tool_id in [&"DICE_FUKUBIKI",&"DICE_CAPSULE"]:
+		_contact_shadows = GroundContacts.new()
+		add_child(_contact_shadows)
+		move_child(_contact_shadows,_view.get_index())
 	var environment := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -421,6 +450,8 @@ func _build_shelf_world() -> void:
 	_shelf_camera.size = custom_minimum_size.y * WORLD_PER_PIXEL
 	_shelf_camera.position = Vector3(0,0,8)
 	_shelf_camera.current = true
+	_shelf_camera.near = 0.1
+	_shelf_camera.far = 16.0
 	_vp.add_child(_shelf_camera)
 	_pile = Node3D.new()
 	_vp.add_child(_pile)
@@ -536,3 +567,23 @@ func _make_prop() -> Node3D:
 		_cylinder(prop,0.31,0.006,Vector3(0,0.066,0),cream)
 		_cylinder(prop,0.245,0.008,Vector3(0,0.071,0),blue)
 	return prop
+
+## Soft, static contact shadows on the tray; redrawn only while props change.
+class GroundContacts extends Node2D:
+	var contacts: Array[Dictionary] = []
+	var texture := GradientTexture2D.new()
+	func _init() -> void:
+		var gradient := Gradient.new()
+		gradient.offsets = PackedFloat32Array([0.0,0.4,1.0])
+		gradient.colors = PackedColorArray([Color(0,0,0,0.35),Color(0,0,0,0.16),Color.TRANSPARENT])
+		texture.gradient = gradient
+		texture.width = 64
+		texture.height = 16
+		texture.fill = GradientTexture2D.FILL_RADIAL
+		texture.fill_from = Vector2(0.5,0.5)
+		texture.fill_to = Vector2(1,0.5)
+	func _draw() -> void:
+		for contact: Dictionary in contacts:
+			var at: Vector2 = contact.at
+			var width: float = contact.width
+			draw_texture_rect(texture,Rect2(at-Vector2(width*0.5,2),Vector2(width,4)),false,Color(1,1,1,float(contact.alpha)))

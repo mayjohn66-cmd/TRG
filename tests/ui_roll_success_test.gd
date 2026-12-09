@@ -175,7 +175,7 @@ func v02_shelf() -> void:
 				inside = inside and r.position.x>=-4.0 and r.end.x<=display.size.x+4.0 and r.position.y>=-4.0 and r.end.y<=display.size.y+4.0
 		if id in RollTrophyModels.TOOLS:
 			for model: Node3D in display._shelf_models:
-				var box := RollTrophyModels.bounds_of(model)
+				var box := RollTrophyModels.world_bounds_of(model)
 				var left := display.size.x*0.5 + box.position.x/RollSuccessDisplay.WORLD_PER_PIXEL
 				var right := display.size.x*0.5 + box.end.x/RollSuccessDisplay.WORLD_PER_PIXEL
 				var top := display.size.y*0.5 - box.end.y/RollSuccessDisplay.WORLD_PER_PIXEL
@@ -201,6 +201,19 @@ func v02_shelf() -> void:
 				var moving_gap := cup.global_position.distance_to(lid.global_position)
 				display._process(1.0)
 				check(not is_equal_approx(moving_gap,cup.global_position.distance_to(lid.global_position)),"capsule halves follow different falling paths")
+			if id in [&"DICE_FUKUBIKI",&"DICE_SODA"]:
+				for model: Node3D in display._shelf_models:
+					check(absf(RollTrophyModels.lowest_world_y(model)-display._floor_world_y())<0.0001,"%s: actual mesh touches the floor" % id)
+			if id == &"DICE_CAPSULE":
+				for model: Node3D in display._shelf_models:
+					for part: String in ["CupHalf","LidHalf"]:
+						var half := model.find_child(part,true,false) as Node3D
+						check(absf(RollTrophyModels.lowest_world_y(half)-display._floor_world_y())<0.0001,"each capsule half touches the floor independently")
+			if id == &"DICE_SCRATCH":
+				for index: int in range(1,display._shelf_models.size()):
+					var behind := RollTrophyModels.bounds_of(display._shelf_models[index-1])
+					var front := RollTrophyModels.bounds_of(display._shelf_models[index])
+					check(front.position.z>behind.end.z+0.01,"ticket and print layers do not intersect the previous sheet")
 			var oldest := display._shelf_models[0]
 			var meshes := oldest.find_children("*","MeshInstance3D",true,false)
 			var next_meshes := display._shelf_models[1].find_children("*","MeshInstance3D",true,false)
@@ -245,7 +258,7 @@ func v02_shelf() -> void:
 			for index: int in range(1,4):
 				var below: Dictionary = motion._slot(index-1)
 				var above: Dictionary = motion._slot(index)
-				check(absf(above.pos.x-below.pos.x)<2.0 and above.pos.y<below.pos.y,"empty cans form one vertical tower")
+				check(above.pos.x>below.pos.x and is_equal_approx(above.pos.y,below.pos.y),"empty cans stand side by side in one row")
 	motion.queue_free()
 	# Existing props remain stable; paper knots touch the rope after resize.
 	var shelf := RollSuccessDisplay.new()

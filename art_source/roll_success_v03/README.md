@@ -23,3 +23,11 @@ Validation: ROLL_SUCCESS_OK 357; ROLL_HISTORY_OK; native NATIVE_IDLE_VIEWPORTS_D
 User requested common drop origin rather than orderly stacking. Casings, sticks, tickets and prize balls now fall from the same narrow top-center area, rebound briefly and settle at irregular deterministic positions/angles. No gameplay RNG is consumed. Capsules have separate CupHalf/LidHalf nodes with independent falling paths, a 45ms lid delay and separate resting tilt; existing shell meshes remain shared. Empty cans stay upright in one vertical tower. The soda tool's actual MAX_SHAKES is four: four visible cans, total counter unchanged. Other shelf limits, bounds, clear/rewind and idle freeze remain intact.
 
 Validation: ROLL_SUCCESS_OK 380 (common entry, independent shell movement, actual mesh bounds, four-can tower, existing filters/clear behavior); ROLL_HISTORY_OK; native NATIVE_IDLE_VIEWPORTS_DISABLED. Preview: output/roll-shelf-drop/trophy-falling.webp. No additional models, textures or sound files.
+
+## Follow-up: opaque ticket layers and grounded props (2026-12-10)
+
+User requested each ticket to cover the previous sheet, cans side by side, and balls/capsules fully touching the tray. Ticket source/print faces now stay parallel; the print is +0.040 in front of the paper's +0.031 face, and individual ticket depth layers do not overlap. The new paper mostly covers previous print, exposing small sheet edges. Four cans stand in one horizontal row on a shared floor line.
+
+Ball bodies and both capsule halves are grounded independently using the lowest actual mesh vertex in world space (not an oversized rotated AABB). Unique source vertices are cached per shared mesh. Soft procedural contact shadows show the tray contact; no external image asset was added. Separate cup/lid fall timing, common drop origin, stable old instances, limits, RNG and post-settle viewport freeze are retained.
+
+Validation: ROLL_SUCCESS_OK 407 (exact floor contact, nonintersecting ticket layers, horizontal can row, tight world-geometry screen bounds); ROLL_HISTORY_OK; native NATIVE_IDLE_VIEWPORTS_DISABLED; 1366x768 board captures. Preview: output/roll-shelf-ground/trophy-grounded.webp.

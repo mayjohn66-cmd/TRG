@@ -8,6 +8,7 @@ const CAPSULE = preload("res://assets/models/optimized/v4/capsule_gacha/capsule.
 const TICKET = preload("res://assets/models/optimized/v4/scratch_lottery/scratch_ticket.scn")
 const CYLINDER = preload("res://assets/models/optimized/v4/revolver/cylinder_v03.scn")
 static var _templates: Dictionary = {}
+static var _support_vertices: Dictionary = {}
 
 static func make(tool: StringName, print_texture: Texture2D = null) -> Node3D:
 	if not _templates.has(tool):
@@ -28,7 +29,7 @@ static func make(tool: StringName, print_texture: Texture2D = null) -> Node3D:
 		ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		ink.albedo_texture = print_texture
 		print_face.material_override = ink
-		print_face.position.z = 0.032
+		print_face.position.z = 0.040  # In front of the paper's +0.031 surface.
 		model.add_child(print_face)
 	# A normalized parent preserves source transforms and leaves resources shared.
 	var facing := Node3D.new()
@@ -36,7 +37,7 @@ static func make(tool: StringName, print_texture: Texture2D = null) -> Node3D:
 	facing.add_child(model)
 	match tool:
 		&"REVOLVER": facing.rotation = Vector3(0.12, 1.18, -0.08)
-		&"DICE_SCRATCH": facing.rotation = Vector3(0.08, -0.12, 0)
+		&"DICE_SCRATCH": facing.rotation = Vector3.ZERO
 		&"DICE_SODA": facing.rotation = Vector3(0.30, -0.24, 0)
 		&"DICE_CAPSULE": facing.rotation = Vector3(0.32, -0.20, 0)
 	var bounds := bounds_of(facing)
@@ -60,6 +61,38 @@ static func _own(node: Node, root: Node) -> void:
 static func _clear_owners(node: Node) -> void:
 	node.owner = null
 	for child: Node in node.get_children(): _clear_owners(child)
+
+## Exact mesh support, not a rotated bounding-box corner below the real surface.
+static func lowest_world_y(root: Node3D) -> float:
+	var lowest := INF
+	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var instance := node as MeshInstance3D
+		var mesh := instance.mesh
+		var points := vertices_of(mesh)
+		var pose := instance.global_transform
+		var plane := Vector3(pose.basis.x.y, pose.basis.y.y, pose.basis.z.y)
+		for vertex: Vector3 in points:
+			lowest = minf(lowest, plane.dot(vertex) + pose.origin.y)
+	return lowest
+
+static func vertices_of(mesh: Mesh) -> PackedVector3Array:
+	if not _support_vertices.has(mesh):
+		var unique := {}
+		for vertex: Vector3 in mesh.get_faces(): unique[vertex] = true
+		_support_vertices[mesh] = PackedVector3Array(unique.keys())
+	return _support_vertices[mesh]
+
+## Tight world bounds for validation; rotated local AABBs overestimate spheres.
+static func world_bounds_of(root: Node3D) -> AABB:
+	var minimum := Vector3(INF,INF,INF)
+	var maximum := Vector3(-INF,-INF,-INF)
+	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var instance := node as MeshInstance3D
+		for vertex: Vector3 in vertices_of(instance.mesh):
+			var point := instance.global_transform * vertex
+			minimum = minimum.min(point)
+			maximum = maximum.max(point)
+	return AABB(minimum,maximum-minimum)
 
 static func bounds_of(root: Node3D) -> AABB:
 	var bounds := AABB()
