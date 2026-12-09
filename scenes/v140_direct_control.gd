@@ -197,6 +197,11 @@ func pill() -> ToolStatusPill:
 	return _pill
 
 
+## 지금 보이는 결과 문구 (결과는 알약, 고르는 중에는 안내 캡션).
+func result_text() -> String:
+	return _pill.text if _pill != null and _pill.visible else _caption.text
+
+
 func _style_hit_target(button: Button) -> void:
 	var hover := UiSkin.surface(Color(1, .95, .65, .16), Color("d7bc6b"), 2, 22)
 	var pressed := UiSkin.surface(Color(.18, .36, .22, .28), Color("426b40"), 2, 22)

@@ -42,7 +42,7 @@ func run() -> void:
 		control.start_result({"steps":8,"can_continue":true,"details":{"teeth":[0,2,4],"accumulated":8}}, 1)
 		control.set_process(false)
 		control._process(.1)
-		expect(control._caption.text.is_empty(), "result concealed until tooth settles")
+		expect(control.result_text().is_empty(), "result concealed until tooth settles")
 		control._process(2)
 		expect(control.result_done and control.view == original_view, "same viewport through result")
 		control.resume_choice()
@@ -75,7 +75,7 @@ func run() -> void:
 			raffle._process(.01)
 			expect(absf(raffle.view._parts["drum"].rotation.z + .7)<.02, "result continues input angle")
 			raffle._process(3)
-			expect(raffle.result_done and not raffle._caption.text.is_empty(), "ball reveal completes")
+			expect(raffle.result_done and not raffle.result_text().is_empty(), "ball reveal completes")
 			raffle.queue_free()
 			await process_frame
 	# Routed GUI input, rather than invoking a selection callback directly.
