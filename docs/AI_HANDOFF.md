@@ -103,6 +103,11 @@
   - 검증: `ROLL_SUCCESS_OK 324`(매듭 정렬/정착 노드 보존 추가), `ROLL_HISTORY_OK`. 1366×768 보드 및 1040×480 8종 비교 캡처 확인. 헤드리스 Godot에 기존 셰이더 sampler/정리 시 RID 경고가 남지만 검사 assertion 실패·스크립트 오류 없음.
   - 로컬 검토용 애니메이션: `output/roll-shelf-v03/trophy-shelf.webp`(프로젝트 밖, 6초), 정지 비교 `shelves.png`. 자동 웹 반영은 요청받지 않아 push하지 않음.
 
+- **사용자 후속 확정 — 기존 3D 직접 재사용 (2026-12-10, 로컬 dev/next `2d4d46db`, 웹 미배포):** 사용자가 “3D 모델 사용하는건 3D 모델링을 활용”하도록 지시했으므로, 위 선반의 `2D-only / 0 tris` 규격은 **기존 모델이 있는 5종에 한해 변경**한다. 별도 렌더 이미지가 아니라 실제 Node3D 인스턴스를 선반에 배치한다.
+  - `REVOLVER`: 기존 최적화 실린더에서 BrassCase/CaseRim/Primer 부품 재사용. `DICE_SCRATCH`: 기존 scratch_ticket.scn + 본 연출과 같은 TicketPrint를 공유하는 정지 인쇄면. `DICE_SODA`: 본 V140ToolView 캔 생성 코드를 재사용, 분출 효과 제거/풀탭 열림 상태. `DICE_FUKUBIKI`: 본 연출의 구슬 메시 + 정지 무지개 재질. `DICE_CAPSULE`: 기존 capsule.scn의 컵/투명 뚜껑 재사용, 열린 두 껍데기를 받침 위에 내려놓음. 아이스크림 막대/오미쿠지와 먹도장은 기존 2D 유지.
+  - 성능: 선반당 공유 3D 뷰포트 1개, 메시·재질/템플릿 공유, 최근 6개 유지, 기존 인스턴스 유지. 약 0.3초 정착 후 최종 프레임을 남기고 `frame_post_draw` 뒤 `UPDATE_DISABLED`를 명시 적용. 복권 인쇄 뷰포트도 1회 렌더 후 정지. 6개 기준 종류별 삼각형 2304/708/4248/1008/9096 (모두 10k 미만). 모델 파일 추가 없음. 교체된 v03 그림 5종은 원본 보존하되 web export 제외.
+  - 검증: `ROLL_SUCCESS_OK 357`, `ROLL_HISTORY_OK`, 네이티브 `NATIVE_IDLE_VIEWPORTS_DISABLED`, 실제 보드 캡처 확인. 재사용·상한·노드 보존·받침에 닿는 캡슐·비겹침·초기화 검사 포함. 규칙/확률/RNG 변경 없음. 로컬 비교 WebP: `output/roll-shelf-3d/trophy-shelf-3d.webp`.
+
 ---
 
 ### `[HANDOFF-093]` 판정 도구 `한 번 더!` 전수 「선투척 스택 → 순서대로(FIFO) 분배 이동」 통일 & 보너스 실패 시 앞선 스택 보존 (`1안`) + `HeroStepCounter` 칩 큐 표기
