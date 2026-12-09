@@ -2954,3 +2954,6 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - RollPresenter·MainBoard: 보너스 실패 알약 "0칸 · 투척 종료"(윷은 "낙 · 투척 종료"), "이동 실패!" 카드 생략, 기록 "0칸 - 쌓은 칩은 지키고 투척 끝". `_stack_continues(result)`면 카드 매트·스테이지 시점을 떠나지 않는다.
 - 도감 "굴리는 도구" 요약에 한 번 더! 규칙 한 줄, 윷 규칙표(dice_table·tool_registry) 문구 갱신, 번역 7줄.
 - 시험: test_turn_manager 새 5개(전 도구 FIFO·4칩 상한·보너스 실패 보존·첫 굴림 실패·스택 초기화) + 윷 낙 보존, test_special_victory·test_trpg_tools 갱신, ui_hero_step_counter 353 checks.
+
+### 7.153-an 윷 규칙표 일본어 문구 줄임
+- 3f91e303 웹 배포가 UI_TEXT_FIT_FAIL로 실패(일본어 TOOL_YUT 증강 카드 상세가 3/4줄에서 잘림). 일본어 문구를 "出目表: 落(0+番終了・追加時は溜め維持) / … · ユッ・モ最大3回溜め順に移動"로 줄여 augments_table·dice_table·translations 세 곳에 반영. 로컬 ui_text_fit OK, 단위 975개 통과.
