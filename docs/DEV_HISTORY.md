@@ -2957,3 +2957,4 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 
 ### 7.153-an 윷 규칙표 일본어 문구 줄임
 - 3f91e303 웹 배포가 UI_TEXT_FIT_FAIL로 실패(일본어 TOOL_YUT 증강 카드 상세가 3/4줄에서 잘림). 일본어 문구를 "出目表: 落(0+番終了・追加時は溜め維持) / … · ユッ・モ最大3回溜め順に移動"로 줄여 augments_table·dice_table·translations 세 곳에 반영. 로컬 ui_text_fit OK, 단위 975개 통과.
+- 이어서 e0eae666 배포는 영어/일본어 UI 스모크(`SMOKE_AI=1`)가 20라운드에서 멈춰 실패: P1(사람 자리)에 회유책(ACT_25) 창이 떴는데 스모크가 [굴리기]만 눌러 `appease_pending`으로 계속 거절됨. 게임 문제가 아니라 시험 조작기 빈틈이라 `tests/ui_smoke.gd`가 회유책 창 버튼(없으면 `appease_pass`)을 누르도록 보강.

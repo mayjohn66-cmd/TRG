@@ -255,6 +255,16 @@ func _step_once() -> void:
 				for entry: Array in skill_pawns:
 					_board.state.give_unit(_board.state.get_pawn(int(entry[0])), entry[1], [int(entry[2])] as Array[int])
 				_board._refresh_all()
+			if manager.appease_pending():
+				# 회유책(ACT_25) 창: 밴·스킵·해킹이 걸린 채 차례가 오면 [회유책 쓰기]/[그냥 두기] 중 하나를 눌러야 판이 이어진다
+				var appease: Node = _board.find_child("AppeasePopup", true, false)
+				var appease_buttons: Array = [] if appease == null else appease.find_children("*", "Button", true, false).filter(func(node: Node) -> bool: return not (node as Button).disabled)
+				if appease_buttons.is_empty():
+					manager.request_action(&"appease_pass", {"player_id": manager.current_player_id()})
+				else:
+					(appease_buttons[_rng.randi_range(0, appease_buttons.size() - 1)] as Button).pressed.emit()
+				_popups += 1
+				return
 			if manager.current_state == TurnManager.State.PHASE_TURN_BEGIN and (_try_tile_card(manager) or _try_turn_begin_buttons(manager)):
 				return
 			if _board._choice_overlay is V140DirectControl and not (_board._choice_overlay as V140DirectControl).teeth.is_empty():
