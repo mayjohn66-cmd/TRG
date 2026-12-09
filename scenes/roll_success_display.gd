@@ -22,6 +22,7 @@ const ART_DIR := "res://assets/ui/trickcal/roll_success_v02/%s.webp"
 const PAINTED_DIR := "res://assets/ui/trickcal/roll_success_v03/%s.webp"
 const PAINTED := ["casing", "icecream_stick", "omikuji", "scratch_ticket", "soda_can", "rainbow_ball", "capsule_shell"]
 const MAX_SHOWN := 6
+const FALL_TOOLS: Array[StringName] = [&"REVOLVER", &"DICE_SODA", &"DICE_FUKUBIKI", &"DICE_CAPSULE", &"DICE_ICECREAM", &"DICE_SCRATCH"]
 const SETTLE := 0.30  # v02 전리품 정착 시간 (이후 _process 정지)
 var tool_id: StringName = &""
 var count: int = 0
@@ -92,6 +93,9 @@ func configure(tool: StringName) -> void:
 	tool_id = tool
 	custom_minimum_size = Vector2(246,166) if tool == &"DICE_DARTS" else (Vector2(210,146) if is_ink_stamp(tool) else Vector2(180,102))
 
+static func shown_limit(tool: StringName) -> int:
+	return 4 if tool == &"DICE_SODA" else MAX_SHOWN
+
 func _mode() -> String:
 	return shelf_mode(tool_id)
 
@@ -110,7 +114,7 @@ func set_count(total: int, animate: bool = false) -> void:
 			_pile.remove_child(prop)
 			prop.queue_free()
 		_props.clear()
-		for i: int in mini(count,MAX_SHOWN):
+		for i: int in mini(count,shown_limit(tool_id)):
 			var prop := _make_prop()
 			_pile.add_child(prop)
 			prop.position = _target(i)
@@ -124,7 +128,7 @@ func set_count(total: int, animate: bool = false) -> void:
 		var use_models := tool_id in RollTrophyModels.TOOLS
 		if use_models and _vp == null: _build_shelf_world()
 		# Preserve settled sprites when another success arrives.
-		while _stamps.size() > mini(count, MAX_SHOWN):
+		while _stamps.size() > mini(count, shown_limit(tool_id)):
 			var old: TextureRect = _stamps.pop_back()
 			remove_child(old)
 			old.queue_free()
@@ -134,7 +138,7 @@ func set_count(total: int, animate: bool = false) -> void:
 				old_model.queue_free()
 		_build_fixtures()
 		var tex: Texture2D = null if use_models else (load(trophy_path(tool_id)) if TROPHIES.has(tool_id) else load("res://assets/ui/trickcal/roll_success_v01/%s.webp" % STAMPS.get(tool_id,"star")))
-		for i: int in range(_stamps.size(), mini(count,MAX_SHOWN)):
+		for i: int in range(_stamps.size(), mini(count,shown_limit(tool_id))):
 			var mark := TextureRect.new()
 			mark.texture = tex
 			mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -205,32 +209,24 @@ func _slot(i: int) -> Dictionary:
 	var mode := _mode()
 	match mode:
 		"drop":
-			# 바닥에 3·2·1 피라미드로 쌓인다
-			# 탄피는 눕혀 쌓으니 낮고 촘촘하게, 캔은 세워 쌓는다
-			var casing := tool_id == &"REVOLVER"
-			var edge := 70.0 if casing else 58.0
-			var rise := 17.0 if casing else 40.0
-			var row: int = 0 if i < 3 else (1 if i < 5 else 2)
-			var col: int = i - int([0, 3, 5][row])
-			var in_row: int = int([3, 2, 1][row])
-			var x: float = size.x * 0.5 + (col - (in_row - 1) * 0.5) * (62.0 if casing else 60.0) - edge * 0.5
-			var y := size.y - edge - (14.0 if casing else 2.0) - row * rise
-			return {"pos": Vector2(x, y), "edge": edge, "turn": deg_to_rad([-6.0, 5.0, -3.0, 7.0, -5.0, 4.0][i % 6])}
+			if tool_id == &"DICE_SODA":
+				# Four real successes: one upright can at a time on the previous rim.
+				var edge := 36.0
+				return {"pos":Vector2(size.x*0.5-edge*0.5+[0.0,0.8,-0.6,0.4][i%4],size.y-edge-2.0-i*31.0),"edge":edge,"turn":deg_to_rad([0.0,0.5,-0.4,0.2][i%4])}
+			var edge := 70.0
+			return {"pos":Vector2(size.x*0.5-edge*0.5+[-12.0,23.0,-32.0,-3.0,34.0,-19.0][i%6],size.y-edge*0.5-22.0+[0.0,-7.0,-6.0,-14.0,-16.0,-26.0][i%6]),"edge":edge,"turn":deg_to_rad([-15.0,17.0,28.0,-6.0,-27.0,9.0][i%6])}
 		"stack":
 			var edge := 112.0
-			return {"pos": Vector2(size.x * 0.5 - edge * 0.5 + (6.0 if i % 2 else -6.0), size.y - edge * 0.5 - 22.0 - i * 15.0), "edge": edge, "turn": deg_to_rad(-4.0 if i % 2 else 3.0)}
+			return {"pos":Vector2(size.x*0.5-edge*0.5+[-10.0,8.0,-4.0,14.0,-13.0,1.0][i%6],size.y-edge*0.5-18.0+[0.0,-5.0,-9.0,-13.0,-17.0,-20.0][i%6]),"edge":edge,"turn":deg_to_rad([-6.0,9.0,-12.0,4.0,-3.0,12.0][i%6])}
 		"slap":
 			var edge := 104.0
-			var step := (size.x - edge - 8.0) / 5.0
-			return {"pos": Vector2(4.0 + i * step, size.y * 0.5 - edge * 0.5 + (6.0 if i % 2 else -6.0)), "edge": edge, "turn": deg_to_rad(-9.0 if i % 2 == 0 else 7.0)}
+			return {"pos":Vector2(size.x*0.5-edge*0.5+[-8.0,13.0,-17.0,5.0,24.0,-4.0][i%6],size.y*0.5-edge*0.5+[9.0,3.0,8.0,-3.0,-5.0,-11.0][i%6]),"edge":edge,"turn":deg_to_rad([-11.0,7.0,-18.0,16.0,-4.0,10.0][i%6])}
 		"roll":
-			var edge := 56.0
-			var row: int = 0 if i < 3 else 1
-			var col: int = i % 3
-			# 받침 위 한 줄 3개, 그 위 줄은 사이사이에 얹힌다 (구슬·캡슐 더미)
-			var x: float = size.x * 0.5 + (col - 1) * 58.0 - edge * 0.5 + row * 14.0
-			var y := size.y - edge - 22.0 - row * (16.0 if tool_id == &"DICE_CAPSULE" else 30.0)
-			return {"pos": Vector2(x, y), "edge": edge, "turn": 0.0}
+			if tool_id == &"DICE_CAPSULE":
+				var edge := 70.0
+				return {"pos":Vector2(size.x*0.5-edge*0.5+[-13.0,23.0,-27.0,6.0,-20.0,31.0][i%6],size.y-edge-24.0+[0.0,-6.0,-1.0,-11.0,-17.0,-15.0][i%6]),"edge":edge,"turn":0.0}
+			var edge := 48.0
+			return {"pos":Vector2(size.x*0.5-edge*0.5+[-14.0,25.0,-48.0,-5.0,47.0,-34.0][i%6],size.y-edge-24.0+[-1.0,-10.0,-7.0,-34.0,-31.0,-48.0][i%6]),"edge":edge,"turn":deg_to_rad([9.0,-13.0,24.0,-5.0,18.0,-21.0][i%6])}
 		"hang":
 			var edge := 70.0
 			var pitch := (size.x - edge) / maxf(5.0, 1.0)
@@ -309,33 +305,15 @@ func _pose() -> void:
 	var t := clampf(_age / SETTLE, 0.0, 1.0)
 	mark.modulate.a = clampf(_age / 0.05, 0.0, 1.0)
 	mark.scale = Vector2.ONE
+	if tool_id in FALL_TOOLS:
+		mark.position = _stamp_rest
+		mark.rotation = _stamp_turn
+		if tool_id != &"DICE_CAPSULE":
+			var rest_center := _stamp_rest + mark.size*0.5
+			mark.position += _fall_offset(rest_center,t,_latest)
+			mark.rotation += (1.0-t)*(0.18 if tool_id == &"DICE_SODA" else [0.7,-0.6,1.0,-0.4,0.8,-0.9][_latest%6])
+		return
 	match _mode():
-		"drop":
-			# 포물선 낙하(쨍그랑·깡!) + 짧은 바운스
-			var fall := 0.7
-			var offset: Vector2
-			if t < fall:
-				var f := t / fall
-				offset = Vector2(lerpf(-26.0, 0.0, f), -96.0 * (1.0 - f * f))
-			else:
-				var b := (t - fall) / (1.0 - fall)
-				offset = Vector2(0, -sin(b * PI) * 9.0 * (1.0 - b))
-			mark.position = _stamp_rest + offset
-			mark.rotation = _stamp_turn + (1.0 - t) * (1.6 if tool_id == &"REVOLVER" else 0.32)
-		"stack":
-			mark.position = _stamp_rest + Vector2(0, -60.0 * pow(1.0 - t, 2.0))
-			mark.rotation = _stamp_turn + (1.0 - t) * 0.25
-		"slap":
-			var k := 1.0 - pow(1.0 - t, 3.0)
-			mark.scale = Vector2.ONE * lerpf(1.45, 1.0, k)
-			mark.position = _stamp_rest + Vector2(0, -18.0 * (1.0 - k))
-			mark.rotation = _stamp_turn * k
-		"roll":
-			var k := 1.0 - pow(1.0 - t, 2.0)
-			mark.position = _stamp_rest + Vector2(-110.0 * (1.0 - k), 0)
-			mark.rotation = (-TAU if tool_id == &"DICE_FUKUBIKI" else -0.65) * (1.0 - k)
-			if tool_id == &"DICE_CAPSULE":
-				mark.position.y -= sin(t * PI * 2.0) * 5.0 * (1.0 - t)
 		"hang":
 			var drop := clampf(t / 0.3, 0.0, 1.0)
 			var swing := clampf((t - 0.3) / 0.7, 0.0, 1.0)
@@ -345,6 +323,19 @@ func _pose() -> void:
 		mark.position = _stamp_rest
 		mark.rotation = _stamp_turn
 		mark.scale = Vector2.ONE
+
+func _entry_center(index: int) -> Vector2:
+	return Vector2(size.x*0.5+[-3.0,2.0,-1.0,4.0,0.0,-4.0][index%6],8.0)
+
+func _fall_offset(rest_center: Vector2, t: float, index: int) -> Vector2:
+	var drift: float = [7.0,-9.0,5.0,-6.0,8.0,-4.0][index%6] if tool_id != &"DICE_SODA" else 0.0
+	if t < 0.72:
+		var f := t/0.72
+		var contact := rest_center-Vector2(drift,0)
+		var at := Vector2(lerpf(_entry_center(index).x,contact.x,smoothstep(0.0,1.0,f)),lerpf(8.0,contact.y,f*f))
+		return at-rest_center
+	var settle := (t-0.72)/0.28
+	return Vector2(-drift*pow(1.0-settle,2.0),-sin(settle*PI)*(2.0 if tool_id == &"DICE_SODA" else 7.0)*(1.0-settle))
 
 func _update_viewport() -> void:
 	if _vp != null:
@@ -365,9 +356,33 @@ func _sync_shelf_models() -> void:
 		var model := _shelf_models[i]
 		var center := mark.position + mark.size * 0.5
 		model.position = Vector3((center.x-size.x*0.5)*WORLD_PER_PIXEL, (size.y*0.5-center.y)*WORLD_PER_PIXEL, i*0.035)
-		model.rotation = Vector3(0, sin(_age*PI/SETTLE)*0.12 if i == _latest and _age < SETTLE else 0.0, -mark.rotation)
+		var yaw: float = [0.0,0.7,-0.5,1.1,-1.4,0.35][i%6] if tool_id == &"DICE_FUKUBIKI" else 0.0
+		model.rotation = Vector3(0, yaw + (sin(_age*PI/SETTLE)*0.12 if i == _latest and _age < SETTLE else 0.0), -mark.rotation)
 		model.scale = Vector3.ONE * mark.size.x * 0.88 * WORLD_PER_PIXEL * mark.scale.x
 		model.visible = mark.modulate.a > 0.01
+		if tool_id == &"DICE_CAPSULE": _pose_capsule_halves(model,i)
+
+## Cup and lid share geometry resources, but have separate paths and contact times.
+func _pose_capsule_halves(model: Node3D, index: int) -> void:
+	for h: int in 2:
+		var half := model.find_child("CupHalf" if h == 0 else "LidHalf",true,false) as Node3D
+		if not half.has_meta("rest"): half.set_meta("rest",half.transform)
+		var rest: Transform3D = half.get_meta("rest")
+		half.transform = rest
+		var inverse := (half.get_parent() as Node3D).global_basis.inverse()
+		var dx: float = [-4.0,7.0,-8.0,3.0,-5.0,6.0][index%6] * (1.0 if h == 0 else -0.8)
+		half.position += inverse * Vector3(dx*WORLD_PER_PIXEL,0,0)
+		var tilt: float = [-0.14,0.18,-0.24,0.10,-0.19,0.22][(index+h)%6]
+		half.basis = rest.basis * Basis.from_euler(Vector3(0,tilt*0.6,tilt))
+		var delay := 0.0 if h == 0 else 0.045
+		var t := clampf((_age-delay)/(SETTLE-delay),0.0,1.0) if index == _latest else 1.0
+		if t < 1.0:
+			var resting := half.global_position
+			var screen := Vector2(resting.x/WORLD_PER_PIXEL+size.x*0.5,size.y*0.5-resting.y/WORLD_PER_PIXEL)
+			var offset := _fall_offset(screen,t,index+h)
+			half.position += inverse * Vector3(offset.x*WORLD_PER_PIXEL,-offset.y*WORLD_PER_PIXEL,0)
+			half.basis *= Basis.from_euler(Vector3((1.0-t)*0.7,0,(1.0-t)*(0.55 if h == 0 else -0.7)))
+		half.visible = index != _latest or _age >= delay
 
 func _build_shelf_world() -> void:
 	_vp = SubViewport.new()

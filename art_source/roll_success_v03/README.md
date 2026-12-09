@@ -17,3 +17,9 @@ User explicitly chose live 3D reuse over the previous 2D-only shelf specificatio
 Only the newest object moves; final frame explicitly freezes the viewport after frame_post_draw. One active shelf viewport, shared packed templates/meshes/materials, max six objects. Per six objects: casing 2304, tickets 708, cans 4248, balls 1008, capsules 9096 triangles. Scratch tickets also share one frozen print viewport. No new model files or image payloads. Existing success rules and RNG unchanged.
 
 Validation: ROLL_SUCCESS_OK 357; ROLL_HISTORY_OK; native NATIVE_IDLE_VIEWPORTS_DISABLED; native board screenshots. Preview outside repository at output/roll-shelf-3d/trophy-shelf-3d.webp.
+
+## Follow-up: loose drops and separate shell falls (2026-12-10)
+
+User requested common drop origin rather than orderly stacking. Casings, sticks, tickets and prize balls now fall from the same narrow top-center area, rebound briefly and settle at irregular deterministic positions/angles. No gameplay RNG is consumed. Capsules have separate CupHalf/LidHalf nodes with independent falling paths, a 45ms lid delay and separate resting tilt; existing shell meshes remain shared. Empty cans stay upright in one vertical tower. The soda tool's actual MAX_SHAKES is four: four visible cans, total counter unchanged. Other shelf limits, bounds, clear/rewind and idle freeze remain intact.
+
+Validation: ROLL_SUCCESS_OK 380 (common entry, independent shell movement, actual mesh bounds, four-can tower, existing filters/clear behavior); ROLL_HISTORY_OK; native NATIVE_IDLE_VIEWPORTS_DISABLED. Preview: output/roll-shelf-drop/trophy-falling.webp. No additional models, textures or sound files.

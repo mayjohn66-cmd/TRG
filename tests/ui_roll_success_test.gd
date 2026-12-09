@@ -165,23 +165,42 @@ func v02_shelf() -> void:
 		check(mark.position.is_equal_approx(slot.pos) and mark.scale.is_equal_approx(Vector2.ONE),"%s: trophy rests on its shelf slot" % id)
 		show_result(sample.also_win)
 		for i: int in 7: show_result(sample.win)
-		check(history.success_count==9 and display._stamps.size()==RollSuccessDisplay.MAX_SHOWN,"%s: total kept, only six shown" % id)
+		check(history.success_count==9 and display._stamps.size()==RollSuccessDisplay.shown_limit(id),"%s: total kept, only six shown" % id)
 		display._process(1.0)
 		var inside := true
 		for shown: TextureRect in display._stamps:
 			# 스프라이트 둘레의 투명 여백은 빼고 본다 (막대는 가운데 가로 띠만 그려져 있다)
 			var r := Rect2(shown.position,shown.size).grow(-shown.size.x*(0.38 if RollSuccessDisplay.shelf_mode(id)=="stack" else 0.12))
-			inside = inside and r.position.x>=-4.0 and r.end.x<=display.size.x+4.0 and r.position.y>=-4.0 and r.end.y<=display.size.y+4.0
+			if id not in RollTrophyModels.TOOLS:
+				inside = inside and r.position.x>=-4.0 and r.end.x<=display.size.x+4.0 and r.position.y>=-4.0 and r.end.y<=display.size.y+4.0
+		if id in RollTrophyModels.TOOLS:
+			for model: Node3D in display._shelf_models:
+				var box := RollTrophyModels.bounds_of(model)
+				var left := display.size.x*0.5 + box.position.x/RollSuccessDisplay.WORLD_PER_PIXEL
+				var right := display.size.x*0.5 + box.end.x/RollSuccessDisplay.WORLD_PER_PIXEL
+				var top := display.size.y*0.5 - box.end.y/RollSuccessDisplay.WORLD_PER_PIXEL
+				var bottom := display.size.y*0.5 - box.position.y/RollSuccessDisplay.WORLD_PER_PIXEL
+				inside = inside and left>=-4 and right<=display.size.x+4 and top>=-4 and bottom<=display.size.y+4
 		check(inside,"%s: six trophies stay inside the shelf (%s)" % [id,display.size])
 		if id in RollTrophyModels.TOOLS:
-			check(display._shelf_models.size()==6 and display._vp!=null,"%s: six actual model instances" % id)
+			check(display._shelf_models.size()==RollSuccessDisplay.shown_limit(id) and display._vp!=null,"%s: six actual model instances" % id)
 			check(display.find_children("ReusedTrophy3D","SubViewport",true,false).size()==1,"%s: one shared 3D viewport" % id)
 			check(display._vp.render_target_update_mode != SubViewport.UPDATE_ALWAYS,"%s: no continuous rendering after settle" % id)
 			if id == &"DICE_CAPSULE":
-				for index: int in 3:
-					var bounds := RollTrophyModels.bounds_of(display._shelf_models[index])
-					var tray_top := (display.size.y*0.5-display._tray.position.y)*RollSuccessDisplay.WORLD_PER_PIXEL
-					check(absf(bounds.position.y-tray_top) < 0.08,"capsule halves sit on the tray, not in midair")
+				var pair: Node3D = display._shelf_models.back()
+				var cup := pair.find_child("CupHalf",true,false) as Node3D
+				var lid := pair.find_child("LidHalf",true,false) as Node3D
+				check(cup != null and lid != null,"capsule cup and lid are independent parts")
+				display._age = 0.0
+				display._pose()
+				display._sync_shelf_models()
+				check(cup.visible and not lid.visible,"capsule lid follows the cup with a short delay")
+				display._age = 0.12
+				display._pose()
+				display._sync_shelf_models()
+				var moving_gap := cup.global_position.distance_to(lid.global_position)
+				display._process(1.0)
+				check(not is_equal_approx(moving_gap,cup.global_position.distance_to(lid.global_position)),"capsule halves follow different falling paths")
 			var oldest := display._shelf_models[0]
 			var meshes := oldest.find_children("*","MeshInstance3D",true,false)
 			var next_meshes := display._shelf_models[1].find_children("*","MeshInstance3D",true,false)
@@ -208,6 +227,26 @@ func v02_shelf() -> void:
 	show_result(samples(&"DICE_CROC").win)
 	tool(&"DICE_PIRATE")
 	check(history.success_count==0 and display._stamps.is_empty(),"tool change clears trophies")
+	var motion := RollSuccessDisplay.new()
+	root.add_child(motion)
+	for id: StringName in [&"REVOLVER",&"DICE_FUKUBIKI",&"DICE_ICECREAM",&"DICE_SCRATCH",&"DICE_SODA"]:
+		motion.configure(id)
+		motion.size = motion.custom_minimum_size
+		var entries: Array[Vector2] = []
+		for n: int in range(1,5):
+			motion.set_count(n,true)
+			motion._age = 0.0
+			motion._pose()
+			entries.append(motion._stamps.back().position+motion._stamps.back().size*0.5)
+			motion._process(1.0)
+		for at: Vector2 in entries:
+			check(absf(at.x-motion.size.x*0.5)<=4.1 and is_equal_approx(at.y,8.0),"%s: each prop falls from the same small entry area" % id)
+		if id == &"DICE_SODA":
+			for index: int in range(1,4):
+				var below: Dictionary = motion._slot(index-1)
+				var above: Dictionary = motion._slot(index)
+				check(absf(above.pos.x-below.pos.x)<2.0 and above.pos.y<below.pos.y,"empty cans form one vertical tower")
+	motion.queue_free()
 	# Existing props remain stable; paper knots touch the rope after resize.
 	var shelf := RollSuccessDisplay.new()
 	root.add_child(shelf)

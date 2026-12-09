@@ -57,6 +57,10 @@ static func _own(node: Node, root: Node) -> void:
 		child.owner = root
 		_own(child, root)
 
+static func _clear_owners(node: Node) -> void:
+	node.owner = null
+	for child: Node in node.get_children(): _clear_owners(child)
+
 static func bounds_of(root: Node3D) -> AABB:
 	var bounds := AABB()
 	var first := true
@@ -77,10 +81,24 @@ static func _source(tool: StringName) -> Node3D:
 	match tool:
 		&"DICE_CAPSULE":
 			var capsule := CAPSULE.instantiate() as Node3D
+			_clear_owners(capsule)
 			var lid := capsule.find_child("ClearLid", true, false) as Node3D
-			# The reveal's lifted lid comes back down beside the empty cup.
-			lid.position = Vector3(0.72, 0.0, -0.08)
-			lid.rotation = Vector3(PI + 0.12, 0, -0.35)
+			# Keep the two physical shells separate so each can fall on its own.
+			capsule.remove_child(lid)
+			var body_parts := capsule.get_children()
+			var cup_half := Node3D.new()
+			cup_half.name = "CupHalf"
+			capsule.add_child(cup_half)
+			for child: Node in body_parts:
+				capsule.remove_child(child)
+				cup_half.add_child(child)
+			var lid_half := Node3D.new()
+			lid_half.name = "LidHalf"
+			capsule.add_child(lid_half)
+			lid_half.add_child(lid)
+			lid.rotation = Vector3(PI + 0.12, 0, -0.12)
+			cup_half.position = Vector3(-0.42, 0, 0.03)
+			lid_half.position = Vector3(0.44, 0, -0.06)
 			for name: String in ["CupShell", "CupLip"]:
 				var mesh := capsule.find_child(name, true, false) as MeshInstance3D
 				var gold := mesh.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
