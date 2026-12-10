@@ -202,6 +202,9 @@
   - 검증: `HERO_COUNTER: 353 checks, 0 failures`, `HERO_COUNTER_MOTION_OK 46` (배속·중단/즉시 결과·이동 중 재배치·첫 실패·델타 수명·같은 눈금 보너스·serial 중복), `WEB_3D_BUDGET_OK 214`, `LOWPOLY_MODELS_OK 42`. 한/영/일 실제 보드 캡처 확인. UI 감사는 baseline 9건과 동일한 기존 비카운터 겹침이 있으며, 전체 감사에서 JA 템포 알림 숫자 7 관련 일시적 2건이 추가 보고됐으나 JA 재검사(기존 5건)에서는 재현되지 않음. 카운터 새 겹침은 확인되지 않음. 전역 감사가 0건이라는 뜻은 아님.
   - `.github/workflows/deploy-web.yml`의 full/roll-history 검사에 상태·모션 검증 추가. 로컬 미리보기 `output/hero-counter-polish/counter-feedback.webp` (6가지 결과 비교), `board_ko/en/ja.png`. 미리보기 단계이며 push/웹 배포는 하지 않음.
 
+- **카운터 보강 웹 배포 완료 (2026-12-10):** 사용자 요청으로 소스 **`44cee185`** (`6672be78` 카운터 수정 포함)를 GitHub `dev`·`next`에 반영. `web` 생성 커밋 **`3bbe03aa`**. [Deploy web build #798](https://github.com/mayjohn66-cmd/TRG/actions/runs/48383897010) 및 [Pages #574](https://github.com/mayjohn66-cmd/TRG/actions/runs/48385036568) 성공.
+  - CI: `HERO_COUNTER: 353 checks, 0 failures`, `HERO_COUNTER_MOTION_OK 46`, `ROLL_SUCCESS_OK 407`, `ROLL_HISTORY_OK`, 묶음 검증/용량 검사 통과. `index.pck` 12.59MiB / `game.pck` 35.73MiB. 실제 도메인 HTTP 200, `BUILD_ID=44cee18`, `CURRENT_VERSION=1.4.0+44cee18` 확인. [최신 웹게임](https://hypereliasmarble.xyz/?v=44cee18). 위 카운터 후속 보강의 웹 미배포 상태는 해소됨.
+
 ---
 
 ### `[HANDOFF-087]` 5단계 매치 페이즈 (`준비 → 개전 → 과열 → 광기 → 대붕괴`) 시각화 & 초반 보호 구간 (`1~3R` 말끼리 잡기 불가)
