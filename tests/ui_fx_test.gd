@@ -541,7 +541,7 @@ func _test_board_toss() -> void:
 	_expect(presenter.active and presenter._die_label.modulate.a == 0.0, "멈춘 뒤 바로 결과를 띄우지 않고 뜸을 들인다 (1.3.1)")
 	presenter._process(RollPresenter.RESULT_SUSPENSE)
 	_expect(not presenter.active and presenter.visible, "뜸이 끝나면 결과와 함께 끝난다 (입력이 풀리고 그림은 잠깐 남는다)")
-	_expect(presenter._die_label is ToolStatusPill and not presenter._die_label.visible and presenter.last_display == "5", "HANDOFF-092: 주사위 위 N칸 전진 숨김 (칸수는 카운터) (%s)" % presenter._die_label.text)
+	_expect(not (presenter._die_label is ToolStatusPill) and presenter._die_label.visible and presenter._die_label.text == "5칸 전진!", "HANDOFF-095: 기본 주사위는 카운터 대신 주사위 위 'N칸 전진!' (%s)" % presenter._die_label.text)
 	var landed: Vector2 = presenter._dice_3d.get_global_transform() * (presenter._dice_3d.size / 2.0)
 	_expect(landed.distance_to(presenter.center + RollPresenter.TOSS_LAND_OFFSET) < 1.0, "결과 글자가 나타나도 착지한 주사위 중심은 움직이지 않는다")
 	var peak: float = 0.0
@@ -551,9 +551,7 @@ func _test_board_toss() -> void:
 	_expect(absf(peak - RollPresenter.PUNCH_SCALE) < 0.025, "착지 반동은 짧고 작게 마감한다 (%.2f)" % peak)
 	_expect(presenter._die_label.global_position.y < presenter.position.y + presenter.size.y / 2.0, "결과 글자는 주사위 위")
 	presenter._process(RollPresenter.LINGER_TIME + RollPresenter.FADE_TIME)
-	_expect(presenter.visible, "칸수 카운터가 떠 있는 동안 주사위도 남는다 (같이 사라진다)")
-	presenter._process(presenter.result_hold_time)
-	_expect(not presenter.visible and presenter.scale == Vector2.ONE, "잠깐 남았다가 사라진다")
+	_expect(not presenter.visible and presenter.scale == Vector2.ONE, "잠깐 남았다가 사라진다 (HANDOFF-095: 카운터를 기다리지 않는다)")
 	presenter.cancel()
 	_expect(not presenter._contact_fx.visible and presenter.rotation == 0.0, "취소하면 접지 이펙트·기울기를 남기지 않는다")
 	print("BOARD_TOSS_FX_OK")
@@ -649,9 +647,7 @@ func _test_presenters() -> void:
 	for card: int in cards:
 		expected.append(RollPresenter.card_text(card))
 	_expect(presenter.last_display == " ".join(PackedStringArray(expected)), "홀덤 최종 카드 (%s)" % presenter.last_display)
-	_expect(presenter.visible and presenter._result_hold >= 0.0, "칸수 카운터와 같이 사라지도록 결과를 잠깐 남긴다")
-	presenter._process(presenter.result_hold_time + RollPresenter.FADE_TIME + 0.01)
-	_expect(not presenter.visible, "연출이 끝나면 패널이 숨겨져야 한다")
+	_expect(not presenter.visible, "연출이 끝나면 패널이 숨겨져야 한다 (HANDOFF-095: 홀덤은 카운터를 띄우지 않는다)")
 	# 화투: 새로 뒤집는 패만 뒤집히고 이미 나온 패는 앞면으로 놓인다 (고! 한 번)
 	var hwatu_result: Dictionary = {"tool_id": &"DICE_HWATU", "steps": 7, "details": {"cards": [1, 5, 40], "new_cards": [40], "hand": &"kkeut", "label": "3끗", "go_count": 1, "go_type": &"gwang", "bonus": 5, "accumulated": 7}}
 	elapsed = await _play(&"DICE_HWATU", hwatu_result)
@@ -698,7 +694,7 @@ func _test_illustrated_judgment_cards() -> void:
 	presenter._update(1.03)
 	await process_frame
 	_expect(presenter._card_flipped == [true,true,true,true,true], "all five poker cards reveal in order")
-	_expect(not presenter._die_label.text.contains("칸") and presenter._die_label.text.ends_with("!"), "HANDOFF-092: poker caption shows hand name only (%s)" % presenter._die_label.text)
+	_expect(presenter._die_label.text.ends_with("칸 전진") and presenter._die_label.text.contains(" · "), "HANDOFF-095: poker caption is hand name · N칸 전진 (%s)" % presenter._die_label.text)
 	for index: int in presenter._cards.size():
 		var card: JudgmentCard = presenter._cards[index] as JudgmentCard
 		_expect(card._front.size.x > 0 and card._front.get_child_count() > 0 and not card._back.visible, "revealed front has populated artwork and no back")
