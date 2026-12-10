@@ -459,15 +459,21 @@ func blackjack_table() -> void:
 		await process_frame
 	check(stage.visible and board._card_view_on and board._card_view_tool == &"DICE_BLACKJACK", "블랙잭 테이블이 뜨면 카드 시점으로 들어간다")
 	stage.start_pressed.emit()
+	var restarts := 0
 	var until: int = Time.get_ticks_msec() + 30000
 	while Time.get_ticks_msec() < until:
 		var tool: BaseJudgmentTool = board.state.tools[board.manager.current_player_id()]
 		if board.manager.current_state == TurnManager.State.PHASE_ROLL_WAIT and tool is ToolBlackjack and tool.has_pending_state() and not stage.active and not board._fx_busy:
 			stage.stand_pressed.emit()
+		elif board.manager.appease_pending():
+			board.manager.request_action(&"appease_pass", {"player_id": board.manager.current_player_id()})  # 회유책 창이 차례 시작을 막고 있으면 [그냥 두기]
+		elif board.manager.current_state in [TurnManager.State.PHASE_TURN_BEGIN, TurnManager.State.PHASE_ROLL_WAIT] and tool is ToolBlackjack and not tool.has_pending_state() and stage.visible and not stage.started and not stage.active and not board._fx_busy and not board._ui_busy():
+			restarts += 1  # 시작이 무시됐거나(차례 시작 대기) 21로 "한 번 더!" 새 판이 깔렸으면 다시 시작한다
+			stage.start_pressed.emit()
 		if not board._card_view_on and is_zero_approx(board._alkkagi_camera):
 			break
 		await process_frame
-	check(not board._card_view_on and is_zero_approx(board._alkkagi_camera), "블랙잭이 끝나면 원래 시점으로 돌아온다")
+	check(not board._card_view_on and is_zero_approx(board._alkkagi_camera), "블랙잭이 끝나면 원래 시점으로 돌아온다 (다시 시작 %d회, 시작됨 %s, 보임 %s, 차례 %d 도구 %s 상태 %s 연출 %s 활성 %s 대기 %s 기록 %s)" % [restarts, stage.started, stage.visible, board.manager.current_player_id(), board.state.tools[board.manager.current_player_id()].tool_id, board.manager.current_state, board._fx_busy, stage.active, (board.state.tools[board.manager.current_player_id()] as BaseJudgmentTool).has_pending_state() if board.state.tools[board.manager.current_player_id()].has_method("has_pending_state") else false, board._card_view_on])
 
 
 ## 1.3.1 핀볼: 야추처럼 카드 시점으로 들어가 판 가운데에 핀볼대를 위에서 내려놓고, 쏘고 나면 원래 시점으로.

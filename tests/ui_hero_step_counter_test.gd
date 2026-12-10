@@ -106,7 +106,7 @@ func _pure() -> void:
 	var hold: Dictionary = HeroStepCounter.state_for(_res(&"HOLDEM", 0, {"preview_steps": 8}, true))
 	expect(hold.steps == 8 and hold.header == "현재 칸수" and hold.kind == Kind.PROGRESS, "홀덤 교환 전: 현재 칸수 (%s)" % hold)
 	expect(HeroStepCounter.SINGLE_TOOLS.size() + HeroStepCounter.TOOLS.size() == 26, "26종 전수 (%d)" % (HeroStepCounter.SINGLE_TOOLS.size() + HeroStepCounter.TOOLS.size()))
-	expect(HeroStepCounter.HERO_COUNTER_EXCLUDED_TOOLS.is_empty() and HeroStepCounter.shows(&"D6") and not HeroStepCounter.shows(&"UNKNOWN_TOOL"), "제외 목록 기본 빈 배열 · 모르는 도구는 안 띄움")
+	expect(HeroStepCounter.HERO_COUNTER_EXCLUDED_TOOLS == [&"DICE_BLACKJACK", &"DICE_YACHT"] and not HeroStepCounter.shows(&"DICE_BLACKJACK") and not HeroStepCounter.shows(&"DICE_YACHT") and HeroStepCounter.shows(&"D6") and not HeroStepCounter.shows(&"UNKNOWN_TOOL"), "블랙잭·야추는 카드 매트가 칸수를 보여 주므로 제외 · 모르는 도구는 안 띄움")
 	expect(HeroStepCounter.TOOLS.size() == 8, "8종 공통 적용")
 
 

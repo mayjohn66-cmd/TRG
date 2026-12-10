@@ -15,7 +15,8 @@ const TOOLS: Array[StringName] = [&"DICE_CROC", &"DICE_SODA", &"REVOLVER", &"DIC
 ## 재굴림으로 칸수가 이어 쌓이는 도구 (한 차례 안에서 합산).
 ## HANDOFF-092: 나머지 판정 도구는 결과 공개 때 한 번 팝인 (단발·확정형, 진행 점 없음). 26종 모두 기본 적용.
 ## 실기에서 어색한 도구는 여기에 한 줄로 넣어 뺀다 (그 도구는 예전 "N칸 전진" 글자로 돌아간다).
-const HERO_COUNTER_EXCLUDED_TOOLS: Array[StringName] = []
+# 2026-12 실기 점검: 블랙잭·야추는 판 가운데 카드 매트가 자기 칸수를 보여 주는데, 카운터가 그 위(블랙잭 상태 글자·야추 고정 주사위 칸)를 가렸다.
+const HERO_COUNTER_EXCLUDED_TOOLS: Array[StringName] = [&"DICE_BLACKJACK", &"DICE_YACHT"]
 ## 대박 표시(금테 "대박! ★")로 보는 결과 표시
 const JACKPOT_FLAGS: Array[String] = ["jackpot", "overload", "golden", "secret", "perfect", "bull", "world", "yakuman", "blackjack"]
 ## 합산 누적형 4종 (치킨게임): 멈출 때까지 하나의 총합. 나머지 "한 번 더!" 도구는 HANDOFF-093 선투척 스택(칩 큐)으로 보여 준다.

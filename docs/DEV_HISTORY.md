@@ -2971,3 +2971,7 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - 문제: 스크래치 복권 전리품은 인쇄면을 별도 SubViewport에서 그려 3D 표에 붙이는데, 호환 렌더러에서는 그 뷰포트가 처음 그려지기 전 프레임에 텍스처가 검게 나와 첫 성공마다 검은 사각형이 한 프레임 번쩍였다(선반 면적의 17%).
 - 수정: `RollSuccessDisplay._print_ready` — 인쇄 뷰포트가 한 번 그려진 뒤(`frame_post_draw`)에야 `RevealedWinningPrint` 면을 보이고 선반을 한 번 더 그린다. 선반을 비우면 다시 잠근다. 같은 측정에서 검은 픽셀 0%.
 - 시험: `ui_roll_success_test` 인쇄면 대기·표시·재사용·초기화 4건 추가 (411 checks).
+
+### 7.153-aq 블랙잭·야추 칸수 카운터 제외 + 블랙잭 시험 안정화
+- 실기 녹화에서 칸수 카운터(HeroStepCounter)가 판 가운데 카드 매트를 가렸다: 블랙잭은 "N칸 전진"·"카드 받는 중" 상태 글자를 통째로, 야추는 위 고정 주사위 4·5번째 칸을 덮었다. 두 매트는 자기 칸수(블랙잭 "N칸 전진"·스탠드 버튼, 야추 족보 → N칸)를 이미 보여 주므로 `HERO_COUNTER_EXCLUDED_TOOLS`에 `DICE_BLACKJACK`·`DICE_YACHT`를 넣어 예전 글자 표시로 돌렸다.
+- `ui_hand_tools_test` 블랙잭 시점 복귀 검사가 가끔(동시 실행 약 1/13) 실패해 웹 배포가 한 번 멈췄다. 실패 때 차례는 아직 시작 대기(PHASE_TURN_BEGIN)라 처음 누른 [시작]이 무시돼 매트가 열린 채 30초를 넘겼다. 시험이 회유책 창은 [그냥 두기]로 닫고, 시작이 무시됐거나 21로 새 판이 깔리면 다시 [시작]을 누르게 했다 (동시 실행 18회 통과).
