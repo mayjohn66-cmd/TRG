@@ -2965,3 +2965,9 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - 성공 판정: 한 번 더 도구(아이스크림·오미쿠지 대길·스크래치 3일치·후쿠비키 무지개·캡슐 시크릿·노래방 100·친치로 666·다트 불스아이)는 `reroll`, 합산 도구(`SUM_TOOLS` 리볼버·탄산·악어·해적)는 안전하게 넘긴 시도(스스로 [따기]·[멈추기]한 확정 제외). 실패·일반 확정은 추가하지 않는다.
 - 리볼버 좌측 `+N` 숫자(`CurrentBonus`)와 숨김 처리를 걷어 내고 탄피 선반으로 교체(칸수 숫자는 HeroStepCounter 전담).
 - 시험: `ui_roll_success_test` 310 checks(18종 전수·미추가 필터·6개 상한·정착 후 정지·되감기/도구 변경 초기화·자산 예산·실제 판 1366×768/844×390에서 HeroStepCounter·최근 기록 비겹침), `ui_roll_history_test` 리볼버 기대값 갱신.
+
+### 7.153-ap 웹 배포본 점검: 당첨 복권 전리품 첫 프레임 검은 사각형
+- 웹 배포본(44cee18, hypereliasmarble.xyz)을 Chromium으로 직접 접속해 판 시작·HeroStepCounter·야추 흐름을 확인하고, 같은 커밋을 웹과 같은 호환 렌더러(gl_compatibility)로 돌려 전리품 선반 17종(+윷)을 캡처.
+- 문제: 스크래치 복권 전리품은 인쇄면을 별도 SubViewport에서 그려 3D 표에 붙이는데, 호환 렌더러에서는 그 뷰포트가 처음 그려지기 전 프레임에 텍스처가 검게 나와 첫 성공마다 검은 사각형이 한 프레임 번쩍였다(선반 면적의 17%).
+- 수정: `RollSuccessDisplay._print_ready` — 인쇄 뷰포트가 한 번 그려진 뒤(`frame_post_draw`)에야 `RevealedWinningPrint` 면을 보이고 선반을 한 번 더 그린다. 선반을 비우면 다시 잠근다. 같은 측정에서 검은 픽셀 0%.
+- 시험: `ui_roll_success_test` 인쇄면 대기·표시·재사용·초기화 4건 추가 (411 checks).

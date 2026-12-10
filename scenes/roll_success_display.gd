@@ -42,6 +42,7 @@ var _tray: Panel
 var _shelf_models: Array[Node3D] = []
 var _shelf_camera: Camera3D
 var _ticket_print: SubViewport
+var _print_ready := false  # 웹(호환 렌더러)에서는 인쇄면 뷰포트가 첫 프레임을 그리기 전 텍스처가 검게 나온다
 var _contact_shadows: GroundContacts
 const WORLD_PER_PIXEL := 0.01
 
@@ -85,6 +86,7 @@ func clear() -> void:
 	_tray = null
 	_shelf_camera = null
 	_ticket_print = null
+	_print_ready = false
 	_contact_shadows = null
 	set_process(false)
 	hide()
@@ -171,6 +173,7 @@ func set_count(total: int, animate: bool = false) -> void:
 			_stamps.append(mark)
 			if use_models:
 				var prop := RollTrophyModels.make(tool_id, _ticket_print.get_texture() if _ticket_print != null else null)
+				_show_ticket_print(prop, _print_ready or _ticket_print == null)
 				_pile.add_child(prop)
 				_shelf_models.append(prop)
 		_latest = _stamps.size()-1
@@ -350,6 +353,17 @@ func _freeze_after_draw(view: SubViewport) -> void:
 	if not is_instance_valid(view): return
 	if view == _ticket_print or (view == _vp and not is_processing()):
 		view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	if view == _ticket_print and not _print_ready:
+		_print_ready = true
+		for model: Node3D in _shelf_models:
+			if is_instance_valid(model): _show_ticket_print(model, true)
+		if _vp != null and _vp.render_target_update_mode == SubViewport.UPDATE_DISABLED:
+			_vp.render_target_update_mode = SubViewport.UPDATE_ONCE  # 인쇄면이 붙은 마지막 모습을 한 번 더 그린다
+
+## 당첨 복권 인쇄면: 인쇄용 뷰포트가 한 번 그려진 뒤에만 보인다 (첫 프레임 검은 사각형 방지).
+static func _show_ticket_print(model: Node, ready: bool) -> void:
+	var face := model.find_child("RevealedWinningPrint", true, false)
+	if face is Node3D: (face as Node3D).visible = ready
 
 ## 2D motion anchors drive actual 3D transforms in a shared camera plane.
 func _floor_world_y() -> float:
@@ -457,6 +471,7 @@ func _build_shelf_world() -> void:
 	_vp.add_child(_pile)
 	if tool_id == &"DICE_SCRATCH":
 		_ticket_print = SubViewport.new()
+		_print_ready = false
 		_ticket_print.name = "SharedWinningTicketPrint"
 		_ticket_print.size = Vector2i(ScratchTicketView.TicketPrint.SIZE)
 		_ticket_print.disable_3d = true

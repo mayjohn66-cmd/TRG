@@ -103,6 +103,7 @@ func run() -> void:
 	show_result(blackjack._after_draw([9],false))
 	check(history.success_count==1,"bust does not add a chip")
 	await v02_shelf()
+	await ticket_print_gate()
 	var state := rng.state
 	history._refresh(false)
 	check(rng.state==state and Engine.time_scale==clock,"display does not change gameplay RNG or time scale")
@@ -323,3 +324,24 @@ func layout_checks() -> void:
 		shelf.clear()
 	board.queue_free()
 	await frames(2)
+
+
+## 웹(호환 렌더러): 당첨 복권 인쇄면은 인쇄 뷰포트가 처음 그려지기 전에는 검은 사각형으로 보이므로 그 전까지 숨긴다.
+func ticket_print_gate() -> void:
+	history.clear()
+	tool(&"DICE_SCRATCH")
+	var display := history._success
+	var win := RollResult.make(&"DICE_SCRATCH",12,{})
+	win.reroll = true
+	show_result(win)
+	var face := display._shelf_models[0].find_child("RevealedWinningPrint",true,false) as Node3D if not display._shelf_models.is_empty() else null
+	check(face != null and not face.visible and not display._print_ready,"scratch print face waits for its first drawn frame")
+	# 헤드리스(더미 렌더러)는 그리기 완료 신호를 내지 않으므로 그린 직후 시점을 직접 알린다
+	RenderingServer.frame_post_draw.emit()
+	await process_frame
+	check(display._print_ready and face != null and face.visible,"scratch print face appears once the print viewport has drawn")
+	show_result(win)
+	var second := display._shelf_models.back().find_child("RevealedWinningPrint",true,false) as Node3D
+	check(second != null and second.visible,"later tickets reuse the ready print immediately")
+	history.clear()
+	check(not display._print_ready,"clearing the shelf resets the print gate")
