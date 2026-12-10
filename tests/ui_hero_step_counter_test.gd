@@ -61,18 +61,9 @@ func _pure() -> void:
 	expect(s.steps == 6 and s.dots_total == 7 and s.dots_on == 3, "해적 칼 3개 (%s)" % s)
 	s = HeroStepCounter.state_for(_res(&"DICE_PIRATE", 0, {"popped": true, "lost": 6, "swords": 4}, false, true), 6)
 	expect(s.kind == Kind.FAIL and s.dots_on == 3, "해적 탈출 (%s)" % s)
-	# 블랙잭: 현재 칸수 / 버스트 / 21
-	s = HeroStepCounter.state_for(_res(&"DICE_BLACKJACK", 6, {"total": 16, "preview_steps": 6}, true), 3)
-	expect(s.steps == 6 and s.header == "현재 칸수" and s.dots_total == 0, "블랙잭 합계 16 → 6칸 (%s)" % s)
-	s = HeroStepCounter.state_for(_res(&"DICE_BLACKJACK", 0, {"total": 24, "bust": true}, false, true), 6)
-	expect(s.kind == Kind.FAIL and s.steps == 0 and s.delta == -6, "블랙잭 버스트 (%s)" % s)
-	s = HeroStepCounter.state_for(_res(&"DICE_BLACKJACK", 11, {"total": 21, "blackjack": true}, false, false, true), 6)
-	expect(s.kind == Kind.GOLD and s.header == "BLACKJACK ★" and s.steps == 11, "블랙잭 21 황금 (%s)" % s)
-	# 야추: 현재 예상 + 남은 리롤 도트
-	s = HeroStepCounter.state_for(_res(&"DICE_YACHT", 7, {"preview_steps": 7, "rerolls_left": 1}, true), 5)
-	expect(s.steps == 7 and s.header == "현재 예상" and s.dots_total == 2 and s.dots_on == 1, "야추 현재 예상 (%s)" % s)
-	s = HeroStepCounter.state_for(_res(&"DICE_YACHT", 12, {"hand": &"yacht", "rerolls_left": 0}, false, false, true), 7)
-	expect(s.kind == Kind.GOLD and s.header == "한 번 더! ★", "야추 YACHT 한 번 더 (%s)" % s)
+	# 블랙잭·야추: 카드 매트가 칸수를 직접 보여 주므로 카운터 상태를 만들지 않는다 (2026-12 실기 점검)
+	expect(HeroStepCounter.state_for(_res(&"DICE_BLACKJACK", 6, {"total": 16, "preview_steps": 6}, true), 3).is_empty(), "블랙잭은 카운터 상태 없음")
+	expect(HeroStepCounter.state_for(_res(&"DICE_YACHT", 7, {"preview_steps": 7, "rerolls_left": 1}, true), 5).is_empty(), "야추는 카운터 상태 없음")
 	# 윷: 윷(4) → 모(5) 쌓기 → 개(2) 확정 = 11칸 / 낙이면 0칸!
 	# HANDOFF-093 선투척 스택: 합계 대신 이번 눈금 + 칩 큐 [4] [5] [2]
 	s = HeroStepCounter.state_for(_res(&"YUT", 4, {"face": 4, "stack_more": true}, false, false, true), 0, [])
