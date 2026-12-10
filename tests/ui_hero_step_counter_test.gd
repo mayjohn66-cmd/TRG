@@ -26,7 +26,21 @@ func _process(_delta: float) -> bool:
 		root.add_child(board)
 	if frames == 4:
 		_board_checks()
+	if frames == 7 and board.hero_counter() != null:
+		_mobile_checks()
 	return false
+
+
+## HANDOFF-095: 모바일(844×390)에서도 카드 매트 4종 카운터가 화면 안 8px · 상단 HUD 아래 · 우상단 프로필과 비겹침.
+func _mobile_checks() -> void:
+	var view: Rect2 = board._hero_counter_view_rect()
+	for id: StringName in board.HERO_COUNTER_MAT_TOOLS:
+		var spot := Rect2(board.hero_counter_spot(id), HeroStepCounter.SIZE)
+		expect(spot.position.y >= 74.0 and view.grow(-8.0).encloses(spot), "%s 모바일 카운터 화면 안 (%s / %s)" % [id, spot, view])
+		for panel: Rect2 in board._hero_counter_top_right_panels(view):
+			expect(not spot.intersects(panel), "%s 모바일 카운터가 우상단 프로필 %s와 겹치지 않는다" % [id, panel])
+		expect(spot.end.y <= 184.0, "%s 모바일 카운터가 매트 카드 행보다 위 (%s)" % [id, spot])
+	_finish()
 
 
 static func _res(id: StringName, steps: int, details: Dictionary, going: bool = false, ends: bool = false, again: bool = false) -> Dictionary:
@@ -64,6 +78,10 @@ func _pure() -> void:
 	# 블랙잭·야추: 카드 매트가 칸수를 직접 보여 주므로 카운터 상태를 만들지 않는다 (2026-12 실기 점검)
 	expect(HeroStepCounter.state_for(_res(&"DICE_BLACKJACK", 6, {"total": 16, "preview_steps": 6}, true), 3).is_empty(), "블랙잭은 카운터 상태 없음")
 	expect(HeroStepCounter.state_for(_res(&"DICE_YACHT", 7, {"preview_steps": 7, "rerolls_left": 1}, true), 5).is_empty(), "야추는 카운터 상태 없음")
+	# HANDOFF-095: 홀덤·핀볼·기본 주사위도 카운터 상태를 만들지 않는다 (자체 표기로 복귀)
+	expect(HeroStepCounter.state_for(_res(&"HOLDEM", 0, {"preview_steps": 8}, true)).is_empty(), "홀덤은 카운터 상태 없음")
+	expect(HeroStepCounter.state_for(_res(&"DICE_PINBALL", 6, {})).is_empty(), "핀볼은 카운터 상태 없음")
+	expect(HeroStepCounter.state_for(_res(&"D6", 4, {})).is_empty(), "기본 주사위는 카운터 상태 없음")
 	# 윷: 윷(4) → 모(5) 쌓기 → 개(2) 확정 = 11칸 / 낙이면 0칸!
 	# HANDOFF-093 선투척 스택: 합계 대신 이번 눈금 + 칩 큐 [4] [5] [2]
 	s = HeroStepCounter.state_for(_res(&"YUT", 4, {"face": 4, "stack_more": true}, false, false, true), 0, [])
@@ -85,6 +103,8 @@ func _pure() -> void:
 	expect(not HeroStepCounter.state_for(_res(&"DICE_CROC", 5, {"accumulated": 5, "presses": 2}), 2, [9]).stacking, "악어는 단일 총합")
 	# HANDOFF-092 단발 18종: 일반 확정 · 0칸 실패 · 한 번 더 · 대박
 	for id: StringName in HeroStepCounter.SINGLE_TOOLS:
+		if HeroStepCounter.HERO_COUNTER_EXCLUDED_TOOLS.has(id):
+			continue  # HANDOFF-095 제외 도구는 아래에서 따로 본다
 		var plain: Dictionary = HeroStepCounter.state_for(_res(id, 5, {}))
 		expect(plain.steps == 5 and plain.kind == Kind.PROGRESS and plain.header == "이동 확정!" and plain.dots_total == 0 and plain.delta == 0, "%s 일반 확정 5칸 (%s)" % [id, plain])
 		var zero: Dictionary = HeroStepCounter.state_for(_res(id, 0, {}, false, true))
@@ -94,10 +114,17 @@ func _pure() -> void:
 	expect(HeroStepCounter.state_for(_res(&"DICE_PUNCH", 9, {"overload": true})).header == "대박! ★", "펀치 과부하는 대박")
 	expect(HeroStepCounter.state_for(_res(&"DICE_STOCK", 10, {"event": ToolStockChart.EVENT_LIMIT_UP})).header == "대박! ★", "주식 상한가는 대박")
 	expect(HeroStepCounter.state_for(_res(&"CHINCHIRO", 0, {"shoben": true}, false, true)).kind == Kind.FAIL, "친치로 쇼벤 0칸!")
-	var hold: Dictionary = HeroStepCounter.state_for(_res(&"HOLDEM", 0, {"preview_steps": 8}, true))
-	expect(hold.steps == 8 and hold.header == "현재 칸수" and hold.kind == Kind.PROGRESS, "홀덤 교환 전: 현재 칸수 (%s)" % hold)
 	expect(HeroStepCounter.SINGLE_TOOLS.size() + HeroStepCounter.TOOLS.size() == 26, "26종 전수 (%d)" % (HeroStepCounter.SINGLE_TOOLS.size() + HeroStepCounter.TOOLS.size()))
-	expect(HeroStepCounter.HERO_COUNTER_EXCLUDED_TOOLS == [&"DICE_BLACKJACK", &"DICE_YACHT"] and not HeroStepCounter.shows(&"DICE_BLACKJACK") and not HeroStepCounter.shows(&"DICE_YACHT") and HeroStepCounter.shows(&"D6") and not HeroStepCounter.shows(&"UNKNOWN_TOOL"), "블랙잭·야추는 카드 매트가 칸수를 보여 주므로 제외 · 모르는 도구는 안 띄움")
+	var excluded: Array[StringName] = [&"DICE_BLACKJACK", &"DICE_YACHT", &"HOLDEM", &"DICE_PINBALL", &"D6"]
+	expect(HeroStepCounter.HERO_COUNTER_EXCLUDED_TOOLS == excluded and not HeroStepCounter.shows(&"UNKNOWN_TOOL"), "HANDOFF-095 확정 제외 5종 · 모르는 도구는 안 띄움 (%s)" % [HeroStepCounter.HERO_COUNTER_EXCLUDED_TOOLS])
+	var kept: int = 0
+	for id: StringName in HeroStepCounter.SINGLE_TOOLS + HeroStepCounter.TOOLS:
+		if excluded.has(id):
+			expect(not HeroStepCounter.shows(id) and HeroStepCounter.state_for(_res(id, 5, {})).is_empty(), "%s 제외: shows()=false · state_for()={}" % id)
+		else:
+			kept += 1
+			expect(HeroStepCounter.shows(id) and not HeroStepCounter.state_for(_res(id, 5, {})).is_empty(), "%s 유지: 카운터 상태 있음" % id)
+	expect(kept == 21, "유지 21종 (%d)" % kept)
 	expect(HeroStepCounter.TOOLS.size() == 8, "8종 공통 적용")
 
 
@@ -115,6 +142,17 @@ func _board_checks() -> void:
 	expect(rect.end.y <= 326.0 - 90.0, "우측 도구 카드(y≥326)와 96px 이격")
 	if board._phase_badge != null:
 		expect(not rect.intersects(Rect2(board._phase_badge.position, board._phase_badge.size)), "매치 단계 배지와 겹치지 않는다")
+	# HANDOFF-095: 카드 매트 4종은 매트 우상단 바깥 안전 영역 (상단 HUD 아래·우상단 프로필 왼쪽·화면 안 8px)
+	for id: StringName in board.HERO_COUNTER_MAT_TOOLS:
+		var spot := Rect2(board.hero_counter_spot(id), HeroStepCounter.SIZE)
+		var view: Rect2 = board._hero_counter_view_rect()
+		expect(spot.position.y >= 74.0 and spot.end.x <= 1112.0, "%s 카운터 PC 안전 영역 (%s)" % [id, spot])
+		expect(view.grow(-8.0).encloses(spot), "%s 카운터가 화면 안 8px (%s / %s)" % [id, spot, view])
+		for panel: Rect2 in board._hero_counter_top_right_panels(view):
+			expect(not spot.intersects(panel), "%s 카운터가 우상단 프로필 %s와 겹치지 않는다" % [id, panel])
+		expect(spot.position.y + spot.size.y <= 184.0, "%s 카운터가 매트 카드 행(y≥190)보다 위 (%s)" % [id, spot])
+	for id: StringName in [&"DICE_STOCK", &"YUT", &"DICE_CROC", &"CHINCHIRO"]:
+		expect(board.hero_counter_spot(id) == HeroStepCounter.POSITION, "%s 카운터는 기본 자리 (876,124) 유지" % id)
 	expect(counter.mouse_filter == Control.MOUSE_FILTER_IGNORE, "카운터는 입력을 막지 않는다 (소품 클릭 영역 0% 간섭)")
 	var pid: int = board.manager.current_player_id()
 	# 결과 공개 경로로 진행 → 실패 → 정리
@@ -124,9 +162,14 @@ func _board_checks() -> void:
 	expect(counter.steps == 5 and counter.dots_on == 2 and not counter.settled, "이빨 2개: 5칸 · 도트 2")
 	board._hero_counter_present({"player_id": pid, "_history_turn": 1, "result": _res(&"DICE_CROC", 0, {"bitten": true, "lost": 5, "presses": 3}, false, true)})
 	expect(counter.kind == Kind.FAIL and counter._number.text == "0" and counter._unit.text == "칸!" and counter.settled, "물림: 0칸!")
-	# 주사위 결과는 새 단발 표시로 바뀐다 (이동 확정 3칸)
-	board._hero_counter_present({"player_id": pid, "_history_turn": 1, "result": _res(&"D6", 3, {})})
-	expect(counter.kind == Kind.PROGRESS and counter.steps == 3 and counter.header == "이동 확정!" and counter.settled and not counter._dots.visible, "주사위: 이동 확정 3칸 (점 없음)")
+	# 친치로 결과는 새 단발 표시로 바뀐다 (이동 확정 3칸)
+	board._hero_counter_present({"player_id": pid, "_history_turn": 1, "result": _res(&"CHINCHIRO", 3, {})})
+	expect(counter.kind == Kind.PROGRESS and counter.steps == 3 and counter.header == "이동 확정!" and counter.settled and not counter._dots.visible, "친치로: 이동 확정 3칸 (점 없음)")
+	# HANDOFF-095: 제외 5종 결과는 카운터를 띄우지 않는다 (앞 표시는 그대로 두고 새로 그리지 않음)
+	counter.reset()
+	for id: StringName in [&"D6", &"HOLDEM", &"DICE_PINBALL", &"DICE_BLACKJACK", &"DICE_YACHT"]:
+		board._hero_counter_present({"player_id": pid, "_history_turn": 2, "result": _res(id, 4, {})})
+		expect(not counter.visible, "%s 결과에 카운터가 뜨지 않는다" % id)
 	# 되감기·연출 초기화로 지운다
 	board._reset_presentation()
 	expect(not counter.visible, "연출 초기화(세대 전환) 때 잔류 0건")
@@ -178,7 +221,7 @@ func _board_checks() -> void:
 		counter.chips.clear()
 	L10n.set_language("ko")
 	_pill_checks()
-	_finish()
+	root.size = Vector2i(844, 390)  # 다음 프레임들에서 모바일 배치를 본다
 
 
 ## HANDOFF-091 ToolStatusPill: 색 종류·문구 압축(누적 숫자 없음)·3개 언어 폭.

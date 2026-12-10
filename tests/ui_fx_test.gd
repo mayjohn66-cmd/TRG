@@ -1076,7 +1076,9 @@ func _test_gauge_and_lock() -> void:
 	_expect(not _board._fx_busy, "연출이 끝나면 입력 잠금이 풀린다")
 	_expect(_board._presenter.last_display == str(int((rolled[0]["result"] as Dictionary)["steps"])), "연출의 최종 눈금이 엔진 결과와 같아야 한다 (%s)" % _board._presenter.last_display)
 	# 보드 위로 던진 주사위는 팝업·결과 띠 대신 주사위 바로 위에 "N칸 전진!"을 띄운 채 잠깐 남고, 입력은 이미 풀려 있다
-	_expect(_board._presenter.tossing and _board._presenter.visible and _board._hero_counter.visible and _board._hero_counter.steps == int((rolled[0]["result"] as Dictionary)["steps"]), "HANDOFF-092: 투척 결과 칸수는 우상단 카운터에 뜬다 (%d)" % _board._hero_counter.steps)
+	# HANDOFF-095: 기본 주사위는 우상단 카운터를 띄우지 않고 주사위 위 "N칸 전진!" 펀치 숫자로 돌아간다
+	var d6_steps: int = int((rolled[0]["result"] as Dictionary)["steps"])
+	_expect(_board._presenter.tossing and _board._presenter.visible and not _board._hero_counter.visible and _board._presenter._die_label != null and _board._presenter._die_label.text == "%d칸 전진!" % d6_steps, "HANDOFF-095: 주사위 결과는 주사위 위 '%d칸 전진!' (카운터 %s · 글자 '%s')" % [d6_steps, _board._hero_counter.visible, _board._presenter._die_label.text if _board._presenter._die_label != null else "-"])
 	_expect(not _board._center_banner.visible, "투척 결과를 띠로 또 띄우지 않는다")
 	_expect(_board._presenter.get_theme_stylebox("panel") is StyleBoxEmpty, "네모난 팝업 상자가 없다")
 	# 키보드: R을 한 번 누르면 굴린다

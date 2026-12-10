@@ -17170,19 +17170,55 @@ func _hero_counter_use_chip() -> void:
 		_hero_counter.use_chip(HERO_COUNTER_HOLD if animate else 0.0, _motion_pace())
 
 
-## 자리: 기본 (876, 124). 판 가운데 카드 매트 도구(블랙잭·야추)가 펼쳐져 있으면 그 스테이지 우상단 12px 안쪽.
+## HANDOFF-095: 카드 매트를 펼친 채 카운터를 띄우는 4종. 매트 위 카드 행·스크래치 복권과 겹치지 않게 매트 우상단 바깥 안전 영역으로 옮긴다.
+const HERO_COUNTER_MAT_TOOLS: Array[StringName] = [&"DICE_TAROT", &"DICE_HWATU", &"DICE_MAHJONG", &"DICE_SCRATCH"]
+## 카드 매트 4종의 안전 영역 (보드 좌표): 상단 HUD(y ≤ 69) 아래, 우상단 프로필(x ≥ 1124) 왼쪽, 화면 가장자리 8px 안.
+const HERO_COUNTER_SAFE_TOP: float = 74.0
+const HERO_COUNTER_SAFE_RIGHT: float = 1112.0
+const HERO_COUNTER_SCREEN_MARGIN: float = 8.0
+
+
+## 자리: 기본 (876, 124). 카드 매트 4종(타로·화투·마작·스크래치)은 매트 우상단 바깥 안전 영역 (HANDOFF-095).
+## (블랙잭·야추·홀덤·핀볼·D6은 카운터를 띄우지 않는다: HeroStepCounter.HERO_COUNTER_EXCLUDED_TOOLS)
 func _hero_counter_place(tool_id: StringName) -> void:
-	var at: Vector2 = HeroStepCounter.POSITION
-	var stage: Control = _stage_blackjack if tool_id == &"DICE_BLACKJACK" else (_stage_yacht if tool_id == &"DICE_YACHT" else null)
-	if stage != null and is_instance_valid(stage) and stage.is_visible_in_tree():
-		var rect: Rect2 = stage.get_global_rect()
-		var to_local: Transform2D = get_global_transform().affine_inverse()
-		var top_right: Vector2 = to_local * Vector2(rect.end.x, rect.position.y)
-		var top_left: Vector2 = to_local * rect.position
-		var inside := Vector2(top_right.x - HeroStepCounter.SIZE.x - 12.0, top_right.y + 12.0)
-		if inside.x >= top_left.x and inside.y >= 72.0:
-			at = inside
-	_hero_counter.position = at
+	_hero_counter.position = hero_counter_spot(tool_id)
+
+
+## 카운터가 놓일 자리 (보드 좌표). 테스트도 같은 길로 확인한다.
+func hero_counter_spot(tool_id: StringName) -> Vector2:
+	if not HERO_COUNTER_MAT_TOOLS.has(tool_id):
+		return HeroStepCounter.POSITION
+	var view: Rect2 = _hero_counter_view_rect()
+	var right: float = minf(HERO_COUNTER_SAFE_RIGHT, view.end.x - HERO_COUNTER_SCREEN_MARGIN)
+	var top: float = maxf(HERO_COUNTER_SAFE_TOP, view.position.y + HERO_COUNTER_SCREEN_MARGIN)
+	for blocker: Rect2 in _hero_counter_top_right_panels(view):
+		if blocker.position.y < top + HeroStepCounter.SIZE.y:
+			right = minf(right, blocker.position.x - 12.0)  # 우상단 프로필과 12px 띄운다
+	return Vector2(maxf(view.position.x + HERO_COUNTER_SCREEN_MARGIN, right - HeroStepCounter.SIZE.x), top)
+
+
+## 지금 화면에 보이는 영역 (보드 좌표).
+func _hero_counter_view_rect() -> Rect2:
+	if not is_inside_tree():
+		return Rect2(Vector2.ZERO, DESIGN_SIZE)
+	var inverse: Transform2D = get_global_transform().affine_inverse()
+	var screen: Rect2 = get_viewport_rect()
+	return Rect2(inverse * screen.position, screen.size / get_global_transform().get_scale())
+
+
+## 화면 우상단 사분면에 보이는 프로필 칸 (보드 좌표).
+func _hero_counter_top_right_panels(view: Rect2) -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	var inverse: Transform2D = get_global_transform().affine_inverse()
+	for player_id: int in _profiles:
+		var panel: Control = _profiles[player_id]["panel"]
+		if panel == null or not is_instance_valid(panel) or not panel.is_visible_in_tree():
+			continue
+		var global: Rect2 = panel.get_global_rect()
+		var rect := Rect2(inverse * global.position, global.size / get_global_transform().get_scale())
+		if rect.get_center().x > view.get_center().x and rect.get_center().y < view.get_center().y:
+			rects.append(rect)
+	return rects
 
 
 ## 차례가 다른 사람에게 넘어갔는데 진행 중 카운터가 남아 있으면 치운다 (시간 초과·취소 대비).
