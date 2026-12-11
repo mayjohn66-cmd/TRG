@@ -77,6 +77,11 @@ func run() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
 	root.notify_mouse_entered()
+	# 1.4.0: 유령 늪 호박밭·차원문 그림이 도감 그림 표에 없어 보드판 장 전체가 비었다. 모든 보드 칸 종류의 도감 그림이 있어야 한다.
+	for kinds: Dictionary in [BoardCatalog.SHOP_KINDS, BoardCatalog.PORTAL_KINDS]:
+		for kind_id: StringName in kinds:
+			var art: StringName = (kinds[kind_id] as Dictionary).get("rulebook", {}).get("art", &"")
+			check(Rulebook.VISUALS.has(art) and Rulebook.VISUALS.texture(art) != null, "board tile %s rulebook art %s exists" % [kind_id, art])
 	# Approved icon family once existed only in an uncommitted art checkout.
 	# Exercise the actual rulebook renderer, not merely file presence.
 	var art_book := Rulebook.new()

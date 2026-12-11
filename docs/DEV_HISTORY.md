@@ -2981,3 +2981,8 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - `MainBoard.hero_counter_spot(tool_id)`: 카드 매트 유지 4종(`HERO_COUNTER_MAT_TOOLS` 타로·화투·마작·스크래치)은 상단 HUD 아래(y ≥ 74)·우상단 프로필 12px 왼쪽(x + W ≤ 1112)·화면 가장자리 8px 안의 우상단 자리(PC (924, 74))로 옮긴다. 나머지 17종은 (876, 124) 그대로. 블랙잭·야추 스테이지 안쪽 배치 분기는 제외로 쓸모가 없어져 걷어 냈다.
 - 실제 판 측정(호환 렌더러, PC 1366×768·모바일 844×390, 봇이 굴림): 4종 모두 카운터와 결과 카드 행·당첨 복권 인쇄면·프로필 겹침 0px², 제외 3종은 카운터 미노출.
 - 시험: `ui_hero_step_counter_test` 407 checks(제외 5종 `shows()==false`·`state_for()=={}`·실제 판 미노출, 유지 21종, 카드 매트 4종 PC/모바일 안전 영역·프로필 비겹침), `ui_fx_test` 주사위 결과는 카운터 대신 "N칸 전진!" 도장.
+
+### 7.153-as 규칙 도감 유령 늪 페이지 빈 화면
+- 제보: 도감 보드판 장에 유령 늪 정보가 하나도 없고 상세가 빈 페이지. 원인은 1.4.0 칸 종류 `pumpkin_patch`·`rift`의 도감 그림 키(`pumpkin`·`rift`)가 `RulebookVisuals.SOURCES`에 없어 `texture()`가 SCRIPT ERROR를 내고 보드판 상세·칸 지도 범례를 그리다 멈춘 것.
+- 수정: 판 위 칸 그림 `BOARD_PUMPKIN.png`·`BOARD_RIFT.png`를 도감 그림 표에 등록(투명 여백 영역 포함). 추가 에셋 0 KB.
+- 시험: `ui_rulebook_scroll_test`에 모든 빵집·옷장 자리 칸 종류의 도감 그림 존재 검사 추가 (8500 checks). 호환 렌더러로 정령산·유령 늪 3D 전경/칸 지도 화면 확인.

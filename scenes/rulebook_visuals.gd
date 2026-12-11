@@ -39,6 +39,9 @@ const SOURCES := {
 	&"spirit": preload("res://assets/ui/trickcal/rulebook/v04/spirit.png"),
 	&"boost": preload("res://assets/ui/trickcal/rulebook/v04/boost.png"),
 	&"pawn_basics": preload("res://assets/ui/trickcal/rulebook/v04/pawn_basics.png"),
+	# 1.4.0 유령 늪: 판 위 칸 그림을 그대로 쓴다 (호박밭·차원문)
+	&"pumpkin": preload("res://assets/board/decals/BOARD_PUMPKIN.png"),
+	&"rift": preload("res://assets/board/decals/BOARD_RIFT.png"),
 }
 const REGIONS := {
 	&"board": Rect2(0.11004785,0.13556619,0.75598086,0.75598086),
@@ -78,6 +81,8 @@ const REGIONS := {
 	&"spirit": Rect2(0.10207337,0.09728868,0.77990431,0.79585327),
 	&"boost": Rect2(0.11483254,0.13875598,0.75119617,0.74641148),
 	&"pawn_basics": Rect2(0.21531100,0.09090909,0.54385965,0.85167464),
+	&"pumpkin": Rect2(8.0/256,33.0/256,240.0/256,198.0/256),
+	&"rift": Rect2(10.0/256,10.0/256,236.0/256,236.0/256),
 }
 static var _atlases: Dictionary = {}
 static var _panels: Dictionary = {}
