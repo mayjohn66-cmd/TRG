@@ -629,7 +629,9 @@ func finish_stack(leader: PlayerPawn, via_bond: bool = false) -> void:
 			var chibi: bool = member.sub_type() == GameEnums.PawnSubType.COLLECT_CHIBI
 			passive_triggered.emit(member.entity_id, &"collect_chibi" if chibi else &"collect_corotto")
 			if chibi:
-				draw_card_from_pawn(member.owner_id, member.entity_id)  # 치비구루미: 상한 +1(이미 완주로 셈) + 카드 1장
+				# 치비구루미: 상한 +1(이미 완주로 셈) + 카드 1장. 말에서 날리는 연출(draw_card_from_pawn)은 쓰지 않는다:
+				# 완주한 말은 이동 단계가 더 오지 않아 그 말 뒤에 줄 선 카드 비행이 안 떠나고 손패 자리 예약이 남아 판이 멈췄다 (ui_smoke)
+				draw_card(member.owner_id)
 	leader.carried.clear()
 	# 강제 연대책임: 묶인 짝도 함께 골인한다
 	for member: PlayerPawn in members:
