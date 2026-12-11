@@ -14286,12 +14286,6 @@ func _on_event(kind: StringName, data: Dictionary) -> void:
 			_handle_roll_event(data)
 			_enqueue_roll_summary(data)
 			_record_roll(data)
-		&"chibi_saved":
-			var saved_player: int = int(data["player_id"])
-			_log_line("[치비구루미] P%d: 턴 종료 눈금을 다시 굴렸습니다!" % saved_player, Color("ff9ecb"))
-			_record(saved_player, "치비구루미 덕분에 턴 종료를 피해 다시 굴림!")
-			if _fx_on() and _profiles.has(saved_player):
-				_number_pop(_profile_center(saved_player), "치비구루미 재굴림!", Color("ff9ecb"))
 		&"roll_boosted":
 			_roll_total[int(data["player_id"])] = int(data["to"])
 			var boost_parts: String = _roll_boost_reason(data)  # 어디서 온 보너스인지 (슈파볼트·코너·카드 등)

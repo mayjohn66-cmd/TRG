@@ -2913,17 +2913,14 @@ TRPG,TRPG,TRPG
 종이에 적힌 대로,As written on the slip,紙に書かれた通り
 ★대박 쿠키 (5%),★Jackpot Cookie (5%),★大当たりクッキー (5%)
 쿠키를 깨면 안의 종이에 몇 칸 갈지 적혀 있어요 · 순수한 운,Crack it and the slip inside says how far you go · pure luck,クッキーを割ると中の紙に進むマス数が書いてあります · 純粋な運
-[치비구루미] P%d: 턴 종료 눈금을 다시 굴렸습니다!,[Chibigurumi] P%d: rerolled a turn-ending result!,[チビぐるみ] P%d: 番終了の出目を振り直しました！
-치비구루미 덕분에 턴 종료를 피해 다시 굴림!,Chibigurumi saved the turn and rerolled!,チビぐるみのおかげで番終了を避けて振り直し！
-치비구루미 재굴림!,Chibigurumi reroll!,チビぐるみ振り直し！
 수집품 코롯토 %+d,Collectible Corotto %+d,コレクション コロット %+d
 [코롯토] 수집 완료! 주사위 +1!,[Corotto] Collected! Dice +1!,[コロット] コンプ！ サイコロ+1！
-[치비구루미] 수집 완료! 턴 종료 방어!,[Chibigurumi] Collected! Turn-end guard!,[チビぐるみ] コンプ！ 番終了ガード！
+[치비구루미] 수집 완료! 손패 +1 · 카드 1장!,[Chibigurumi] Collected! Hand +1 · 1 card!,[チビぐるみ] コンプ！ 手札+1・カード1枚！
 수집품,Collectibles,コレクション
 수집품:코롯토,Collectible: Corotto,コレクション:コロット
 수집품:치비구루미,Collectible: Chibigurumi,コレクション:チビぐるみ
 완주하면 수집 버프: 주사위 결과 +1 (영구),On finishing: collection buff — dice result +1 (permanent),完走すると収集バフ: サイコロの出目+1（永続）
-완주하면 수집 버프: 턴 종료 눈금이 나와도 절반 확률로 다시 굴림,On finishing: collection buff — a turn-ending roll is rerolled half the time,完走すると収集バフ: 番終了の出目が出ても半分の確率で振り直し
+완주하면 수집 버프: 손패 상한 +1과 카드 1장,On finishing: collection buff — hand limit +1 and 1 card,完走すると収集バフ: 手札上限+1とカード1枚
 코롯토,Corotto,コロット
 치비구루미,Chibigurumi,チビぐるみ
 "코롯토, 치비구루미. 완주하면 수집 버프를 얻어요!",Corotto and Chibigurumi. Finishing a collectible grants a buff!,コロット、チビぐるみ。完走するとコレクションバフがもらえます！

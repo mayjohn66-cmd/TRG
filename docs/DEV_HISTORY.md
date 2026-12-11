@@ -2986,3 +2986,9 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - 제보: 도감 보드판 장에 유령 늪 정보가 하나도 없고 상세가 빈 페이지. 원인은 1.4.0 칸 종류 `pumpkin_patch`·`rift`의 도감 그림 키(`pumpkin`·`rift`)가 `RulebookVisuals.SOURCES`에 없어 `texture()`가 SCRIPT ERROR를 내고 보드판 상세·칸 지도 범례를 그리다 멈춘 것.
 - 수정: 판 위 칸 그림 `BOARD_PUMPKIN.png`·`BOARD_RIFT.png`를 도감 그림 표에 등록(투명 여백 영역 포함). 추가 에셋 0 KB.
 - 시험: `ui_rulebook_scroll_test`에 모든 빵집·옷장 자리 칸 종류의 도감 그림 존재 검사 추가 (8500 checks). 호환 렌더러로 정령산·유령 늪 3D 전경/칸 지도 화면 확인.
+
+### 7.153-at 치비구루미 완주 버프 교체: 손패 상한 +1 + 카드 1장
+- 피드백(일본어, 1.4.0+bd1b9d3): "치비구루미 수집 버프가 발동하는 것 같지 않다". 예전 버프(턴 종료 눈금이면 50% 재굴림)는 `PacingDirector.REROLL_TOOLS` 7종(주사위·윷·인생 룰렛·친치로·슬롯·마작·핀볼)에서만 돌아, 제보자처럼 화투·탄산캔을 쓰면 한 번도 발동하지 않았고 설명에도 그 제한이 없었다.
+- 새 버프: 완주한 치비구루미 하나당 손패 상한 +1 (`CollectibleBuffs.hand_bonus` → `GameState.hand_limit`, 완주 말로 그때그때 계산하므로 저장·되감기 불변) + 완주하는 순간 `draw_card_from_pawn`으로 카드 1장 (늘어난 상한으로 손패가 가득 차 있어도 받는다). 재굴림 코드·`chibi_saved` 이벤트·알림 문구 3줄 제거.
+- 문구: 말 설명·증강 카드(EVO_9_2)·완주 알림 "[치비구루미] 수집 완료! 손패 +1 · 카드 1장!"·GDD, 한·영·일.
+- 시험: `test_collectibles` 재굴림 시험을 상한(+1, 뽈사탕과 합산)·완주 카드 지급(가득 찬 손패 포함)·코롯토 미지급으로 교체. 단위 976 통과.

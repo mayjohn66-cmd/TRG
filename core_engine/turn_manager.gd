@@ -1825,10 +1825,6 @@ func _roll_with_modifiers(roller: int, tool: BaseJudgmentTool) -> RollResult:
 		(tool as ToolYut).bonus_throw = _roll_chain > 0  # 윷·모로 얻은 추가 던지기는 낙이 잘 나온다 (히든 보정)
 	var result: RollResult = PacingDirector.adjust(state, roller, tool, tool.roll(state.rng))
 	result = UtilityAugments.lucky_roll(state, roller, tool, result)
-	var chibi: Dictionary = {}
-	result = CollectibleBuffs.save_from_turn_end(state, roller, tool, result, chibi)  # 치비구루미: 턴 종료 눈금이면 한 번 다시 굴린다
-	if bool(chibi.get("saved", false)):
-		_emit_event(&"chibi_saved", {"player_id": roller, "tool_id": tool.tool_id})
 	result = PacingDirector.damp_chain(state, tool, result, _roll_chain)
 	if tool is ToolYut and _roll_chain >= ToolYut.MAX_REROLLS:
 		result = (tool as ToolYut).roll_capped(state.rng)  # 윷: 재굴림 3번 뒤 던지기는 도·개·걸 중 하나

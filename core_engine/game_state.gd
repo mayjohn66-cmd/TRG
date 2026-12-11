@@ -626,7 +626,10 @@ func finish_stack(leader: PlayerPawn, via_bond: bool = false) -> void:
 		member.current_tile_idx = GameEnums.GOAL_TILE
 		pawn_finished.emit(member.entity_id)
 		if member.kind == GameEnums.PawnKind.COLLECTIBLE:  # 수집품: 완주하면 버프 (화면이 [수집품 획득!]을 알린다)
-			passive_triggered.emit(member.entity_id, &"collect_corotto" if member.sub_type() == GameEnums.PawnSubType.COLLECT_COROTTO else &"collect_chibi")
+			var chibi: bool = member.sub_type() == GameEnums.PawnSubType.COLLECT_CHIBI
+			passive_triggered.emit(member.entity_id, &"collect_chibi" if chibi else &"collect_corotto")
+			if chibi:
+				draw_card_from_pawn(member.owner_id, member.entity_id)  # 치비구루미: 상한 +1(이미 완주로 셈) + 카드 1장
 	leader.carried.clear()
 	# 강제 연대책임: 묶인 짝도 함께 골인한다
 	for member: PlayerPawn in members:
@@ -726,11 +729,11 @@ func place_attachment(tile: int, attachment: TileAttachment) -> void:
 	attachment_placed.emit(tile, attachment.attachment_id, attachment.owner_id)
 
 
-## 이 사람의 손패 상한 (기본 7장 + 에심당 뽈사탕).
+## 이 사람의 손패 상한 (기본 7장 + 에심당 뽈사탕 + 완주한 치비구루미).
 func hand_limit(player_id: int) -> int:
 	if SharedHand.active(self):
 		return SharedHand.POOL_LIMIT  # 전원 공용 손패 (SUPER_20): 공용 10장
-	return GameEnums.MAX_HAND_SIZE + int(hand_bonus.get(player_id, 0))
+	return GameEnums.MAX_HAND_SIZE + int(hand_bonus.get(player_id, 0)) + CollectibleBuffs.hand_bonus(self, player_id)
 
 
 func give_card(player_id: int, card_id: StringName) -> bool:

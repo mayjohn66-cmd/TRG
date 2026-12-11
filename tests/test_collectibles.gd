@@ -1,6 +1,6 @@
 # File: res://tests/test_collectibles.gd
 # Class: class_name TestCollectibles
-# Role: 수집품 기물 세트(코롯토·치비구루미) - 완주해야 버프가 생기고, 코롯토는 주사위 결과 +1, 치비구루미는 턴 종료 눈금이 나와도 절반 확률로 다시 굴리는지 검증
+# Role: 수집품 기물 세트(코롯토·치비구루미) - 완주해야 버프가 생기고, 코롯토는 주사위 결과 +1, 치비구루미는 손패 상한 +1과 완주 순간 카드 1장을 주는지 검증
 class_name TestCollectibles
 extends TestCase
 
@@ -43,30 +43,37 @@ func test_corotto_gives_roll_plus_one_only_after_finishing() -> void:
 	check_eq(CollectibleBuffs.roll_bonus(done, 2), 0, "다른 사람에게는 없다")
 
 
-func test_chibigurumi_rerolls_turn_end_half_the_time_after_finishing() -> void:
-	var tool: BaseJudgmentTool = ToolRegistry.create(&"D6")
-	var ending: RollResult = RollResult.make(&"D6", 0, {})
-	ending.ends_turn = true
+func test_chibigurumi_raises_hand_limit_after_finishing() -> void:
 	var racing: GameState = _state_with(GameEnums.PawnSubType.COLLECT_CHIBI, false)
 	check(not CollectibleBuffs.chibi_active(racing, 1), "달리는 중에는 버프가 없다")
-	check(CollectibleBuffs.save_from_turn_end(racing, 1, tool, ending).ends_turn, "버프가 없으면 그대로 턴 종료")
+	check_eq(racing.hand_limit(1), GameEnums.MAX_HAND_SIZE, "달리는 중에는 손패 상한 그대로")
 	var done: GameState = _state_with(GameEnums.PawnSubType.COLLECT_CHIBI, true)
 	check(CollectibleBuffs.chibi_active(done, 1), "완주하면 버프가 켜진다")
-	var saved: int = 0
-	for seed_value: int in 400:
-		done.rng.seed = seed_value
-		var info: Dictionary = {}
-		var out: RollResult = CollectibleBuffs.save_from_turn_end(done, 1, tool, ending, info)
-		if bool(info.get("saved", false)):
-			saved += 1
-			check(not out.ends_turn, "다시 굴린 주사위는 턴 종료가 아니다")
-	check(saved > 140 and saved < 260, "약 절반(%d/400)" % saved)
-	var plain: RollResult = RollResult.make(&"D6", 3, {})
-	check_eq(CollectibleBuffs.save_from_turn_end(done, 1, tool, plain), plain, "턴 종료가 아닌 굴림은 건드리지 않는다")
-	var revolver: BaseJudgmentTool = ToolRegistry.create(&"REVOLVER")
-	var shot: RollResult = RollResult.make(&"REVOLVER", 0, {})
-	shot.ends_turn = true
-	check_eq(CollectibleBuffs.save_from_turn_end(done, 1, revolver, shot), shot, "상태가 있는 도구(러시안 룰렛)는 다시 굴리지 않는다")
+	check_eq(done.hand_limit(1), GameEnums.MAX_HAND_SIZE + 1, "완주하면 손패 상한 +1")
+	check_eq(done.hand_limit(2), GameEnums.MAX_HAND_SIZE, "다른 사람은 그대로")
+	done.hand_bonus[1] = 1  # 에심당 뽈사탕과 겹친다
+	check_eq(done.hand_limit(1), GameEnums.MAX_HAND_SIZE + 2, "뽈사탕 +1과 함께 +2")
+
+
+func test_chibigurumi_draws_a_card_when_it_finishes() -> void:
+	var state: GameState = _state_with(GameEnums.PawnSubType.COLLECT_CHIBI, false)
+	var pawn: PlayerPawn = state.get_pawn(11)
+	pawn.has_left_start = true
+	var hand: Array = state.hands[1]
+	while hand.size() < GameEnums.MAX_HAND_SIZE:
+		hand.append(state.card_deck.pop_back())
+	var drawn: Array = []
+	state.card_drawn.connect(func(player_id: int, card_id: StringName) -> void: drawn.append([player_id, card_id]))
+	state.finish_stack(pawn)
+	check(pawn.is_finished, "완주")
+	check_eq(hand.size(), GameEnums.MAX_HAND_SIZE + 1, "손패가 가득 차 있어도 늘어난 상한으로 카드 1장을 받는다")
+	check(drawn.size() == 1 and int(drawn[0][0]) == 1, "카드 1장 지급 신호 (%s)" % [drawn])
+	var corotto: GameState = _state_with(GameEnums.PawnSubType.COLLECT_COROTTO, false)
+	var other: PlayerPawn = corotto.get_pawn(11)
+	other.has_left_start = true
+	var before: int = (corotto.hands[1] as Array).size()
+	corotto.finish_stack(other)
+	check_eq((corotto.hands[1] as Array).size(), before, "코롯토는 카드를 주지 않는다")
 
 
 ## 실제 턴 흐름: 코롯토를 완주시킨 사람의 굴림은 눈금 +1이 붙고, 보너스 이유에 수집품이 실린다.

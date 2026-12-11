@@ -154,7 +154,7 @@ const SUB_ABILITIES: Dictionary = {
 	SubType.TRPG_ARCHER: "처치하면 레벨 업 → 곧바로 추가 전진 (Lv마다 +1칸, 최대 +3칸)",
 	SubType.TRPG_ROGUE: "처치하면 레벨 업 → 곧바로 추가 전진 (Lv마다 +1칸, 최대 +3칸)",
 	SubType.COLLECT_COROTTO: "완주하면 수집 버프: 주사위 결과 +1 (영구)",
-	SubType.COLLECT_CHIBI: "완주하면 수집 버프: 턴 종료 눈금이 나와도 절반 확률로 다시 굴림",
+	SubType.COLLECT_CHIBI: "완주하면 수집 버프: 손패 상한 +1과 카드 1장",
 	SubType.SNACK_JELLY_BEAR: "홀수 라운드: 도착 칸 다음 칸이 비면 +2칸 · 짝수 라운드: 잡기 1회 방어",
 	SubType.SNACK_DONUT: "출격할 때마다 설탕 코팅(잡기·함정·스피키 1회 방어) · 깨지면 그 칸에 끈적 함정",
 	SubType.SNACK_PUDDING: "출격 후 2라운드 숙성(이동 -1칸) → 3라운드째 각성해 영구 이동 +2칸",

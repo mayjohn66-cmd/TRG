@@ -46,7 +46,7 @@ const TEXTS: Dictionary = {
 	&"amnesia_block": "[기억상실빔] 사출 면역!",
 	&"drift": "[관성 드리프트] 코너 +2칸!",
 	&"collect_corotto": "[코롯토] 수집 완료! 주사위 +1!",
-	&"collect_chibi": "[치비구루미] 수집 완료! 턴 종료 방어!",
+	&"collect_chibi": "[치비구루미] 수집 완료! 손패 +1 · 카드 1장!",
 	&"jelly_leap": "[젤리 곰] 쫀득 탄력 +2칸!",
 	&"jelly_cushion": "[젤리 곰] 말랑 쿠션 방어!",
 	&"sugar_coat": "[미니 도넛] 설탕 코팅 방어!",
