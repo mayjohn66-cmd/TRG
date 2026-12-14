@@ -2171,7 +2171,7 @@ func _build_profiles() -> void:
 		_bind_tip(info_button, _fill_profile_tip.bind(player_id))
 		top.add_child(info_button)
 		var hand_pips := HBoxContainer.new()  # 손패 수는 글자(x3) 대신 카드 뒷면 칩 개수로 보여 준다
-		hand_pips.add_theme_constant_override("separation", 1)  # 손패 상한이 8장까지 늘어도 이름 칸을 밀어내지 않게 촘촘히
+		hand_pips.add_theme_constant_override("separation", 1)  # 손패 상한이 늘어도 이름 칸을 밀어내지 않게 촘촘히
 		hand_pips.alignment = BoxContainer.ALIGNMENT_END
 		hand_pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		hand_pips.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -5585,6 +5585,11 @@ func _refresh_hand_pips(player_id: int) -> void:
 	var before: int = int(pips.get_meta("count", count))
 	pips.set_meta("count", count)
 	pips.tooltip_text = "손패 %d장" % count
+	# 칩은 기본 7 + 뽈사탕 1장만큼 미리 만들어 둔다. 치비구루미 완주(말 하나당 +1)·전원 공용 손패로 더 많아지면 같은 모양으로 더 붙인다.
+	while pips.get_child_count() < count and pips.get_child_count() > 0:
+		var extra: Panel = pips.get_child(0).duplicate()
+		extra.scale = Vector2.ONE  # 첫 칩이 튀어 오르는 중이어도 커진 채로 복사하지 않게
+		pips.add_child(extra)
 	for index: int in pips.get_child_count():
 		var pip: Panel = pips.get_child(index)
 		pip.visible = index < count
@@ -16013,11 +16018,11 @@ func _build_diagnostic_snapshot() -> String:
 		# 졸업한 사람은 말이 보드에서 철수해 모두 '완주'로 바뀌어 있다: 졸업 직전에 남겨 둔 실제 위치·완주 수로 적는다
 		var graduated_record: Dictionary = state.rank_stats.get(player_id, {}) if state.rankings.has(player_id) else {}
 		var pawn_records: Array = graduated_record.get("pawns", [])
-		if manager.is_game_over and not state.diagnostic_before_graduation.is_empty():
-			var archived_count:=int(state.diagnostic_before_graduation["finished"].get(player_id,0))
-			# Earlier special graduates keep their own real departure record, too.
-			if archived_count<4 or int(graduated_record.get("finished",4))==4:
-				pawn_records=state.diagnostic_before_graduation["pawns"].get(player_id,pawn_records)
+		# 특수 승리·완주 순간의 보드 기록(diagnostic_before_graduation)은 자기 졸업 기록이 없을 때만 쓴다.
+		# 예전에는 늘 덮어써서, 특수 승리 뒤에도 판이 이어져 나중에 진행 순위로 졸업한 사람이 한참 전 말 위치와 최신 완주 수로
+		# 어긋나게 찍혔다 (일본 유저 제보 스냅샷: "완주 2/4"인데 말 4개가 모두 대기·8번).
+		if manager.is_game_over and pawn_records.is_empty() and not state.diagnostic_before_graduation.is_empty():
+			pawn_records=state.diagnostic_before_graduation["pawns"].get(player_id,pawn_records)
 		var pawn_texts: PackedStringArray = []
 		for pawn: PlayerPawn in state.pawns_of(player_id):
 			var finished: bool = pawn.is_finished

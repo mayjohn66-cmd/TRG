@@ -59,6 +59,19 @@ func run() -> void:
 	board._reset_presentation()
 	await frames()
 	check(board.get_node_or_null("MintChocolateEat") == null, "Reset cancels central food without leaving an overlay")
+	# 손패 칩: 치비구루미 완주·뽈사탕·전원 공용 손패로 기본 8칩보다 많아져도 장수만큼 보인다
+	var hand: Array = board.state.hands[other]
+	hand.clear()
+	for _i: int in 10:
+		hand.append(&"ACT_01")
+	board._refresh_hand_pips(other)
+	var pips: HBoxContainer = board._profiles[other]["hand_pips"]
+	var shown: int = pips.get_children().filter(func(pip: Node) -> bool: return (pip as Control).visible).size()
+	check(shown == 10, "Hand pips show all 10 cards beyond the 8 prebuilt pips (got %d)" % shown)
+	hand.resize(3)
+	board._refresh_hand_pips(other)
+	shown = pips.get_children().filter(func(pip: Node) -> bool: return (pip as Control).visible).size()
+	check(shown == 3, "Hand pips shrink back to the hand size (got %d)" % shown)
 	board.queue_free()
 	await frames()
 	for failure: String in failures: printerr("MINT_PROFILE_FAIL ", failure)

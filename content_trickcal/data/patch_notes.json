@@ -99,6 +99,35 @@
        "ko": "판 시작 오프닝, 결투 시작, 증강을 고를 때 잠깐 멈칫하던 것을 줄였어요",
        "en": "Reduced brief stutters at the match opening, when a duel starts and when picking augments",
        "ja": "対戦開始のオープニング、決闘開始、増強を選ぶときの一瞬の引っかかりを減らしました"
+      },
+      {
+       "ko": "대부분의 판정 도구는 칸수를 화면 오른쪽 위 카운터 하나로 보여 줘요: 늘면 통통 튀며 +N, 실패는 빨간 [0칸!], 대박·한 번 더는 금테로 표시돼요. 카드 매트(타로·화투·마작·스크래치 복권)를 쓸 때는 매트를 가리지 않는 자리로 비켜나요",
+       "en": "Most Judgment Tools now show your step count in a single counter at the top right: it bounces with +N as it grows, turns into a red [0!] on a miss, and gets a gold frame for jackpots and One More!. With card mats (Tarot, Hwatu, Mahjong, Scratch Ticket) it moves aside so it doesn't cover the mat",
+       "ja": "ほとんどの判定ツールはマス数を画面右上のカウンター1つで表示します：増えるとぴょんと跳ねて+N、失敗は赤い［0マス！］、大当たり・もう1回は金枠で表示されます。カードマット（タロット・花札・麻雀・スクラッチくじ）を使うときはマットに重ならない位置へよけます"
+      },
+      {
+       "ko": "연속 성공하면 보드 왼쪽 [전리품 선반]에 도구마다 기념품이 쌓여요 (러시안 룰렛 탄피, 아이스크림 막대, 오미쿠지 종이, 당첨 복권, 빈 탄산 캔, 악어 이빨, 노래방 100점 등 12종)",
+       "en": "Consecutive successes now pile up souvenirs on the [Trophy Shelf] at the left of the board, one kind per tool (Russian Roulette shell casings, ice cream sticks, omikuji slips, winning tickets, empty soda cans, croc teeth, Karaoke 100 points and more — 12 kinds)",
+       "ja": "連続で成功すると、ボード左の［戦利品棚］にツールごとの記念品がたまります（ロシアンルーレットの薬莢、アイスの棒、おみくじ、当たりくじ、空の炭酸缶、ワニの歯、カラオケ100点など12種）"
+      }
+     ]
+    },
+    {
+     "head": {
+      "ko": "변경점",
+      "en": "Changes",
+      "ja": "変更点"
+     },
+     "items": [
+      {
+       "ko": "판정 도구 [한 번 더!]가 모든 도구에서 윷처럼 바뀌었어요: 먼저 다 굴려 칩으로 쌓은 뒤 나온 순서대로 이동해요 (추가 굴림은 최대 3번). 보너스 굴림이 실패해도 앞서 쌓은 칩은 지켜요 (첫 굴림 실패는 예전처럼 턴 종료)",
+       "en": "[One More!] now works like Yut for every Judgment Tool: roll everything first, stack the results as chips, then move in the order they came up (up to 3 extra rolls). A failed bonus roll keeps the chips you already stacked (a failed first roll still ends your turn)",
+       "ja": "判定ツールの［もう1回！］がすべてのツールでユンノリと同じになりました：先に全部振ってチップとして積み、出た順に移動します（追加の振り直しは最大3回）。ボーナスの振りが失敗しても、それまでに積んだチップは残ります（最初の振りの失敗は今までどおり手番終了）"
+      },
+      {
+       "ko": "수집품 [치비구루미]의 완주 버프가 바뀌었어요: 완주하면 손패 상한 +1, 완주하는 순간 카드 1장을 받아요 (예전 효과는 일부 판정 도구에서만 발동해 느끼기 어려웠어요. 제보 감사합니다!)",
+       "en": "Collectible [Chibigurumi]'s finish buff has changed: once it finishes, your hand limit goes up by 1 and you get 1 card right away (the old effect only worked with some Judgment Tools and was hard to notice. Thanks for the report!)",
+       "ja": "コレクション［チビぐるみ］のゴールバフが変わりました：ゴールすると手札上限+1、ゴールした瞬間にカードを1枚もらえます（以前の効果は一部の判定ツールでしか発動せず、実感しにくいものでした。ご報告ありがとうございます！）"
       }
      ]
     },
@@ -113,6 +142,26 @@
        "ko": "차원문·스피키·총동원령 등의 효과가 결과보다 늦게 보이던 것을 고쳤어요 (이제 원인 → 이동 → 결과 순서)",
        "en": "Fixed effects such as Rifts, Speaki and General Mobilization showing up after their results (now cause → move → result)",
        "ja": "次元の扉・スピキ・総動員令などの効果が結果より遅れて表示されていた問題を修正しました（原因 → 移動 → 結果の順）"
+      },
+      {
+       "ko": "[펭짱 8호] 카드로 펭귄을 날리면 펭귄이 내 말이 아닌 엉뚱한 곳에서 날아가던 문제를 고쳤어요 (제보 감사합니다!)",
+       "en": "Fixed the penguin from [Pengjjang No. 8] flying off from the wrong spot instead of your own piece (thanks for the report!)",
+       "ja": "［ペンちゃん8号］カードでペンギンを飛ばすと、自分の駒ではない場所から飛んでいく問題を修正しました（ご報告ありがとうございます！）"
+      },
+      {
+       "ko": "규칙 도감 [유령 늪] 보드판 장이 빈 화면으로 나오던 문제를 고쳤어요",
+       "en": "Fixed the [Ghost Swamp] board page in the Rulebook showing up blank",
+       "ja": "ルール図鑑の［幽霊沼］ボードのページが空白になる問題を修正しました"
+      },
+      {
+       "ko": "노래방 점수판 등 1.4.0 판정 도구를 처음 꺼낼 때 잠깐 멈칫하던 것을 줄였어요",
+       "en": "Reduced the brief hitch when taking out a 1.4.0 Judgment Tool (such as the Karaoke scoreboard) for the first time",
+       "ja": "カラオケの得点板など1.4.0の判定ツールを初めて取り出すときの一瞬の引っかかりを減らしました"
+      },
+      {
+       "ko": "영어·일본어 화면에서 펀치 머신·다트·해적 룰렛·핀볼의 굴리기 버튼 글자가 한국어로 남던 문제를 고쳤어요",
+       "en": "Fixed the roll button text for the Punch Machine, Darts, Pirate Roulette and Pinball staying in Korean in English and Japanese",
+       "ja": "英語・日本語画面でパンチングマシン・ダーツ・海賊ルーレット・ピンボールの振るボタンの文字が韓国語のまま残る問題を修正しました"
       }
      ]
     }
