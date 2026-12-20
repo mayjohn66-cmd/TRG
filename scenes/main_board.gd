@@ -8992,6 +8992,7 @@ func _warm_next_pawn_art() -> void:
 	probe.kind = entry[0] as GameEnums.PawnKind
 	probe.unit_no = int(entry[1])
 	PawnArt.sprite(probe)  # 결과는 PawnArt 캐시(보이는 영역·256px 사본)에 남는다
+	probe.free()  # 그림 경로만 고르는 임시 말: 트리에 붙지 않는 Node2D라 직접 지우지 않으면 한 판 동안 계속 쌓였다 (장시간 시험의 고아 노드)
 
 
 ## 미리 그리기 (테스트용).
