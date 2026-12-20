@@ -235,6 +235,20 @@ jobs:
           grep -q 'HERO_COUNTER_MOTION_OK' /tmp/hero_counter.log
           if grep -Eq 'SCRIPT ERROR|SHADER ERROR' /tmp/hero_counter.log; then exit 1; fi
 
+      - name: Check darts stamps, stock chart, Kyui art and difficulty carousel
+        if: steps.validation.outputs.scope == 'full'
+        run: |
+          set -euo pipefail
+          godot --headless --audio-driver Dummy --path . -s res://tests/ui_darts_stamp_test.gd 2>&1 | tee /tmp/refreshed_ui.log
+          grep -q 'DARTS_STAMP .* 0 failures' /tmp/refreshed_ui.log
+          godot --headless --audio-driver Dummy --path . -s res://tests/ui_stock_chart_polish_test.gd 2>&1 | tee -a /tmp/refreshed_ui.log
+          grep -q 'STOCK_CHART .* 0 failures' /tmp/refreshed_ui.log
+          godot --headless --audio-driver Dummy --path . -s res://tests/ui_kyui_art_test.gd 2>&1 | tee -a /tmp/refreshed_ui.log
+          grep -q 'KYUI_ART .* 0 failures' /tmp/refreshed_ui.log
+          godot --headless --audio-driver Dummy --path . -s res://tests/ui_difficulty_icons_test.gd 2>&1 | tee -a /tmp/refreshed_ui.log
+          grep -q 'UI_DIFFICULTY_ICONS_OK' /tmp/refreshed_ui.log
+          if grep -Eq 'SCRIPT ERROR|SHADER ERROR' /tmp/refreshed_ui.log; then exit 1; fi
+
       - name: Check own food and remote profile eating
         if: steps.validation.outputs.scope == 'food-profile' || steps.validation.outputs.scope == 'full'
         run: |

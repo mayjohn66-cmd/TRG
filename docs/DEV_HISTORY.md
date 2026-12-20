@@ -3004,3 +3004,10 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - 점검 범위: 화면 시험 120종 + 4인 온라인 + 단위 시험 976개, 봇 규칙 감사 60판(`BOT_AUDIT_GAMES=60`: 위반 0·거절 0), 장시간 연속 플레이(`ui_soak_test`, 20라운드).
 - 찾은 것: `main_board._warm_next_pawn_art`가 그림 경로를 고르려고 `PlayerPawn.new()`(트리 밖 Node2D)를 만들고 지우지 않았다. 판 동안 새 기물 종류가 나올 때마다 고아 노드가 하나씩 남았다 (soak 4R 20개 → 19R 29개, 늘어난 것은 모두 player_pawn.gd). `probe.free()`로 고친 뒤 4R·19R 모두 16개(실제 말)로 고정, soak 통과.
 - 낡은 시험(배포 CI 밖, 게임 버그 아님): `ui_darts_stamp_test`·`ui_stock_chart_polish_test`(1.3.1 연출·문구 개편 전 기대값), `ui_kyui_art_test`(말 그림 256px 축소 캐시 전 기대값), `ui_difficulty_icons_test`(Lv.6 용암 추가 전 4단계 가정, 시험 자체 인덱스 오류). `game_pack_smoke`·`avatar_pack_smoke`는 웹 내보내기 빌드가 있어야 돈다.
+
+### 7.153-aw 낡은 화면 시험 4종 현행화 + 배포 CI 편입 (2026-12-20)
+- `ui_stock_chart_polish_test`: 상한가 결과 글이 HANDOFF-092에서 "★상한가 폭등!"(칸수는 카운터)으로 바뀐 것을 기대값에 반영.
+- `ui_difficulty_icons_test`: 1.4.0 전 불꽃 5칸 화면 기준이던 것을 지금의 [<] Lv.N (n/6) [>] + 배지 6개 화면으로 다시 씀. 실제 클릭으로 배지·화살표(끝에서 끝으로 순환), 가운데 판 n/6, 배지 ★/○/잠금, 기록 왕관·자물쇠, 정복 2/6, Lv.6 잠금 안내·시작 불가, 숨기면 표정·그릇 멈춤, 실제 메뉴 연결을 본다.
+- `ui_kyui_art_test`: 판 위 말 그림이 256px 축소 사본(경로 없음)이 된 뒤라, 원본 경로는 `PawnArt.source_path`로 보고 증강 아이콘은 같은 원본인지 본다. 시험용 말 객체도 지운다.
+- `ui_darts_stamp_test`: HANDOFF-094 전리품 선반에 맞춰 다트는 불스아이 도장(`trophy_path`), 도장 쾅 연출은 첫 프레임부터, 리볼버는 첫 발에 맞으면 아무것도 안 뜨고 살아남으면 황동 탄피가 하나 쌓이는지 본다.
+- 네 시험 모두 배포 CI 전체 검사 단계("Check darts stamps, stock chart, Kyui art and difficulty carousel")에 넣어 다시 낡지 않게 했다.

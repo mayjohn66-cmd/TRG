@@ -58,7 +58,7 @@ func _run() -> void:
 		view.apply_time(0.0)
 		expect(not view.settled and view.displayed_price()==int(details.before),"clock can rewind without sticky result")
 	expect(not view.is_processing() and view.mouse_filter==Control.MOUSE_FILTER_IGNORE,"view uses presenter clock without blocking board input")
-	expect(StockChartView.caption(cases[3],20).contains("대폭등! (Bull Market)"),"bull market uses requested wording")
+	expect(StockChartView.caption(cases[3],20)=="★상한가 폭등!","limit-up caption keeps only the event name (HANDOFF-092: steps live on the counter)")
 	expect(StockChartView.caption(cases[4],0).contains("대폭락! (Bear Market)"),"bear market uses requested wording")
 	view.begin(cases[0])
 	for phase: int in 4:

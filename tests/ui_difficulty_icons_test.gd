@@ -52,34 +52,48 @@ func run() -> void:
 	await process_frame
 	await process_frame
 	root.notify_mouse_entered()
+	check(picker._carousel,"1.4.0 builds use the arrow + badge carousel")
 	check(DifficultyArt.FACES.get_width()<=1024,"face atlas stays within its bounded UI import size")
 	for texture: Texture2D in [DifficultyArt.FLAME,DifficultyArt.CROWN,DifficultyArt.LOCK]:
 		check(texture.get_width()<=128 and texture.get_image().detect_alpha()!=Image.ALPHA_NONE,"small status art retains alpha and bounded import size")
-	for level: int in BotTemper.ALL:
+	var levels: Array[int] = BotTemper.training_levels()
+	check(levels==[1,2,3,4,5,BotTemper.LAVA],"six steps including Lv.6 lava")
+	check(picker._cells.size()==levels.size(),"one badge per step")
+	var plate: Label = picker.find_child("FirePlateText",true,false)
+	var hint: Label = picker.find_child("LavaHint",true,false)
+	for level: int in levels:
 		await click(picker._cells[level])
-		check(picker.level==level and picker._face.level==level and picker._bowl.level==level,"button input updates face, bowl and selected difficulty together")
-		check(picker._record_icon.kind==(&"crown" if level in [2,4] else &"lock"),"the selected record uses the actual completion state")
-		for step: int in BotTemper.ALL:
-			check(picker._crowns[step].kind==(&"crown" if step in [2,4] else &"lock"),"status icons distinguish cleared from uncompleted, independently of selection")
-			var flame: FireLevelPicker.FlameIcon = picker._cells[step].find_child("Flame",true,false)
-			check(flame.lit==(step<=level) and (flame.material==null)==(step<=level),"only reached flame cells retain orange; others use the muted art shader")
+		check(picker.level==level and picker._face.level==mini(level,5) and picker._bowl.level==mini(level,5),"badge input updates face, bowl and selected difficulty together (Lv.%d)" % level)
+		check(plate.text.contains("(%d / %d)" % [levels.find(level)+1,levels.size()]),"centre plate shows the position (Lv.%d)" % level)
+		check(picker._record_icon.kind==(&"crown" if level in [2,4] else &"lock"),"the selected record uses the actual completion state (Lv.%d)" % level)
+		for step: int in levels:
+			var badge: Button = picker._cells[step]
+			check(badge.button_pressed==(step==level),"only the chosen badge is pressed")
+			var mark: String = "잠금" if step==BotTemper.LAVA else ("★" if step in [2,4] else "○")
+			check(badge.text.ends_with(mark),"badge Lv.%d shows %s independently of selection (got %s)" % [step,mark,badge.text])
+		check(hint.text.is_empty()==(level!=BotTemper.LAVA),"lava lock hint shows only on the locked Lv.6")
+		check(picker.can_start()==(level!=BotTemper.LAVA),"locked lava can be browsed but not started")
 		for alternate: bool in [false,true]:
-			var region := DifficultyArt.face_region(level,alternate)
+			var region := DifficultyArt.face_region(mini(level,5),alternate)
 			check(region.has_area() and Rect2(Vector2.ZERO,DifficultyArt.FACES.get_size()).encloses(region),"all ten expression frames are nonempty and inside their atlas")
 		picker._face._reaction = 1.0
 		picker._face._time = 0.2
 		picker._face.queue_redraw()
 		await capture("level_%d" % level)
-		picker._face._time = 3.72 if level in [1,3] else (1.8 if level==2 else 0.5)
-		picker._face.queue_redraw()
-		await capture("level_%d_alternate" % level)
-	check(selected==[1,2,3,4,5],"each actual button click emits exactly one selection")
+	check(picker._conquer_label.text.contains("2/%d" % levels.size()),"conquest count reads 2 of 6")
+	# 화살표: 끝에서 끝으로 돌아간다
+	var before := selected.size()
+	await click(picker.find_child("FireNext",true,false))
+	check(picker.level==1,"next arrow wraps from Lv.6 to Lv.1")
+	await click(picker.find_child("FirePrev",true,false))
+	check(picker.level==BotTemper.LAVA,"previous arrow wraps from Lv.1 to Lv.6")
+	check(selected.size()==before+2,"each arrow click emits one selection")
+	selected.resize(before)
+	check(selected==levels,"each actual badge click emits exactly one selection")
 	check(PlayerSave.data()==records,"selection and animated icons never alter completion records")
 	picker.hide()
 	await process_frame
 	check(not picker._face.is_processing() and not picker._bowl.is_processing(),"hidden selector stops animated face and bowl")
-	for step: int in BotTemper.ALL:
-		check(not picker._cells[step].find_child("Flame",true,false).is_processing(),"hidden selector stops every flame")
 	picker.show()
 	await process_frame
 	check(picker._face.is_processing(),"visible selector resumes its facial animation")

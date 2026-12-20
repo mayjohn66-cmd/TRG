@@ -21,14 +21,14 @@ func _run() -> void:
 	var art := PawnArt.sprite(pawn)
 	expect(not art.is_empty(),"character sprite resolves")
 	var texture: Texture2D = art.texture
-	expect(texture.resource_path.ends_with("MOB_KYUI_V01.png"),"new art is actually loaded")
+	expect(PawnArt.source_path(texture).ends_with("MOB_KYUI_V01.png"),"new art is actually loaded (board token is its 256px copy)")
 	expect(texture.get_width()<=256 and texture.get_height()<=256,"runtime texture stays within board budget")
 	var image := texture.get_image()
 	expect(image!=null and image.detect_alpha()!=Image.ALPHA_NONE,"real transparent source")
 	expect(art.region.has_area() and Rect2(Vector2.ZERO,texture.get_size()).encloses(art.region),"measured silhouette is fully inside source")
 	var def := AugmentRegistry.get_def(&"EVO_7_6")
 	var icon := AugmentArt.load_first(AugmentArt.candidates(def))
-	expect(icon==texture,"draft/history/ability icon shares the same Kyui sprite")
+	expect(icon!=null and icon.resource_path==PawnArt.source_path(texture),"draft/history/ability icon uses the same Kyui source art")
 	for color: Color in [Color("e5484d"),Color("4686ff"),Color("3ba86c"),Color("eab83b")]:
 		var token := PawnToken.new()
 		token.configure(pawn,color)
@@ -44,6 +44,7 @@ func _run() -> void:
 	other.kind = GameEnums.PawnKind.ARCADE
 	other.unit_no = 7
 	expect(PawnArt.candidates(other).has(PawnArt.ROOT+"ODD_MELON.png"),"original melon art remains an intact fallback")
+	pawn.free();basic.free();other.free()
 	await process_frame
 	for failure: String in failures: printerr("KYUI_ART_FAIL ",failure)
 	print("KYUI_ART ",checks," assertions; ",failures.size()," failures")
