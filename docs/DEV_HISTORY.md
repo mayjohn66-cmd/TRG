@@ -2999,3 +2999,8 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - 손패 칩: `main_board` 상대 프로필의 손패 칩은 `MAX_HAND_SIZE + HAND_EXPAND_MAX`(8개)만 미리 만들었다. 치비구루미 완주(말 하나당 +1)·뽈사탕을 겹치거나 전원 공용 손패(10장)면 8개에서 멈춰 실제 장수보다 적게 보였다. `_refresh_hand_pips`가 모자란 칩을 첫 칩을 복사해 붙인다. 내 손패 부채(`_refresh_hands`)는 원래 장수대로 그린다. 시험: `ui_mint_profile_test`(10장 → 칩 10개, 3장으로 줄면 3개; 수정 전 8개로 실패 확인).
 - 스냅샷: `_build_diagnostic_snapshot`이 판이 끝나면 늘 `diagnostic_before_graduation`(마지막 특수 승리·완주 졸업 순간의 보드)으로 말 목록을 덮어썼다. 특수 승리 뒤에도 판이 이어져(사람이 있는 판) 나중에 진행 순위로 졸업한 사람은 한참 전 말 위치와 자기 졸업 때 완주 수가 섞여 "완주 2/4 · 말 모두 대기"처럼 찍혔다 (치비구루미 제보 스냅샷의 P1). 자기 `rank_stats` 졸업 기록이 있으면 그것을 쓰고, 없을 때만 보관 기록을 쓴다. 시험: `ui_live_hotfix_test`에 "특수 승리 뒤 진행 순위 졸업" 사례 추가 (수정 전 실패 확인).
 - 점검했지만 문제 없던 것: 치비 재굴림 잔여 코드·문구 없음, 손패 상한을 쓰는 곳(봇·증강·공용 손패)은 모두 `hand_limit` 경유, 프로젝트 전체 스크립트 읽기 경고·오류 0.
+
+### 7.153-av 버그 점검: 말 그림 미리 그리기 임시 객체 누수 (2026-12-20)
+- 점검 범위: 화면 시험 120종 + 4인 온라인 + 단위 시험 976개, 봇 규칙 감사 60판(`BOT_AUDIT_GAMES=60`: 위반 0·거절 0), 장시간 연속 플레이(`ui_soak_test`, 20라운드).
+- 찾은 것: `main_board._warm_next_pawn_art`가 그림 경로를 고르려고 `PlayerPawn.new()`(트리 밖 Node2D)를 만들고 지우지 않았다. 판 동안 새 기물 종류가 나올 때마다 고아 노드가 하나씩 남았다 (soak 4R 20개 → 19R 29개, 늘어난 것은 모두 player_pawn.gd). `probe.free()`로 고친 뒤 4R·19R 모두 16개(실제 말)로 고정, soak 통과.
+- 낡은 시험(배포 CI 밖, 게임 버그 아님): `ui_darts_stamp_test`·`ui_stock_chart_polish_test`(1.3.1 연출·문구 개편 전 기대값), `ui_kyui_art_test`(말 그림 256px 축소 캐시 전 기대값), `ui_difficulty_icons_test`(Lv.6 용암 추가 전 4단계 가정, 시험 자체 인덱스 오류). `game_pack_smoke`·`avatar_pack_smoke`는 웹 내보내기 빌드가 있어야 돈다.
