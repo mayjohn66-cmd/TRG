@@ -43,6 +43,7 @@ func _run() -> void:
 		await _turn_focus()
 		await _ai_hint()
 		await _select_preview()
+		await _aim_over_tool()  # 돌을 실제로 쏴 판을 바꾸므로 마지막에
 		board.queue_free()
 		await settle()
 	MobileSupport.force_touch = false
@@ -429,4 +430,56 @@ func _ai_hint() -> void:
 	_quiet()
 	board._refresh_all()
 	expect(not (board.get_node("AiTurnHint") as Label).visible, "내 차례에는 안내를 숨긴다")
+	await settle()
+
+
+# 배포 검사에서 판이 멈춘 두 원인의 재발 방지 ------------------------------------------------------------------------
+## 악어·탄산캔 창이 열려 있어도 알까기 필살기를 쏠 수 있다 (창이 입력을 가로채 조준이 영영 안 풀렸다).
+func _aim_over_tool() -> void:
+	var player: int = board.manager.current_player_id()
+	var saved: BaseJudgmentTool = board.state.tools[player]
+	var pawn: PlayerPawn = board.state.get_pawn(player * 10 + 4)
+	pawn.is_finished = false
+	var shots: Array[float] = []
+	board._alkkagi.shot_requested.connect(func(_angle: float, power: float) -> void: shots.append(power))
+	for id: StringName in [&"DICE_CROC", &"DICE_SODA"]:
+		board.state.tools[player] = ToolRegistry.create(id)
+		board.state.give_unit(pawn, GameEnums.PawnKind.GO, [1] as Array[int])
+		pawn.has_left_start = true
+		pawn.current_tile_idx = 5
+		pawn.skill_used = false
+		board.manager.current_state = TurnManager.State.PHASE_TURN_BEGIN
+		_quiet()
+		board._refresh_all()
+		board._open_v140_control(board.state.tools[player])
+		await settle(1)
+		expect(board._choice_overlay is V140DirectControl, "%s 창이 열려 있다" % id)
+		board._start_skill(pawn)
+		var origin: Vector2 = board._alkkagi.to_screen(board._alkkagi.origin)
+		var pulled: Vector2 = origin + Vector2(-80, 10) * board._alkkagi.layout_scale()
+		for press: bool in [true, false]:
+			var event := InputEventMouseButton.new()
+			event.button_index = MOUSE_BUTTON_LEFT
+			event.pressed = press
+			event.position = origin if press else pulled
+			board._input(event)
+		expect(board._aim_pawn == -1 and shots.size() == 1, "%s 창이 열려 있어도 알까기를 쏜다 (aim=%d, 발사 %d)" % [id, board._aim_pawn, shots.size()])
+		shots.clear()
+		board._cancel_aim()
+		board._close_choice()
+		await settle()
+	# 보급 상자로 위장한 미믹의 설명도 끝까지 채워진다 (두 줄뿐이라 셋째 줄을 읽다 멈췄다)
+	var mimic: TileAttachment = AttachmentRegistry.create(TrapMimic.ID)
+	mimic.owner_id = player % 4 + 1
+	board.state.match_rules["trap_reveal"] = false
+	board.state.board.get_tile(9).add_attachment(mimic)
+	board._tip_title.text = ""
+	board._fill_attachment_tip(9)
+	expect(board._tip_title.text == "[보급 상자]", "위장한 미믹 설명 (%s)" % board._tip_title.text)
+	board.state.board.get_tile(9).remove_attachment(mimic)
+	board.state.tools[player] = saved
+	pawn.reset_to_start()
+	board.manager.current_state = TurnManager.State.PHASE_TURN_BEGIN
+	_quiet()
+	board._refresh_all()
 	await settle()

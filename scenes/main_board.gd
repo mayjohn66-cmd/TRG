@@ -7946,7 +7946,8 @@ func _fill_attachment_tip(tile: int) -> void:
 		var lines: Array[String] = _attachment_tip_lines(attachment)
 		titles.append(lines[0])
 		bodies.append(lines[1])
-		keeps.append(lines[2])
+		if lines.size() > 2:  # 보급 상자로 위장한 미믹은 [이름, 설명] 두 줄뿐이다
+			keeps.append(lines[2])
 	_tip_title.text = "\n".join(titles)
 	_tip_ability.text = "\n".join(bodies)
 	_tip_skill.visible = not keeps.is_empty()
@@ -10065,6 +10066,8 @@ func _begin_aim(pawn: PlayerPawn) -> void:
 
 
 func _open_aim_stage(pawn: PlayerPawn) -> void:
+	if _choice_overlay is V140DirectControl:
+		_close_choice()  # 꺼내 둔 악어·탄산캔 창이 열려 있으면 _input을 가로채 돌을 쏠 수 없다 (판이 멈춘다)
 	_alkkagi_top_view(true)
 	_alkkagi_actor_offset = _pawn_position(pawn)-_tile_center(pawn.current_tile_idx)+Vector2(0,-14)
 	_aim_pawn = pawn.entity_id

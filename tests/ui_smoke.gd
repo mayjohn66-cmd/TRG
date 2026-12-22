@@ -100,6 +100,11 @@ func _stalled() -> bool:
 	_failures.append("판이 %d프레임 동안 진행되지 않는다: state=%d player=%d round=%d counter=%s duel=%s stack=%s bot_wait=%s ui_busy=%s presentation=%s announcer=%s draft_overlay=%s 최근 거절=%s" % [
 		STALL_FRAMES, manager.current_state, manager.current_player_id(), _board.state.round_number, manager.counter_pending(), manager.duel_pending(), manager.stack_offer_pending(),
 		_board._bot_should_wait(), _board._ui_busy(), _board._presentation_active(), _board._announcer != null and _board._announcer.active, _board._draft_overlay != null, str(_rejections.slice(-6))])
+	# ui_busy를 붙잡은 것이 무엇인지 (_ui_busy()의 각 조건)
+	_failures.append("붙잡은 것: aim_pawn=%d aim_card=%s fx_busy=%s cutin=%s draw_fx=%s gambler=%s holding=%s beat_left=%d tile_pick=%s choice=%s tool=%s hand=%s" % [
+		_board._aim_pawn, _board._aim_card, _board._fx_busy, _board._capture_cutin != null and _board._capture_cutin.busy(), _board._draw_fx != null and _board._draw_fx.busy(), _board._gambler_result_busy(),
+		_board._announcer != null and _board._announcer.holding(), _board._beat_until_msec - Time.get_ticks_msec(), _board._tile_pick_active, _board._choice_overlay != null,
+		_board.state.tools[manager.current_player_id()].tool_id, str(_board.state.hands.get(manager.current_player_id(), []))])
 	return true
 
 
