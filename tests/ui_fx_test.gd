@@ -1466,25 +1466,25 @@ func _test_game_menu() -> void:
 		var button: Button = child as Button
 		if button != null and button.visible and button.position.y < 44.0 and button.size.y <= 40.0:
 			top_buttons.append(button)
-	_expect(top_buttons.size() == 1 and top_buttons.has(_board._menu_button), "상단에는 [메뉴] 버튼 하나만 남는다 (%d개)" % top_buttons.size())
+	_expect(top_buttons.size() == 2 and top_buttons.has(_board._menu_button) and top_buttons.has(_board._speed_quick), "상단에는 [메뉴]와 원탭 배속(HANDOFF-096)만 있다 (%d개)" % top_buttons.size())
 	_expect(_board.find_child("LanguageToggle", true, false) == null, "인게임 상단에 언어 버튼이 없다")
 	_expect(_board._menu_button.position.x > 1000.0, "메뉴는 오른쪽 위")
 	_expect(_board._mode_toggle.get_parent() == null and _board._new_game_button.get_parent() == null and _board._debug_toggle.get_parent() == null, "닫힌 메뉴에서는 모드·새 게임·치트 버튼이 화면에 없다")
 	_expect(not _board._menu_is_open(), "처음에는 메뉴가 닫혀 있다")
 	_board._menu_button.pressed.emit()
 	_expect(_board._menu_is_open() and _board._menu_page == &"main", "[메뉴]를 누르면 메뉴가 열린다")
-	# [배속]: 메뉴 안에서 1x -> 2x -> 3x -> 1x, Engine.time_scale에 걸리고 닫힌 [메뉴] 버튼에 배속이 적힌다
+	# [배속]: 메뉴 안에서 1x -> 2x -> 3x -> 1x, Engine.time_scale에 걸리고 [메뉴] 옆 원탭 배속 버튼에 배속이 적힌다 (HANDOFF-096)
 	var speed_before: int = GameSession.game_speed
 	GameSession.game_speed = 1
 	_board._apply_game_speed()
 	_expect(_board._speed_button != null and _board._speed_button.get_parent() == _board._menu_box, "배속 버튼은 메뉴 안에 있다")
 	_board._speed_button.pressed.emit()
 	_expect(GameSession.game_speed == 2 and is_equal_approx(Engine.time_scale, 2.0) and _board._speed_button.text == "배속 2x", "배속 버튼: 2x (%s)" % _board._speed_button.text)
-	_expect(_board._menu_button.text.ends_with("2x"), "배속이 켜져 있으면 [메뉴] 버튼에 적힌다 (%s)" % _board._menu_button.text)
+	_expect(_board._speed_quick.text.begins_with("2x"), "배속이 켜져 있으면 원탭 배속 버튼에 적힌다 (%s)" % _board._speed_quick.text)
 	_board._speed_button.pressed.emit()
 	_expect(GameSession.game_speed == 3 and is_equal_approx(Engine.time_scale, 3.0), "배속 버튼: 3x")
 	_board._speed_button.pressed.emit()
-	_expect(GameSession.game_speed == 1 and is_equal_approx(Engine.time_scale, 1.0) and not _board._menu_button.text.ends_with("x"), "배속 버튼: 다시 1x")
+	_expect(GameSession.game_speed == 1 and is_equal_approx(Engine.time_scale, 1.0) and _board._speed_quick.text.begins_with("1x"), "배속 버튼: 다시 1x")
 	GameSession.game_speed = speed_before
 	_board._apply_game_speed()
 	Engine.time_scale = 1.0

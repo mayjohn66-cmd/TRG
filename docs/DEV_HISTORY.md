@@ -3011,3 +3011,14 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - `ui_kyui_art_test`: 판 위 말 그림이 256px 축소 사본(경로 없음)이 된 뒤라, 원본 경로는 `PawnArt.source_path`로 보고 증강 아이콘은 같은 원본인지 본다. 시험용 말 객체도 지운다.
 - `ui_darts_stamp_test`: HANDOFF-094 전리품 선반에 맞춰 다트는 불스아이 도장(`trophy_path`), 도장 쾅 연출은 첫 프레임부터, 리볼버는 첫 발에 맞으면 아무것도 안 뜨고 살아남으면 황동 탄피가 하나 쌓이는지 본다.
 - 네 시험 모두 배포 CI 전체 검사 단계("Check darts stamps, stock chart, Kyui art and difficulty carousel")에 넣어 다시 낡지 않게 했다.
+
+### 7.153-ax HANDOFF-096 UX 심리학 법칙 2차 (UX-10~15) (2026-12-22)
+- 규칙·확률·난수·엔진 변화 없음, 새 그림·3D·소리 0 KB.
+- UX-10: `SpeedQuickButton`(혼자 하는 판만, 300ms 중복 누름 무시, 메뉴 배속과 같은 값). 리볼버·해적·악어·탄산캔의 확정 버튼은 `STOP_SPOT`(573,516,220×48) 한 자리. 리볼버의 [발사]는 그 위.
+- UX-11: `_style_reaction_button`(막기 156×44 / 터치 52, 그냥 맞기 116×40 / 터치 48). 허브는 `PlayerSave.last_mode`(train/friend/quick, 옛 저장·모르는 값은 놀이터 추천)로 카드 하나만 강조, 보조 버튼은 `desaturate.gdshader`로 채도를 낮춤.
+- UX-12: `_refresh_turn_focus`(금테 + 8px, 쓸 것이 없으면 0.72). 증강 칩은 `augment_chips`(최대 2) + `augment_synergy`(게이지 도구 ↔ 풀 파워).
+- UX-13: `RoomCode.normalize`·`PlayerSave.tidy_short`, `_refresh_auto_preview`, `destination_chips`. 숨은 함정·위장한 미믹·숨은 스피키·눈먼 자의 도시에 가려진 말은 칩으로 알려 주지 않는다.
+- UX-14: `LoadingTips`(단계 3 + 팁 8)와 `web/shell.html`의 `LOADING_TEXT`는 같은 문구여야 한다(시험이 대조). 컴퓨터 차례 안내 `AiTurnHint`.
+- UX-15: 문구 교체. 기획서의 "방어 카드가 없어 방어할 수 없습니다."는 게임에 없는 문구라 바꿀 곳이 없었다.
+- 칩 글자는 바탕(Panel)과 글자(Label)를 나눴다: 일본어 글꼴의 줄 높이(24px)가 22px 칩을 밀어냈다.
+- 시험: `ui_ux_laws_test`(수용 시험 7항, PC 1366×768·터치 844×390, 한·영·일)를 새로 만들어 배포 CI에 넣음. `ui_fx_test`·`ui_ux_guides_test`·`ui_smoke`는 새 화면 기준으로 갱신.

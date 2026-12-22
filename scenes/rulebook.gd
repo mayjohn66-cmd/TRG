@@ -581,7 +581,7 @@ func _build_save_tools() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	column.add_child(row)
-	_code_field = LobbyTheme.input_field("4BGC-A51F", 16, 40)  # 밝은 연두 입력창 (UI-03)
+	_code_field = LobbyTheme.input_field("4BGC-A51F", 16, 4096)  # 밝은 연두 입력창 (UI-03)
 	_code_field.name = "ShortCodeField"
 	_code_field.add_theme_color_override("font_color", Color("1b4d3e"))
 	_code_field.add_theme_color_override("font_placeholder_color", Color("5a7a68"))
@@ -590,11 +590,18 @@ func _build_save_tools() -> void:
 	MobileSupport.attach_native_text_input(_code_field, "기록 코드")
 	_code_field.add_theme_font_size_override("font_size", 16)
 	_code_field.text_submitted.connect(func(text: String) -> void: apply_save_code(text))
+	_code_field.text_changed.connect(_on_code_typed)
 	row.add_child(_code_field)
 	var apply: Button = LobbyTheme.small_button("코드 입력", func() -> void: apply_save_code(_code_field.text), &"blue", 15)
 	apply.name = "ApplyShortCode"
 	apply.custom_minimum_size = Vector2(110, 40)
 	row.add_child(apply)
+	var relief := Label.new()
+	relief.name = "PasteRelief"
+	relief.text = "공백·소문자 상관없이 붙여넣기 가능"
+	relief.add_theme_font_size_override("font_size", 14)
+	relief.add_theme_color_override("font_color", Color("3d6b5c"))
+	column.add_child(relief)
 	if AchievementCatalog.is_open():
 		# 1.4.0 도전과제 요약/바로가기 (HANDOFF-073): 업적·누적 기록은 위 링크·코드에 자동으로 함께 담긴다
 		_achievement_link = LobbyTheme.small_button("", open_achievements, &"blue", 15)
@@ -659,6 +666,16 @@ func _set_notice(text: String) -> void:
 func _copy_share_link() -> void:
 	MetaIcon.copy_to_clipboard(PlayerSave.share_url())
 	_set_notice("링크를 복사했어요! 누르기만 하면 이어져요 (%s)" % PlayerSave.short_code())
+
+
+## UX-13: 치거나 붙여 넣는 즉시 표준 모양으로 다듬는다 (끝에서 칠 때는 커서도 끝에 둔다).
+func _on_code_typed(text: String) -> void:
+	var tidy: String = PlayerSave.tidy_short(text)
+	if tidy == text:
+		return
+	var from_end: int = text.length() - _code_field.caret_column
+	_code_field.text = tidy
+	_code_field.caret_column = maxi(tidy.length() - from_end, 0)
 
 
 ## 짧은 코드(4BGC-A51F, 닉네임#4BGC-A51F)나 예전 긴 코드를 불러온다: 성공하면 #태그·닉네임·도장이 바로 바뀐다. 성공하면 true.

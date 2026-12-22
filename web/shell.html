@@ -282,7 +282,7 @@
 				<div id="bar-track"><div id="bar-fill" class="indeterminate"></div></div>
 				<div id="bar-marker" aria-hidden="true"><img src="loading-petit-speaki.webp?v=__TRG_BUILD_ID__" width="1536" height="128" alt="" decoding="async" fetchpriority="low"></div>
 			</div>
-			<div class="loading-caption"><span id="loading-label">게임을 준비하고 있어요</span><span id="percent">준비 중…</span></div>
+			<div class="loading-caption"><span id="loading-label">보드판 펼치는 중...</span><span id="percent">준비 중…</span></div>
 		</div>
 		<div id="tip"></div>
 		<div id="notice"></div>
@@ -507,18 +507,52 @@
 		};
 
 		(function () {
-			const TIPS = [
-				"<b>팁</b> 윷말끼리 만나면 자동으로 업혀 한 번에 이동해요.",
-				"<b>팁</b> 카드는 내 턴 굴리기 전에 턴당 1장만 낼 수 있어요.",
-				"<b>팁</b> 카드를 보드판 위로 드래그해서 놓으면 발동해요.",
-				"<b>팁</b> 필살기는 기물마다 게임당 1회, 내 프로필 카드에서 눌러요.",
-				"<b>팁</b> 점프 코너(6·18번)에 정확히 멈추면 앞으로 껑충 뛰어요.",
-				"<b>팁</b> 3라운드마다 증강을 골라 기물·판정 도구·교칙을 바꿔요.",
-				"<b>팁</b> 중앙 법전은 4칸! 새 교칙이 들어오면 가장 오래된 교칙이 밀려나요.",
-				"<b>팁</b> 폰을 가로로 돌려서 플레이하세요.",
-				"<b>팁</b> 방 코드 5자리로 친구와 바로 친선 줘팸터를 할 수 있어요.",
-				"<b>팁</b> 뱅! 카드는 상대 프로필을 눌러 선두 말을 2칸 뒤로 보내요.",
-			];
+			// HANDOFF-096 UX-14: 진행 단계 문구 3개 + 돌아가는 한 줄 팁. scenes/loading_tips.gd와 같은 내용이다.
+			const LOADING_TEXT = {
+				ko: {
+					tip: "팁", wait: "준비 중…",
+					stages: ["보드판 펼치는 중...", "주사위 닦는 중...", "사도들 자리 잡는 중..."],
+					tips: [
+						"1~3라운드는 준비 단계! 말끼리 밟아도 잡히지 않아요.",
+						"카드는 내 차례 굴리기 전에 1장만 낼 수 있어요.",
+						"카드를 보드판 위로 끌어다 놓으면 발동해요.",
+						"필살기는 기물마다 게임당 한 번! 아껴 두었다가 쓰세요.",
+						"3라운드마다 증강을 골라 기물이나 판정 도구를 바꿔요.",
+						"윷말끼리 만나면 업혀서 한 번에 이동해요.",
+						"혼자 할 때는 우상단 [1x ▶]로 진행 속도를 높일 수 있어요.",
+						"방 코드 5자리만 있으면 친구와 바로 만날 수 있어요."
+					]
+				},
+				en: {
+					tip: "Tip", wait: "Preparing…",
+					stages: ["Unfolding the board...", "Polishing the dice...", "Seating the Apostles..."],
+					tips: [
+						"Rounds 1-3 are the warm-up! Pawns can't be captured by landing on them.",
+						"You can play just one card per turn, before you roll.",
+						"Drag a card onto the board and drop it to play it.",
+						"Each piece's Ultimate works once per game. Save it for the right moment!",
+						"Every 3 rounds, pick an Augment to change your pieces or roll tool.",
+						"When Yut pawns meet, they stack up and move together.",
+						"Playing solo? Speed things up with [1x ▶] at the top right.",
+						"All you need is a 5-character room code to play with a friend."
+					]
+				},
+				ja: {
+					tip: "ヒント", wait: "準備中…",
+					stages: ["ボードを広げています...", "サイコロを磨いています...", "使徒たちが席に着いています..."],
+					tips: [
+						"1~3ラウンドは準備段階！駒を踏んでも捕まりません。",
+						"カードは自分の番に振る前、1枚だけ出せます。",
+						"カードはボードの上にドラッグして放すと発動します。",
+						"必殺技は駒ごとに1試合1回！ここぞという時に。",
+						"3ラウンドごとにオーグメントを選び、駒や判定ツールを変えられます。",
+						"ユッの駒どうしが重なると、おんぶして一緒に進みます。",
+						"一人プレイなら右上の[1x ▶]で進行を速くできます。",
+						"5文字のルームコードがあれば、友だちとすぐ遊べます。"
+					]
+				},
+			};
+			const loadingText = LOADING_TEXT[document.documentElement.lang] || LOADING_TEXT.ko;
 			// 자동 회전이 꺼진 폰: 전체화면으로 만든 뒤 가로 고정을 요청한다 (사용자 터치가 필요하다).
 			async function goLandscape() {
 				try { await document.documentElement.requestFullscreen(); } catch (e) { /* 지원하지 않는 브라우저 */ }
@@ -536,7 +570,16 @@
 			const percent = document.getElementById('percent');
 			const tip = document.getElementById('tip');
 			const notice = document.getElementById('notice');
-			tip.innerHTML = TIPS[Math.floor(Math.random() * TIPS.length)];
+			let tipIndex = Math.floor(Math.random() * loadingText.tips.length);
+			function showTip() {
+				tip.innerHTML = '<b>' + loadingText.tip + '</b> ';
+				tip.appendChild(document.createTextNode(loadingText.tips[tipIndex]));
+				tipIndex = (tipIndex + 1) % loadingText.tips.length;
+			}
+			showTip();
+			const tipTimer = setInterval(showTip, 4000);
+			loadingLabel.textContent = loadingText.stages[0];
+			percent.textContent = loadingText.wait;
 
 			function setProgress(current, total) {
 				if (bar.classList.contains('has-error')) return;
@@ -548,20 +591,21 @@
 					bar.setAttribute('aria-valuenow', value);
 					bar.setAttribute('aria-valuetext', value + '%');
 					percent.textContent = value + '%';
-					loadingLabel.textContent = value === 100 ? '곧 시작해요!' : '게임을 불러오고 있어요';
+					loadingLabel.textContent = loadingText.stages[Math.min(Math.floor(value * 3 / 100), 2)];
 				} else {
 					fill.classList.add('indeterminate');
 					bar.classList.add('is-indeterminate');
 					bar.removeAttribute('aria-valuenow');
-					bar.setAttribute('aria-valuetext', '준비 중');
-					percent.textContent = '준비 중…';
-					loadingLabel.textContent = '게임을 준비하고 있어요';
+					bar.setAttribute('aria-valuetext', loadingText.wait);
+					percent.textContent = loadingText.wait;
+					loadingLabel.textContent = loadingText.stages[0];
 				}
 			}
 
 			function hideSplash() {
 				if (splash.classList.contains('hidden')) return;
 				splash.classList.add('hidden');
+				clearInterval(tipTimer);
 				setTimeout(function () { splash.style.display = 'none'; }, 600);
 			}
 

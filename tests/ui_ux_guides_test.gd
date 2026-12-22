@@ -4,7 +4,7 @@ extends SceneTree
 #       UX-01: 굴림 보정이 하나라도 붙으면 [기본 ± 보정 = 최종] 칩이 뜨고, 말 고르기 미리보기의 [기본]이 굴림 보정까지 풀린다.
 #       UX-05: 보드연성진 경보 중이면 법전 배지가 [다음 내 차례 끝까지 유지!].
 #       UX-06: 못 쓰는 카드는 가운데 한 줄 사유, 타일 고르기 바에 제외 조건 + [취소], 공용 손패 동안 손패 위 안내 줄.
-#       UX-07: 다단계 도구를 쓰는 중 남은 3초 안이면 [시간 초과 시 현재 N칸 확정].
+#       UX-07: 다단계 도구를 쓰는 중 남은 3초 안이면 [시간이 끝나면 현재 N칸으로 자동 이동해요].
 #       UX-08: 역주행 말 [재완주 필요] 칩 · Lv.6 용암 규칙 배너 · 온라인 [AI 대타] 이름.
 #       겹침 조율: 용암 배너 아래로 첫 판 팁, 결과 배너 아래로 굴림 식 칩.
 #       UX-02: 방어 카드를 쥐고도 팝업 없이 날아간 말 위에 이유 꼬리표(UndefendedTag)가 뜬다.
@@ -206,7 +206,7 @@ func _ux07_timeout_notice() -> void:
 	board.manager.phase_time_left = 2.5
 	board._update_time_pressure(0.016)
 	notice = board.get_node_or_null("TimeoutNotice") as Label
-	var want: String = "시간 초과 시 현재 %d칸 확정" % tool.pending_steps()
+	var want: String = "시간이 끝나면 현재 %d칸으로 자동 이동해요" % tool.pending_steps()
 	expect(notice != null and notice.visible and notice.text == want, "UX-07: 남은 3초 안내 [%s] (기대 %s)" % [notice.text if notice != null else "없음", want])
 	board.state.tools[player] = saved_tool
 	board.manager.current_state = saved_phase

@@ -10,6 +10,8 @@ extends RefCounted
 const STORAGE_KEY: String = "trg_player_save_v1"
 const VERSION: int = 1
 const CODE_PREFIX: String = "TRG1."
+## 시작 화면의 [최근 플레이] 배지가 가리키는 모드: 놀이터 / 친선 줘팸터 / 익명 줘팸터.
+const PLAY_MODES: Array[String] = ["train", "friend", "quick"]
 ## 웹이 아닐 때 이어하기 링크의 주소 (배포 주소).
 ## 웹이 아닐 때, 또는 itch.io 안에서(주소가 itch 전용 임시 주소라 즐겨찾기·공유에 못 쓴다) 이어하기 링크의 기준이 되는 대표 주소.
 const SHARE_BASE_URL: String = "https://hypereliasmarble.xyz/"
@@ -40,6 +42,7 @@ static func blank() -> Dictionary:
 		"cleared_laws": [],
 		"cleared_buldak": {},
 		"notes_seen": "",
+		"last_mode": "",
 		"achievements": [],
 		"ach_counts": {},
 		"toured_boards": [],
@@ -426,7 +429,26 @@ static func import_short(text: String, nickname: String = "") -> bool:
 static func import_any(text: String) -> bool:
 	if text.strip_edges().begins_with(CODE_PREFIX):
 		return import_code(text)
-	return import_short(text)
+	return import_short(tidy_short(text))
+
+
+## UX-13 (HANDOFF-096): 사람이 치거나 붙여 넣은 짧은 코드를 표준 모양(4BGC-A51F, 4BGC-A51F01-XXXXXXXXXX)으로 다듬는다.
+## 공백·전각 글자·소문자·빠지거나 겹친 하이픈을 고친다. [닉네임#]은 그대로 두고, 긴 코드(TRG1.)는 대소문자가 뜻을 가지므로 손대지 않는다.
+static func tidy_short(text: String) -> String:
+	if text.strip_edges().to_upper().begins_with(CODE_PREFIX):
+		return text
+	var hash_at: int = text.rfind("#")
+	var head: String = text.substr(0, hash_at + 1)
+	var tail: String = RoomCode.half_width(text.substr(hash_at + 1)).to_upper()
+	var plain: String = RegEx.create_from_string("[^A-Z0-9]").sub(tail, "", true)
+	var record: int = plain.length() - 4
+	if record not in [4, 6, 14, 16]:
+		# 아직 다 치지 않았다: 공백만 걷고 겹친 하이픈을 하나로
+		tail = RegEx.create_from_string("[^A-Z0-9-]").sub(tail, "", true)
+		return head + RegEx.create_from_string("-{2,}").sub(tail, "-", true)
+	var body: int = record if record <= 6 else record - 10
+	var code: String = "%s-%s" % [plain.substr(0, 4), plain.substr(4, body)]
+	return head + (code if record <= 6 else "%s-%s" % [code, plain.substr(4 + body)])
 
 
 ## 이어하기 링크의 쿼리: ?s=4BGC-A51F&n=닉네임 (닉네임이 없으면 s만).
@@ -526,6 +548,9 @@ static func merge(a: Dictionary, b: Dictionary) -> Dictionary:
 	for key: String in ["player_tag", "nickname", "lang", "notes_seen"]:
 		var first: String = str(a.get(key, ""))
 		result[key] = first if first != "" else str(b.get(key, ""))
+	for source: Dictionary in [b, a]:  # 마지막으로 플레이한 모드 (HANDOFF-096): 모르는 값은 버린다
+		if PLAY_MODES.has(str(source.get("last_mode", ""))):
+			result["last_mode"] = str(source["last_mode"])
 	for key: String in ["match_count", "finished_count", "win_count"]:
 		result[key] = maxi(int(a.get(key, 0)), int(b.get(key, 0)))
 	var laws: Array = []

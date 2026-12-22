@@ -252,6 +252,7 @@ func _on_quick_failed(message: String) -> void:
 func start_game() -> void:
 	if service.model.human_count() <= 1:
 		service.fill_with_bots()
+		_remember_mode()
 		GameSession.clear_net()
 		GameSession.mode = GameSession.MODE_AI
 		game_started = true
@@ -262,8 +263,14 @@ func start_game() -> void:
 		_set_status("게임을 시작할 수 없습니다. 방을 다시 만들어 주세요.", true)
 
 
+## 시작 화면 [최근 플레이] 배지용 (HANDOFF-096)
+func _remember_mode() -> void:
+	PlayerSave.set_value("last_mode", "quick" if GameSession.lobby_intent == &"quick" else "friend")
+
+
 ## 방장이 시작했다 (방장·참가자 모두): 온라인 설정을 세션에 넣고 게임 화면으로 간다.
 func _on_game_starting(config: Dictionary) -> void:
+	_remember_mode()
 	GameSession.set_net(service.is_host, service.my_seat(), config)
 	game_started = true
 	if change_scene_enabled:
@@ -486,7 +493,7 @@ func _rebuild_guest() -> void:
 	var hint := _label("친구에게 받은 5자리 코드를 입력하면 바로 합류합니다.", 15, Color("3d6b5c"))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_guest_box.add_child(hint)
-	_join_input = LobbyTheme.input_field("_ _ _ _ _", 40, RoomCode.LENGTH)
+	_join_input = LobbyTheme.input_field("_ _ _ _ _", 40, 64)  # 공백·하이픈이 섞인 붙여넣기가 잘리지 않게 넉넉히 받고, 다듬은 뒤 5자로 자른다
 	_join_input.name = "RoomCodeInput"
 	_join_input.custom_minimum_size = Vector2(0, 70)
 	_join_input.text = _guest_room_text
@@ -496,10 +503,15 @@ func _rebuild_guest() -> void:
 	_join_input.text_changed.connect(_on_room_input_changed)
 	_join_input.text_submitted.connect(func(_text: String) -> void: join_with_room_code())
 	_guest_box.add_child(_join_input)
+	var relief := _label("공백·소문자 상관없이 붙여넣기 가능", 14, Color("3d6b5c"))
+	relief.name = "PasteRelief"
+	relief.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_guest_box.add_child(relief)
 	_join_button = LobbyTheme.big_button("입장하기", join_with_room_code, 40)
 	_join_button.name = "JoinRoom"
 	_join_button.disabled = _guest_busy
 	_guest_box.add_child(_join_button)
+	_refresh_join_emphasis()
 	var or_label := _label("방이 없다면", 15, Color("5a8070"))
 	or_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_guest_box.add_child(or_label)
@@ -532,11 +544,32 @@ func copy_invite_link() -> void:
 
 
 func _on_room_input_changed(text: String) -> void:
-	var cleaned: String = RoomCode.normalize(text)
+	var cleaned: String = RoomCode.normalize(text).left(RoomCode.LENGTH)
 	_guest_room_text = cleaned
 	if _join_input != null and _join_input.text != cleaned:
 		_join_input.text = cleaned
 		_join_input.caret_column = cleaned.length()
+	_refresh_join_emphasis()
+
+
+## UX-13: 5자리가 다 차면 곧바로 [입장하기]에 금테를 둘러 다음에 누를 곳을 알려 준다.
+func _refresh_join_emphasis() -> void:
+	if _join_button == null:
+		return
+	var ready: bool = RoomCode.is_valid(_guest_room_text) and not _guest_busy
+	var ring: Panel = _join_button.get_node_or_null("ReadyRing") as Panel
+	if ring == null:
+		ring = Panel.new()
+		ring.name = "ReadyRing"
+		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var box: StyleBoxFlat = LobbyTheme.style(Color(0, 0, 0, 0), Color("ffd43b"), 5, 22, 0, 0)
+		box.draw_center = false
+		box.set_expand_margin_all(3.0)
+		ring.add_theme_stylebox_override("panel", box)
+		_join_button.add_child(ring)
+	ring.visible = ready
+	_join_button.self_modulate = Color.WHITE if ready else Color(0.86, 0.88, 0.86)
 
 
 ## [방 입장하기]: 방 코드만으로 자동 연결을 시작한다.

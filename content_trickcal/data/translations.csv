@@ -820,8 +820,8 @@ v%s · 비공식 팬 제작 게임 · 원작 제작사와 무관한 비영리 �
 꿀팁,Tip,お役立ち
 나,Me,自分
 나가기,Leave,終了する
-나가면 시작 화면으로 돌아갑니다. 진행 중인 판은 저장되지 않습니다.,Leaving returns to the title screen. This game won't be saved.,抜けるとタイトル画面に戻ります。進行中の試合は保存されません。
-"나가면 시작 화면으로 돌아갑니다. 진행 중인 판은 저장되지 않으며, 온라인 대전이면 내 자리는 컴퓨터가 이어받습니다.",Leaving returns to the title screen. This game won't be saved; in online games a CPU takes your seat.,抜けるとタイトル画面に戻ります。進行中の試合は保存されず、オンライン対戦なら自分の席はコンピューターが引き継ぎます。
+지금 나가면 이번 판 기록이 사라져요,"If you leave now, this game's progress will be lost",今抜けると、この試合の記録は消えてしまいます
+나가도 컴퓨터가 끝까지 대신 플레이해요,"If you leave, a CPU will play out the game for you",抜けてもCPUが最後まで代わりにプレイします
 나락,Abyss,奈落
 나리 승급 +1칸,Promotion +1 space,成り昇格 +1マス
 나리!,Nari!,成り！
@@ -1362,7 +1362,7 @@ v%s · 비공식 팬 제작 게임 · 원작 제작사와 무관한 비영리 �
 아우토반 니트로! 말 %d번이 %d번 코너까지 질주했습니다,Autobahn Nitro! Pawn %d dashed to corner %d,アウトバーン・ニトロ！ 駒%d番が%d番コーナーまで疾走しました
 아우토반 니트로! 말 %d번이 결승선까지 질주해 완주했습니다,Autobahn Nitro! Pawn %d dashed to the finish,アウトバーン・ニトロ！ 駒%d番がゴールまで疾走して完走しました
 "아우토반 니트로: 선두 말이 코너까지 직진, 길을 막은 칸은 전부 장외 사출",Autobahn Nitro: lead pawn dashes to the corner; every pawn blocking the way is knocked off,アウトバーン・ニトロ: 先頭駒がコーナーまで直進、道を塞いだマスはすべて場外射出
-아직 기록이 없습니다,No records yet,まだ記録がありません
+주사위를 굴리면 여기에 기록이 쌓여요,Roll the dice and your log will build up here,サイコロを振ると、ここに記録がたまります
 아직 전송 주소가 없어요. [리포트+로그 복사하기]로 복사해 댓글이나 채팅창에 붙여넣어 주세요,No destination yet. Copy with [Copy report + log] and paste it in a comment or chat,まだ送信先がありません。[レポート＋ログをコピー]でコピーして、コメントやチャットに貼り付けてください
 아케이드,Arcade,アーケード
 아케이드:8번 공,Arcade: 8-Ball,アーケード:8ボール
@@ -3925,7 +3925,7 @@ Lv.6 용암,Lv.6 Lava,Lv.6 溶岩
 제외: 결승선 · 빵집 · 옷장 · 부스터 발판 · 코너 · 이미 함정이 있는 칸,Excluded: goal · bakery · wardrobe · booster pad · corner · tiles that already have a trap,除外: ゴール・パン屋・クローゼット・ブースター足場・コーナー・罠があるマス
 공용 손패 %d/%d장 · %d라운드 증강전까지 모두가 함께 써요,Shared hand %d/%d · everyone uses it until the Round %d augment draft,共用手札 %d/%d枚 · 第%dラウンドの増強戦までみんなで使います
 방해령 허리케인 포스 판정 보류,Meddling Spirits' Hurricane Force check on hold,妨害霊ハリケーンフォースの判定は保留
-시간 초과 시 현재 %d칸 확정,If time runs out: %d spaces locked in,時間切れで現在の%dマス確定
+시간이 끝나면 현재 %d칸으로 자동 이동해요,"When time runs out, you'll move the current %d spaces",時間が切れると現在の%dマスで自動的に進みます
 재완주 필요,Lap again,もう一周
 Lv.6 용암: 시작 판정 도구 무작위 · 함정 비공개 · 초증강 2배 · 특수 승리 법전 등장,Lv.6 Lava: random starting tool · hidden traps · double Hyper Augments · Special Victory Laws,Lv.6 溶岩: 開始判定ツールはランダム · 罠は非公開 · 超増強2倍 · 特殊勝利の法典が登場
 [AI 대타],[AI Sub],[AI代打]
@@ -4159,3 +4159,26 @@ pinball","ピンボール
 0칸 - 쌓은 칩은 지키고 투척 끝,0 spaces - stacked chips are kept and throwing ends,0マス - 溜めたチップは残して投げ終了
 [b]한 번 더![/b]는 먼저 다 굴려 칸 칩으로 쌓은 뒤 나온 순서대로 움직여요 (보너스 굴림이 실패해도 쌓은 칩은 지켜요),"[b]Roll again![/b] means you roll everything first, stack the results as chips, then move them in order (a failed bonus roll keeps the chips you stacked)",[b]もう1回！[/b]は先に全部振ってマスのチップを溜め、出た順に動きます（ボーナスの振りが失敗しても溜めたチップは残ります）
 투척 종료,Throw over,投げ終了
+보드판 펼치는 중...,Unfolding the board...,ボードを広げています...
+주사위 닦는 중...,Polishing the dice...,サイコロを磨いています...
+사도들 자리 잡는 중...,Seating the Apostles...,使徒たちが席に着いています...
+1~3라운드는 준비 단계! 말끼리 밟아도 잡히지 않아요.,Rounds 1-3 are the warm-up! Pawns can't be captured by landing on them.,1~3ラウンドは準備段階！駒を踏んでも捕まりません。
+카드는 내 차례 굴리기 전에 1장만 낼 수 있어요.,"You can play just one card per turn, before you roll.",カードは自分の番に振る前、1枚だけ出せます。
+카드를 보드판 위로 끌어다 놓으면 발동해요.,Drag a card onto the board and drop it to play it.,カードはボードの上にドラッグして放すと発動します。
+필살기는 기물마다 게임당 한 번! 아껴 두었다가 쓰세요.,Each piece's Ultimate works once per game. Save it for the right moment!,必殺技は駒ごとに1試合1回！ここぞという時に。
+3라운드마다 증강을 골라 기물이나 판정 도구를 바꿔요.,"Every 3 rounds, pick an Augment to change your pieces or roll tool.",3ラウンドごとにオーグメントを選び、駒や判定ツールを変えられます。
+윷말끼리 만나면 업혀서 한 번에 이동해요.,"When Yut pawns meet, they stack up and move together.",ユッの駒どうしが重なると、おんぶして一緒に進みます。
+혼자 할 때는 우상단 [1x ▶]로 진행 속도를 높일 수 있어요.,Playing solo? Speed things up with [1x ▶] at the top right.,一人プレイなら右上の[1x ▶]で進行を速くできます。
+방 코드 5자리만 있으면 친구와 바로 만날 수 있어요.,All you need is a 5-character room code to play with a friend.,5文字のルームコードがあれば、友だちとすぐ遊べます。
+★ 완주!,★ GOAL!,★ ゴール！
+!! 처치!,!! KO!,!! 撃破！
+! 공개 함정,! Known trap,! 公開トラップ
+× 강제 정지,× Forced stop,× 強制停止
+추천,Recommended,おすすめ
+최근 플레이,Last played,最近プレイ
+공백·소문자 상관없이 붙여넣기 가능,Paste freely: spaces and lowercase are fine,空白や小文字が混ざっても貼り付けOK
+파워 게이지,Power gauge,パワーゲージ
+전원 영향,Affects all,全員に影響
+★ 시너지,★ Synergy,★ シナジー
+컴퓨터 %d 차례 · 우상단 [1x ▶]로 배속 변경 가능,CPU %d's Turn · Change speed with [1x ▶] at the top right,CPU %dの番 · 右上の[1x ▶]で倍速に変更できます
+컴퓨터 %d 차례,CPU %d's Turn,CPU %dの番

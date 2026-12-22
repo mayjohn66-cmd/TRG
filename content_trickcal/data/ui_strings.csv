@@ -49,7 +49,7 @@ log.title_full,액션 로그 (최근 %d줄),Action Log (Last %d lines),アクシ
 log.expand,로그 펼치기,Expand Log,ログを開く
 log.collapse,로그 접기,Collapse Log,ログを閉じる
 log.expand_tip,지금까지의 전체 기록을 펼쳐 봅니다 (단축키 L),View full action history (Shortcut: L),これまでの全記録を表示します (ショートカット: L)
-log.empty,아직 기록이 없습니다,No records yet.,まだ記録がありません
+log.empty,주사위를 굴리면 여기에 기록이 쌓여요,Roll the dice and your log will build up here,サイコロを振ると、ここに記録がたまります
 result.feedback,이번 판 후기 / 밸런스 피드백 남기기,Leave Match Review / Balance Feedback,今回の感想・バランス意見を送る
 feedback.title,피드백 / 버그 제보,Feedback / Bug Report,意見・バグ報告
 feedback.kind_bug,버그·오류 제보,Bug / Error Report,バグ・不具合報告

@@ -203,7 +203,10 @@ func _build_mode_page() -> void:
 	var rules_button: Button = HubKit.round_button("HubRules", &"book", _show_rules, 56.0)
 	rules_button.tooltip_text = "규칙 책자"
 	buttons.add_child(rules_button)
-	buttons.add_child(HubKit.round_button("HubSettings", &"gear", _show_settings, 56.0))
+	var settings_button: Button = HubKit.round_button("HubSettings", &"gear", _show_settings, 56.0)
+	buttons.add_child(settings_button)
+	for quiet: Button in [notes_button, rules_button, settings_button]:
+		HubKit.soften(quiet)
 	# 왼쪽: 큼직한 전신 아바타 + 닉네임 + 아바타 설정 (타이틀은 오른쪽 아래)
 	var left := VBoxContainer.new()
 	left.name = "ProfileCapsule"
@@ -293,6 +296,7 @@ func _build_mode_page() -> void:
 	right.add_child(_multi_button)
 	_quick_button = HubKit.mode_card("QuickCard", &"dice", "익명 줘팸터", "15초 자동 매칭 · 모르는 상대와 바로 대결", open_quick_match, &"pink")
 	right.add_child(_quick_button)
+	_refresh_mode_badge()
 	# 타이틀은 하단 중앙에 작게 두고, 영문 부제 자리에는 비영리 무료 배포물이라고 적는다 (안내 문구 바로 위)
 	# 비영리 문구는 맨 아래 한 줄 면책 문구로 합쳐서 로고 밑 부제는 비운다 (로고는 예전 230px보다 20% 크게)
 	var logo := HubKit.logo("초증강", "엘리아스 마블", "", HUB_LOGO_WIDTH)
@@ -318,19 +322,19 @@ func _fix_hub_button(button: Button) -> void:
 
 ## 허브의 작은 보조 버튼은 같은 높이·모서리·선 굵기를 쓴다. 너비는 고정이라 언어를 바꿔도 위쪽 줄이 흔들리지 않는다.
 func _style_hub_utility(button: Button) -> void:
-	button.custom_minimum_size = Vector2(HUB_LANGUAGE_WIDTH, 56)
+	button.custom_minimum_size = Vector2(HUB_LANGUAGE_WIDTH, 56)  # 색은 UX-11에 맞춰 한 톤 낮췄다 (모드 카드가 주연)
 	button.clip_text = true
 	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.add_theme_font_size_override("font_size", 17)
-	var ink := Color("586044")
-	var edge := Color("9aa76c")
+	var ink := Color("5f6355")
+	var edge := Color("a7aa98")
 	for state: String in ["normal", "hover", "pressed", "focus"]:
-		var fill := Color("fff4d6")
+		var fill := Color("f2ecdc")
 		if state == "hover":
-			fill = Color("fffbea")
+			fill = Color("faf7ee")
 		elif state == "pressed":
-			fill = Color("f0dfb7")
+			fill = Color("e2dac6")
 		var box: StyleBoxFlat = LobbyTheme.style(fill, edge, 2, 22)
 		box.content_margin_left = 16
 		box.content_margin_right = 32
@@ -375,9 +379,19 @@ func _open_backup_from_achievements() -> void:
 		book.call("show_save_popup")
 
 
+## UX-11 (HANDOFF-096): 모드 카드 3장 중 하나만 강조한다. 처음 온 사람은 [놀이터]에 [추천], 다시 온 사람은 마지막에 한 모드에 [최근 플레이].
+func _refresh_mode_badge() -> void:
+	var last: String = str(PlayerSave.get_value("last_mode", ""))
+	var target: Button = {"friend": _multi_button, "quick": _quick_button}.get(last, _ai_button)
+	for card: Button in [_ai_button, _multi_button, _quick_button]:
+		if card != null:
+			HubKit.set_mode_badge(card, ("추천" if last == "" else "최근 플레이") if card == target else "")
+
+
 ## 허브의 이름·아바타를 현재 값으로 맞춘다.
 func _refresh_hub() -> void:
 	_refresh_achievement_button()
+	_refresh_mode_badge()
 	if _hub_profile.is_empty():
 		return
 	(_hub_profile["name"] as Label).text = GameSession.display_nickname()
@@ -832,6 +846,7 @@ func start_ai_game() -> void:
 	GameSession.clear_net()
 	GameSession.mode = GameSession.MODE_AI
 	GameSession.ai_opponents = ai_count
+	PlayerSave.set_value("last_mode", "train")
 	if change_scene_enabled:
 		GamePack.run_when_ready(self, func() -> void: get_tree().change_scene_to_file(BOARD_SCENE))  # 웹: 게임 묶음을 다 받은 뒤에 보드를 연다
 

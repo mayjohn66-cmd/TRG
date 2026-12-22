@@ -396,7 +396,7 @@ func _check_select_banner(manager: TurnManager, options: Array[Button]) -> void:
 		var slot_pawn: PlayerPawn = _board.state.get_pawn(manager.current_player_id() * 10 + index + 1)
 		_assert(card.disabled == not _board._can_pick_now(slot_pawn), "독 칸의 활성 상태는 말을 고를 수 있는지와 같아야 한다")
 		var result_text: String = (_board._pawn_slot_parts[index]["result"] as Label).text
-		var compact: bool = result_text.length() <= 4 or result_text == "호박 수확!"  # 1.4 유령 늪의 정식 상점 예고
+		var compact: bool = result_text.length() <= 4 or result_text == "호박 수확!" or MainBoard.DEST_CHIPS.values().any(func(look: Array) -> bool: return look[0] == result_text)  # 1.4 유령 늪의 정식 상점 예고
 		_assert(not result_text.contains("번") and not result_text.contains("→") and compact, "결과 예고는 칸 번호 없이 짧은 한마디(처치!·완주!·호박 수확! 등) 또는 빈칸 (%s)" % result_text)
 		if card.disabled:
 			_assert(not (_board._pawn_slot_parts[index]["result"] as Label).visible, "고를 수 없는 칸에는 예고 글자를 쓰지 않는다 (흐린 칸이 알려 준다)")

@@ -805,6 +805,12 @@ jobs:
           godot --headless --audio-driver Dummy --path . -s res://tests/ui_ux_guides_test.gd 2>&1 | tee /tmp/ux_guides.log
           grep -q 'UI_UX_GUIDES_OK' /tmp/ux_guides.log
 
+      - name: Run UX laws round 2 test (HANDOFF-096)
+        if: steps.validation.outputs.scope == 'full'
+        run: |
+          godot --headless --audio-driver Dummy --path . -s res://tests/ui_ux_laws_test.gd 2>&1 | tee /tmp/ux_laws.log
+          grep -q 'UI_UX_LAWS_OK' /tmp/ux_laws.log
+
       - name: Run paired revolver preparation, quickdraw timing and flag effects test
         if: steps.validation.outputs.scope == 'full'
         run: godot --headless --path . -s res://tests/ui_quickdraw_test.gd

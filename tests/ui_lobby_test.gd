@@ -144,7 +144,9 @@ func _run() -> void:
 	await process_frame
 	_expect(_lobby.mode == Lobby.Mode.CHOOSE, "방 코드 입력 화면")
 	var input: LineEdit = _lobby._guest_box.find_child("RoomCodeInput", true, false)
-	_expect(input != null and input.max_length == 5, "방 코드 5자리 입력창")
+	_expect(input != null, "방 코드 입력창")
+	MobileSupport.apply_text(input, " 7k9-m2zz ")  # 공백·하이픈이 섞인 붙여넣기도 받아서 5자리로 다듬는다 (HANDOFF-096)
+	_expect(input.text == "7K9M2", "방 코드는 5자리까지 (%s)" % input.text)
 	_expect(_lobby._guest_box.find_child("JoinRoom", true, false) != null, "방 입장하기 버튼")
 	_expect(_lobby.find_child("InviteInput", true, false) == null, "긴 초대 코드 입력창은 없다")
 	input.text = "7k9m2"

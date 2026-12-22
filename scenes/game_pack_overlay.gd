@@ -8,6 +8,9 @@ extends Control
 var _bar: ProgressBar = null
 var _label: Label = null
 var _retry: Button = null
+var _stage: Label = null  ## 진행 단계 문구 (HANDOFF-096 UX-14)
+var _tip: Label = null
+var _tip_index: int = 0
 var _pack: GamePack = null
 
 
@@ -32,7 +35,9 @@ func _init() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 14)
 	panel.add_child(box)
-	var title := LobbyTheme.label("게임 데이터를 받는 중", 28, LobbyTheme.TEAL_DARK)
+	var title := LobbyTheme.label(LoadingTips.STAGES[0], 28, LobbyTheme.TEAL_DARK)
+	title.name = "LoadingStage"
+	_stage = title
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 	_bar = ProgressBar.new()
@@ -46,10 +51,29 @@ func _init() -> void:
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_label)
+	_tip = LobbyTheme.label("", 16, LobbyTheme.INK)
+	_tip.name = "LoadingTip"
+	_tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tip.custom_minimum_size = Vector2(460, 46)  # 두 줄 자리를 잡아 팁이 바뀌어도 창이 흔들리지 않는다
+	_tip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	box.add_child(_tip)
+	_tip_index = randi() % LoadingTips.TIPS.size()
+	_next_tip()
+	var turn := Timer.new()
+	turn.wait_time = LoadingTips.ROTATE_SECONDS
+	turn.autostart = true
+	turn.timeout.connect(_next_tip)
+	add_child(turn)
 	_retry = LobbyTheme.cream_button("다시 시도", _on_retry, 24)
 	_retry.name = "GamePackRetry"
 	_retry.visible = false
 	box.add_child(_retry)
+
+
+func _next_tip() -> void:
+	_tip.text = LoadingTips.TIPS[_tip_index]
+	_tip_index = (_tip_index + 1) % LoadingTips.TIPS.size()
 
 
 ## 받는 노드의 진행·실패 신호를 이 창에 잇는다.
@@ -64,6 +88,7 @@ func _on_progress(ratio: float) -> void:
 		_bar.value = fmod(_bar.value + 0.01, 1.0)  # 크기를 모르면 막대를 천천히 돌린다
 		return
 	_bar.value = ratio
+	_stage.text = LoadingTips.stage(ratio)
 	_label.text = "%d%%" % int(round(ratio * 100.0))
 
 

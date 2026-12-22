@@ -109,6 +109,21 @@
        "ko": "연속 성공하면 보드 왼쪽 [전리품 선반]에 도구마다 기념품이 쌓여요 (러시안 룰렛 탄피, 아이스크림 막대, 오미쿠지 종이, 당첨 복권, 빈 탄산 캔, 악어 이빨, 노래방 100점 등 12종)",
        "en": "Consecutive successes now pile up souvenirs on the [Trophy Shelf] at the left of the board, one kind per tool (Russian Roulette shell casings, ice cream sticks, omikuji slips, winning tickets, empty soda cans, croc teeth, Karaoke 100 points and more — 12 kinds)",
        "ja": "連続で成功すると、ボード左の［戦利品棚］にツールごとの記念品がたまります（ロシアンルーレットの薬莢、アイスの棒、おみくじ、当たりくじ、空の炭酸缶、ワニの歯、カラオケ100点など12種）"
+      },
+      {
+       "ko": "[메뉴] 옆 [1x ▶]를 누르면 배속이 바로 바뀌어요 (혼자 하는 판). 리볼버·해적·악어·탄산캔의 확정 버튼은 모두 가운데 아래 같은 자리로 모았어요",
+       "en": "Tap [1x ▶] next to [Menu] to change the speed right away (solo games). The confirm button for the Revolver, Pirate, Croc and Soda Can is now always in the same bottom-center spot",
+       "ja": "［メニュー］横の［1x ▶］を押すと倍速がすぐ切り替わります（ひとりプレイ）。リボルバー・海賊・ワニ・炭酸缶の確定ボタンはすべて中央下の同じ場所にまとめました"
+      },
+      {
+       "ko": "내 차례에 쓸 수 있는 카드와 필살기가 금테로 떠올라요. 증강 카드에는 분류 칩과 [★ 시너지]가 붙고, 움직일 말이 하나뿐이면 도착 칸을 미리 보여 줘요 (완주·처치·공개 함정·강제 정지 표시)",
+       "en": "Usable cards and skills now rise with a gold frame on your turn. Augment cards show type chips and [★ Synergy], and when only one piece can move its destination is previewed for you (finish, capture, revealed trap, forced stop)",
+       "ja": "自分の番に使えるカードと必殺技が金枠で浮き上がります。増強カードには分類チップと［★ シナジー］が付き、動かせる駒が1つだけなら到着マスを先に表示します（ゴール・撃破・公開された罠・強制停止）"
+      },
+      {
+       "ko": "방 코드와 기록 코드는 공백·소문자가 섞여도 그대로 붙여넣을 수 있어요. 로딩 화면에는 게임 팁이 나와요",
+       "en": "Room and backup codes can be pasted even with spaces or lowercase letters. Loading screens now show game tips",
+       "ja": "ルームコードと記録コードは、空白や小文字が混ざっていてもそのまま貼り付けられます。ロード画面にはゲームのヒントが表示されます"
       }
      ]
     },

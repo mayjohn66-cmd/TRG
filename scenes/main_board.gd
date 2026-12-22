@@ -94,6 +94,8 @@ const HAND_FAN_DEGREES: float = 5.0
 ## 접힌 손패: 우측 하단에 작은 카드(풀 카드의 50%)를 일렬로 겹쳐 놓는다. 누르면 부채꼴로 펼쳐진다.
 const HAND_MINI_SCALE: float = 0.5
 const HAND_MINI_SIZE: Vector2 = Vector2(70, 98)
+## UX-10 (HANDOFF-096): 리볼버·해적·악어·탄산의 [멈추고 이동 확정]이 놓이는 한 자리. 소품·상태 알약 아래, 기물 독(y 606, 터치 575) 위.
+const STOP_SPOT: Rect2 = Rect2(573, 516, 220, 48)
 const HAND_STACK_POS: Vector2 = Vector2(1000, 664)
 const HAND_STACK_SIZE: Vector2 = Vector2(352, 100)
 ## 터치 화면(모바일): 접힌 손패의 누르는 영역을 위로 넓히고, 기물 독을 키운다 (캔버스가 폰 화면에 맞게 줄어들어 손가락으로 누르기 쉽게).
@@ -456,7 +458,8 @@ var _skill_hint_key: String = ""
 ## 위쪽 [필살기·카드 사용 가능] 알림의 세로 위치 (사건 자막 두 줄 바로 아래, 위험 경고 위).
 const READY_NOTICE_Y: float = 72.0
 var _stop_button: Button = null
-var _gun_row: HBoxContainer = null  ## 러시안 룰렛 전용 [발사][정지] 두 버튼 줄
+const GUN_FIRE_HEIGHT: float = 52.0
+var _gun_row: VBoxContainer = null  ## 러시안 룰렛 전용 [발사]·[정지] 두 버튼 (위아래)
 var _fire_button: Button = null
 var _skip_button: Button = null
 var _new_game_button: Button = null
@@ -743,6 +746,7 @@ var _stage_pinball: PinballStage = null
 var _stage_turn_key: String = ""
 var _menu_button: Button = null
 var _feedback_button: Button = null  ## 메뉴 안의 [피드백 / 버그 제보] 항목 (메뉴를 열 때마다 새로 만든다)
+var _speed_quick: Button = null  ## UX-10: [메뉴] 왼쪽 원탭 배속 [1x ▶] (혼자 하는 판 전용)
 var _speed_button: Button = null  ## 메뉴 안의 [배속 1x] 항목 (1x -> 2x -> 3x). 언어는 설정 화면에만 있다
 ## 이 판을 시작한 시각 (피드백 스냅샷의 플레이 타임).
 var _game_started_msec: int = 0
@@ -1980,7 +1984,7 @@ func _register_layout() -> void:
 	_layout_entries.clear()
 	var left: Array = [_law_panel]
 	var center: Array = [_dir_left, _dir_right, _board_layer, _pawn_layer, _dock, _drop_zone, _pick_banner, _pick_cancel, _roll_button, _roll_pad, _gun_row, _stage_yacht, _stage_blackjack, _stage_pinball, _danger_label, _pawn_bar, _augment_timeline]
-	var right: Array = [_tool_board, _action_row, _hand_stack, _emote_row, _menu_button, _debug_box, _log_panel]
+	var right: Array = [_tool_board, _action_row, _hand_stack, _emote_row, _menu_button, _speed_quick, _debug_box, _log_panel]
 	for index: int in PLAYER_IDS.size():
 		var player_id: int = PLAYER_IDS[index]
 		var panel: Control = _profiles[player_id]["panel"]
@@ -2599,6 +2603,15 @@ func _build_status_strip() -> void:
 	_menu_button.size = Vector2(84, 32)
 	_menu_button.tooltip_text = tr_ui("btn.menu_tip")
 	add_child(_menu_button)
+	# UX-10 (HANDOFF-096): 메뉴를 열지 않고 한 번에 1x → 2x → 3x → 1x. 온라인 대전은 1x 고정이라 숨긴다.
+	_speed_quick = _make_button("", _on_speed_quick_pressed, 14, Color("3b4766"), 8)
+	_speed_quick.name = "SpeedQuickButton"
+	_speed_quick.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_speed_quick.focus_mode = Control.FOCUS_NONE
+	_speed_quick.position = Vector2(1194, 10)
+	_speed_quick.size = Vector2(68, 32)
+	add_child(_speed_quick)
+	_refresh_speed_button()
 	if MobileSupport.touch_mode():
 		_apply_touch_top_bar()
 
@@ -2611,6 +2624,10 @@ func _apply_touch_top_bar() -> void:
 	_menu_button.position = Vector2(right - 124.0, 3)
 	_menu_button.add_theme_font_size_override("font_size", 17)
 	MobileSupport.touch_button(_menu_button, height)
+	_speed_quick.size = Vector2(96, height)
+	_speed_quick.position = Vector2(_menu_button.position.x - 8.0 - 96.0, 3)  # (1130, 3)
+	_speed_quick.add_theme_font_size_override("font_size", 19)
+	MobileSupport.touch_button(_speed_quick, height)
 
 
 ## 우측 중앙의 큼직한 둥근 [굴리기] 버튼(모두의 마블 방식)과 그 아래의 멈추기·개입 패스·폭탄 떠넘기기 버튼.
@@ -2649,15 +2666,16 @@ func _build_action_bar() -> void:
 	add_child(_roll_pad)
 	_build_hammer_panel()
 	# 러시안 룰렛은 [발사]와 [정지] 두 버튼만 쓴다 (정지 버튼은 룰렛을 쓸 때만 이 줄로 옮겨 온다).
-	_gun_row = HBoxContainer.new()
-	_gun_row.position = Vector2(683.0 - 170.0, 470.0)
-	_gun_row.size = Vector2(340, 60)
-	_gun_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_gun_row.add_theme_constant_override("separation", 20)
+	# UX-10: 위에 [발사], 아래에 [정지]. [정지]는 해적·악어·탄산과 같은 자리(STOP_SPOT)에 온다.
+	_gun_row = VBoxContainer.new()
+	_gun_row.position = STOP_SPOT.position - Vector2(0.0, GUN_FIRE_HEIGHT + 10.0)
+	_gun_row.size = Vector2(STOP_SPOT.size.x, GUN_FIRE_HEIGHT + 10.0 + STOP_SPOT.size.y)
+	_gun_row.alignment = BoxContainer.ALIGNMENT_END
+	_gun_row.add_theme_constant_override("separation", 10)
 	_gun_row.visible = false
 	add_child(_gun_row)
 	_fire_button = _make_button("발사", _on_pad_trigger_pulled, 24, Color("c92a2a"), 16)
-	_fire_button.custom_minimum_size = Vector2(150, 58)
+	_fire_button.custom_minimum_size = Vector2(STOP_SPOT.size.x, GUN_FIRE_HEIGHT)
 	_gun_row.add_child(_fire_button)
 	var action_row := HFlowContainer.new()
 	_action_row = action_row
@@ -4841,6 +4859,8 @@ func _refresh_now() -> void:
 	_refresh_pawns()
 	_refresh_hands()
 	_refresh_controls()
+	_refresh_turn_focus()
+	_refresh_ai_turn_hint()
 	_refresh_overlays()
 	_refresh_super_marks()
 	if _draw_fx != null:
@@ -4869,8 +4889,36 @@ func _update_time_pressure(delta: float) -> void:
 	_refresh_timeout_notice(visible_timer and waiting_on_me and not manager.is_game_over, left)
 
 
+## UX-14 (HANDOFF-096): 혼자 하는 판에서 컴퓨터 차례면 기물 독 위에 한 줄. 1x일 때만 배속 버튼 자리를 알려 준다.
+func _refresh_ai_turn_hint() -> void:
+	var hint: Label = get_node_or_null("AiTurnHint") as Label
+	var shown: bool = manager != null and state != null and ai_mode and net == null and _is_bot_turn() and not manager.is_game_over \
+			and _pawn_bar != null and not _hand_open and _draft_overlay == null and _result_overlay == null and not _intro_blocks()
+	if not shown:
+		if hint != null:
+			hint.visible = false
+		return
+	if hint == null:
+		hint = Label.new()
+		hint.name = "AiTurnHint"
+		hint.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hint.add_theme_font_size_override("font_size", MobileSupport.text_px(13))
+		hint.add_theme_color_override("font_color", UiSkin.INK)
+		hint.add_theme_stylebox_override("normal", _style(Color("fbf4dfe6"), Color("a88660"), 1, 10, 0, 3))
+		(hint.get_theme_stylebox("normal") as StyleBoxFlat).content_margin_left = 12.0
+		(hint.get_theme_stylebox("normal") as StyleBoxFlat).content_margin_right = 12.0
+		add_child(hint)
+	var template: String = "컴퓨터 %d 차례 · 우상단 [1x ▶]로 배속 변경 가능" if GameSession.game_speed <= 1 else "컴퓨터 %d 차례"
+	hint.text = L10n.tf(template, [manager.current_player_id()])
+	hint.reset_size()
+	var dock_top: float = _pawn_bar.position.y + _pawn_bar.size.y * (1.0 - _pawn_bar.scale.y)
+	hint.position = Vector2(_pawn_bar.position.x + (_pawn_bar.size.x - hint.size.x) * 0.5, dock_top - hint.size.y - 6.0)
+	hint.visible = true
+
+
 ## UX-07: 다단계 도구(러시안·해적·악어 룰렛, 블랙잭, 야추, 홀덤, 탄산 흔들기)를 쓰는 중 남은 시간이 3초 안이면
-## 굴리기 버튼 위에 [시간 초과 시 현재 N칸 확정] 한 줄을 띄운다 (시간이 다 되면 엔진이 cash_out으로 그 값을 확정한다).
+## 굴리기 버튼 위에 [시간이 끝나면 현재 N칸으로 자동 이동해요] 한 줄을 띄운다 (시간이 다 되면 엔진이 cash_out으로 그 값을 확정한다).
 const TIMEOUT_NOTICE_SECONDS: float = 3.0
 
 
@@ -4893,7 +4941,7 @@ func _refresh_timeout_notice(timer_shown: bool, left: float) -> void:
 		notice.add_theme_color_override("font_color", Color("7a3d00"))
 		notice.add_theme_stylebox_override("normal", _style(Color("fff4dc"), Color("ff922b"), 2, 10, 8, 3))
 		add_child(notice)
-	var text: String = L10n.tf("시간 초과 시 현재 %d칸 확정", [steps])
+	var text: String = L10n.tf("시간이 끝나면 현재 %d칸으로 자동 이동해요", [steps])
 	if notice.text != text or not notice.visible:
 		notice.text = text
 		notice.visible = true
@@ -6659,7 +6707,7 @@ func _refresh_shared_hand_notice(count: int) -> void:
 		notice.custom_minimum_size = Vector2(room, 0.0)
 		notice.size = Vector2(room, 0.0)
 		notice.reset_size()
-	notice.position = Vector2(clampf(_hand_stack.position.x + _hand_stack.size.x - notice.size.x, 8.0, view.x - notice.size.x - 8.0), _hand_stack.position.y - notice.size.y - 4.0)
+	notice.position = Vector2(clampf(_hand_stack.position.x + _hand_stack.size.x - notice.size.x, 8.0, view.x - notice.size.x - 8.0), _hand_stack.position.y - notice.size.y - 10.0)
 
 
 ## 접힌 손패(우측 하단 일렬 미니 카드)를 다시 그린다.
@@ -6667,7 +6715,10 @@ func _refresh_hand_stack(player_id: int) -> void:
 	var hand: Array = state.hands[player_id]
 	var count: int = hand.size()
 	var arriving: int = int(_draw_fx.pending.get(player_id, 0)) if _draw_fx != null else 0
-	var key: Array = [player_id, hand.duplicate(), arriving, L10n.current_lang, _hand_stack.size]  # 같으면 미니 카드를 다시 만들지 않는다 (최적화, 1.4.0)
+	var focus: Array[bool] = []  # UX-12: 굴리기 전 지금 낼 수 있는 카드
+	for card_id: StringName in hand:
+		focus.append(manager.current_state == TurnManager.State.PHASE_TURN_BEGIN and _card_usable_now(player_id, CardRegistry.get_card(card_id)))
+	var key: Array = [player_id, hand.duplicate(), arriving, L10n.current_lang, _hand_stack.size, focus]  # 같으면 미니 카드를 다시 만들지 않는다 (최적화, 1.4.0)
 	if key == _hand_stack_key and _hand_stack.get_child_count() == (count + 1 if count > 0 else 0):
 		return
 	_hand_stack_key = key
@@ -6687,6 +6738,9 @@ func _refresh_hand_stack(player_id: int) -> void:
 		face.scale = Vector2.ONE * HAND_MINI_SCALE
 		face.position = Vector2.ZERO
 		slot.add_child(face)
+		if focus[index]:
+			slot.position.y -= FOCUS_LIFT
+			slot.add_child(_make_focus_glow(HAND_MINI_SIZE))
 		if index >= count - arriving:
 			slot.modulate.a = 0.0
 		_hand_stack.add_child(slot)
@@ -6696,6 +6750,47 @@ func _refresh_hand_stack(player_id: int) -> void:
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badge.position = Vector2(HAND_STACK_SIZE.x - 22.0, _hand_stack.size.y - HAND_STACK_SIZE.y)
 	_hand_stack.add_child(badge)
+
+
+## UX-12 (HANDOFF-096): 내 차례 굴리기 전, 지금 쓸 수 있는 카드·필살기만 8px 떠오르고 금테가 두근거린다.
+## 쓸 수 있는 것이 하나도 없으면 손패·필살기 자리를 72%로 가라앉혀 [굴리기]로 눈이 가게 한다 (누르기는 그대로 된다).
+const FOCUS_LIFT: float = 8.0
+const FOCUS_DIM: float = 0.72
+const SKILL_BUTTON_Y: float = 6.0
+
+
+static func _make_focus_glow(box_size: Vector2) -> Panel:
+	var glow := Panel.new()
+	glow.name = "UsableGlow"
+	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glow.size = box_size
+	var box: StyleBoxFlat = _style(Color(0, 0, 0, 0), Color("ffd43b"), 3, 8, 0, 0)
+	box.draw_center = false
+	box.set_expand_margin_all(2.0)
+	box.shadow_color = Color(1.0, 0.8, 0.2, 0.6)
+	box.shadow_size = 6
+	glow.add_theme_stylebox_override("panel", box)
+	return glow
+
+
+func _refresh_turn_focus() -> void:
+	if _hand_stack == null or _pawn_bar == null:
+		return
+	var owner_id: int = _dock_owner()
+	var mine: bool = manager.current_state == TurnManager.State.PHASE_TURN_BEGIN and manager.current_player_id() == owner_id and not _is_bot_turn() and not manager.is_game_over and not _ui_busy()
+	var usable: bool = false
+	if mine:
+		for card_id: StringName in state.hands[owner_id]:
+			usable = usable or _card_usable_now(owner_id, CardRegistry.get_card(card_id))
+	for button: Button in active_skill_buttons():
+		var ready: bool = mine and button.visible and int(button.get_meta("skill_mode", -1)) == SKILL_BUTTON_READY
+		usable = usable or ready
+		button.position.y = SKILL_BUTTON_Y - (FOCUS_LIFT if ready else 0.0)
+	var alpha: float = FOCUS_DIM if mine and not usable else 1.0
+	_hand_stack.modulate.a = alpha
+	_dock.modulate.a = alpha
+	for button: Button in active_skill_buttons():
+		button.modulate.a = alpha
 
 
 ## 접힌 손패에서 index번째 미니 카드의 위치 (스택 안 좌표). 오른쪽 끝에 붙여 일렬로 겹친다.
@@ -7026,7 +7121,8 @@ func _build_reaction_popup(holder: int, key: String) -> void:
 		var use_text: String = "맞고 3장 받기" if StringName(card_id) == &"CNT_16" else "발동!"
 		var use := _make_button(use_text, _on_reaction_use.bind(holder, StringName(card_id)), 16, Color("3b5bdb"), 10)
 		use.name = "Use_%s" % card_id
-		use.custom_minimum_size = Vector2(130, 40)
+		use.custom_minimum_size = Vector2(156, 52 if MobileSupport.touch_mode() else 44)
+		_style_reaction_button(use, true)
 		column.add_child(use)
 		row_cards.add_child(column)
 		if _reaction_use_button == null:
@@ -7039,7 +7135,8 @@ func _build_reaction_popup(holder: int, key: String) -> void:
 	_reaction_bar.add_theme_stylebox_override("background", _style(Color("2b2f3a"), Color(0, 0, 0, 0), 0, 5, 0, 0))
 	box.add_child(_reaction_bar)
 	_reaction_pass_button = _make_button("그냥 맞기", _on_reaction_pass.bind(holder), 16, Color("495a85"), 10)
-	_reaction_pass_button.custom_minimum_size = Vector2(130, 40)
+	_reaction_pass_button.custom_minimum_size = Vector2(116, 48 if MobileSupport.touch_mode() else 40)
+	_style_reaction_button(_reaction_pass_button, false)
 	_reaction_pass_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(_reaction_pass_button)
 	add_child(_reaction_popup)
@@ -7050,6 +7147,29 @@ func _build_reaction_popup(holder: int, key: String) -> void:
 	_reaction_popup.scale = Vector2(0.85, 0.85)
 	_reaction_popup.create_tween().tween_property(_reaction_popup, "scale", Vector2.ONE, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	Sfx.play(&"attack_alert")  # 아직 맞은 게 아니다 (방어할지 고르는 중): 피격음은 사출이 확정·완료된 뒤에
+
+
+## UX-11 (HANDOFF-096): 막는 [발동!]은 에메랄드 바탕 + 굵은 금테, [그냥 맞기]는 흐린 중립색. 급할 때 색과 크기로 먼저 갈린다.
+func _style_reaction_button(button: Button, primary: bool) -> void:
+	var fill: Color = Color("0f9f6e") if primary else Color(0.93, 0.9, 0.82, 0.1)
+	var edge: Color = Color("ffd43b") if primary else Color(0.87, 0.84, 0.76, 0.4)
+	var ink: Color = Color.WHITE if primary else Color("cfcabd")
+	for state_name: String in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var shade: Color = fill
+		if state_name == "hover":
+			shade = fill.lightened(0.15) if primary else Color(fill, 0.2)
+		elif state_name == "pressed":
+			shade = fill.darkened(0.2)
+		var box: StyleBoxFlat = _style(shade, edge, 4 if primary else 1, 12, 0, 6)
+		if primary:
+			box.shadow_color = Color(1.0, 0.83, 0.23, 0.4)
+			box.shadow_size = 6
+		button.add_theme_stylebox_override(state_name, box)
+	for color_name: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(color_name, ink)
+	button.add_theme_font_size_override("font_size", 20 if primary else 15)
+	button.add_theme_color_override("font_outline_color", Color("06452f"))
+	button.add_theme_constant_override("outline_size", 4 if primary else 0)
 
 
 func _close_reaction_popup() -> void:
@@ -7283,6 +7403,7 @@ func _drag_drop(pointer: Vector2, press: Dictionary) -> void:
 	_drag_active = false
 	_drop_zone.visible = false
 	_clear_highlight()
+	_refresh_auto_preview()
 	for mark: BoardSkin.Ring in _pick_marks.values():
 		mark.visible = false
 	var source: Control = press.get("view")
@@ -7887,7 +8008,7 @@ func _build_pawn_dock() -> void:
 	var step: float = SLOT_SIZE.x + 5.0
 	for slot: int in GameEnums.PAWNS_PER_PLAYER:
 		var skill_button: Button = _make_button("필살기\n발동!", _on_skill_pressed.bind(slot), 15, Color("c77d0a"), 8)
-		skill_button.position = Vector2(6 + slot * step, 6)
+		skill_button.position = Vector2(6 + slot * step, SKILL_BUTTON_Y)
 		skill_button.size = Vector2(SLOT_SIZE.x, 38)
 		skill_button.custom_minimum_size = Vector2(SLOT_SIZE.x, 38)
 		skill_button.focus_mode = Control.FOCUS_NONE
@@ -8145,6 +8266,11 @@ func _skin_skill_button(button: Button, mode: int) -> void:
 ## 쓸 수 있는 필살기 버튼을 두근거리게 한다 (크기·밝기). 보이는 버튼만.
 func _update_skill_pulse() -> void:
 	var pulse: float = 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) / 1000.0 * TAU * 1.2)
+	if _hand_stack != null and _hand_stack.visible:
+		for slot: Node in _hand_stack.get_children():
+			var glow: Control = slot.get_node_or_null("UsableGlow") as Control
+			if glow != null:
+				glow.modulate.a = 0.55 + 0.45 * pulse
 	for button: Button in active_skill_buttons():
 		if not button.is_visible_in_tree() or int(button.get_meta("skill_mode", -1)) != SKILL_BUTTON_READY:
 			continue
@@ -8176,6 +8302,26 @@ func _on_pawn_slot_unhover(_button: Button) -> void:
 			_select_hover_slot = -1
 			_stop_pawn_flash()
 		_fade_select_dock(false)
+		_refresh_auto_preview()
+
+
+## UX-13: 움직일 수 있는 말이 하나뿐이면 커서를 대지 않아도 그 말이 깜빡이고 경로·도착 칩이 미리 뜬다 (한 번만 누르면 전진).
+var _auto_preview_pawn: int = -1
+
+
+func _refresh_auto_preview() -> void:
+	if not _select_active:
+		if _auto_preview_pawn != -1:
+			_clear_highlight()
+		return
+	if _select_hover_slot != -1:
+		return
+	var picks: Array[PlayerPawn] = state.selectable_pawns(manager.current_player_id(), _queued_dice())
+	if picks.size() != 1 or _auto_preview_pawn == picks[0].entity_id:
+		return
+	_preview_pawn(picks[0].entity_id)
+	_start_pawn_flash(picks[0].entity_id)
+	_auto_preview_pawn = picks[0].entity_id
 
 
 ## 호버 중에는 나머지 말 칸을 흐리게 해서 보드 위 경로 표시가 잘 보이게 한다.
@@ -8254,6 +8400,12 @@ func _refresh_pawn_dock() -> void:
 			result_label.visible = can_pick and str(prediction["text"]) != ""
 			result_label.text = str(prediction["text"])
 			result_label.add_theme_color_override("font_color", Color("8ce99a") if bool(prediction["good"]) else Color("ffe066"))
+			result_label.add_theme_constant_override("outline_size", 5)
+			result_label.remove_theme_stylebox_override("normal")
+			if prediction.has("chip"):
+				_style_dest_chip(result_label, prediction["chip"])
+			result_label.add_theme_font_size_override("font_size", _chip_px(result_label, SLOT_SIZE.x - 8.0, 16))
+			result_label.size = Vector2(SLOT_SIZE.x, 22)
 			var edge: Color = Color("69db7c") if good else (COLOR_GOLD if can_pick else color.darkened(0.35))
 			var width: int = 4 if can_pick else 2
 			button.add_theme_stylebox_override("normal", _style(base, edge, width, 10, 8 if can_pick else 0, 4))
@@ -8284,11 +8436,20 @@ func _refresh_pawn_dock() -> void:
 			_skin_skill_button(skill_button, skill_mode)
 		profile_button.text = tr_ui("btn.skill_used") if pawn.skill_used else (tr_ui("btn.skill_ready") if usable else tr_ui("btn.skill"))
 		dock_button.text = "사용 완료" if pawn.skill_used else "필살기\n발동!"
+	_refresh_auto_preview()
 
 
 # ---------------------------------------------------------------------------
 # 말 고르기: 하단 기물 독이 그대로 선택 UI가 된다 (예전의 큰 4장 카드 배너는 없앴다)
 # ---------------------------------------------------------------------------
+
+## 한 줄 글자가 폭에 들어가는 글자 크기 (번역된 글자로 잰다).
+static func _chip_px(label: Label, width: float, base: int) -> int:
+	var px: int = base
+	while px > 9 and label.get_theme_font("font").get_string_size(L10n.t(label.text), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
+		px -= 1
+	return px
+
 
 func _queued_dice() -> int:
 	return 0 if manager.move_queue.is_empty() else int(manager.move_queue[0])
@@ -8396,14 +8557,65 @@ static func move_breakdown_text(base: int, notes: Array, total_cap: int = 0, des
 
 ## 선택 결과 예고: {"text": 카드에 적을 짧은 한마디(처치!·완주! 등, 평범한 이동은 빈 문자열), "good": 초록 테두리로 강조할 좋은 결과}.
 ## 도착 칸 번호는 적지 않는다 (판에 칸 번호가 없고, 카드에 마우스를 올리면 판 위에 경로가 그려진다).
+## UX-13 (HANDOFF-096): 도착지에서 벌어질 큰일 4종의 고대비 칩. [글자, 바탕, 글자색]
+const DEST_CHIPS: Dictionary = {
+	&"finish": ["★ 완주!", Color("ffd43b"), Color("3b2600")],
+	&"kill": ["!! 처치!", Color("e03131"), Color.WHITE],
+	&"stop": ["× 강제 정지", Color("7048e8"), Color.WHITE],
+	&"trap": ["! 공개 함정", Color("f76707"), Color.WHITE],
+}
+
+
+## 이 이동의 도착 칩들 (중요한 순서). 모두에게 보이는 것만 센다: 숨은 함정·위장한 미믹·눈먼 자의 도시에 가려진 말은 알려 주지 않는다.
+func destination_chips(pawn: PlayerPawn, plan: Dictionary) -> Array[StringName]:
+	var chips: Array[StringName] = []
+	var path: Array[int] = plan["path"]
+	if path.is_empty():
+		return chips
+	if path.has(GameEnums.GOAL_TILE) and pawn.has_left_start and pawn.can_finish(state):
+		chips.append(&"finish")
+		return chips
+	var blind: bool = SuperStatus.blind_active(state)
+	if not blind and not MatchPhase.blocks_move_capture(state):
+		for leader: PlayerPawn in state.leaders_at(path.back()):
+			if leader.owner_id != pawn.owner_id and not MoveExecutor.is_capture_immune(state, leader):
+				chips.append(&"kill")
+				break
+	if plan.has("stop"):
+		chips.append(&"stop")
+	var tile: TileNode = state.board.get_tile(path.back())
+	if tile != null and not blind and tile.attachments.any(func(attachment: TileAttachment) -> bool: return _public_trap_for(attachment, pawn)):
+		chips.append(&"trap")
+	return chips
+
+
+## 모두에게 정체가 공개됐고 이 말에게 해로운 함정인가 (대부분의 함정은 설치한 사람의 말을 그냥 보내 준다. 지뢰·도미노는 가리지 않는다).
+func _public_trap_for(attachment: TileAttachment, pawn: PlayerPawn) -> bool:
+	if not attachment.attachment_id.begins_with("TRP") or attachment.attachment_id == TrapMimic.ID:
+		return false  # 미믹은 보급 상자로 위장한다: 공개 함정 규칙이어도 알려 주지 않는다
+	if attachment.owner_id == pawn.owner_id and attachment.attachment_id not in ["TRP_03", "TRP_05"]:
+		return false
+	return not attachment.is_hidden_trap or attachment.always_revealed or MatchRules.trap_reveal(state)
+
+
+static func _style_dest_chip(label: Label, kind: StringName) -> void:
+	var look: Array = DEST_CHIPS[kind]
+	label.text = str(look[0])
+	label.add_theme_color_override("font_color", look[2])
+	label.add_theme_constant_override("outline_size", 0)
+	label.add_theme_stylebox_override("normal", _style(look[1], Color.WHITE, 2, 8, 0, 2))
+
+
 func _pawn_prediction(pawn: PlayerPawn) -> Dictionary:
 	if pawn.is_finished or not pawn.is_selectable() or not _can_pick_now(pawn):
 		return {"text": "", "good": false}
-	var path: Array[int] = _pawn_move_path(pawn)
+	var plan: Dictionary = _pawn_move_plan(pawn)
+	var path: Array[int] = plan["path"]
 	if path.is_empty():
 		return {"text": "", "good": false}
-	if path.has(GameEnums.GOAL_TILE) and pawn.has_left_start and pawn.can_finish(state):
-		return {"text": tr_ui("preview.finish"), "good": true}
+	var chips: Array[StringName] = destination_chips(pawn, plan)
+	if not chips.is_empty():
+		return {"text": str(DEST_CHIPS[chips[0]][0]), "good": chips[0] in [&"finish", &"kill"], "chip": chips[0]}
 	var dest: int = path.back()
 	var tile: TileNode = state.board.get_tile(dest)
 	var promote: bool = false
@@ -8421,8 +8633,6 @@ func _pawn_prediction(pawn: PlayerPawn) -> Dictionary:
 		if leader.owner_id != pawn.owner_id:
 			if MatchPhase.blocks_move_capture(state):
 				return {"text": "공존", "good": false}  # HANDOFF-087: 1~3R에는 잡지 않고 함께 선다
-			if not MoveExecutor.is_capture_immune(state, leader):
-				return {"text": "처치!", "good": true}
 		elif leader != pawn:
 			allied = true
 	if tile.tile_type == TileNode.TileType.BAKERY:
@@ -8730,7 +8940,7 @@ func _refresh_controls() -> void:
 		# 내 차례에만 (제보: 컴퓨터가 해적 룰렛을 이어 꽂는 중에 오른쪽 [멈추기]가 떠서 눌러 버리면 컴퓨터의 룰렛이 멈췄다)
 		var my_stop: bool = not _is_bot_turn() and player_id == _dock_owner()
 		_stop_button.visible = can_stop and my_stop and not _is_stage_tool(tool.tool_id) and not (tool is ToolHoldem)  # 야추·블랙잭은 스테이지에, 홀덤은 교환 창에 자기 확정 버튼이 있다
-		# 1.3.1 정리: 오른쪽 버튼 줄 대신 굴리기(칼 꽂기) 버튼 바로 옆에, 누적 칸을 붙여서 ("멈추기 +6칸")
+		# 누적 칸을 붙여서 ("멈추기 +6칸"), 자리는 가운데 아래 STOP_SPOT (UX-10)
 		var total: int = int(tool.get("accumulated")) if tool.get("accumulated") is int else 0
 		_stop_button.text = L10n.tf("멈추기 +%d칸", [total]) if total > 0 else L10n.t("멈추고 이동 확정")
 		if tool is ToolSodaShake:
@@ -8742,7 +8952,7 @@ func _refresh_controls() -> void:
 			_stop_button.text = L10n.tf("따기 +%d칸", [soda.accumulated()]) if soda.has_pending_state() else L10n.tf("바로 따기 %d칸", [ToolSodaShake.BASE_STEPS])
 		if _choice_overlay is V140DirectControl:
 			_stop_button.visible = false  # 꺼내 놓은 1.4.0 도구는 제 자리의 [따기]·[멈추고 이동 확정]을 쓴다
-		_place_stop_beside_roll(_stop_button.visible)
+		_place_stop_center(_stop_button.visible)
 		_stop_button.disabled = not my_stop
 		_stop_button.mouse_filter = Control.MOUSE_FILTER_STOP
 		_stop_button.modulate = Color.WHITE
@@ -9093,9 +9303,9 @@ func _stab_hole(hole: int) -> void:
 	_act(&"roll", {"hole": hole})
 
 
-## 해적 룰렛처럼 이어서 굴리는 도구 (1.3.1 정리): [멈추기]를 굴리기 버튼 바로 오른쪽에 띄운다 (멀리 오른쪽 버튼 줄에 따로 떨어져 있지 않게).
-func _place_stop_beside_roll(beside: bool) -> void:
-	if not beside or _stop_button.get_parent() == _gun_row:
+## UX-10: 이어서 굴리는 도구(해적·탄산·악어)의 [멈추기]는 늘 화면 가운데 아래 한 자리(STOP_SPOT)에 띄운다.
+func _place_stop_center(shown: bool) -> void:
+	if not shown or _stop_button.get_parent() == _gun_row:
 		if _stop_button.get_parent() == self:
 			_stop_button.reparent(_action_row, false)
 			_action_row.move_child(_stop_button, 0)
@@ -9103,25 +9313,23 @@ func _place_stop_beside_roll(beside: bool) -> void:
 		return
 	if _stop_button.get_parent() != self:
 		_stop_button.reparent(self, false)
-	_stop_button.custom_minimum_size = Vector2(150, 46)
-	_stop_button.add_theme_font_size_override("font_size", 17)
+	_stop_button.custom_minimum_size = STOP_SPOT.size
+	_stop_button.add_theme_font_size_override("font_size", 20)
 	_stop_button.reset_size()
-	var roll: Rect2 = _roll_button.get_global_rect()
-	var at: Vector2 = get_global_transform().affine_inverse() * Vector2(roll.end.x + 14.0, roll.get_center().y)
-	_stop_button.position = at - Vector2(0.0, _stop_button.size.y * 0.5)
+	_stop_button.position = STOP_SPOT.position + _off_center
 	_stop_button.z_index = _roll_button.z_index
 
 
-## 러시안 룰렛이면 정지 버튼을 [발사] 옆 큰 버튼으로 옮기고, 다른 도구면 원래 자리(우측 버튼 줄)로 돌려보낸다.
+## 러시안 룰렛이면 정지 버튼을 [발사] 아래 큰 버튼으로 옮기고, 다른 도구면 원래 자리(우측 버튼 줄)로 돌려보낸다.
 func _set_gun_buttons(gun: bool) -> void:
-	var wanted_parent: Node = _gun_row if gun else (self if _stop_button.get_parent() == self else _action_row)  # 굴리기 옆 [멈추기]는 _place_stop_beside_roll이 맡는다
+	var wanted_parent: Node = _gun_row if gun else (self if _stop_button.get_parent() == self else _action_row)  # 가운데 아래 [멈추기]는 _place_stop_center가 맡는다
 	if _stop_button.get_parent() != wanted_parent:
 		_stop_button.reparent(wanted_parent, false)
 		if gun:
 			wanted_parent.move_child(_stop_button, wanted_parent.get_child_count() - 1)
 		else:
 			wanted_parent.move_child(_stop_button, 0)
-	_stop_button.custom_minimum_size = Vector2(150, 58) if gun else Vector2(150, 30)
+	_stop_button.custom_minimum_size = STOP_SPOT.size if gun else Vector2(150, 30)
 	_stop_button.add_theme_font_size_override("font_size", 24 if gun else 13)
 	_gun_row.visible = gun and _gun_row.visible
 
@@ -12295,6 +12503,7 @@ func _open_v140_control(tool: BaseJudgmentTool, on_board: bool = true) -> void:
 	modal.name = "TargetChoiceOverlay"
 	modal.on_board = on_board  # 꺼낸 도구는 판 한가운데에 놓인다
 	modal.board_center = _board_center()
+	modal.stop_rect = Rect2(STOP_SPOT.position + _off_center, STOP_SPOT.size)
 	modal.turn_key = _v140_control_key()
 	modal.setup(tool.tool_id, tool.pressed if tool is ToolCrocRoulette else [], tool.accumulated if tool is ToolCrocRoulette else 0, {"shakes": tool.shakes} if tool is ToolSodaShake else {})
 	modal.canceled.connect(func() -> void:
@@ -12519,10 +12728,73 @@ static func augment_card_info(definition: AugmentDef, game_state: GameState, pla
 		title = definition.title  # augments_table.csv의 title
 	title = AugmentDef.strip_title_tag(title)  # 제목 앞 [기물 진화]·[판정 도구]·[특수 승리] 같은 계열 머리표는 뗀다
 	var tag_text: String = definition.display_category()
-	return {"glyph": glyph, "color": color, "title": title, "desc": "\n".join(lines), "summary": summary, "detail": detail, "skill": skill_text, "category": tag_text, "art": AugmentArt.load_first(AugmentArt.candidates(definition)), "super": definition.category == GameEnums.AugmentCategory.SUPER_GAMBLE, "tier": definition.tier,
+	return {"chips": augment_chips(definition), "synergy": augment_synergy(definition, game_state, player_id), "glyph": glyph, "color": color, "title": title, "desc": "\n".join(lines), "summary": summary, "detail": detail, "skill": skill_text, "category": tag_text, "art": AugmentArt.load_first(AugmentArt.candidates(definition)), "super": definition.category == GameEnums.AugmentCategory.SUPER_GAMBLE, "tier": definition.tier,
 		"display_group": definition.display_group(),
 		"skill_only": skill_only,
 		"self_risk": definition.category == GameEnums.AugmentCategory.SUPER_GAMBLE and SuperAugments.SELF_RISK.has(StringName(str(definition.payload)))}
+
+
+## UX-12 (HANDOFF-096): 카드 이름 아래 분류 칩 (최대 2개). 보급 중 어느 칩에도 들지 않는 것은 원래 분류 이름을 쓴다.
+const EVERYONE_AUGMENTS: Array[StringName] = [UtilityAugments.SHORTEN_GOAL, UtilityAugments.REROLL_ALL_AUG,
+	SuperAugments.REDISTRIBUTE, SuperAugments.RAID, SuperAugments.CASTLING, SuperAugments.RUNAWAY, SuperAugments.BLIND_CITY, SuperAugments.SHARED_HAND, SuperAugments.FINGER_SNAP]
+const LASTING_SUPERS: Array[StringName] = [SuperAugments.DEVIL, SuperAugments.GAMBLER, SuperAugments.GUARANTEE, SuperAugments.PACIFIST, SuperAugments.AGITATE, SuperAugments.BLIND_CITY, SuperAugments.NECKLACE, SuperAugments.SHARED_HAND]
+
+
+static func augment_chips(definition: AugmentDef) -> Array[String]:
+	var chips: Array[String] = []
+	var effect := StringName(str(definition.payload))
+	match definition.display_group():
+		&"pawn":
+			chips.append("기물 진화")
+		&"tool":
+			chips.append("도구 교체")
+			if UtilityAugments.POWER_GAUGE_TOOLS.has(effect):
+				chips.append("파워 게이지")
+		&"law":
+			chips.append("특수 승리")
+		&"super":
+			chips.append("패시브" if LASTING_SUPERS.has(effect) else "즉발")  # 몇 라운드든 이어지는 효과는 패시브
+		&"passive":
+			chips.append("패시브")
+			if effect == UtilityAugments.FULL_POWER:
+				chips.append("파워 게이지")
+		&"instant":
+			chips.append("즉발")
+		_:
+			chips.append(definition.display_category())
+	if EVERYONE_AUGMENTS.has(effect):
+		chips.append("전원 영향")
+	return chips.slice(0, 2)
+
+
+## 이미 가진 것과 맞물리는 증강인가: 풀 파워 보유 + 게이지 도구, 또는 게이지 도구 사용 중 + 풀 파워.
+static func augment_synergy(definition: AugmentDef, game_state: GameState, player_id: int) -> bool:
+	if game_state == null or not game_state.tools.has(player_id):
+		return false
+	var gauge: Array[StringName] = UtilityAugments.POWER_GAUGE_TOOLS
+	if definition.category == GameEnums.AugmentCategory.TOOL_SWAP:
+		return bool(game_state.full_power_players.get(player_id, false)) and gauge.has(StringName(str(definition.payload)))
+	return definition.category == GameEnums.AugmentCategory.UTILITY and StringName(str(definition.payload)) == UtilityAugments.FULL_POWER \
+			and gauge.has((game_state.tools[player_id] as BaseJudgmentTool).tool_id)
+
+
+## 높이가 고정된 분류 칩. 일본어 글꼴은 줄 칸이 칩보다 높아서, 바탕(Panel)과 글자를 나눠 바탕 높이를 지킨다.
+static func _make_chip(text: String, fill: Color, ink: Color, node_name: String, height: float) -> Panel:
+	var chip := Panel.new()
+	chip.name = node_name
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.add_theme_stylebox_override("panel", _style(fill, fill.lightened(0.3), 1, 9, 0, 0))
+	var label := _make_label(text, 13, ink)
+	label.name = "Text"
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.size = Vector2(ceilf(label.get_theme_font("font").get_string_size(L10n.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x) + 16.0, height)
+	label.clip_text = true  # 칩 폭은 위에서 글에 맞췄으니, 글 칸이 스스로 넓어져 칩 밖으로 나가지 않게 한다
+	label.size = Vector2(chip.size.x, maxf(height, label.get_minimum_size().y))
+	label.position = Vector2(0.0, (height - label.size.y) * 0.5)
+	chip.add_child(label)
+	return chip
 
 
 ## 150px 엠블럼 안에 110px 원형 이미지와 부드러운 후광을 배치한다. 이미지가 없으면 글자.
@@ -12655,20 +12927,25 @@ static func make_augment_card(info: Dictionary, on_pick: Callable, base_scale: f
 	title.text = str(info["title"])
 	card.add_child(title)
 	var category_bottom: float = 0.0
-	if supply_card:
-		# 색만으로 구분하지 않도록 제목과 설명 사이에 실제 분류 이름을 표시한다.
-		var category_text: String = str(info["category"])
-		var badge := _make_label(category_text, 14, Color("17211f"))
-		badge.name = "AugmentCategory"
-		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var badge_width: float = minf(card_size.x - 32.0, badge.get_theme_font("font").get_string_size(L10n.t(category_text), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 22.0)
-		badge.position = Vector2((card_size.x - badge_width) / 2.0, 225.0 * k)
-		badge.size = Vector2(badge_width, maxf(20.0, 22.0 * k))
-		badge.add_theme_stylebox_override("normal", _style(color, color.lightened(0.25), 1, 9, 0, 0))
-		card.add_child(badge)
-		category_bottom = badge.position.y + badge.size.y + 6.0
+	# UX-12: 이름 아래 분류 칩 한 줄 (높이 22). 이미 가진 것과 맞물리면 금색 [★ 시너지]가 앞에 붙는다.
+	var chips: Array[Panel] = []
+	var chip_h: float = maxf(20.0, 22.0 * k)
+	if bool(info.get("synergy", false)):
+		chips.append(_make_chip("★ 시너지", Color("ffd43b"), Color("3b2600"), "AugmentSynergy", chip_h))
+	for chip_text: Variant in info.get("chips", []):
+		chips.append(_make_chip(str(chip_text), color, Color("17211f"), "AugmentChip%d" % chips.size(), chip_h))
+	if not chips.is_empty():
+		var chips_width: float = 6.0 * (chips.size() - 1)
+		for chip: Panel in chips:
+			chips_width += chip.size.x
+		var squeeze: float = minf(1.0, (card_size.x - 20.0) / chips_width)
+		var chip_x: float = (card_size.x - chips_width * squeeze) / 2.0
+		for chip: Panel in chips:
+			chip.scale.x = squeeze
+			chip.position = Vector2(chip_x, 225.0 * k)
+			chip_x += (chip.size.x + 6.0) * squeeze
+			card.add_child(chip)
+		category_bottom = 225.0 * k + chip_h + 6.0
 	# 설명 칸 (카드 아래 끝까지). 판정 도구는 [핵심 한 줄] [최소~최대 요약] ─ [작은 족보표] 순서로 나눠 쓴다.
 	var text_top: float = maxf(240.0 * k, category_bottom)
 	var text_bottom: float = card_size.y - 12.0
@@ -13391,6 +13668,7 @@ func _preview_pawn(pawn_id: int) -> void:
 	var plan: Dictionary = _pawn_move_plan(pawn)
 	var path: Array[int] = plan["path"]
 	_show_move_badge(path, plan)
+	_show_destination_chips(destination_chips(pawn, plan), path)
 	for index: int in path.size():
 		var highlight: BoardSkin.Ring = _highlights[path[index]]
 		highlight.visible = true
@@ -13436,6 +13714,39 @@ func _show_move_badge(path: Array[int], plan: Dictionary) -> void:
 	_move_badge.visible = true
 
 
+var _dest_chip_row: HBoxContainer = null
+
+
+## UX-13: 도착 칸 배지 바로 위의 고대비 칩 줄.
+func _show_destination_chips(kinds: Array[StringName], path: Array[int]) -> void:
+	if kinds.is_empty() or path.is_empty():
+		return
+	if _dest_chip_row == null:
+		_dest_chip_row = HBoxContainer.new()
+		_dest_chip_row.name = "DestinationChips"
+		_dest_chip_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_dest_chip_row.z_index = 61
+		_dest_chip_row.add_theme_constant_override("separation", 6)
+		add_child(_dest_chip_row)
+	for child: Node in _dest_chip_row.get_children():
+		_dest_chip_row.remove_child(child)
+		child.queue_free()
+	for kind: StringName in kinds:
+		var chip: Label = _make_label("", MobileSupport.text_px(17), Color.WHITE)
+		chip.name = "Dest_%s" % kind
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_style_dest_chip(chip, kind)
+		(chip.get_theme_stylebox("normal") as StyleBoxFlat).content_margin_left = 10.0
+		(chip.get_theme_stylebox("normal") as StyleBoxFlat).content_margin_right = 10.0
+		_dest_chip_row.add_child(chip)
+	_dest_chip_row.reset_size()
+	var spot: Rect2 = _move_badge.get_rect() if _move_badge != null and _move_badge.visible else Rect2(_tile_center(path.back()) - Vector2(0.0, 58.0), Vector2.ZERO)
+	var room: Vector2 = get_viewport_rect().size
+	var top: float = spot.position.y - _dest_chip_row.size.y - 4.0
+	_dest_chip_row.position = Vector2(clampf(spot.get_center().x - _dest_chip_row.size.x * 0.5, 8.0, room.x - _dest_chip_row.size.x - 8.0), top if top >= 8.0 else spot.end.y + 4.0)
+	_dest_chip_row.visible = true
+
+
 ## UX-01: 대기열 눈금(value)이 된 이번 차례 굴림의 식 (없으면 빈 사전 → 미리보기는 [기본 value]만).
 func _roll_formula_for(player_id: int, value: int) -> Dictionary:
 	for formula: Dictionary in _roll_formulas.get(player_id, []):
@@ -13445,6 +13756,9 @@ func _roll_formula_for(player_id: int, value: int) -> Dictionary:
 
 
 func _clear_highlight() -> void:
+	_auto_preview_pawn = -1
+	if _dest_chip_row != null:
+		_dest_chip_row.visible = false
 	if _move_badge != null:
 		_move_badge.visible = false
 	for highlight: BoardSkin.Ring in _highlights.values():
@@ -15935,7 +16249,7 @@ func _build_settings_page() -> void:
 
 func _build_exit_page() -> void:
 	_menu_title(tr_ui("menu.exit_title"))
-	var note: Label = _make_label("나가면 시작 화면으로 돌아갑니다. 진행 중인 판은 저장되지 않으며, 온라인 대전이면 내 자리는 컴퓨터가 이어받습니다." if net != null else "나가면 시작 화면으로 돌아갑니다. 진행 중인 판은 저장되지 않습니다.", 14, Color("ced4da"))
+	var note: Label = _make_label("나가도 컴퓨터가 끝까지 대신 플레이해요" if net != null else "지금 나가면 이번 판 기록이 사라져요", 14, Color("ced4da"))
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_menu_box.add_child(note)
@@ -15949,8 +16263,8 @@ const TAP_GUARD_MSEC: int = 300
 var _last_tap_msec: Dictionary = {}
 
 
-func _accept_tap(key: StringName) -> bool:
-	if not MobileSupport.touch_mode():
+func _accept_tap(key: StringName, always: bool = false) -> bool:
+	if not always and not MobileSupport.touch_mode():
 		return true
 	var now: int = Time.get_ticks_msec()
 	if now - int(_last_tap_msec.get(key, -100000)) < TAP_GUARD_MSEC:
@@ -15962,6 +16276,17 @@ func _accept_tap(key: StringName) -> bool:
 func _on_speed_pressed() -> void:
 	if net != null or not _accept_tap(&"speed"):
 		return
+	_cycle_speed()
+
+
+## UX-10 [1x ▶] 원탭 배속: 마우스에서도 300ms 안의 두 번째 누름은 무시한다.
+func _on_speed_quick_pressed() -> void:
+	if net != null or not _accept_tap(&"speed", true):
+		return
+	_cycle_speed()
+
+
+func _cycle_speed() -> void:
 	var speeds: Array[int] = GameSession.GAME_SPEEDS
 	GameSession.game_speed = speeds[(speeds.find(GameSession.game_speed) + 1) % speeds.size()]
 	GameSession.save_settings()
@@ -15977,9 +16302,13 @@ func _apply_game_speed() -> void:
 
 func _refresh_speed_button() -> void:
 	var speed: int = 1 if net != null else GameSession.game_speed
-	# 배속 버튼이 메뉴 안에 있어서, 켜 둔 배속을 잊지 않게 [메뉴] 버튼에도 작게 적는다.
-	if _menu_button != null:
-		_menu_button.text = tr_ui("btn.menu") if speed <= 1 else "%s %dx" % [tr_ui("btn.menu"), speed]
+	# UX-10: 지금 배속은 [메뉴] 왼쪽 원탭 버튼이 보여 준다 (메뉴 안의 [배속]과 같은 값).
+	if _speed_quick != null:
+		_speed_quick.visible = net == null and not GameSession.net_active
+		_speed_quick.text = "%dx ▶" % speed
+		_speed_quick.tooltip_text = tr_ui("btn.speed_tip")
+		_speed_quick.self_modulate = Color(1.0, 0.86, 0.42) if speed > 1 else Color.WHITE
+	_refresh_ai_turn_hint()
 	if _speed_button == null or not is_instance_valid(_speed_button):
 		return
 	_speed_button.text = tr_ui("btn.speed", [speed])

@@ -21,7 +21,20 @@ static func generate(rng: RandomNumberGenerator) -> String:
 
 ## 사용자가 친 글자를 코드 형태로 다듬는다 (공백·하이픈 제거, 대문자화, 헷갈리는 글자 보정: O->0 은 없으므로 그대로 둔다).
 static func normalize(text: String) -> String:
-	return text.strip_edges().to_upper().replace(" ", "").replace("-", "").replace("\n", "").replace("\r", "")
+	return RegEx.create_from_string("[\\s\\-\\x{200b}\\x{feff}]").sub(half_width(text).to_upper(), "", true)
+
+
+## 일본어·한국어 입력기의 전각 글자(Ａ～Ｚ, ０～９, －, 전각 공백)를 반각으로.
+static func half_width(text: String) -> String:
+	var result: String = ""
+	for index: int in text.length():
+		var code: int = text.unicode_at(index)
+		if code == 0x3000:
+			code = 0x20
+		elif code >= 0xFF01 and code <= 0xFF5E:
+			code -= 0xFEE0
+		result += String.chr(code)
+	return result
 
 
 ## 초대 링크로 들어온 방 코드 (웹 주소의 ?room=코드). 닉네임을 정하면 친선 줘팸터로 바로 들어가 이 방에 입장한다. 한 번 쓰면 비운다.

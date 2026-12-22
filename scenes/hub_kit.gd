@@ -318,6 +318,54 @@ static func mode_card(node_name: String, icon_kind: StringName, title_text: Stri
 	return button
 
 
+## 모드 카드의 강조 테두리 + 오른쪽 위 작은 배지 (빈 글자면 둘 다 끈다). 카드 크기·자리는 바뀌지 않는다.
+static func set_mode_badge(card: Button, text: String) -> void:
+	var ring: Panel = card.get_node_or_null("FocusRing") as Panel
+	if ring == null:
+		ring = Panel.new()
+		ring.name = "FocusRing"
+		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var box: StyleBoxFlat = LobbyTheme.style(Color(0, 0, 0, 0), Color("ffd43b"), 5, 65, 0, 0)
+		box.draw_center = false
+		box.set_expand_margin_all(3.0)
+		ring.add_theme_stylebox_override("panel", box)
+		card.add_child(ring)
+		var badge := Label.new()
+		badge.name = "ModeBadge"
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		badge.add_theme_font_size_override("font_size", 15)
+		badge.add_theme_color_override("font_color", Color("4a3200"))
+		var plate: StyleBoxFlat = LobbyTheme.style(Color("ffd43b"), Color.WHITE, 2, 12, 0, 0)
+		plate.content_margin_left = 12.0
+		plate.content_margin_right = 12.0
+		plate.content_margin_top = 2.0
+		plate.content_margin_bottom = 2.0
+		badge.add_theme_stylebox_override("normal", plate)
+		badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		badge.offset_left = -26.0
+		badge.offset_right = -26.0
+		badge.offset_top = -11.0
+		badge.offset_bottom = -11.0
+		card.add_child(badge)
+	ring.visible = text != ""
+	var label: Label = card.get_node("ModeBadge") as Label
+	label.visible = text != ""
+	label.text = text
+
+
+## 보조 버튼의 채도를 한 톤 낮춘다 (그림째로). 위에 얹는 [N] 배지는 그대로다.
+static func soften(button: Button) -> void:
+	var quiet := ShaderMaterial.new()
+	quiet.shader = preload("res://scenes/desaturate.gdshader")
+	button.material = quiet
+	for child: Node in button.get_children():
+		if child is TextureRect:
+			(child as TextureRect).use_parent_material = true
+
+
 ## 오른쪽 위의 둥근 아이콘 버튼 (설정·규칙).
 static func round_button(node_name: String, icon_kind: StringName, callback: Callable, diameter: float = 60.0) -> Button:
 	var button := Button.new()

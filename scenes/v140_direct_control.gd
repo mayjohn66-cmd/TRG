@@ -45,6 +45,8 @@ var _tab_button: Button
 ## 꺼내기(1.4.0): 화면을 어둡게 가리지 않고 판 위(board_center)에 내려놓은 채로 다룬다.
 var on_board := false
 var board_center := Vector2(INF, INF)
+## UX-10 (HANDOFF-096): 판 위의 악어·탄산은 [멈추고 이동 확정]을 이 자리(보드가 준 화면 가운데 아래 칸)에 둔다.
+var stop_rect := Rect2()
 
 func setup(id: StringName, pressed: Array = [], accumulated: int = 0, stage_state: Dictionary = {}) -> void:
 	tool_id = id
@@ -152,6 +154,9 @@ func _layout() -> void:
 		_panel.size = Vector2(minf(size.x - 24, 720), minf(size.y - 24, 440))
 		if board_center.is_finite():
 			_panel.position = (board_center - _panel.size / 2).clamp(Vector2(12, 12), size - _panel.size - Vector2(12, 12))
+	if _stop_centered():
+		_layout_stop_centered()
+		return
 	var controls_width := 220.0
 	var centered := on_board and revealing  # 판 위 결과: 버튼 줄이 빠지니 소품과 문구를 가운데로 모은다
 	var area := Vector2(_panel.size.x - (32.0 if centered else controls_width + 32), _panel.size.y - (124.0 if centered else 74.0))
@@ -182,6 +187,37 @@ func _layout() -> void:
 	_place_teeth()
 	_place_prop_buttons()
 
+## 치킨게임 도구(악어·탄산)를 판 위에서 다룰 때: 소품은 가운데, 그 아래 안내/알약, 맨 아래 가운데 [확정] (리볼버·해적과 같은 자리).
+func _stop_centered() -> bool:
+	return on_board and stop_rect.has_area() and tool_id in [&"DICE_CROC", &"DICE_SODA"]
+
+func _layout_stop_centered() -> void:
+	const TOP := 44.0
+	const GAP := 10.0
+	_panel.size = Vector2(minf(size.x - 24, 720), minf(stop_rect.end.y - 12, 500))
+	_panel.position = Vector2(stop_rect.get_center().x - _panel.size.x / 2, stop_rect.end.y - _panel.size.y)
+	var stop := Rect2(stop_rect.position - _panel.position, stop_rect.size)
+	_title.position = Vector2(20, 4)
+	_title.size = Vector2(_panel.size.x - 40, 38)
+	_caption.position = Vector2(16, stop.position.y - GAP - 36)
+	_caption.size = Vector2(_panel.size.x - 32, 32)
+	var area := Vector2(_panel.size.x - 32, _caption.position.y - TOP - 4)
+	var factor := minf(area.x / V140ToolView.SIZE.x, area.y / V140ToolView.SIZE.y)
+	if tool_id == &"DICE_CROC" and not revealing:
+		_input_size = 3.8  # 악어 머리 전체가 보이게
+		_camera.size = _input_size
+	view.scale = Vector2.ONE * factor
+	view.position = Vector2(16, TOP) + (area - V140ToolView.SIZE * factor) / 2
+	_stop.position = stop.position
+	_stop.size = stop.size
+	_turn.size = Vector2(170, stop.size.y)
+	_turn.position = Vector2(stop.position.x - GAP - _turn.size.x, stop.position.y)
+	_cancel.size = Vector2(120, stop.size.y)
+	_cancel.position = Vector2(stop.end.x + GAP, stop.position.y)
+	_place_pill()
+	_place_teeth()
+	_place_prop_buttons()
+
 ## 결과 알약: 판 위 결과면 소품 바로 아래 가운데, 아니면 오른쪽 안내 칸 맨 위 (버튼과 겹치지 않는다).
 func _place_pill() -> void:
 	if _pill == null or not _pill.visible:
@@ -190,7 +226,7 @@ func _place_pill() -> void:
 	var width: float = _pill.pill_width(column.size.x)
 	_pill.custom_minimum_size = Vector2(width, ToolStatusPill.HEIGHT)
 	_pill.size = Vector2(width, ToolStatusPill.HEIGHT)
-	_pill.position = Vector2(column.position.x + (column.size.x - width) * 0.5, column.position.y + 4.0)
+	_pill.position = Vector2(column.position.x + (column.size.x - width) * 0.5, column.position.y + (0.0 if _stop_centered() else 4.0))
 
 
 func pill() -> ToolStatusPill:
