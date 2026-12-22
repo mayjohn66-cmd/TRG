@@ -2606,7 +2606,6 @@ func _build_status_strip() -> void:
 	# UX-10 (HANDOFF-096): 메뉴를 열지 않고 한 번에 1x → 2x → 3x → 1x. 온라인 대전은 1x 고정이라 숨긴다.
 	_speed_quick = _make_button("", _on_speed_quick_pressed, 14, Color("3b4766"), 8)
 	_speed_quick.name = "SpeedQuickButton"
-	_speed_quick.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_speed_quick.focus_mode = Control.FOCUS_NONE
 	_speed_quick.position = Vector2(1194, 10)
 	_speed_quick.size = Vector2(68, 32)
