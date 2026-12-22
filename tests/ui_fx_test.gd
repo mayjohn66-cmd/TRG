@@ -67,6 +67,16 @@ func _clear_capture_protection() -> void:
 		pawn.turn_guard = false
 
 
+## 앞선 검사의 무작위 드래프트가 말에 남긴 기물 진화를 걷어 낸다. 진화에 딸린 보호(미니 도넛의 설탕 코팅 등)까지 지우지 않으면,
+## 기본 말로 되돌린 말이 함정·잡기를 막아 가끔 실패한다.
+func _plain_pawns() -> void:
+	for pawn: PlayerPawn in _board.manager.state.pawns:
+		pawn.kind = GameEnums.PawnKind.BASIC
+		pawn.promoted = false
+		pawn.reset_to_start()  # 코팅은 지금 기물 종류로 다시 정해진다
+	_clear_capture_protection()
+
+
 func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0
 
@@ -2624,8 +2634,7 @@ func _test_event_order() -> void:
 		manager.force_timeout()
 		guard += 1
 	state.clear_npcs()
-	for pawn: PlayerPawn in state.pawns:
-		pawn.reset_to_start()
+	_plain_pawns()
 	_board._refresh_all()
 	# 1) 소환: 사료스탕스는 소환 즉시 움직이지 않는다. 라운드 끝 NPC 페이즈에 달리고, 달리는 동안 잡힐 말은 아직 보드에 있다가 그 뒤에 사출된다
 	var victim: PlayerPawn = state.get_pawn(21)
@@ -2663,8 +2672,7 @@ func _test_event_order() -> void:
 	_expect(npc_cards.size() == 1, "중립 기물 알림은 [출동!] 한 장뿐 (사라짐·잡음 카드는 띄우지 않는다: %s)" % str(npc_cards))
 	_expect(_board._pawn_layer.find_child("NpcRunner", false, false) == null, "달리기 연출 노드는 끝나면 사라진다")
 	# 2) 도미노: [도미노 연쇄!]가 연쇄로 터지는 함정보다 먼저, 도미노 자신의 [발동!]은 다시 뜨지 않는다
-	for pawn: PlayerPawn in state.pawns:
-		pawn.reset_to_start()
+	_plain_pawns()
 	state.place_attachment(6, TrapDomino.new(2))
 	state.place_attachment(7, TrapPit.new(2))
 	var mover: PlayerPawn = state.get_pawn(11)
@@ -2697,8 +2705,7 @@ func _test_event_order() -> void:
 	_expect(domino_at != -1 and (pit_at == -1 or domino_at < pit_at), "[도미노 연쇄!]가 연쇄 함정보다 먼저 (%s)" % str(headlines))
 	_expect(headlines.count("함정 연쇄!") == 1, "도미노 자신의 발동 알림은 [함정 연쇄!] 뒤에 다시 뜨지 않는다 (%s)" % str(headlines))
 	# 3) 처치는 말이 도착하자마자: 같은 이동의 빵집·점프 배지보다 컷인·사출이 먼저 나온다
-	for pawn: PlayerPawn in state.pawns:
-		pawn.reset_to_start()
+	_plain_pawns()
 	var bakery: int = BoardSpec.bakery_tiles[0]
 	var hunter: PlayerPawn = state.get_pawn(11)
 	hunter.kind = GameEnums.PawnKind.BASIC
@@ -2728,7 +2735,8 @@ func _test_event_order() -> void:
 			cutin_at = Time.get_ticks_msec()
 		await process_frame
 		waited += 0.016
-	_expect(arrived_at != -1 and cutin_at != -1 and cutin_at - arrived_at < 600, "처치 컷인은 말이 도착하고 곧바로 나온다 (%d ms)" % (cutin_at - arrived_at))
+	# 평소 약 0.4초. 배지를 먼저 띄우면 1초 넘게 늦어지므로, 배포 서버가 잠깐 버벅이는 몫(0.5초)까지만 봐준다
+	_expect(arrived_at != -1 and cutin_at != -1 and cutin_at - arrived_at < 900, "처치 컷인은 말이 도착하고 곧바로 나온다 (%d ms)" % (cutin_at - arrived_at))
 	waited = 0.0
 	while waited < 8.0 and (_board._presentation_active() or _board._announcer.active):
 		await create_timer(0.05).timeout
