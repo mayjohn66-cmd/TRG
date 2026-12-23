@@ -44,9 +44,15 @@ static func has_pose(avatar: StringName, pose: StringName) -> bool:
 	return ResourceLoader.exists("%s/%s/%s.png" % [ROOT, AvatarCatalog.sanitize(avatar), pose])
 
 
-static func warm(avatar: StringName) -> void:
-	texture(avatar, &"attack")
-	texture(avatar, &"hit")
+## 이번 판에 앉은 사도들의 전투 자세 중 아직 읽지 않은 것 [사도, 자세] 목록 (MainBoard가 한가할 때 하나씩 읽는다).
+static func pending(avatars: Array) -> Array:
+	var out: Array = []
+	for pose: StringName in [&"attack", &"hit"]:
+		for id: Variant in avatars:
+			var entry: Array = [AvatarCatalog.sanitize(StringName(str(id))), pose]
+			if not _cache.has("%s/%s" % entry) and not out.has(entry):
+				out.append(entry)
+	return out
 
 
 ## Normalized points align a weapon/fist with the opponent's cheek.

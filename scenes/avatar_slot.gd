@@ -52,6 +52,9 @@ var _has_art: bool = false
 var _sprite_is_emotion: bool = false
 ## 감정 반응 때 애니메이션을 보여 줄지.
 var emotion_art: bool = true
+var _art_serial: int = 0
+## 마지막으로 감정 그림 한 장을 나눠 읽은 프레임 (모든 칸이 함께 쓴다).
+static var _spread_frame: int = -1
 var _tween: Tween = null
 var _reset_serial: int = 0
 
@@ -165,6 +168,7 @@ func set_character(id: StringName) -> bool:
 
 ## 감정 애니메이션은 반응하는 동안에만 메모리에 올린다 (캐릭터당 감정 하나가 약 3MB).
 func _sync_emotion_art() -> void:
+	_art_serial += 1  # 나눠 읽던 앞 감정은 여기서 그만둔다
 	if _sprite != null and not _sprite_is_emotion:
 		return  # frames.tres로 직접 넣은 스프라이트 시트는 그대로 둔다
 	if emotion == Emotion.IDLE or not emotion_art or _portrait == null:
@@ -189,6 +193,26 @@ func _sync_emotion_art() -> void:
 	_fit_sprite()
 	_portrait.visible = false
 	_play_animation(emotion)
+
+
+## 감정 애니메이션의 낱장을 모든 칸을 합쳐 한 프레임에 한 장씩 읽어 둔 뒤 _sync_emotion_art로 바꿔 끼운다.
+## 읽는 사이 다른 감정·캐릭터로 바뀌면 그만둔다.
+func _sync_emotion_art_spread() -> void:
+	_art_serial += 1
+	var serial: int = _art_serial
+	var path: String = "%s/emotion_%s.tres" % [character_path(character_id), String(ANIMATION_NAMES.get(emotion, &"idle"))]
+	var held: Array[Resource] = []  # 다 읽을 때까지 붙잡아야 애니메이션을 불러올 때 다시 읽지 않는다
+	if emotion != Emotion.IDLE and emotion_art and _portrait != null and ResourceLoader.exists(path):
+		for dependency: String in ResourceLoader.get_dependencies(path):
+			var file: String = dependency.get_slice("::", dependency.get_slice_count("::") - 1)
+			while _spread_frame == Engine.get_process_frames():
+				await get_tree().process_frame
+				if serial != _art_serial or not is_inside_tree():
+					return
+			_spread_frame = Engine.get_process_frames()
+			if ResourceLoader.exists(file):
+				held.append(load(file))
+	_sync_emotion_art()
 
 
 func _drop_emotion_art() -> void:
@@ -262,11 +286,15 @@ func has_art() -> bool:
 
 
 ## 감정을 보여 준다. seconds 뒤에 IDLE로 돌아간다 (0이면 그대로 둔다).
-func react(new_emotion: Emotion, seconds: float = 1.4) -> void:
+## spread: 애니메이션 그림을 한 프레임에 한 장씩 읽는다 (여럿이 한꺼번에 반응하는 판 끝에서 멈칫하지 않게). 다 읽을 때까지는 정지 그림이다.
+func react(new_emotion: Emotion, seconds: float = 1.4, spread: bool = false) -> void:
 	emotion = new_emotion
 	if new_emotion != Emotion.IDLE:
 		AvatarPacks.request(character_id)  # 웹: 애니메이션 묶음을 아직 안 받았으면 뒤에서 받는다 (이번 반응은 정지 그림 + 튕김)
-	_sync_emotion_art()
+	if spread and is_inside_tree():
+		_sync_emotion_art_spread()
+	else:
+		_sync_emotion_art()
 	_reset_serial += 1
 	var serial: int = _reset_serial
 	_play_animation(new_emotion)

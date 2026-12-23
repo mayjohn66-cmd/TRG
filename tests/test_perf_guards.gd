@@ -73,3 +73,34 @@ func test_pumpkin_stage_loads_sheet_only_when_shown() -> void:
 	stage.visible = true
 	check(stage._angry != null, "보이면 읽는다")
 	holder.queue_free()  # 버튼 효과음 연결이 지연 호출로 붙으므로 바로 free하지 않는다
+
+
+## 판 끝의 표정: 상태는 바로 바뀌고, 애니메이션 그림은 여러 프레임에 나눠 읽은 뒤 끼운다.
+func test_spread_emotion_art_arrives_later_and_yields_to_newer() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var slots: Array[AvatarSlot] = []
+	for id: StringName in [&"avatar_01", &"avatar_02"]:
+		var slot := AvatarSlot.new()
+		slot.setup(1, Color.WHITE, Vector2(80, 80))
+		tree.root.add_child(slot)
+		slot.set_character(id)
+		slots.append(slot)
+	slots[0].react(AvatarSlot.Emotion.CHEER, 0.0, true)
+	slots[1].react(AvatarSlot.Emotion.SAD, 0.0, true)
+	check(slots[0].emotion == AvatarSlot.Emotion.CHEER, "표정 상태는 바로 바뀐다")
+	check(slots[0]._sprite == null and slots[1]._sprite == null, "그림은 그 자리에서 몰아 읽지 않는다")
+	slots[1].react(AvatarSlot.Emotion.IDLE, 0.0)  # 읽는 도중 기본 표정으로 돌아간다
+	for i: int in 60:
+		await tree.process_frame
+	check(slots[0]._sprite != null and slots[0]._sprite.animation == &"cheer" and slots[0]._sprite.is_playing(), "다 읽으면 애니메이션이 재생된다")
+	check(slots[1]._sprite == null and slots[1]._portrait.visible, "늦게 온 그림이 새 표정을 덮지 않는다")
+	for slot: AvatarSlot in slots:
+		slot.queue_free()
+
+
+func test_combat_art_pending_lists_only_unread_poses() -> void:
+	AvatarCombatArt.retain([])
+	var both: Array = [[&"avatar_01", &"attack"], [&"avatar_01", &"hit"]]
+	check_eq(AvatarCombatArt.pending([&"avatar_01", &"avatar_01"]), both, "같은 사도는 한 번만")
+	check(AvatarCombatArt.texture(&"avatar_01", &"attack") != null, "미리 읽기 전에 쓰여도 바로 읽는다")
+	check_eq(AvatarCombatArt.pending([&"avatar_01"]), both.slice(1), "읽은 자세는 빠진다")

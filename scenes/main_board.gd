@@ -792,6 +792,10 @@ var _pirate_idle: PirateBarrelView = null
 var _warmup: ToolWarmup = null
 ## 증강 드래프트 동안 미리 읽어 둘 진화 기물 그림 [kind, unit] (최적화 1.4.0, 한 프레임에 하나).
 var _pawn_art_warm: Array = []
+## 아직 읽지 않은 전투 자세 그림 [사도, 자세]와 다음 한 장까지 쉬는 시간 (초).
+const COMBAT_ART_GAP: float = 0.25
+var _combat_art_warm: Array = []
+var _combat_art_cooldown: float = 0.0
 var _pirate_drag: bool = false
 ## 텍사스 홀덤 교환 창 (1.3.1): 받은 5장 중 바꿀 카드를 골라 교환하거나 그대로 확정한다.
 var _holdem_exchange: HoldemExchangePanel = null
@@ -972,6 +976,8 @@ func _process(delta: float) -> void:
 	_sync_v140_control()
 	if not _pawn_art_warm.is_empty():
 		_warm_next_pawn_art()
+	elif not _combat_art_warm.is_empty():
+		_warm_next_combat_art(delta)
 	if not manager.is_game_over:
 		_phase_label.text = _phase_text()
 	_drop_stale_target_pick()
@@ -2308,16 +2314,18 @@ func _apply_avatars() -> void:
 	for player_id: int in PLAYER_IDS:
 		if _player_ids.has(player_id):
 			(_profiles[player_id]["avatar"] as AvatarSlot).set_character(_avatar_for(player_id))
-			AvatarCombatArt.warm(_avatar_for(player_id))
 			AvatarPacks.request(_avatar_for(player_id))
+	# 전투 자세(1024px 두 장씩, 한 장에 약 30ms)는 판을 여는 순간에 몰아 읽지 않고 한가할 때 하나씩 읽는다. 그 전에 쓰이면 그때 읽는다.
+	_combat_art_warm = AvatarCombatArt.pending(seated)
+	_combat_art_cooldown = COMBAT_ART_GAP
 
 
 ## 플레이어의 아바타가 감정을 보인다 (에셋이 있으면 그 애니메이션, 없으면 자리표시자 연출).
-func _avatar_react(player_id: int, new_emotion: AvatarSlot.Emotion, seconds: float = 1.4) -> void:
+func _avatar_react(player_id: int, new_emotion: AvatarSlot.Emotion, seconds: float = 1.4, spread: bool = false) -> void:
 	var card: Dictionary = _profiles.get(player_id, {})
 	if card.is_empty() or not _player_ids.has(player_id):
 		return
-	(card["avatar"] as AvatarSlot).react(new_emotion, seconds)
+	(card["avatar"] as AvatarSlot).react(new_emotion, seconds, spread)
 
 
 ## 좌측 중앙 '엘리아스 중앙 법전' 위젯: 둥근 카드형 슬롯 4개를 만들고, 이 판에 걸 수 있는 법전 수만큼만 보인다 (빈 슬롯은 점선 테두리, 활성 교칙은 명패).
@@ -9206,6 +9214,16 @@ func _warm_next_pawn_art() -> void:
 	probe.free()  # 그림 경로만 고르는 임시 말: 트리에 붙지 않는 Node2D라 직접 지우지 않으면 한 판 동안 계속 쌓였다 (장시간 시험의 고아 노드)
 
 
+## 전투 자세 그림을 연출이 없는 순간에 하나씩 읽는다 (연출 도중에 읽으면 그 한 프레임이 눈에 띈다).
+func _warm_next_combat_art(delta: float) -> void:
+	_combat_art_cooldown -= delta
+	if _combat_art_cooldown > 0.0 or _fx_busy or _presentation_active() or _presenter_showing():
+		return
+	_combat_art_cooldown = COMBAT_ART_GAP
+	var entry: Array = _combat_art_warm.pop_front()
+	AvatarCombatArt.texture(entry[0], entry[1])
+
+
 ## 미리 그리기 (테스트용).
 func tool_warmup() -> ToolWarmup:
 	return _warmup
@@ -14260,7 +14278,7 @@ func _on_game_over(winner_id: int, reason: StringName) -> void:
 	if not _fx_on():
 		Sfx.play(&"win")  # 연출을 켠 판은 결과 창의 1등 공개 때 우승 팡파르를 낸다 (지금 내면 졸업 팡파르와 겹친다)
 	for player_id: int in _player_ids:
-		_avatar_react(player_id, AvatarSlot.Emotion.CHEER if player_id == winner_id else AvatarSlot.Emotion.SAD, 0.0)
+		_avatar_react(player_id, AvatarSlot.Emotion.CHEER if player_id == winner_id else AvatarSlot.Emotion.SAD, 0.0, true)
 	_log_line("[승리] P%d 승리! - %s" % [winner_id, VictoryChecker.reason_text(reason)], PLAYER_COLORS[winner_id])
 	_record(winner_id, "★ 게임 종료! (%s)" % _bb(VictoryChecker.reason_text(reason)))
 	_close_draft_overlay()
