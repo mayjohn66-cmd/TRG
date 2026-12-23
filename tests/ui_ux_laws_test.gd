@@ -468,6 +468,7 @@ func _aim_over_tool() -> void:
 		board._cancel_aim()
 		board._close_choice()
 		await settle()
+	await _pick_over_tool(player)
 	# 보급 상자로 위장한 미믹의 설명도 끝까지 채워진다 (두 줄뿐이라 셋째 줄을 읽다 멈췄다)
 	var mimic: TileAttachment = AttachmentRegistry.create(TrapMimic.ID)
 	mimic.owner_id = player % 4 + 1
@@ -483,3 +484,55 @@ func _aim_over_tool() -> void:
 	_quiet()
 	board._refresh_all()
 	await settle()
+
+
+func _click(at: Vector2, press: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = press
+	event.position = at
+	event.global_position = at
+	root.push_input(event, true)
+
+
+## 도구 창이 열려 있어도 손패 카드를 누르고, BANG! 대상·함정 칸을 실제 클릭으로 고를 수 있다.
+func _pick_over_tool(player: int) -> void:
+	for id: StringName in [&"DICE_CROC", &"DICE_SODA"]:
+		for card: StringName in [&"ACT_02", &"TRP_05"]:
+			board.state.tools[player] = ToolRegistry.create(id)
+			board.manager.current_state = TurnManager.State.PHASE_TURN_BEGIN
+			board.manager._card_played_this_turn = false
+			for owner_id: int in board.state.hands.keys():
+				var pawn: PlayerPawn = board.state.get_pawn(owner_id * 10 + 1)
+				pawn.is_finished = false
+				pawn.has_left_start = true
+				pawn.current_tile_idx = 3 + owner_id * 2
+			board.state.hands[player] = [card] as Array[StringName]
+			_quiet()
+			board._refresh_all()
+			board._open_v140_control(board.state.tools[player])
+			await settle(1)
+			# 손패: 누르고 떼면 확대되고, 눌림이 남지 않는다
+			board._card_press(player, card, Vector2(640, 690), Vector2(600, 650))
+			_click(Vector2(640, 690), false)
+			expect(board._drag_press.is_empty() and board._zoom_view != null, "%s 창이 열려 있어도 손패 %s를 누를 수 있다" % [id, card])
+			board._close_zoom()
+			await settle(1)
+			board._on_card_pressed(player, card)
+			await settle(1)
+			expect(board._tile_pick_active and not board._choice_overlay is V140DirectControl, "%s 고르기를 시작하면 도구 창이 닫힌다 (%s)" % [card, id])
+			var at := Vector2.ZERO
+			if card == &"ACT_02":
+				at = (board._snipe_marks.values()[0] as Control).get_global_rect().get_center()
+			else:
+				for index: int in BoardSpec.tile_count:
+					if (board._pick_marks[index] as BoardSkin.Ring).visible:
+						at = (board._pick_marks[index] as BoardSkin.Ring).get_global_rect().get_center()
+			_click(at, true)
+			_click(at, false)
+			await settle(1)
+			expect(not board._tile_pick_active and not board.state.hands[player].has(card), "%s 창에서 시작해도 %s 대상을 고를 수 있다" % [id, card])
+			board._cancel_tile_pick()
+			board._close_choice()
+			_quiet()
+			await settle()

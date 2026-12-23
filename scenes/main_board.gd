@@ -1034,6 +1034,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 		Sfx.unlock()  # 웹 브라우저가 소리를 막아 두므로 첫 클릭에서 오디오를 깨운다
 	if _choice_overlay is V140DirectControl:
+		_handle_card_pointer(event)  # 창 옆의 손패는 그대로 누르고 끌 수 있다 (떼는 입력을 놓치면 카드가 먹통이 된다)
 		return  # Direct toy input belongs to its modal; do not open board tooltips underneath.
 	if _track_cheat_sequence(event):
 		get_viewport().set_input_as_handled()
@@ -10036,8 +10037,16 @@ func _on_rook_partner_picked(value: Variant, rook_id: int) -> void:
 	_act(&"use_skill", {"pawn_id": rook_id, "partner": int(value)})
 
 
+## 판에서 조준하거나 칸·프로필을 고르기 전에, 꺼내 둔 악어·탄산캔 같은 도구 창을 닫는다.
+## 창이 열려 있으면 _input이 창에서 끝나 돌을 쏠 수도(판이 멈춘다) 대상을 고를 수도 없다.
+func _close_tool_for_pick() -> void:
+	if _choice_overlay is V140DirectControl:
+		_close_choice()
+
+
 ## 비행기 직항 워프: 날아갈 수 있는 빵집·코너 타일을 초록 테두리로 켜고 고르게 한다 (일반 타일 선택 모드를 재사용).
 func _begin_skill_tile_pick(pawn: PlayerPawn) -> void:
+	_close_tool_for_pick()
 	_tile_pick_active = true
 	_tile_pick_player = pawn.owner_id
 	_tile_pick_card = &""
@@ -10066,8 +10075,7 @@ func _begin_aim(pawn: PlayerPawn) -> void:
 
 
 func _open_aim_stage(pawn: PlayerPawn) -> void:
-	if _choice_overlay is V140DirectControl:
-		_close_choice()  # 꺼내 둔 악어·탄산캔 창이 열려 있으면 _input을 가로채 돌을 쏠 수 없다 (판이 멈춘다)
+	_close_tool_for_pick()
 	_alkkagi_top_view(true)
 	_alkkagi_actor_offset = _pawn_position(pawn)-_tile_center(pawn.current_tile_idx)+Vector2(0,-14)
 	_aim_pawn = pawn.entity_id
@@ -12269,6 +12277,7 @@ func _begin_snipe_pick(player_id: int, card_id: StringName) -> void:
 	if targets.is_empty():
 		_log_line("[%s] 보드 위에 나와 있는 상대 말이 없습니다." % card.display_name, Color("868e96"))
 		return
+	_close_tool_for_pick()
 	_tile_pick_active = true
 	_tile_pick_player = player_id
 	_tile_pick_card = card_id
@@ -12363,6 +12372,7 @@ func _begin_tile_pick(player_id: int, card_id: StringName) -> void:
 	if not _card_usable_now(player_id, card):
 		_log_line("지금은 [%s]를 쓸 수 없습니다 (내 턴 시작 구간에서만)." % card.display_name, Color("868e96"))
 		return
+	_close_tool_for_pick()
 	_tile_pick_active = true
 	_tile_pick_player = player_id
 	_tile_pick_card = card_id
