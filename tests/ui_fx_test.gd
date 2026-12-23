@@ -65,6 +65,9 @@ func _clear_capture_protection() -> void:
 		pawn.ward = false
 		pawn.ward_box = false
 		pawn.turn_guard = false
+		pawn.sugar_coat = false  # 미니 도넛
+		pawn.mercury = false
+		pawn.jelly_guard_round = state.round_number  # 젤리 곰: 이번 라운드 몫은 이미 쓴 것으로
 
 
 ## 앞선 검사의 무작위 드래프트가 말에 남긴 기물 진화를 걷어 낸다. 진화에 딸린 보호(미니 도넛의 설탕 코팅 등)까지 지우지 않으면,
@@ -1132,12 +1135,7 @@ func _test_rank_log_follows_the_capture() -> void:
 	# 이 검사는 실제로 잡힌 경우의 기록 순서를 보므로 보호를 모두 걷고 잡는다 (끝나면 되돌린다).
 	var saved_super: Dictionary = state.super_status.duplicate(true)
 	var saved_amnesia: int = state.amnesia_round
-	state.super_status = {}
-	state.amnesia_round = -1
-	victim.shield = false
-	victim.ward = false
-	victim.ward_box = false
-	victim.turn_guard = false
+	_clear_capture_protection()
 	state.send_to_start(victim, 4)  # 엔진이 알리는 순서: 처치 -> 법전 파기 -> 순위 확정
 	_expect(not victim.has_left_start, "보호를 걷은 말은 실제로 출발선으로 날아간다 (잡기가 막히지 않는다)")
 	state.super_status = saved_super
@@ -2392,6 +2390,7 @@ func _test_kill_cutin() -> void:
 	_board._refresh_all()
 	await get_root().get_tree().create_timer(1.2).timeout  # 말이 12번 자리로 나타나는 연출이 끝나길 기다린다
 	_board._fx_until_msec = 0  # 남은 연출 시간이 컷신을 미루지 않게 한다
+	_clear_capture_protection()
 	state.pawn_captured.emit(11, victim.entity_id)
 	state.send_to_start(victim, 1)
 	_board._refresh_all()  # 실제 게임에서는 행동 처리(_act) 뒤에 화면이 갱신된다
