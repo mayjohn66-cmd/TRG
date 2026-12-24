@@ -92,13 +92,14 @@ func _refresh(animate_latest: bool = false) -> void:
 			row.add_theme_constant_override("outline_size",6)
 			row.clip_text = false
 			row.autowrap_mode = TextServer.AUTOWRAP_OFF
-			row.text = L10n.t(entries[index].text)
+			row.text = L10n.word(entries[index].text)
 			row.rotation = deg_to_rad(-7.0 if str(entries[index].text)=="윷" else 5.0)
 			var ink := ShaderMaterial.new()
 			ink.shader = preload("res://scenes/roll_ink.gdshader")
 			row.material = ink
 		else:
 			row.text = "%d  %s" % [index+1,L10n.t(entries[index].text)]
+			row.visible = false  # 기록판에는 윷·모 도장만 남긴다: 마지막 낙·도·개·걸은 굴림 알약과 칸수 카운터가 보여 준다
 		_rows.add_child(row)
 		if latest and animate_latest:
 			row.modulate.a = 0.25

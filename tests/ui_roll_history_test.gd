@@ -79,7 +79,13 @@ func run() -> void:
 	var newest: Label = history._rows.get_child(2)
 	check(oldest.scale==Vector2.ONE and is_equal_approx(oldest.modulate.a,1.0),"old results do not replay their arrival animation")
 	check(newest.is_inside_tree() and newest.get_theme_stylebox("normal") is StyleBoxEmpty and newest.material is ShaderMaterial,"Yut uses ink stamp instead of plaque")
-	check(newest.text==L10n.t("윷") and (history._rows.get_child(1) as Label).text==L10n.t("모"),"Yut Mo are stamped in original order")
+	check(newest.text==L10n.word("윷") and (history._rows.get_child(1) as Label).text==L10n.t("모"),"Yut Mo are stamped in original order")
+	for stamp: Array in [["ja","ユッ"],["en","Yut"],["ko","윷"]]:
+		L10n.set_language(stamp[0])
+		history._refresh()
+		var printed: Label = history._rows.get_child(2)
+		check(printed.text==stamp[1] and printed.get_theme_font("font").get_string_size(printed.text,HORIZONTAL_ALIGNMENT_LEFT,-1,printed.get_theme_font_size("font_size")).x<=printed.custom_minimum_size.x,"Yut stamp shows the full word in "+str(stamp[0]))
+	newest = history._rows.get_child(2)
 	await create_timer(0.28).timeout
 	check(newest.scale.is_equal_approx(Vector2.ONE) and is_equal_approx(newest.modulate.a,1.0),"result settles without persistent pulsing")
 	for size: Vector2i in [Vector2i(844,390),Vector2i(740,360),Vector2i(1366,768)]:

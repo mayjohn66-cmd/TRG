@@ -300,7 +300,9 @@ func present(result: Dictionary, roller: int, key: String, pace: float = 1.0, an
 	dots_on = int(info["dots_on"])
 	# 한 번 더!로 쌓는 중이거나 칩이 2개 이상 쌓인 스택은 남는다 (이동은 begin_moves / use_chip이 따라간다).
 	var stacking_more: bool = stacking and bool(result.get("reroll", false)) and bool((result.get("details", {}) as Dictionary).get("stack_more", true))
-	settled = not bool(result.get("can_continue", false)) and not stacking_more and chips.size() < 2
+	# 보너스 굴림이 실패했으면 지킨 칩이 하나뿐이어도 남겨 "이동 1/1"로 이어 준다 (실패했는데 왜 움직이는지 보이게).
+	var kept: int = int((result.get("details", {}) as Dictionary).get("stack_kept", 0))
+	settled = not bool(result.get("can_continue", false)) and not stacking_more and chips.size() < (1 if kept > 0 else 2)
 	_paint()
 	_kill(_fade_tween)
 	modulate.a = 1.0
@@ -334,7 +336,7 @@ func chip_mode() -> bool:
 
 ## 투척이 끝난 스택: hold초 뒤 첫 칩부터 "이동 1/N"으로 바꿔 이동을 따라간다. queue: 엔진의 실제 이동 대기열 (보너스가 붙은 눈금, 개수가 같을 때만 쓴다).
 func begin_moves(queue: Array, hold: float, pace: float = 1.0) -> void:
-	if chips.size() < 2 or moving:
+	if chips.is_empty() or moving:
 		return
 	if queue.size() == chips.size():
 		chips.assign(queue)
@@ -346,6 +348,15 @@ func begin_moves(queue: Array, hold: float, pace: float = 1.0) -> void:
 	_fade_tween = create_tween()
 	_fade_tween.tween_interval(hold * pace)
 	_fade_tween.tween_callback(_show_chip.bind(0))
+
+
+## 방금 쌓은 칩을 버린다 (도박사 과열로 무효가 된 보너스 굴림). 앞서 쌓은 칩은 남긴다.
+func drop_last_chip() -> void:
+	if moving or chips.size() < 2:
+		return
+	chips.pop_back()
+	chip_index = -1
+	_paint()
 
 
 ## 칩 하나로 이동이 끝났다: 다음 칩을 강조하고, 다 썼으면 잠깐 뒤 사라진다.

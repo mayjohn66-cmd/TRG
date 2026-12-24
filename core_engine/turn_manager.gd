@@ -1978,6 +1978,11 @@ func _apply_roll_result(result: RollResult) -> void:
 	_enter_interrupt_roll()
 
 
+## "한 번 더!"로 칩을 쌓은 채 이어 던지는 중인가 (UI가 새 차례와 이어지는 던지기를 가른다).
+func is_stacking_throws() -> bool:
+	return _stack_chips > 0
+
+
 ## 이번 턴에 굴리기 전 카드를 이미 썼는가 (UI·봇이 카드 사용 가능 여부를 판단할 때 쓴다).
 func card_played_this_turn() -> bool:
 	return _card_played_this_turn

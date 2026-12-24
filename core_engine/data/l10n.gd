@@ -134,6 +134,14 @@ static func t(text: String) -> String:
 	return translate_text(text, current_lang)
 
 
+## 글자 하나짜리 낱말의 정식 번역 (윷 → ユッ). t()는 글자 하나면 도구·기물 아이콘용 약자(ユ)로 바꾼다.
+static func word(text: String) -> String:
+	if current_lang == DEFAULT_LANG or text == "":
+		return text
+	_use_pack(current_lang)
+	return _translate(text, 1)
+
+
 ## t()를 쓴 형식 틀 채우기: L10n.tf("%d라운드 시작!", [3]).
 static func tf(template: String, args: Array) -> String:
 	return t(template) % args

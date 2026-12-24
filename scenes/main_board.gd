@@ -814,7 +814,10 @@ var _tile_batch: BoardSkin.TileBatch = null
 ## 강화 망치 (v1.1) 선택 판: [더 강화!] / [멈추기].
 var _hammer_panel: PanelContainer = null
 var _roll_history: RollHistory = null
+## 투척 묶음 번호: 새 차례(또는 이동 뒤 추가 굴림)마다 오른다. "한 번 더!"로 이어 던지는 동안은 그대로라 칩 큐·연속 기록이 이어진다.
 var _roll_turn_serial := 0
+## 굴림 대기 번호: 이어 던질 때도 오른다 ([꺼내기]는 던질 때마다 새로 한다).
+var _take_out_serial := 0
 var _roll_geometry: StringName = &""
 
 var _choice_overlay: Control = null
@@ -9391,7 +9394,7 @@ var _taken_out_key: String = ""
 
 
 func _take_out_key() -> String:
-	return "%d:%d:%d" % [_roll_turn_serial, state.round_number if state != null else -1, manager.current_player_id() if manager != null else -1]
+	return "%d:%d:%d" % [_take_out_serial, state.round_number if state != null else -1, manager.current_player_id() if manager != null else -1]
 
 
 ## 아직 꺼내지 않은 꺼내 놓는 도구인가 (내 화면에서 내가 굴릴 차례일 때만: 컴퓨터·남의 차례·즉시 모드는 바로 굴린다).
@@ -13805,7 +13808,9 @@ func _clear_highlight() -> void:
 # ---------------------------------------------------------------------------
 
 func _on_phase_changed(new_state: TurnManager.State, _player_id: int, _limit: float) -> void:
-	if new_state==TurnManager.State.PHASE_TURN_BEGIN: _roll_turn_serial += 1
+	if new_state==TurnManager.State.PHASE_TURN_BEGIN:
+		_take_out_serial += 1
+		if not manager.is_stacking_throws(): _roll_turn_serial += 1
 	if new_state == TurnManager.State.PHASE_TURN_BEGIN or new_state == TurnManager.State.PHASE_ROUND_START:
 		_spotlight_turn = false  # 주목 구간은 한 턴 동안만
 		sweep_oneshot_fx()  # 턴·라운드 경계: 수명이 지났는데 남은 일회성 연출 노드를 치운다
@@ -17515,11 +17520,13 @@ func _hero_counter_present(data: Dictionary, early: bool = false) -> void:
 	_hero_counter_place(StringName(result["tool_id"]))
 	if _hero_counter.settled and animate and not early:
 		_hero_counter.fade_after(HERO_COUNTER_HOLD, _motion_pace())
-	elif not early and _hero_counter.chips.size() >= 2 and not _hero_counter.settled:
+	elif not early and not _hero_counter.chips.is_empty() and not _hero_counter.settled:
 		# HANDOFF-093: 투척이 끝난 스택은 결과를 잠깐 보인 뒤 "이동 1/N"으로 바뀌어 칩을 쓰는 순서를 따라간다.
 		var details: Dictionary = result.get("details", {})
 		var more: bool = bool(result.get("reroll", false)) and bool(details.get("stack_more", true))
 		if not more:
+			if int((_gambler_flash.get(roller, {}) as Dictionary).get("multiplier", 0)) == -1:
+				_hero_counter.drop_last_chip()  # 도박사 과열: 보너스 굴림의 눈금은 버려졌다
 			_hero_counter.begin_moves(manager.move_queue, HERO_COUNTER_HOLD if animate else 0.0, _motion_pace())
 
 

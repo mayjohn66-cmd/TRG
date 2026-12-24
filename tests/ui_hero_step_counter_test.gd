@@ -40,6 +40,7 @@ func _mobile_checks() -> void:
 		for panel: Rect2 in board._hero_counter_top_right_panels(view):
 			expect(not spot.intersects(panel), "%s 모바일 카운터가 우상단 프로필 %s와 겹치지 않는다" % [id, panel])
 		expect(spot.end.y <= 184.0, "%s 모바일 카운터가 매트 카드 행보다 위 (%s)" % [id, spot])
+	await _real_throw_checks(board.hero_counter())
 	_finish()
 
 
@@ -222,6 +223,52 @@ func _board_checks() -> void:
 	L10n.set_language("ko")
 	_pill_checks()
 	root.size = Vector2i(844, 390)  # 다음 프레임들에서 모바일 배치를 본다
+
+
+## 손으로 만든 사건이 아니라 엔진이 실제로 진행하는 길로 확인한다 (제보: 윷이 실패해도 쌓여 있다 — 다시 던질 때마다 칩 표시가 지워져 왜 움직이는지 보이지 않았다).
+func _throw_yut(face: int) -> void:
+	board.manager._apply_roll_result(_res_roll(face))
+
+
+func _res_roll(face: int) -> RollResult:
+	var result: RollResult = RollResult.make(&"YUT", face, {"face": face, "nak": face == 0})
+	result.reroll = face >= 4
+	result.ends_turn = face == 0
+	return result
+
+
+func _move_first() -> void:
+	var pid: int = board.manager.current_player_id()
+	var pawn: PlayerPawn = board.state.selectable_pawns(pid, board.manager.move_queue[0])[0]
+	board.manager._handle_select_pawn(pid, {"pawn_id": pawn.entity_id})
+	var start: int = Time.get_ticks_msec()
+	while board.manager.current_state == TurnManager.State.PHASE_MOVING_STEP and Time.get_ticks_msec() - start < 10000:
+		await process_frame  # 말은 한 칸씩 걷는다
+
+
+func _real_throw_checks(counter: HeroStepCounter) -> void:
+	counter.reset()
+	board.manager._begin_turn()
+	var before: int = board._roll_turn_serial
+	var take_out: String = board._take_out_key()
+	_throw_yut(4)
+	expect(counter.visible and counter.chips == [4], "실제 진행: 윷 → 칩 [4] (%s)" % [counter.chips])
+	expect(board._roll_turn_serial == before and board._take_out_key() != take_out, "이어 던지기는 같은 투척 묶음, [꺼내기]는 새로")
+	_throw_yut(0)
+	expect(counter.visible and counter.chips == [4] and counter.moving and counter.header == "이동 1/1" and counter.steps == 4, "실제 진행: 보너스 낙 → 지킨 칩 [4]로 '이동 1/1' (%s %s)" % [counter.header, counter.chips])
+	expect(board._roll_history.entries.map(func(e: Dictionary) -> String: return e.text) == ["윷", "낙"], "연속 기록도 윷 → 낙으로 이어진다")
+	expect(board._roll_history._rows.get_children().filter(func(row: Control) -> bool: return row.visible).size() == 1, "기록판에는 윷 도장만 보인다 (낙 글자판 없음)")
+	await _move_first()
+	expect(not counter.visible, "칩을 다 쓰면 사라진다")
+	board.manager._begin_turn()
+	expect(board._roll_turn_serial > before, "새 차례는 새 투척 묶음")
+	_throw_yut(0)
+	expect(counter.chips.is_empty() and counter.kind == Kind.FAIL and board.manager.move_queue.is_empty(), "첫 던지기 낙: 칩 없이 턴 종료")
+	board.manager._begin_turn()
+	for face: int in [5, 4, 2]:
+		_throw_yut(face)
+	expect(counter.chips == [5, 4, 2] and counter.header == "이동 1/3", "실제 진행: 모·윷·개 → [5][4][2] (%s %s)" % [counter.header, counter.chips])
+	counter.reset()
 
 
 ## HANDOFF-091 ToolStatusPill: 색 종류·문구 압축(누적 숫자 없음)·3개 언어 폭.
