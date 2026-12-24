@@ -2,10 +2,59 @@
 ## Keeps their art, semantic/selection colors, hitboxes and original style margins.
 extends Node
 
+## 눌림·올림 그늘 한 장. 반투명 StyleBoxFlat은 원·캡슐처럼 곧은 변이 없는 모양에서 테두리 조각이 겹쳐 검은 점과 끊긴 선이 생겼다.
+## 겹치지 않는 고리로 이어 그려 어느 크기·배율에서도 이음매가 없다. 고리: 바깥 번짐 → 그늘 → 안쪽 색 → 가운데.
+class SoftShade extends RefCounted:
+	const ARC_STEPS := 10
+	const FEATHER := 0.8
+	var fill := Color.TRANSPARENT
+	var edge := Color.TRANSPARENT
+	var depth := Vector2.ZERO  # 안쪽 그늘 두께 (왼쪽, 위쪽)
+	var radius := 12.0
+
+	func draw(canvas: RID, rect: Rect2) -> void:
+		var mesh:=build(rect)
+		RenderingServer.canvas_item_add_triangle_array(canvas,mesh.indices,mesh.points,mesh.colors)
+
+	func build(rect: Rect2) -> Dictionary:
+		var half:=minf(rect.size.x,rect.size.y)*.5
+		var inner:=minf(maxf(depth.x,depth.y)+FEATHER,half)
+		var r:=clampf(radius,inner,half)
+		var core:=rect.grow(-r)
+		var corners: Array[Vector2]=[core.position,Vector2(core.end.x,core.position.y),core.end,Vector2(core.position.x,core.end.y)]
+		var points:=PackedVector2Array()
+		var colors:=PackedColorArray()
+		var indices:=PackedInt32Array()
+		var clear:=Color(fill,0.0)
+		for corner: int in 4:
+			for step: int in ARC_STEPS+1:
+				var normal:=Vector2.from_angle(PI+corner*PI*.5+PI*.5*step/ARC_STEPS)
+				# 빛이 오른쪽 아래에서 든 것처럼 위·왼쪽을 보는 변만 어둡다. 두께가 0인 쪽은 그늘색도 안쪽 색과 같아 턱이 없다.
+				var sink:=Vector2(maxf(0.0,-normal.x)*depth.x,maxf(0.0,-normal.y)*depth.y)
+				var most:=maxf(depth.x,depth.y)
+				var weight:=sink.length()/most if most>0.0 else 0.0
+				var rim:=fill.lerp(edge,weight)
+				var outer:=corners[corner]+normal*r
+				var lip:=outer-normal*FEATHER
+				points.append_array([outer,lip,lip+sink])
+				colors.append_array([clear,rim,fill])
+		var count:=4*(ARC_STEPS+1)
+		for i: int in count:
+			var next:=(i+1)%count
+			for ring: int in 2:
+				var a:=i*3+ring
+				var b:=next*3+ring
+				indices.append_array([a,b,b+1,a,b+1,a+1])
+		points.append(rect.get_center())
+		colors.append(fill)
+		for i: int in count: indices.append_array([count*3,i*3+2,((i+1)%count)*3+2])
+		return {"points":points,"colors":colors,"indices":indices}
+
 class StateStyle extends StyleBox:
 	var base: StyleBox
 	var normal: StyleBox
-	var shade: StyleBoxFlat
+	var shade: SoftShade  # 단색 단추용
+	var art: StyleBoxTexture  # 그림 단추용: 그림 자체의 밝기만 바꾼 사본
 	var pressed := false
 	var radius := 12
 
@@ -18,8 +67,11 @@ class StateStyle extends StyleBox:
 		return margin+shift if side==SIDE_TOP else (margin-shift if side==SIDE_BOTTOM else margin)
 
 	func _draw(canvas: RID, rect: Rect2) -> void:
+		if art!=null:
+			art.draw(canvas,rect)
+			return
 		base.draw(canvas,rect)
-		if rect.size.x>2 and rect.size.y>2: shade.draw(canvas,rect.grow(-1))
+		if shade!=null and rect.size.x>2 and rect.size.y>2: shade.draw(canvas,rect.grow(-1))
 
 class Driver extends Node:
 	var button: Button
@@ -82,13 +134,18 @@ class Driver extends Node:
 			wrapper.content_margin_right=base.get_margin(SIDE_RIGHT)
 			wrapper.content_margin_top=base.get_margin(SIDE_TOP)+shift
 			wrapper.content_margin_bottom=base.get_margin(SIDE_BOTTOM)-shift
-			wrapper.shade=StyleBoxFlat.new()
-			wrapper.shade.set_corner_radius_all(maxi(0,radius-1))
-			wrapper.shade.bg_color=Color(0,0,0,.075) if wrapper.pressed else Color(1,.94,.73,.12)
-			if wrapper.pressed:
-				wrapper.shade.border_color=Color(0,0,0,.28)
-				wrapper.shade.border_width_top=3
-				wrapper.shade.border_width_left=2
+			if base is StyleBoxTexture:
+				# 그림의 모서리 모양은 알 수 없다: 어림한 도형을 덧그리면 모서리에 다른 호가 비치거나 밖으로 샜다. 그림째 밝기를 바꾼다.
+				wrapper.art=base.duplicate() as StyleBoxTexture
+				wrapper.art.modulate_color*=Color(.89,.89,.89) if wrapper.pressed else Color(1.05,1.04,1.0)
+			else:
+				wrapper.shade=SoftShade.new()
+				wrapper.shade.radius=maxf(0.0,radius-1.0)
+				wrapper.shade.fill=Color(0,0,0,.075) if wrapper.pressed else Color(1,.94,.73,.12)
+				wrapper.shade.edge=wrapper.shade.fill
+				if wrapper.pressed:
+					wrapper.shade.edge=Color(0,0,0,.30)
+					wrapper.shade.depth=Vector2(2,3)
 			button.add_theme_stylebox_override(state,wrapper)
 		applying=false
 		update_tint()

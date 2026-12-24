@@ -121,6 +121,27 @@ func run() -> void:
 	var down_style:=padded.get_theme_stylebox("pressed")
 	expect(hover_style.get("shade")!=null and hover_style.get_margin(SIDE_LEFT)==16.0 and hover_style.get_margin(SIDE_RIGHT)==32.0 and hover_style.get_margin(SIDE_TOP)==8.0,"Hover keeps the skin's content margins (L%.0f R%.0f)" % [hover_style.get_margin(SIDE_LEFT),hover_style.get_margin(SIDE_RIGHT)])
 	expect(down_style.get_margin(SIDE_LEFT)==16.0 and down_style.get_margin(SIDE_TOP)==10.0 and down_style.get_margin(SIDE_BOTTOM)==6.0,"Pressed keeps side margins and sinks 2px")
+	# 둥근 단추를 누르면 테두리에 검은 점·끊긴 선이 생기던 제보: 반투명 그늘의 조각이 서로 겹치면 안 되고, 그림 단추에는 도형을 덧그리지 않는다
+	for state: String in ["hover","pressed"]:
+		var art_style:=buttons[2].get_theme_stylebox(state)
+		expect(art_style.get("art") is StyleBoxTexture and art_style.get("shade")==null,"Artwork %s tints the art itself" % state)
+	for shape: Array in [[Vector2(54,54),27.0],[Vector2(14,14),7.0],[Vector2(38,18),12.0],[Vector2(158,54),27.0],[Vector2(86,78),14.0],[Vector2(60,24),0.0]]:
+		var shade: Object=down_style.get("shade")
+		shade.set("radius",shape[1])
+		var mesh: Dictionary=shade.call("build",Rect2(Vector2(3,5),shape[0]))
+		var points: PackedVector2Array=mesh.points
+		var indices: PackedInt32Array=mesh.indices
+		var area:=0.0
+		var flipped:=0
+		for i: int in range(0,indices.size(),3):
+			var piece:=(points[indices[i+1]]-points[indices[i]]).cross(points[indices[i+2]]-points[indices[i]])*.5
+			area+=absf(piece)
+			if piece < -0.001: flipped+=1
+		var outline:=PackedVector2Array()
+		for i: int in range(0,points.size()-1,3): outline.append(points[i])
+		var whole:=0.0
+		for i: int in outline.size(): whole+=outline[i].cross(outline[(i+1)%outline.size()])*.5
+		expect(flipped==0 and absf(area-whole)<0.05,"Shade pieces must not overlap at %s r%.0f (%.2f / %.2f, flipped %d)" % [shape[0],shape[1],area,whole,flipped])
 	page.queue_free()
 	await settle()
 	print("GLOBAL_BUTTON_FEEDBACK_OK" if not failed else "GLOBAL_BUTTON_FEEDBACK_FAILED")
