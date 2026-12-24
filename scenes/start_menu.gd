@@ -446,7 +446,8 @@ func _build_train_page(parent: VBoxContainer) -> void:
 ## 고른 보드는 프로필에 남아 다음 판에도 쓴다 (GameSession.set_board).
 var _board_buttons: Array = []  # [[보드 id, 버튼], ...]
 var _board_preview: TextureRect = null
-var _board_desc: Label = null
+var _board_chips: HBoxContainer = null
+var _board_law: MarqueeLabel = null
 const BOARD_PREVIEW_DIR: String = "res://assets/ui/trickcal/board_preview/"
 
 
@@ -456,14 +457,14 @@ func _build_board_picker() -> Control:
 	panel.custom_minimum_size = Vector2(552, 0)
 	panel.add_theme_stylebox_override("panel", LobbyTheme.style(Color(1, 1, 1, 0.82), LobbyTheme.BLUE, 4, 30, 6, 18))
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
+	column.add_theme_constant_override("separation", 10)
 	panel.add_child(column)
 	var head := LobbyTheme.label("보드판", 26, LobbyTheme.BLUE)
 	head.name = "BoardHead"
 	head.custom_minimum_size = Vector2(0, 46)  # 글꼴(언어)마다 줄 높이가 달라도 칸 높이는 그대로
 	column.add_child(head)
 	if ReleaseGate.is_open("1.4.0"):
-		_build_board_carousel(column)  # 1.4.0 M6: [<] 보드명 (n/N) [>] + 미니 점 (보드가 늘어도 그대로)
+		_build_board_carousel(column)  # 1.4.0 M6: [<] 보드명 [>] + 미니 점 (보드가 늘어도 그대로)
 	else:
 		_build_board_grid(column)
 	# 고른 보드의 그림 (둥근 모서리로 잘라 보여 준다)
@@ -478,22 +479,32 @@ func _build_board_picker() -> Control:
 	_board_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_board_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	frame.add_child(_board_preview)
-	_board_desc = LobbyTheme.label("", 18, LobbyTheme.INK)
-	_board_desc.name = "BoardDesc"
-	_board_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_board_desc.custom_minimum_size = Vector2(516, 62)  # 두 줄 높이로 고정: 언어마다 줄 수가 달라도 칸 크기는 그대로
-	_board_desc.max_lines_visible = 2
-	_board_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(_board_desc)
+	# 요약 카드 (HANDOFF-097): 핵심 기믹 칩 2개 + 전용 특수 승리 한 줄
+	var card: PanelContainer = LobbyTheme.summary_card("BoardSummary", Vector2(516, 96))
+	column.add_child(card)
+	var summary := VBoxContainer.new()
+	summary.alignment = BoxContainer.ALIGNMENT_CENTER
+	summary.add_theme_constant_override("separation", 8)
+	card.add_child(summary)
+	_board_chips = HBoxContainer.new()
+	_board_chips.name = "BoardGimmicks"
+	_board_chips.alignment = BoxContainer.ALIGNMENT_CENTER
+	_board_chips.add_theme_constant_override("separation", 10)
+	summary.add_child(_board_chips)
+	_board_law = MarqueeLabel.create("", MobileSupport.text_px(16), LobbyTheme.INK, Vector2(490, 26), HORIZONTAL_ALIGNMENT_CENTER, "BoardLawLine").shrink_to_fit(11)
+	summary.add_child(_board_law)
 	_refresh_board_picker()
 	return panel
 
 
 
 var _board_plate: Label = null
+var _board_plate_box: PanelContainer = null
+## 기믹 칩 색: 첫째 칸(상점 자리)은 주황, 둘째 칸(장치 자리)은 파랑.
+const GIMMICK_TONES: Array = [[Color("fff6e4"), Color("d9942b"), Color("6b3d05")], [Color("e6f3ff"), Color("3b78bd"), Color("1c4a80")]]
 
 
-## 1.4.0 놀이터 보드판 캐러셀 (V1_4 9.7 · 10.8 O2): 화살표 54×52 + 이름판 H 52 + 클릭 가능한 미니 점 (버튼 이름 Board_<id>는 그대로).
+## 1.4.0 놀이터 보드판 캐러셀 (V1_4 9.7 · 10.8 O2): 화살표 54×52 + 보드 테마 색 이름판 H 52 + 클릭 가능한 미니 점 (버튼 이름 Board_<id>는 그대로).
 func _build_board_carousel(column: VBoxContainer) -> void:
 	var stepper := HBoxContainer.new()
 	stepper.name = "BoardStepper"
@@ -507,9 +518,9 @@ func _build_board_carousel(column: VBoxContainer) -> void:
 	plate.name = "BoardPlate"
 	plate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	plate.custom_minimum_size = Vector2(0, 52)
-	plate.add_theme_stylebox_override("panel", LobbyTheme.style(Color("e5dbff"), Color("7048e8"), 3, 18))
 	stepper.add_child(plate)
-	_board_plate = LobbyTheme.label("", 22, Color("5f3dc4"))
+	_board_plate_box = plate  # 색은 고른 보드의 테마를 따른다 (_refresh_board_picker)
+	_board_plate = LobbyTheme.label("", 22)
 	_board_plate.name = "BoardPlateText"
 	_board_plate.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_board_plate.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -573,29 +584,34 @@ func _on_board_picked(id: StringName) -> void:
 
 
 func _refresh_board_picker() -> void:
+	var theme_colors: Dictionary = BoardCatalog.plate_of(GameSession.board_id())
 	for pair: Array in _board_buttons:
 		var chosen: bool = pair[0] == GameSession.board_id()
 		var button: Button = pair[1]
 		button.set_pressed_no_signal(chosen)
-		if _board_plate != null:  # 1.4.0 캐러셀의 미니 점: 고른 보드는 길쭉한 보라 점
+		if _board_plate != null:  # 1.4.0 캐러셀의 미니 점: 고른 보드는 길쭉한 테마 색 점
 			button.custom_minimum_size = Vector2(34 if chosen else 16, 16)
 			for state_name: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-				button.add_theme_stylebox_override(state_name, LobbyTheme.style(Color("7048e8") if chosen else Color("ced4da"), Color("5f3dc4") if chosen else Color("adb5bd"), 1, 8))
+				button.add_theme_stylebox_override(state_name, LobbyTheme.style(theme_colors["edge"] if chosen else Color("ced4da"), theme_colors["ink"] if chosen else Color("adb5bd"), 1, 8))
 		else:
 			button.modulate = Color.WHITE if chosen else Color(1, 1, 1, 0.6)
 	var chosen_id: StringName = GameSession.board_id()
 	if _board_plate != null:
-		var boards: Array = BoardCatalog.available()
-		var index: int = 0
-		for i: int in boards.size():
-			if boards[i]["id"] == chosen_id:
-				index = i
-		_board_plate.text = "%s  (%d / %d)" % [L10n.t(str(BoardCatalog.def_of(chosen_id)["name"])), index + 1, boards.size()]
+		_board_plate.text = str(BoardCatalog.def_of(chosen_id)["name"])  # 몇 번째인지는 아래 점이 보여 준다
+		_board_plate.add_theme_color_override("font_color", theme_colors["ink"])
+		_board_plate_box.add_theme_stylebox_override("panel", LobbyTheme.style(theme_colors["fill"], theme_colors["edge"], 3, 18))
 	if _board_preview != null:
 		var path: String = "%s%s.webp" % [BOARD_PREVIEW_DIR, chosen_id]
 		_board_preview.texture = load(path) as Texture2D if ResourceLoader.exists(path) else null
-	if _board_desc != null:
-		_board_desc.text = str(BoardCatalog.def_of(chosen_id)["desc"])
+	if _board_chips != null:
+		for old: Node in _board_chips.get_children():
+			_board_chips.remove_child(old)
+			old.queue_free()
+		var gimmicks: Array = BoardCatalog.def_of(chosen_id).get("gimmicks", [])
+		for index: int in gimmicks.size():
+			var tone: Array = GIMMICK_TONES[index % GIMMICK_TONES.size()]
+			_board_chips.add_child(LobbyTheme.info_chip(str(gimmicks[index]), tone[0], tone[1], tone[2], Vector2(240, 36), "Gimmick%d" % index, 16))
+		_board_law.text = str(BoardCatalog.def_of(chosen_id).get("law_line", ""))
 
 
 func _show_step(value: int) -> void:

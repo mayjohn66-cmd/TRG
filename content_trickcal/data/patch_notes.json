@@ -81,6 +81,11 @@
        "ja": "遊び場では、ボードと難易度を［<］［>］の矢印でめくって選びます"
       },
       {
+       "ko": "놀이터를 한눈에 보게 다듬었어요: 보드판 색의 이름판, 보드 특징과 전용 특수 승리, 난이도별 규칙 칩, 왕관·자물쇠로 보는 정복 기록",
+       "en": "The Playground is easier to read at a glance: board-colored name plates, board features and special wins, rule chips for each difficulty, and crowns and locks for your conquest record",
+       "ja": "遊び場がひと目で分かるようになりました：ボードの色のネームプレート、ボードの特徴と専用特殊勝利、難易度ごとのルールチップ、王冠と錠で見る制覇記録"
+      },
+      {
        "ko": "게임 화면을 크림·민트 톤으로 통일했어요 (프로필 카드·최근 기록·라운드 바·기물 독, 금색 [굴리기] 버튼)",
        "en": "The in-game screen now uses a unified cream and mint look (profile cards, recent log, round bar, pawn dock and a gold [Roll] button)",
        "ja": "ゲーム画面をクリーム・ミントのトーンで統一しました（プロフィールカード・最近の記録・ラウンドバー・駒ドック、金色の［振る］ボタン）"

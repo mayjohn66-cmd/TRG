@@ -21,15 +21,27 @@ const NOTES: Dictionary = {
 	3: "봐주기 없는 정정당당한 승부! 1등을 먼저 노려요",
 	4: "컴퓨터가 카드·함정·필살기를 아낌없이 써요",
 	5: "공식 억까 모드! 컴퓨터들이 나만 집요하게 노려요",
-	6: "최강 AI + 랜덤 도구 스타트 + 함정 비공개 + 초증강 2배! 극한 카오스 도전 모드",
+	6: "최강 AI와 겨루는 극한 카오스 도전 모드!",
 }
-## 1.4.0 M6 놀이터 개편 (V1_4 9.7 · 10.8 O1~O2): 화살표 스텝퍼 + 미니 정복 배지 6개 (Lv.6 용암 포함). 1.4.0 전 빌드는 기존 불꽃 칸 5개.
+## 단계별 규칙 칩 3개 (HANDOFF-097). 실제 규칙은 MatchRules.for_difficulty이고, 둘이 어긋나지 않는지는 ui_playground_carousel_test가 본다.
+const RULE_CHIPS: Dictionary = {
+	1: [["함정 공개", &"open"], ["법전 0개 (완주전)", &"law"], ["입문 AI", &"ai"]],
+	2: [["함정 공개", &"open"], ["법전 활성", &"law"], ["보통 AI", &"ai"]],
+	3: [["함정 공개", &"open"], ["법전 활성", &"law"], ["표준 AI", &"ai"]],
+	4: [["함정 비공개", &"hidden"], ["강화 AI", &"ai"], ["심리전", &"special"]],
+	5: [["함정 비공개", &"hidden"], ["집중 AI", &"ai"], ["공식 억까", &"special"]],
+	6: [["랜덤 도구", &"law"], ["함정 비공개", &"hidden"], ["초증강 2배", &"special"]],
+}
+const CHIP_TONES: Dictionary = {&"open": Color("2b8a60"), &"hidden": Color("5c4680"), &"law": Color("2f6fb3"), &"ai": Color("a8620a"), &"special": Color("c0392b")}
+## 1.4.0 M6 놀이터 개편 (V1_4 9.7 · 10.8 O1~O2): 화살표 스텝퍼 + 미니 정복 칩 6개 (Lv.6 용암 포함). 1.4.0 전 빌드는 기존 불꽃 칸 5개.
 const ARROW_SIZE: Vector2 = Vector2(54, 56)
-const BADGE_SIZE: Vector2 = Vector2(64, 34)
+const BADGE_SIZE: Vector2 = Vector2(78, 36)
+const BANNER_FACE: Vector2 = Vector2(38, 38)
+const RULE_CARD_HEIGHT: float = 86.0
 const LAVA_TINT: Color = Color("ff7a3d")
 const CELL_SIZE: Vector2 = Vector2(88, 80)
 const BOWL_SIZE: Vector2 = Vector2(540, 154)
-const RECORD_HEIGHT: float = 30.0
+const RECORD_HEIGHT: float = 34.0
 
 var level: int = BotTemper.DEFAULT_LEVEL
 var _face: FireFace = null
@@ -44,7 +56,9 @@ var _note: MarqueeLabel = null
 var _carousel: bool = false
 var _plate_label: Label = null
 var _plate: PanelContainer = null
-var _lock_hint: Label = null
+var _lock_hint: MarqueeLabel = null
+var _rule_chips: HBoxContainer = null
+var _record_line: ColorRect = null
 
 
 static func create(start_level: int) -> FireLevelPicker:
@@ -117,7 +131,7 @@ func _build() -> void:
 	_build_footer()
 
 
-## 1.4.0: [<] Lv.N 이름 (n/6) [>] + 미니 정복 배지 6개 (클릭하면 그 단계) + 해금 안내.
+## 1.4.0: [<] (매운맛 얼굴) Lv.N 이름 [>] + 미니 정복 칩 6개 (클릭하면 그 단계). 칩은 왕관 = 정복, 글자만 = 미정복, 자물쇠 = 잠김 (HANDOFF-097).
 func _build_carousel() -> void:
 	var stepper := HBoxContainer.new()
 	stepper.name = "FireStepper"
@@ -133,12 +147,24 @@ func _build_carousel() -> void:
 	_plate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_plate.custom_minimum_size = Vector2(0, ARROW_SIZE.y)
 	stepper.add_child(_plate)
+	var banner := HBoxContainer.new()
+	banner.name = "FireGaugeRow"
+	banner.alignment = BoxContainer.ALIGNMENT_CENTER
+	banner.add_theme_constant_override("separation", 12)
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_plate.add_child(banner)
+	_face = FireFace.new()
+	_face.name = "FireFace"
+	_face.custom_minimum_size = BANNER_FACE
+	_face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.add_child(_face)
 	_plate_label = Label.new()
 	_plate_label.name = "FirePlateText"
 	_plate_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_plate_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_plate_label.add_theme_font_size_override("font_size", 24)
-	_plate.add_child(_plate_label)
+	banner.add_child(_plate_label)
 	var next := LobbyTheme.small_button(">", func() -> void: _step(1), &"blue", 26)
 	next.name = "FireNext"
 	next.custom_minimum_size = ARROW_SIZE
@@ -146,7 +172,7 @@ func _build_carousel() -> void:
 	var badges := HBoxContainer.new()
 	badges.name = "DifficultyRow"  # 테스트·화면이 이 이름으로 찾는다 (1.4.0: 미니 배지 6개)
 	badges.alignment = BoxContainer.ALIGNMENT_CENTER
-	badges.add_theme_constant_override("separation", 10)
+	badges.add_theme_constant_override("separation", 8)
 	add_child(badges)
 	for step: int in levels:
 		var badge := Button.new()
@@ -154,27 +180,14 @@ func _build_carousel() -> void:
 		badge.toggle_mode = true
 		badge.focus_mode = Control.FOCUS_NONE
 		badge.custom_minimum_size = Vector2(BADGE_SIZE.x, maxf(BADGE_SIZE.y, 44.0 if MobileSupport.touch_mode() else BADGE_SIZE.y))
-		badge.clip_text = true
-		badge.add_theme_font_size_override("font_size", 13)
+		badge.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		badge.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		badge.add_theme_constant_override("icon_max_width", 20)
+		badge.add_theme_constant_override("h_separation", 4)
+		badge.add_theme_font_size_override("font_size", FontSizes.snap(MobileSupport.text_px(14)))
 		badge.pressed.connect(_on_cell_pressed.bind(step))
 		badges.add_child(badge)
 		_cells[step] = badge
-	_lock_hint = Label.new()
-	_lock_hint.name = "LavaHint"
-	_lock_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_lock_hint.add_theme_font_size_override("font_size", 15)
-	_lock_hint.add_theme_color_override("font_color", Color("c92a2a"))
-	_lock_hint.custom_minimum_size = Vector2(0, 24)  # 글꼴(언어)마다 빈 줄 높이가 달라 놀이터 칸이 흔들리지 않게 고정
-	_lock_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	add_child(_lock_hint)
-	var face_row := HBoxContainer.new()
-	face_row.name = "FireGaugeRow"
-	face_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	add_child(face_row)
-	_face = FireFace.new()
-	_face.name = "FireFace"
-	_face.custom_minimum_size = Vector2(64, 64)
-	face_row.add_child(_face)
 
 
 ## 화살표로 한 단계씩 (끝에서 끝으로 돌아간다).
@@ -192,39 +205,88 @@ func can_start() -> bool:
 
 
 func _build_footer() -> void:
-	# 고른 단계의 전적: [왕관] 클리어! 최고: N라운드 · 정복 M/5 / [자물쇠] 미정복 (영구 기록 PlayerSave)
+	# 고른 단계의 전적 알약: (왕관) 클리어 · 최고 NR | 정복 M / 6, 못 깬 단계는 미정복 | 정복 M / 6 (영구 기록 PlayerSave)
+	var pill := PanelContainer.new()
+	pill.name = "DifficultyRecord"
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pill.custom_minimum_size = Vector2(320, RECORD_HEIGHT)  # 글꼴(언어)마다 줄 높이가 달라도 칸 높이는 그대로
+	var pill_skin: StyleBoxFlat = LobbyTheme.style(Color("fbf3dc"), Color("cdbb93"), 2, int(RECORD_HEIGHT / 2.0))
+	pill_skin.content_margin_left = 16
+	pill_skin.content_margin_right = 16
+	pill_skin.content_margin_top = 0
+	pill_skin.content_margin_bottom = 0
+	pill.add_theme_stylebox_override("panel", pill_skin)
+	add_child(pill)
 	var record := HBoxContainer.new()
-	record.name = "DifficultyRecord"
 	record.alignment = BoxContainer.ALIGNMENT_CENTER
-	record.add_theme_constant_override("separation", 6)
+	record.add_theme_constant_override("separation", 8)
 	record.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	record.custom_minimum_size = Vector2(0, RECORD_HEIGHT)  # 글꼴(언어)마다 줄 높이가 달라도 칸 높이는 그대로
-	add_child(record)
+	pill.add_child(record)
 	_record_icon = MetaIcon.create(&"lock", Vector2(22, 19))
 	_record_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	record.add_child(_record_icon)
-	_record_label = Label.new()
-	_record_label.name = "RecordText"
-	_record_label.add_theme_font_size_override("font_size", 16)
-	_record_label.add_theme_color_override("font_color", Color("6b3d05"))
-	_record_label.custom_minimum_size = Vector2(0, RECORD_HEIGHT)
-	_record_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_record_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_record_label = _record_text("RecordText", Color("6b3d05"))
 	record.add_child(_record_label)
-	_conquer_label = Label.new()
-	_conquer_label.name = "ConquerCount"
-	_conquer_label.add_theme_font_size_override("font_size", 14)
-	_conquer_label.add_theme_color_override("font_color", Color("8a6a3a"))
-	_conquer_label.custom_minimum_size = Vector2(0, RECORD_HEIGHT)
-	_conquer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_record_line = ColorRect.new()
+	_record_line.color = Color("cdbb93")
+	_record_line.custom_minimum_size = Vector2(2, 18)
+	_record_line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_record_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	record.add_child(_record_line)
+	_conquer_label = _record_text("ConquerCount", LobbyTheme.INK)
 	record.add_child(_conquer_label)
 	_bowl = RamenBowl.new()
 	_bowl.name = "RamenBowl"
 	_bowl.custom_minimum_size = BOWL_SIZE
 	_bowl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_bowl)
-	_note = MarqueeLabel.create("", 17, LobbyTheme.BLUE, Vector2(540, 26), HORIZONTAL_ALIGNMENT_CENTER, "DifficultyNote")
-	add_child(_note)
+	var bowl_area := CenterContainer.new()  # 남는 높이의 가운데에 그릇만 둔다
+	bowl_area.name = "BowlArea"
+	bowl_area.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	bowl_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bowl_area.add_child(_bowl)
+	add_child(bowl_area)
+	# 규칙 요약 카드: 규칙 칩 3개 + 한 줄 설명 (잠긴 Lv.6이면 설명 대신 해금 안내)
+	var card: PanelContainer = LobbyTheme.summary_card("RuleSummary", Vector2(BOWL_SIZE.x, RULE_CARD_HEIGHT))
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(card)
+	var summary := VBoxContainer.new()
+	summary.alignment = BoxContainer.ALIGNMENT_CENTER
+	summary.add_theme_constant_override("separation", 6)
+	card.add_child(summary)
+	_rule_chips = HBoxContainer.new()
+	_rule_chips.name = "RuleChips"
+	_rule_chips.alignment = BoxContainer.ALIGNMENT_CENTER
+	_rule_chips.add_theme_constant_override("separation", 10)
+	summary.add_child(_rule_chips)
+	_note = MarqueeLabel.create("", MobileSupport.text_px(16), LobbyTheme.INK, Vector2(516, 26), HORIZONTAL_ALIGNMENT_CENTER, "DifficultyNote").shrink_to_fit(12)
+	summary.add_child(_note)
+	_lock_hint = MarqueeLabel.create("", MobileSupport.text_px(16), Color("c92a2a"), Vector2(516, 26), HORIZONTAL_ALIGNMENT_CENTER, "LavaHint").shrink_to_fit(12)
+	_lock_hint.visible = false
+	summary.add_child(_lock_hint)
+
+
+func _record_text(label_name: String, ink: Color) -> Label:
+	var item: Label = LobbyTheme.label("", MobileSupport.text_px(16), ink)
+	item.name = label_name
+	item.custom_minimum_size = Vector2(0, RECORD_HEIGHT - 4.0)
+	item.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return item
+
+
+## 고른 단계의 규칙 칩 3개와 한 줄 설명.
+func _refresh_rules() -> void:
+	for old: Node in _rule_chips.get_children():
+		_rule_chips.remove_child(old)
+		old.queue_free()
+	for chip: Array in RULE_CHIPS[level]:
+		var tone: Color = CHIP_TONES[chip[1]]
+		_rule_chips.add_child(LobbyTheme.info_chip(str(chip[0]), tone, tone.darkened(0.35), Color.WHITE, Vector2(160, 32), "RuleChip%d" % _rule_chips.get_child_count()))
+	_note.text = str(NOTES[level])
+	var locked: bool = not can_start()
+	_lock_hint.text = "Lv.5 핵불닭 정복 시 해금 · 배지를 눌러 바로 이동" if locked else ""
+	_lock_hint.visible = locked
+	_note.visible = not locked
 
 
 ## 그릇의 3D 셰이더를 미리 컴파일한다 (화면에 보이기 전에 한 번 그린다).
@@ -260,17 +322,21 @@ func set_level(value: int, animate: bool = true) -> void:
 		(cell.find_child("Flame", true, false) as FlameIcon).setup(lit, step)
 	_face.set_level(level, animate)
 	_bowl.set_level(level, animate)
-	_note.text = str(NOTES[level])
+	_refresh_rules()
 	refresh_records()
 
 
 ## 영구 기록의 정복 표시를 다시 그린다 (판이 끝나 메뉴로 돌아오면 새 기록이 보인다).
 func refresh_records() -> void:
 	var conquered: int = 0
-	for step: int in _cells:  # 1.4.0 캐러셀에는 왕관 아이콘이 없고 배지가 ★/○로 보여 준다
+	for step: int in _cells:
 		var cleared: bool = PlayerSave.buldak_cleared(step)
 		if _crowns.has(step):
 			(_crowns[step] as MetaIcon).set_kind(&"crown" if cleared else &"lock")
+		elif _carousel:
+			# 칩 3상태: 왕관 = 정복, 아이콘 없음 = 미정복, 자물쇠 = 잠김 (글자는 늘 Lv.N뿐)
+			var badge_locked: bool = step == BotTemper.LAVA and not BotTemper.lava_unlocked()
+			(_cells[step] as Button).icon = _chip_icon(DifficultyArt.CROWN) if cleared else (_chip_icon(DifficultyArt.LOCK) if badge_locked else null)
 		if cleared:
 			conquered += 1
 	if _record_label == null:
@@ -278,22 +344,32 @@ func refresh_records() -> void:
 	var record: Dictionary = PlayerSave.buldak_record(level)
 	var cleared_now: bool = int(record.get("clears", 0)) > 0
 	_record_icon.set_kind(&"crown" if cleared_now else &"lock")
+	_record_icon.visible = cleared_now
 	# 원문 한국어를 넣으면 화면에서 번역된다 (언어를 바꿔도 따라 바뀐다)
 	var best: int = int(record.get("best_round", 0))
 	if not cleared_now:
 		_record_label.text = "미정복"
 	elif best > 0:
-		_record_label.text = "클리어! 최고: %d라운드" % best
+		_record_label.text = "클리어 · 최고 %dR" % best
 	else:
-		_record_label.text = "클리어!"  # 짧은 코드·링크로 옮긴 기록에는 최단 라운드가 없다"
-	_conquer_label.text = "· 정복 %d/%d" % [conquered, _cells.size()]
+		_record_label.text = "클리어"  # 짧은 코드·링크로 옮긴 기록에는 최단 라운드가 없다
+	_conquer_label.text = "정복 %d / %d" % [conquered, _cells.size()]
+
+
+## 왕관·자물쇠 그림에서 빈 여백을 뺀 칩 아이콘 (원본 텍스처를 함께 쓴다).
+static var _chip_icons: Dictionary = {}
+static func _chip_icon(source: Texture2D) -> AtlasTexture:
+	if not _chip_icons.has(source):
+		var art := AtlasTexture.new()
+		art.atlas = source
+		art.region = DifficultyArt.region(source)
+		_chip_icons[source] = art
+	return _chip_icons[source]
 
 
 func _refresh_carousel(animate: bool) -> void:
-	var levels: Array[int] = BotTemper.training_levels()
 	var lava: bool = level == BotTemper.LAVA
-	var locked: bool = lava and not BotTemper.lava_unlocked()
-	_plate_label.text = "%s  (%d / %d)" % [BotTemper.label(level), levels.find(level) + 1, levels.size()]
+	_plate_label.text = BotTemper.label(level)  # 몇 번째인지는 아래 칩이 보여 준다
 	var plate_fill: Color = Color("2b1a14") if lava else CELL[mini(level, 5)]
 	_plate.add_theme_stylebox_override("panel", LobbyTheme.style(plate_fill, LAVA_TINT if lava else plate_fill.darkened(0.3), 3, 16))
 	_plate_label.add_theme_color_override("font_color", Color("ffd43b") if lava else (Color("4a2b12") if level <= 2 else Color.WHITE))
@@ -301,20 +377,21 @@ func _refresh_carousel(animate: bool) -> void:
 		var badge: Button = _cells[step]
 		var chosen: bool = step == level
 		badge.set_pressed_no_signal(chosen)
-		var cleared: bool = PlayerSave.buldak_cleared(step)
 		var badge_locked: bool = step == BotTemper.LAVA and not BotTemper.lava_unlocked()
-		badge.text = "Lv.%d %s" % [step, "잠금" if badge_locked else ("★" if cleared else "○")]
+		badge.text = "Lv.%d" % step
 		var fill: Color = Color("2b1a14") if step == BotTemper.LAVA else CELL[step]
 		for state_name: String in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
-			badge.add_theme_stylebox_override(state_name, LobbyTheme.style(fill.lightened(0.1) if state_name.begins_with("hover") else fill, Color("3a1010") if chosen else fill.darkened(0.3), 3 if chosen else 1, 10))
-		var ink: Color = Color("ffd43b") if step == BotTemper.LAVA else (Color("4a2b12") if step <= 2 else Color.WHITE)
+			var badge_box: StyleBoxFlat = LobbyTheme.style(fill.lightened(0.1) if state_name.begins_with("hover") else fill, Color("3a1010") if chosen else fill.darkened(0.3), 3 if chosen else 1, 10)
+			badge_box.content_margin_left = 8  # 왕관·자물쇠가 테두리에 붙지 않게
+			badge_box.content_margin_right = 8
+			badge.add_theme_stylebox_override(state_name, badge_box)
+		var ink: Color = (Color("b8aca4") if badge_locked else Color("ffd43b")) if step == BotTemper.LAVA else (Color("4a2b12") if step <= 2 else Color.WHITE)
 		for color_name: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 			badge.add_theme_color_override(color_name, ink)
-	_lock_hint.text = "Lv.5 핵불닭 정복 시 해금 · 배지를 눌러 바로 이동" if locked else ""
 	_face.set_level(mini(level, 5), animate)
 	_bowl.set_level(mini(level, 5), animate)
 	_bowl.modulate = Color(1.0, 0.62, 0.42) if lava else Color.WHITE  # 끓는 용암 그릇 (임시: 핵불닭 그릇에 용암 빛)
-	_note.text = str(NOTES[level])
+	_refresh_rules()
 	refresh_records()
 
 

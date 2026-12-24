@@ -64,13 +64,15 @@ func run() -> void:
 	for level: int in levels:
 		await click(picker._cells[level])
 		check(picker.level==level and picker._face.level==mini(level,5) and picker._bowl.level==mini(level,5),"badge input updates face, bowl and selected difficulty together (Lv.%d)" % level)
-		check(plate.text.contains("(%d / %d)" % [levels.find(level)+1,levels.size()]),"centre plate shows the position (Lv.%d)" % level)
+		check(plate.text==BotTemper.label(level),"centre plate shows only the level name (Lv.%d)" % level)
+		check(picker._record_icon.visible==(level in [2,4]),"the record pill shows a crown only for conquered steps (Lv.%d)" % level)
 		check(picker._record_icon.kind==(&"crown" if level in [2,4] else &"lock"),"the selected record uses the actual completion state (Lv.%d)" % level)
 		for step: int in levels:
 			var badge: Button = picker._cells[step]
 			check(badge.button_pressed==(step==level),"only the chosen badge is pressed")
-			var mark: String = "잠금" if step==BotTemper.LAVA else ("★" if step in [2,4] else "○")
-			check(badge.text.ends_with(mark),"badge Lv.%d shows %s independently of selection (got %s)" % [step,mark,badge.text])
+			var art: Texture2D = DifficultyArt.LOCK if step==BotTemper.LAVA else (DifficultyArt.CROWN if step in [2,4] else null)
+			var shown: Texture2D = (badge.icon as AtlasTexture).atlas if badge.icon!=null else null
+			check(badge.text=="Lv.%d" % step and shown==art,"badge Lv.%d shows its state as an icon independently of selection (got %s)" % [step,badge.text])
 		check(hint.text.is_empty()==(level!=BotTemper.LAVA),"lava lock hint shows only on the locked Lv.6")
 		check(picker.can_start()==(level!=BotTemper.LAVA),"locked lava can be browsed but not started")
 		for alternate: bool in [false,true]:
@@ -80,7 +82,7 @@ func run() -> void:
 		picker._face._time = 0.2
 		picker._face.queue_redraw()
 		await capture("level_%d" % level)
-	check(picker._conquer_label.text.contains("2/%d" % levels.size()),"conquest count reads 2 of 6")
+	check(picker._conquer_label.text.contains("2 / %d" % levels.size()),"conquest count reads 2 of 6")
 	# 화살표: 끝에서 끝으로 돌아간다
 	var before := selected.size()
 	await click(picker.find_child("FireNext",true,false))

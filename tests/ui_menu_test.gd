@@ -92,7 +92,7 @@ func _run() -> void:
 	_expect(board_panel != null and right_panel != null and board_panel.get_parent() == menu._train_page and right_panel.get_parent() == menu._train_page, "2분할: 왼쪽 보드판 칸, 오른쪽 난이도·시작 칸")
 	_expect(board_panel.get_index() < right_panel.get_index() and menu._train_page.find_child("FirePanel", true, false).get_parent() == right_panel and menu._train_start.get_parent() == right_panel, "오른쪽에 난이도와 [게임 시작]")
 	_expect(menu._train_page.find_child("BoardPreview", true, false) != null and (menu._train_page.find_child("BoardPreview", true, false) as TextureRect).texture != null, "보드판 그림이 보인다")
-	_expect(not (menu._train_page.find_child("BoardDesc", true, false) as Label).text.is_empty(), "보드판 설명이 보인다")
+	_expect(not (menu._train_page.find_child("BoardLawLine", true, false) as Label).text.is_empty(), "보드판 요약(전용 특수 승리)이 보인다")
 	_expect(menu._train_page.find_child("OpenRules", true, false) == null, "AI 대전 화면에는 방 규칙 설정 버튼이 없다 (난이도가 규칙을 정한다)")
 	GameSession.mode = GameSession.MODE_AI
 	var saved_rules: Dictionary = GameSession.rule_overrides().duplicate()
@@ -118,13 +118,18 @@ func _run() -> void:
 	# 짧은 칸(AI 인원·안내 문구)은 흐르지 않고 글자를 줄여 칸에 맞춘다
 	var train_note: MarqueeLabel = menu.find_child("TrainNoteBox", true, false)
 	_expect(train_note != null and not train_note.scrolling(), "영어 안내 문구도 줄여서 맞춘다")
-	# 긴 설명(난이도 설명)은 전광판처럼 순환한다: 글 뒤에 같은 글이 간격을 두고 이어 붙고, 되감기 없이 처음 모습으로 이어진다
+	# 칸에 다 들어가지 않는 글은 전광판처럼 순환한다: 글 뒤에 같은 글이 간격을 두고 이어 붙고, 되감기 없이 처음 모습으로 이어진다
+	# (놀이터 설명은 HANDOFF-097부터 줄여서 맞추므로, 흐름은 따로 만든 좁은 칸으로 본다)
 	menu.set_difficulty(4)
 	await process_frame
 	await process_frame
-	var marquee: MarqueeLabel = menu.find_child("DifficultyNoteBox", true, false)
+	_expect(not (menu.find_child("DifficultyNoteBox", true, false) as MarqueeLabel).scrolling(), "영어 마라 설명도 줄여서 칸에 맞춘다")
+	var marquee: MarqueeLabel = MarqueeLabel.create(str(FireLevelPicker.NOTES[4]), 17, Color.WHITE, Vector2(300, 26))
+	menu.add_child(marquee)
+	await process_frame
+	await process_frame
 	var note_label: Label = marquee.label()
-	_expect(marquee.scrolling(), "영어 마라 설명은 칸보다 길어 흐른다")
+	_expect(marquee.scrolling(), "칸보다 긴 글은 흐른다")
 	var tail: Label = marquee.find_child("TailCopy", true, false)
 	var start_x: float = note_label.position.x
 	await create_timer(MarqueeLabel.HOLD + 0.8).timeout
@@ -144,6 +149,7 @@ func _run() -> void:
 			break
 		previous = note_label.position.x
 	_expect(wrapped and not rewound, "되감기 없이 순환한다")
+	marquee.queue_free()
 	menu.set_difficulty(2)
 	L10n.set_language("ko")
 	await process_frame
@@ -197,7 +203,7 @@ func _run() -> void:
 	var lit: int = 0
 	(menu.find_child("Difficulty_3", true, false) as Button).pressed.emit()
 	if picker._carousel:
-		_expect((menu.find_child("FirePlateText", true, false) as Label).text.contains("(3 / %d)" % steps_shown), "1.4.0 캐러셀: Lv.3이면 가운데 판에 3/N")
+		_expect((menu.find_child("FirePlateText", true, false) as Label).text == BotTemper.label(3), "1.4.0 캐러셀: Lv.3이면 가운데 판에 Lv.3 이름")
 	else:
 		for step: int in 5:
 			if (row.get_child(step).find_child("Flame", true, false) as FireLevelPicker.FlameIcon).lit:

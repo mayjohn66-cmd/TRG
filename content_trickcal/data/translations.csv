@@ -4182,3 +4182,33 @@ pinball","ピンボール
 ★ 시너지,★ Synergy,★ シナジー
 컴퓨터 %d 차례 · 우상단 [1x ▶]로 배속 변경 가능,CPU %d's Turn · Change speed with [1x ▶] at the top right,CPU %dの番 · 右上の[1x ▶]で倍速に変更できます
 컴퓨터 %d 차례,CPU %d's Turn,CPU %dの番
+[상점] 빵집 · 카드 +1,[Shop] Bakery · Card +1,[店] パン屋・カード+1
+[장치] 옷장 · 12 ↔ 22 워프,[Gadget] Wardrobe · Warp 12 ↔ 22,[装置] クローゼット・12 ↔ 22 ワープ
+[상점] 편의점 · 카드 +1,[Shop] Convenience Store · Card +1,[店] コンビニ・カード+1
+[장치] 자판기 · 랜덤 음료 버프,[Gadget] Vending · Random drink,[装置] 自動販売機・ランダムドリンク
+[상점] 마녀 상점 · 카드 +1,[Shop] Witch Shop · Card +1,[店] 魔女の店・カード+1
+[장치] 가마솥 · 랜덤 물약,[Gadget] Cauldron · Random potion,[装置] 大釜・ランダムな薬
+[정령] 6곳 · 매 라운드 바뀜,[Spirits] 6 tiles · Change every round,[精霊] 6か所・毎ラウンド変化
+[속성] 불 · 물 · 땅 · 바람,[Elements] Fire · Water · Earth · Wind,[属性] 火・水・土・風
+[상점] 호박밭 · 카드 +1 (스피키 주의),[Shop] Pumpkins · Card +1 (Spiky!),[店] かぼちゃ畑・カード+1/スパイキー
+[장치] 차원문 · 셰이디 또는 림,[Gadget] Rift · Shady or Rim,[装置] 次元の扉・シェイディかリム
+전용 특수 승리: 봉인된 에르핀의 식권 (빵집 6회 방문),Board special win: Sealed Meal Ticket of Erpin (visit a bakery 6 times),専用特殊勝利：封印されしエルフィンの食券（パン屋に6回訪問）
+전용 특수 승리: 와라! 모나티엄 25 (편의점 6회 방문),Board special win: Wara! Monatium 25 (visit a convenience store 6 times),専用特殊勝利：ワラ！モナティウム25（コンビニに6回訪問）
+전용 특수 승리: Bad Carrot (마녀 상점 6회 방문),Board special win: Bad Carrot (visit a witch shop 6 times),専用特殊勝利：Bad Carrot（魔女の店に6回訪問）
+전용 특수 승리: 정령 원기옥 (정령 칸 6회 멈춤),Board special win: Spirit Bomb (stop on a spirit tile 6 times),専用特殊勝利：精霊元気玉（精霊マスに6回停止）
+전용 특수 승리: 잭 오 랜턴 (호박밭 6회 멈춤),Board special win: Jack-o'-Lantern (stop on a pumpkin patch 6 times),専用特殊勝利：ジャック・オー・ランタン（かぼちゃ畑に6回停止）
+법전 0개 (완주전),No Laws (Race),法典0個（完走戦）
+법전 활성,Laws On,法典あり
+입문 AI,Beginner AI,入門AI
+보통 AI,Casual AI,ふつうAI
+표준 AI,Standard AI,標準AI
+강화 AI,Aggressive AI,強化AI
+집중 AI,Focused AI,集中AI
+심리전,Mind Games,心理戦
+공식 억까,Officially Unfair,公式の理不尽
+랜덤 도구,Random Tool,ランダム道具
+초증강 2배,Double Supers,超増強2倍
+최강 AI와 겨루는 극한 카오스 도전 모드!,Extreme chaos challenge against the strongest AI!,最強AIと競う極限カオス挑戦モード！
+클리어 · 최고 %dR,Cleared · Best R%d,クリア・最速 %dR
+정복 %d / %d,Conquered %d / %d,制覇 %d / %d
+클리어,Cleared,クリア

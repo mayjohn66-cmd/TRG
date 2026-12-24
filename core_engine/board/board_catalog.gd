@@ -6,7 +6,7 @@
 #       새 보드 만들기 (코드 분기 없이 이 파일만):
 #       1. BOARDS에 한 줄: id·이름·설명·칸 수, 빵집 자리(shop)와 옷장 자리(portal)에 둘 칸 종류, 판 바닥 그림(surface)·색(palette)
 #       2. 그림: 판 바닥 그림(surface 경로), 선택 화면 미리보기 assets/ui/trickcal/board_preview/<id>.webp
-#       3. 번역: translations.csv에 이름·설명 행 (도감 화살표 "<이름> 보기" 행 포함)
+#       3. 번역: translations.csv에 이름·설명·기믹 칩·특수 승리 한 줄 행 (도감 화살표 "<이름> 보기" 행 포함)
 #       4. (선택) law_variants: 특수 승리를 이 보드에 맞게 바꿔 쓰기 (이름·조건·카드 문구·아이콘·승리 연출·결과 문구)
 #       빵집 자리·옷장 자리에 새로운 종류의 칸(새 규칙)이 필요할 때만 SHOP_KINDS/PORTAL_KINDS에 종류를 더하고 그 칸의 규칙 코드를 짠다.
 class_name BoardCatalog
@@ -66,11 +66,16 @@ const PORTAL_KINDS: Dictionary = {
 
 ## 보드 목록. 키:
 ## id·name(한국어 원문)·desc(한 줄 설명)·tiles(칸 수) / shop·portal: 위 칸 종류 / surface: 판 바닥 그림 / palette: 기본 색(BoardSkin.PALETTE_DEFAULT)에서 바꿀 색
+## plate: 놀이터 이름판·점의 테마 색 (없으면 palette에서) / gimmicks·law_line: 놀이터 요약 카드의 기믹 칩 2개와 전용 특수 승리 한 줄 (HANDOFF-097)
 ## city_buttons: 굴림 버튼을 도시풍으로 / law_variants: {교칙 ID: 바꿔 쓰는 판} (키 설명은 VictoryLaw.variant 참고)
 const BOARDS: Array[Dictionary] = [
-	{"id": &"classic", "settings_note": "빵집에서 카드를 얻고 옷장으로 순간이동해요.", "name": "에르핀 왕국", "desc": "32칸 사각 순환 트랙 · 빵집(카드)과 옷장(순간이동)", "tiles": 32,
+	{"id": &"classic", "plate": {"fill": Color("ddf5e8"), "edge": Color("21735a"), "ink": Color("14523f")},
+		"gimmicks": ["[상점] 빵집 · 카드 +1", "[장치] 옷장 · 12 ↔ 22 워프"], "law_line": "전용 특수 승리: 봉인된 에르핀의 식권 (빵집 6회 방문)",
+		"settings_note": "빵집에서 카드를 얻고 옷장으로 순간이동해요.", "name": "에르핀 왕국", "desc": "32칸 사각 순환 트랙 · 빵집(카드)과 옷장(순간이동)", "tiles": 32,
 		"shop": &"bakery", "portal": &"portal", "surface": "res://assets/board/trickcal/board_surface_symbols_v1.png", "palette": {}},
-	{"id": &"monatium", "settings_note": "편의점에서 카드를, 자판기에서 음료를 얻어요.", "name": "모나티엄 도시", "desc": "32칸 사각 순환 트랙 · 편의점(카드)과 자판기(랜덤 음료 버프)", "tiles": 32,
+	{"id": &"monatium", "plate": {"fill": Color("d9f0ff"), "edge": Color("1c7fc4"), "ink": Color("0f4c7a")},
+		"gimmicks": ["[상점] 편의점 · 카드 +1", "[장치] 자판기 · 랜덤 음료 버프"], "law_line": "전용 특수 승리: 와라! 모나티엄 25 (편의점 6회 방문)",
+		"settings_note": "편의점에서 카드를, 자판기에서 음료를 얻어요.", "name": "모나티엄 도시", "desc": "32칸 사각 순환 트랙 · 편의점(카드)과 자판기(랜덤 음료 버프)", "tiles": 32,
 		"shop": &"store", "portal": &"vending", "surface": "res://assets/board/monatium/board_surface_symbols_v1.png", "city_buttons": true,
 		"palette": {  # 도시: 차가운 회청색 타일, 네이비 테두리, 네온 청록 부스터 발판
 			"fill": Color("f2f5fb"), "edge": Color("4f5d7a"), "ink": Color("2f3b57"), "band": Color("9db0cf"),
@@ -86,7 +91,9 @@ const BOARDS: Array[Dictionary] = [
 				"theme": {"font": "bungee", "headline": "MONATIUM DAYS", "lines": "MONATIUM\nDAYS", "ink": "10223d", "accent": "2f86d6", "tilt": -0.055},
 				"paper": "e6f1fb", "comic_title": {"upper": "ffe391", "lower": "ffffff", "shadow": "1f5fa8"}},
 		}},
-	{"id": &"belatien", "settings_note": "마녀 상점에서 카드를, 가마솥에서 물약을 얻어요.", "name": "벨라티엔 왕국", "desc": "마녀들의 도시 · 마녀 상점(카드)과 마녀의 가마솥(랜덤 물약, 나쁜 물약도 있다)", "tiles": 32,
+	{"id": &"belatien", "plate": {"fill": Color("efe3fc"), "edge": Color("8a5cc7"), "ink": Color("4a2f6b")},
+		"gimmicks": ["[상점] 마녀 상점 · 카드 +1", "[장치] 가마솥 · 랜덤 물약"], "law_line": "전용 특수 승리: Bad Carrot (마녀 상점 6회 방문)",
+		"settings_note": "마녀 상점에서 카드를, 가마솥에서 물약을 얻어요.", "name": "벨라티엔 왕국", "desc": "마녀들의 도시 · 마녀 상점(카드)과 마녀의 가마솥(랜덤 물약, 나쁜 물약도 있다)", "tiles": 32,
 		"shop": &"witch_shop", "portal": &"cauldron", "surface": "res://assets/board/belatien/board_surface_symbols_v2.png",
 		"palette": {  # 마녀 도시: 연보라 타일·짙은 보라 테두리, 코너·반환점은 갈색 나무, 보라 마법빛 부스터 발판
 			"fill": Color("f5effb"), "edge": Color("6b4a8f"), "ink": Color("4a2f6b"), "band": Color("b99be0"),
@@ -102,7 +109,9 @@ const BOARDS: Array[Dictionary] = [
 				"theme": {"font": "bangers", "headline": "BAD CARROT", "lines": "BAD\nCARROT", "ink": "1f1233", "accent": "8a4fc4", "tilt": -0.05},
 				"paper": "efe4f7", "comic_title": {"upper": "e9ccff", "lower": "ffffff", "shadow": "5a2a8a"}},
 		}},
-	{"id": &"spirit_mountain", "settings_note": "매 라운드 정령 발판의 속성이 바뀌어요.", "since": "1.3.0", "name": "정령산", "desc": "정령들의 산 · 매 라운드 빵집·옷장 자리 6곳에 하급 정령(불·물·땅·바람)이 깃들어 효과가 바뀐다", "tiles": 32,
+	{"id": &"spirit_mountain", "plate": {"fill": Color("d2f4ef"), "edge": Color("17968a"), "ink": Color("0b5a54")},
+		"gimmicks": ["[정령] 6곳 · 매 라운드 바뀜", "[속성] 불 · 물 · 땅 · 바람"], "law_line": "전용 특수 승리: 정령 원기옥 (정령 칸 6회 멈춤)",
+		"settings_note": "매 라운드 정령 발판의 속성이 바뀌어요.", "since": "1.3.0", "name": "정령산", "desc": "정령들의 산 · 매 라운드 빵집·옷장 자리 6곳에 하급 정령(불·물·땅·바람)이 깃들어 효과가 바뀐다", "tiles": 32,
 		"shop": &"spirit", "portal": &"spirit", "surface": "res://assets/board/spirit_mountain/board_surface.png",
 		"palette": {
 			"fill": Color("e9f5f3"), "edge": Color("508984"), "ink": Color("285a55"), "band": Color("a9d2c9"),
@@ -120,7 +129,9 @@ const BOARDS: Array[Dictionary] = [
 				"paper": "e3f6f7", "comic_title": {"upper": "aef5ff", "lower": "ffffff", "shadow": "126b7a"}},
 		}},
 	# 유령 늪 (1.4.0, V1_4_UPDATE_PLAN 2절): 호박밭(+숨은 스피키) · 차원문(셰이디/림) · 전용 특수 승리 잭 오 랜턴
-	{"id": &"ghost_swamp", "settings_note": "호박밭 한 곳에 스피키가 숨어 있고, 차원문에서는 셰이디나 림이 나와요.", "since": "1.4.0", "name": "유령 늪", "desc": "유령들의 늪 · 호박밭(카드, 숨은 스피키 주의)과 차원문(셰이디의 혼돈 또는 림의 질서)", "tiles": 32,
+	{"id": &"ghost_swamp", "plate": {"fill": Color("e1e9ef"), "edge": Color("5b728c"), "ink": Color("2b3d52")},
+		"gimmicks": ["[상점] 호박밭 · 카드 +1 (스피키 주의)", "[장치] 차원문 · 셰이디 또는 림"], "law_line": "전용 특수 승리: 잭 오 랜턴 (호박밭 6회 멈춤)",
+		"settings_note": "호박밭 한 곳에 스피키가 숨어 있고, 차원문에서는 셰이디나 림이 나와요.", "since": "1.4.0", "name": "유령 늪", "desc": "유령들의 늪 · 호박밭(카드, 숨은 스피키 주의)과 차원문(셰이디의 혼돈 또는 림의 질서)", "tiles": 32,
 		"shop": &"pumpkin_patch", "portal": &"rift", "surface": "res://assets/board/ghost_swamp/board_surface_v3.png",
 		# Use the supplied emblem itself: no generated outline, wisp or extra feet.
 		"emblem": "res://assets/board/ghost_swamp/ghost_emblem_original.webp",
@@ -182,6 +193,15 @@ static func def_of(id: Variant) -> Dictionary:
 
 static func name_of(id: Variant) -> String:
 	return str(def_of(id)["name"])
+
+
+## 놀이터 이름판·점의 테마 색 {fill, edge, ink}. plate를 적지 않은 새 보드는 판 색(palette)을 따라간다.
+static func plate_of(id: Variant) -> Dictionary:
+	var board: Dictionary = def_of(id)
+	if board.has("plate"):
+		return board["plate"]
+	var palette: Dictionary = board["palette"]
+	return {"fill": palette.get("fill", Color("ddf5e8")), "edge": palette.get("edge", Color("21735a")), "ink": palette.get("ink", Color("14523f"))}
 
 
 static func tiles_of(id: Variant) -> int:

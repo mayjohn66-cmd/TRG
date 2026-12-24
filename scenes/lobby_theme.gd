@@ -43,6 +43,31 @@ static func label(text: String, size_px: int, color: Color = INK) -> Label:
 	return item
 
 
+## 크기가 고정된 한 줄 정보 칩 (놀이터 기믹·규칙 칩). 글이 길면 글자를 줄여 칸에 맞춘다.
+static func info_chip(text: String, fill: Color, edge: Color, ink: Color, box: Vector2, chip_name: String, font_px: int = 14) -> PanelContainer:
+	var chip := PanelContainer.new()
+	chip.name = chip_name
+	chip.custom_minimum_size = box
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var skin: StyleBoxFlat = style(fill, edge, 2, 10)
+	skin.content_margin_left = 6
+	skin.content_margin_right = 6
+	skin.content_margin_top = 0
+	skin.content_margin_bottom = 0
+	chip.add_theme_stylebox_override("panel", skin)
+	chip.add_child(MarqueeLabel.create(text, FontSizes.snap(MobileSupport.text_px(font_px)), ink, Vector2(box.x - 12.0, box.y - 4.0), HORIZONTAL_ALIGNMENT_CENTER, "ChipText").shrink_to_fit(12))
+	return chip
+
+
+## 놀이터의 크림 요약 카드 바탕.
+static func summary_card(card_name: String, box: Vector2) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.name = card_name
+	card.custom_minimum_size = box
+	card.add_theme_stylebox_override("panel", style(Color("fbf3dc"), Color("cdbb93"), 2, 16, 0, 8))
+	return card
+
+
 ## 제공된 풍경 4장 중 1장 + 배경 전용 약한 블러. 시작 메뉴와 방 로비에 공통 적용.
 static func add_background(parent: Control, _greener: bool = false) -> void:
 	var background: Control = BACKGROUND_SCRIPT.new()
