@@ -699,6 +699,8 @@ static func _resolve_landing(state: GameState, mover: PlayerPawn, ctx: RuleConte
 			report.trapped = true
 			report.stopped_early = true
 			return
+	elif tile.tile_type == TileNode.TileType.BAKERY and _primary_move(ctx) and BeastForest.active():
+		BeastForest.visit_feast(state, mover, report)  # 수인 숲 잔칫상: 공용 게이지 4칸, 막타가 큰 보상을 받는다
 	elif tile.tile_type == TileNode.TileType.BAKERY and _primary_move(ctx):
 		state.stat_tile = mover.current_tile_idx
 		state.add_stat(mover.owner_id, VictoryLaw.BAKERY)  # 봉인된 에르핀의 식권: 빵집 방문 횟수
@@ -739,6 +741,9 @@ static func _resolve_landing(state: GameState, mover: PlayerPawn, ctx: RuleConte
 		if not _open_rift(state, mover, ctx, report):
 			return
 		tile = state.board.get_tile(mover.current_tile_idx)
+	var plaza_steps: int = 0  # 수인 숲 광장 티그: 바로 앞으로 +3칸
+	if tile.tile_type == TileNode.TileType.PLAZA and _primary_move(ctx) and not mover.is_finished and not mover.is_imprisoned and not BeastForest.plaza_spent(state, mover):
+		plaza_steps = BeastForest.visit_plaza(state, mover, report)
 	var potion_steps: int = 0  # 가마솥 물약의 이어지는 이동: +N = 앞으로(신속), -N = 뒤로(폭발)
 	if tile.tile_type == TileNode.TileType.CAULDRON and _primary_move(ctx) and not mover.is_finished and not mover.is_imprisoned:
 		var potion: StringName = WitchPotions.pick(state)  # 벨라티엔 왕국 마녀의 가마솥: 딱 멈추면 물약이 끓는다 (좋은 것 3종 + 나쁜 것 2종)
@@ -751,6 +756,9 @@ static func _resolve_landing(state: GameState, mover: PlayerPawn, ctx: RuleConte
 	_resolve_stacking(state, mover, ctx, report)
 	if soda_steps > 0 and not mover.is_finished and not mover.is_imprisoned:  # 탄산음료: 바로 앞으로 +2칸 (부스터 발판처럼 이어서 도착 정산)
 		report.merge(execute(state, mover, ctx.make_follow_up(soda_steps)))
+		return
+	if plaza_steps > 0 and not mover.is_finished and not mover.is_imprisoned:  # 티그: 이 칸의 잡기·업기를 마친 뒤 이어서 돌진 (도착 정산은 평소대로)
+		report.merge(execute(state, mover, ctx.make_follow_up(plaza_steps)))
 		return
 	if potion_steps > 0 and not mover.is_finished and not mover.is_imprisoned:  # 신속의 물약: 바로 앞으로 +2칸 (탄산음료처럼 이어서 도착 정산)
 		report.merge(execute(state, mover, ctx.make_follow_up(potion_steps)))

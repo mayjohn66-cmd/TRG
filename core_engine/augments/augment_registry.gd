@@ -85,6 +85,10 @@ static func apply_board_variants(defs: Array[AugmentDef] = []) -> void:
 		if board_variant.is_empty():
 			continue
 		def.title = str((board_variant["card_title"] as Dictionary)[lang])
+		if board_variant.has("card_condition"):  # 조건 자체가 다른 판: 설명 첫 줄(승리 조건)을 통째로 바꾼다
+			var lines: PackedStringArray = def.desc.split("\n")
+			lines[0] = L10n.t(str(board_variant["card_condition"])).replace("{p1}", str(int(board_variant["goal"])))
+			def.desc = "\n".join(lines)
 		def.desc = def.desc.replace(base_word, shop_word)
 		def.spec_preview = def.spec_preview.replace(base_word, shop_word)
 

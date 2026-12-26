@@ -42,6 +42,9 @@ const SOURCES := {
 	# 1.4.0 유령 늪: 판 위 칸 그림을 그대로 쓴다 (호박밭·차원문)
 	&"pumpkin": preload("res://assets/board/decals/BOARD_PUMPKIN.png"),
 	&"rift": preload("res://assets/board/decals/BOARD_RIFT.png"),
+	# 1.5.0 수인 숲: 잔칫상 고기 · 광장에 나오는 사도 문장
+	&"feast": preload("res://assets/fx/beast_v150/meat.webp"),
+	&"plaza": preload("res://assets/fx/beast_v150/host_tig.webp"),
 }
 const REGIONS := {
 	&"board": Rect2(0.11004785,0.13556619,0.75598086,0.75598086),
@@ -83,6 +86,8 @@ const REGIONS := {
 	&"pawn_basics": Rect2(0.21531100,0.09090909,0.54385965,0.85167464),
 	&"pumpkin": Rect2(8.0/256,33.0/256,240.0/256,198.0/256),
 	&"rift": Rect2(10.0/256,10.0/256,236.0/256,236.0/256),
+	&"feast": Rect2(0,0,1,1),
+	&"plaza": Rect2(0.03,0.03,0.94,0.94),
 }
 static var _atlases: Dictionary = {}
 static var _panels: Dictionary = {}

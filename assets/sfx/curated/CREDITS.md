@@ -54,3 +54,9 @@
 `augment_snap`, `mobilize_call`, `stopwatch_hide`, `paper_unfold`, `cover_rip`, `trpg_slash`, `trpg_fireball`, `trpg_arrow`, `trpg_stealth`, `icecream_snap`, `rashomon_slam`, `rashomon_deflect`, `giga_drill_charge`, `giga_drill_rise`, `giga_drill_break`
 
 재현: `export_v140_synth.gd` → `master_v140_synth.py`. 파일별 원본/결과 해시·음량·포맷은 manifest에 기록합니다.
+
+## 1.5 수인 숲 효과음 (2026-12-26)
+
+`feast_meat`, `feast_jackpot`, `tig_roar`, `lupo_snatch`, `diana_bonk` 5종은 `Sfx.SYNTH` 독자 합성음(CC0-1.0)입니다. 외부 샘플은 쓰지 않았습니다. 24kHz 모노 Vorbis q1, 합계 24,080B.
+
+재현: `SYNTH_EVENTS=이름,이름`을 준 `export_v140_synth.gd` → `master_v140_synth.py`에 같은 이름을 인자로. 해시·음량은 manifest에 기록합니다.

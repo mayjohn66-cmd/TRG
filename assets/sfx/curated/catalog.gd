@@ -173,4 +173,9 @@ const FILES: Dictionary = {
 	&"target_lock": ["res://assets/sfx/curated/target_lock_01.ogg"],
 	&"truck_horn": ["res://assets/sfx/curated/truck_horn_01.ogg"],
 	&"mimic_chomp": ["res://assets/sfx/curated/mimic_chomp_01.ogg"],
+	&"feast_meat": ["res://assets/sfx/curated/feast_meat_01.ogg"],
+	&"feast_jackpot": ["res://assets/sfx/curated/feast_jackpot_01.ogg"],
+	&"tig_roar": ["res://assets/sfx/curated/tig_roar_01.ogg"],
+	&"lupo_snatch": ["res://assets/sfx/curated/lupo_snatch_01.ogg"],
+	&"diana_bonk": ["res://assets/sfx/curated/diana_bonk_01.ogg"],
 }

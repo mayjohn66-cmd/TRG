@@ -2548,12 +2548,20 @@ static func _board_kind_rows() -> Array:
 	return rows
 
 
+## 모든 보드판이 함께 쓰는 자리 안내. 부스터 자리가 다른 보드(수인 숲)가 열려 있으면 그 사실도 적는다.
+static func _shared_tiles_note() -> String:
+	for board: Dictionary in BoardCatalog.available():
+		if (board.get("layout", {}) as Dictionary).has("dash_tiles"):
+			return "출발·코너·반환점은 모든 보드판이 같고 부스터 발판 자리는 수인 숲만 달라요 (기본 규칙 → 특수 칸)"
+	return "출발·코너·반환점·부스터 발판은 모든 보드판이 같아요 (기본 규칙 → 특수 칸)"
+
+
 ## 보드판: 고를 수 있는 보드판마다 한 장 (미리보기 그림, 판 그림, 그 보드만의 칸 설명).
 func _ch_boards() -> Dictionary:
 	var entries: Array = [
 		{"title": "보드판 고르기", "art": &"board", "tone": Color("5fc1e8"), "chips": ["%d종" % BoardCatalog.available().size()],
 			"summary": "보드판마다 [b]빵집 자리·옷장 자리[/b]에 서는 칸이 달라요.", "rows": _board_kind_rows(),
-			"points": ["컴퓨터 대전 시작 화면과 [방 규칙 설정]에서 고를 수 있어요", "판을 시작하면 모두 같은 보드판을 써요", "출발·코너·반환점·부스터 발판은 모든 보드판이 같아요 (기본 규칙 → 특수 칸)"]},
+			"points": ["컴퓨터 대전 시작 화면과 [방 규칙 설정]에서 고를 수 있어요", "판을 시작하면 모두 같은 보드판을 써요", _shared_tiles_note()]},
 	]
 	for board: Dictionary in BoardCatalog.available():
 		var id: StringName = board["id"]
@@ -2624,6 +2632,8 @@ func _kind_block(kind_id: StringName, board_id: StringName) -> Dictionary:
 		&"cauldron": block["rows"] = _potion_rows()
 		&"spirit": block["rows"] = _spirit_rows()
 		&"rift": block["rows"] = _rift_rows()
+		&"feast": block["rows"] = _feast_rows()
+		&"plaza": block["rows"] = _plaza_rows()
 	return block
 
 
@@ -2632,6 +2642,19 @@ func _rift_rows() -> Array:
 	var rows: Array = []
 	for effect: Dictionary in GhostSwamp.EFFECTS:
 		rows.append(["%s · %s" % [GhostSwamp.side_name(effect["side"]), str(effect["name"])], str(effect["text"])])
+	return rows
+
+
+## 수인 숲 잔칫상: 몇 번째로 멈췄느냐에 따른 보상.
+func _feast_rows() -> Array:
+	return [["1~3번째", "생떼 카드 1장"], ["4번째 (막타)", "생떼 카드 2장 + 1회 보호막 (이미 있으면 다음 굴림 +2칸)"]]
+
+
+## 수인 숲 마을 광장: 수인 4명의 효과 (각 25%).
+func _plaza_rows() -> Array:
+	var rows: Array = []
+	for host: Dictionary in BeastForest.HOST_DEFS:
+		rows.append([str(host["name"]), str(host["text"])])
 	return rows
 
 

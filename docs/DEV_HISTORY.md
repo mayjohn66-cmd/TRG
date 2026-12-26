@@ -3038,3 +3038,14 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - 후속(HANDOFF-099·100): 대기방 규칙은 `MatchRules.chips(rules)`가 만든 칩(`RoomRulesBar`)이고 프리셋·빈자리 컴퓨터까지 담은 전체 문장은 도움말로 남겼다. `LobbyTheme.popup()`의 막은 `PopupOverlay`: 바깥 누르기와 Esc가 `dismiss()` 한 길로 닫히고 `dismissed`가 한 번만 온다(공지 닫기 소리). 저대비 보조 버튼은 `LobbyTheme.ghost_button`. 시험 `ui_lobby_popup_polish_test`.
 - 후속(같이 찾은 버그): ① `GameSession.RULE_KEYS`에 `random_start_tool`이 빠져 방 규칙 패널에서 켜도 저장되지 않았다(출시 때부터). ② `dice_table.csv` 홀덤 영어 설명의 따옴표 없는 쉼표가 뒤 칸을 밀어 일본어 이름·설명이 영어로 나왔다 → `test_l10n`이 표마다 칸 수를 검사한다. ③ 대기방의 `나`가 체스 나이트 약자(N·ナ)로 번역됐다 → `내 자리`.
 - 버전: HANDOFF-098~100과 위 버그 수정 3건을 1.4.1로 배포한다. 공지 항목 id도 `1.4.1`이라 소식 버튼의 [N]이 다시 켜진다.
+
+### 7.153-ay HANDOFF-101 M1 수인 숲 (1.5.0, `next` 전용) (2026-12-26)
+- 모두 `since: "1.5.0"`으로 잠김: `ReleaseGate.preview`가 꺼져 있으면 보드·도감·번역이 1.4.1과 같다.
+- 엔진: `core_engine/board/beast_forest.gd`(잔칫상·광장), `GameState.feast_stack`(판 공용 0~3)·`plaza_turns`(말마다 한 차례 한 번, 업힌 말 포함), 스냅숏에 저장. 난수는 `GameState.rng`만. 시험용 고정은 `BeastForest.forced_host`.
+- 순서: 광장 효과 → 도착 잡기 → 티그 돌진 → 돌진한 자리의 잡기·업기. 화면은 `_play_plaza_host`가 끝난 뒤에 이동 연출이 이어진다.
+- 법전: `LAW_02`의 보드 변형(`stat_key: feast`, 목표 2). 다른 보드의 LAW_02는 그대로.
+- 배치: `board.layout`으로 기본 자리와 다른 칸 번호를 준다. 기획서의 문장과 숫자가 어긋나 사용자가 숫자를 골랐다(3·11·19·27 / 6·26 / 12·22).
+- 화면: `scenes/forest_fx.gd`(게이지·고기·사도 등장), `scenes/beast_feast_stage.gd`(승리 무대). 게이지는 판 바깥 테두리에 눕힌다: 안쪽에 두면 굴리기 버튼과 판정 무대가 덮었다. 숫자는 연출 차례에 맞춰 오른다(`_feast_pending`).
+- 그림: `tools/art/build_beast_forest_placeholders.py`가 그린 임시본. 사도 원화가 없어 행동 문장(호랑이 얼굴·꼬치·여우 얼굴·주먹)으로 대신했다. 같은 경로에 덮어쓰면 교체된다. 미리보기는 `tools/art/capture_board_preview.gd`(`BOARD_ID`).
+- 소리: `Sfx.SYNTH` → OGG 5종 24 KB.
+- 시험: `test_beast_forest`(12개), `ui_beast_forest_test`(185항, `BEAST_CAPTURE=폴더`로 화면 저장)를 CI에 넣음.

@@ -112,7 +112,7 @@ signal haunt_boost_set(player_id: int)  ## 방해령 허리케인 포스 제정:
 signal bounty_claimed(hunter: int, pawn_id: int, steps: int)
 signal spirits_shifted  ## 정령산: 정령 칸의 정령을 다시 배치했다 (판 시작·매 라운드)
 ## 도착 칸 효과가 정해진 순간 (자판기 음료·가마솥 물약·차원문·스피키). 화면은 이 원인을 먼저 보여 준 뒤에 이어지는 이동·처치를 재생한다
-## (HANDOFF-058 원인 선행: 신호는 효과의 이동·사출보다 먼저 나간다). kind: &"vending"·&"cauldron"·&"rift"·&"spiky", info: 종류별 내용.
+## (HANDOFF-058 원인 선행: 신호는 효과의 이동·사출보다 먼저 나간다). kind: &"vending"·&"cauldron"·&"rift"·&"spiky"·&"feast"·&"plaza", info: 종류별 내용.
 signal tile_event(pawn_id: int, tile: int, kind: StringName, info: Dictionary)
 signal spirit_triggered(pawn_id: int, tile: int, spirit: StringName)  ## 정령산: 말이 정령 칸의 효과를 받았다 (불·물·바람은 도착, 땅은 지나가다 멈춤)
 
@@ -189,6 +189,10 @@ var spirits: Dictionary = {}
 var spiky_tile: int = -1
 ## 쉬던 스피키가 다시 숨는 라운드 (0이면 쉬지 않음).
 var spiky_wake_round: int = 0
+## 수인 숲 (1.5.0): 잔칫상 네 칸이 함께 쓰는 게이지 (0~3, 4가 되는 순간 막타 보상을 주고 0으로. BeastForest).
+var feast_stack: int = 0
+## 수인 숲: 말 -> 광장을 마지막으로 겪은 차례 (turn_serial). 한 말은 한 차례에 한 번만.
+var plaza_turns: Dictionary = {}
 ## 핵폭탄 예고 (ACT_36, 1.4.0): [{"tile": 칸, "owner": 시전자}]. 시전자의 다음 차례 시작에 그 칸과 앞뒤 1칸이 터진다. 설치물이 아니다.
 var nukes: Array[Dictionary] = []
 ## 변신! (ACT_28, 1.4.0): 게임 전체에서 낸 발동 카드 기록 [{"player": 낸 사람, "card": 카드}] (최근 8장, 변신! 자신 제외).
@@ -325,6 +329,7 @@ func setup(ids: Array[int], seed_value: int = 0, loadouts: Dictionary = {}) -> v
 	else:
 		rng.randomize()
 	MountainSpirits.shuffle(self)  # 정령산: 정령 칸에 정령을 놓는다 (다른 보드는 아무것도 하지 않는다)
+	BeastForest.setup(self)  # 수인 숲: 잔칫상 게이지와 광장 기록을 비운다 (rng를 쓰지 않는다)
 	GhostSwamp.setup(self)  # 유령 늪: 1라운드 시작에 스피키가 호박밭 한 곳에 숨는다 (다른 보드는 아무것도 하지 않는다)
 	for old_pawn: PlayerPawn in pawns:
 		old_pawn.free()

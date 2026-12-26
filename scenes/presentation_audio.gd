@@ -7,6 +7,7 @@ const MONATIUM_CASH = preload("res://scenes/monatium_cash_stage.gd")
 const BAD_CARROT = preload("res://scenes/bad_carrot_stage.gd")
 const SPIRIT_BOMB = preload("res://scenes/spirit_bomb_stage.gd")
 const JACK_O_LANTERN = preload("res://scenes/jack_o_lantern_stage.gd")
+const BEAST_FEAST = preload("res://scenes/beast_feast_stage.gd")
 const RASHOMON = preload("res://scenes/rashomon_stage.gd")
 const GIGA_DRILL = preload("res://scenes/giga_drill_stage.gd")
 var _owner:WeakRef
@@ -103,6 +104,10 @@ static func victory_plan(id:String,offset:float,finale:float,confirm:bool) -> Ar
 				for at: float in JACK_O_LANTERN.CARVE_AT:
 					cues.append(cue(offset + at, &"lantern_carve", -8.0))
 				cues.append(cue(offset + JACK_O_LANTERN.IGNITE_AT, &"lantern_ignite", -7.0))
+			elif stage == &"beast_feast":
+				for index: int in BEAST_FEAST.COUNT:
+					cues.append(cue(offset + BEAST_FEAST.drop_at(index), &"feast_meat", -7.0))
+				cues.append(cue(offset + BEAST_FEAST.IMPACT_AT, &"feast_jackpot", -4.0))
 			elif stage == &"monatium_cash":
 				for index: int in MONATIUM_CASH.COUNT:
 					cues.append(cue(offset + MONATIUM_CASH.drop_at(index), &"monatium_cash_drop", -7.0))

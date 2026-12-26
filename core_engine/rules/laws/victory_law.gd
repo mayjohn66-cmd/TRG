@@ -16,6 +16,8 @@ const HAUNT: StringName = &"haunt"
 const BLOCKS: StringName = &"blocks"
 ## 천원돌파 (LAW_11): 업은 채 한 번에 동시 완주한 내 말 수의 최고 기록.
 const GIGA: StringName = &"giga"
+## 수인 마을 대잔치 (LAW_02의 수인 숲판, 1.5.0): 잔칫상 막타(4번째) 횟수.
+const FEAST: StringName = &"feast"
 ## 사도 포위망: 말 사이에 필요한 최소 간격.
 const SPREAD_GAP: int = 4
 
@@ -36,6 +38,7 @@ const DEFS: Dictionary = {
 ## 보드마다 같은 자리(같은 기록·같은 목표)를 바꿔 쓰는 판은 BoardCatalog.BOARDS의 law_variants에 있다 (규칙·저장·도장은 원래 교칙과 같다).
 ## 판 항목 키: name·condition(교칙 이름·조건 문구) / card_title{ko,en,ja}(선택 카드 제목) / win_reason·result_phrase(결과 문구)
 ##   (선택) icon(illustrations/ 아래 아이콘, 없으면 원래 교칙 그림) / stage(승리 도입 연출: LawVictoryPrelude의 STAGES 키, 없으면 원래 교칙 무대)
+##   (선택) goal·stat_key(목표 수치·기록 키: 원래 교칙과 다를 때만) / card_condition(선택 카드의 조건 한 줄, {p1}=목표, 번역표에 행이 있어야 한다)
 ##   (선택) theme·paper·comic_title·geometry_key(승리 제목 무대: 넣으면 넷 다)
 
 
@@ -72,16 +75,20 @@ static func condition_template(id: String) -> String:
 ## 법전에 있는 동안만 세는 순간 기록 (교칙이 제정되면 모두 0부터 다시 센다). 누적 기록(처치·빵집·사출·꼴찌 처치)도 제정 시점에 0부터 다시 센다 (SpecialVictory.on_law_enacted).
 const SESSION_KEYS: Array[StringName] = [BEST_MOVE, BEST_CHAIN]
 ## ACT_06 이의 있음으로 0으로 되돌릴 수 있는 기록 (지금 보드 상태로 정해지는 설치물·포위망은 제외).
-const RESETTABLE_KEYS: Array[StringName] = [KILLS, BAKERY, BEST_MOVE, EJECTED, BEST_CHAIN, UNDERDOG, BLOCKS]
+const RESETTABLE_KEYS: Array[StringName] = [KILLS, BAKERY, BEST_MOVE, EJECTED, BEST_CHAIN, UNDERDOG, BLOCKS, FEAST]
 
 var stat_key: StringName = &""
+## 보드별 판이 정한 목표 (0이면 표의 목표).
+var variant_goal: int = 0
 
 
 func _init(id: String = "LAW_01") -> void:
 	law_id = id
 	var row: Array = DEFS[id]
 	law_name = name_of(id)
-	stat_key = row[3]
+	var board_variant: Dictionary = variant(id)
+	stat_key = StringName(str(board_variant.get("stat_key", row[3])))
+	variant_goal = int(board_variant.get("goal", 0))
 	description = condition_text()
 	trigger_timing = ""  # 판을 변조하지 않는다
 
@@ -90,8 +97,10 @@ static func is_victory_id(id: String) -> bool:
 	return DEFS.has(id)
 
 
-## 목표 수치 (augments_table.csv AUG_LAW_0N param_1).
+## 목표 수치 (augments_table.csv AUG_LAW_0N param_1, 보드별 판이 따로 정했으면 그 값).
 func goal() -> int:
+	if variant_goal > 0:
+		return variant_goal
 	return maxi(GameData.param("augments", "AUG_%s" % law_id, 1, int(DEFS[law_id][2])), 1)
 
 

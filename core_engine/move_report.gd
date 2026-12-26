@@ -78,6 +78,12 @@ var rift_tile: int = -1
 var rift_side: StringName = &""
 var rift_effect: StringName = &""
 var rift_detail: Dictionary = {}
+## 수인 숲 (1.5.0): 멈춘 잔칫상 칸(-1이면 없음)과 그때의 게이지(4 = 막타) · 광장 칸 · 나온 사람 · 결과 세부.
+var feast_tile: int = -1
+var feast_stack: int = 0
+var plaza_tile: int = -1
+var plaza_host: StringName = &""
+var plaza_detail: Dictionary = {}
 ## 셰이디 [그대로 턴 종료]: 이번 차례에 남은 굴림(재굴림·한 번 더·쌓인 눈금)을 모두 취소한다.
 var end_turn_now: bool = false
 ## 리벤지 부스터로 더해진 칸 수 (0이면 발동하지 않음)와 그때의 최종 계획 칸 수.
@@ -128,6 +134,13 @@ func merge(other: MoveReport) -> void:
 		rift_side = other.rift_side
 		rift_effect = other.rift_effect
 		rift_detail = other.rift_detail
+	if feast_tile == -1 or other.feast_stack >= BeastForest.FEAST_GOAL:
+		feast_tile = other.feast_tile
+		feast_stack = other.feast_stack
+	if plaza_tile == -1:
+		plaza_tile = other.plaza_tile
+		plaza_host = other.plaza_host
+		plaza_detail = other.plaza_detail
 	end_turn_now = end_turn_now or other.end_turn_now
 	effect_names.append_array(other.effect_names)
 	cannon_bonus = cannon_bonus or other.cannon_bonus
@@ -198,5 +211,10 @@ func to_dict() -> Dictionary:
 		"rift_side": rift_side,
 		"rift_effect": rift_effect,
 		"rift_detail": rift_detail,
+		"feast_tile": feast_tile,
+		"feast_stack": feast_stack,
+		"plaza_tile": plaza_tile,
+		"plaza_host": plaza_host,
+		"plaza_detail": plaza_detail,
 		"end_turn_now": end_turn_now,
 	}

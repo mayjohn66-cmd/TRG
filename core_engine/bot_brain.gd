@@ -56,6 +56,10 @@ static func score_move(state: GameState, pawn: PlayerPawn, dice_value: int) -> f
 		var tile: TileNode = state.board.get_tile(destination)
 		if BoardSpec.bonus_corner_tiles.has(destination) or tile.tile_type == TileNode.TileType.BAKERY:
 			score += SCORE_STOP_SPOT
+			if BeastForest.active() and tile.tile_type == TileNode.TileType.BAKERY:
+				score += BeastForest.feast_score(state)
+		elif tile.tile_type == TileNode.TileType.PLAZA:
+			score += SCORE_STOP_SPOT * 0.5  # 넷 모두 나에게 이로운 칸 (빵집보다는 덜 확실하다)
 	if state.boost_gimmicks and BoardSpec.dash_tiles.has(destination):
 		score += SCORE_DASH_PAD
 	if would_stack(state, pawn, destination):

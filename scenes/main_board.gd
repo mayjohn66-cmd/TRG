@@ -3094,6 +3094,7 @@ func _place_tile(index: int) -> void:
 	for child: Control in [_highlights.get(index), _pick_marks.get(index)]:
 		if child != null:
 			child.size = tile.size
+	_place_feast_gauge(index)
 	for label: Label in [_tag_labels.get(index), _tile_marks.get(index)]:
 		if label != null:
 			label.pivot_offset = label.size / 2.0
@@ -3208,6 +3209,7 @@ func _build_tiles_once() -> void:
 		_pick_marks[index] = pick_mark
 		_place_tile(index)
 	_tile_batch.rebuild()
+	_build_feast_gauges()
 
 
 func _add_track_lines() -> void:
@@ -3262,8 +3264,11 @@ func _tile_tag(index: int, tile_type: TileNode.TileType) -> String:
 func _tile_tag_base(index: int, tile_type: TileNode.TileType) -> String:
 	match tile_type:
 		TileNode.TileType.START_GOAL: return "▲출발"
-		TileNode.TileType.BAKERY: return str(BoardCatalog.current_shop()["name"])
-		TileNode.TileType.PORTAL, TileNode.TileType.VENDING, TileNode.TileType.CAULDRON, TileNode.TileType.RIFT: return str(BoardCatalog.current_portal()["name"])
+		TileNode.TileType.BAKERY:
+			if BeastForest.active():
+				return L10n.tf("잔칫상 · 고기 %d/%d", [state.feast_stack, BeastForest.FEAST_GOAL])
+			return str(BoardCatalog.current_shop()["name"])
+		TileNode.TileType.PORTAL, TileNode.TileType.VENDING, TileNode.TileType.CAULDRON, TileNode.TileType.RIFT, TileNode.TileType.PLAZA: return str(BoardCatalog.current_portal()["name"])
 		TileNode.TileType.SPIRIT:  # 정령산: 지금 깃든 정령과 효과 (매 라운드 바뀐다)
 			var spirit: StringName = MountainSpirits.at(state, index)
 			return "%s · %s" % [MountainSpirits.name_of(spirit), MountainSpirits.text_of(spirit)] if spirit != &"" else str(BoardCatalog.current_portal()["name"])
@@ -3416,6 +3421,7 @@ func _super_chip_for(pawn: PlayerPawn) -> Dictionary:
 func _refresh_tiles() -> void:
 	if _tile_marks.is_empty():
 		return
+	_sync_feast_gauges()
 	var rebuild_batch := false
 	for index: int in BoardSpec.tile_count:
 		if _train_trap_hold.has(index) or _beam_trap_hold.has(index):
@@ -4483,6 +4489,8 @@ func _bakery_feedback(data: Dictionary) -> void:
 	var pawn: PlayerPawn = state.get_pawn(pawn_id)
 	if pawn == null or pawn.is_finished or pawn.current_tile_idx != int(path.back()) or not BoardSpec.bakery_tiles.has(pawn.current_tile_idx):
 		return
+	if int(data.get("feast_stack", 0)) >= BeastForest.FEAST_GOAL:
+		return  # 잔칫상 막타의 카드 2장은 말에서 한 장씩 이미 날아간다
 	var owner_id: int = pawn.owner_id
 	var tile: int = pawn.current_tile_idx
 	var drawn: StringName = data.get("drawn_card", &"")
@@ -4536,6 +4544,29 @@ func _on_tile_event(pawn_id: int, tile: int, kind: StringName, info: Dictionary)
 			_record(owner_id, "[차원문] %s: %s · %s" % [L10n.t(GhostSwamp.side_name(side)), L10n.t(GhostSwamp.name_of(effect)), text])
 			if show:
 				_enqueue_after_kills(func() -> void: await _play_rift_open(tile, side, effect, text, owner_id, detail), pawn_id)
+		&"feast":
+			var stack: int = int(info.get("stack", 1))
+			var final: bool = bool(info.get("final", false))
+			var spare: bool = StringName(str(info.get("shield", ""))) == &"steps"
+			_record(owner_id, ("[잔칫상] 막타! 카드 2장 + 다음 굴림 +2칸" if spare else "[잔칫상] 막타! 카드 2장 + 1회 보호막") if final else L10n.tf("[잔칫상] 고기 %d/%d", [stack, BeastForest.FEAST_GOAL]))
+			if show:
+				_feast_pending += 1
+				_enqueue_after_kills(func() -> void: await _play_feast_visit(tile, stack, final, spare), pawn_id)
+		&"plaza":
+			var host: StringName = StringName(str(info.get("host", "")))
+			if host == BeastForest.TIG:
+				_follow_up_pawns[pawn_id] = true
+			elif host == BeastForest.LUPO:
+				set_deferred("_steal_from", -1)  # 손패가 가득 차 덱으로 간 카드가 다음 카드의 출발지를 바꾸지 않게
+			# 결과(받은 장수·막힘)는 엔진이 이 신호 뒤에 info에 적는다: 기록과 연출은 재생할 때 읽는다
+			var record_host: Callable = func() -> void:
+				_record(owner_id, "[광장] %s: %s" % [L10n.t(BeastForest.name_of(host)), _plaza_result_text(info)], "", false, true)
+			if not show:
+				record_host.call_deferred()
+				return
+			_enqueue_after_kills(func() -> void:
+				record_host.call()
+				await _play_plaza_host(tile, host, info), pawn_id)
 		&"spiky":
 			# 막혔는지는 엔진이 이 신호 뒤에 info에 적는다: 재생할 때 읽는다 (사출 연출보다 먼저 튀어나온다)
 			var record_spiky: Callable = func() -> void:
@@ -4547,6 +4578,157 @@ func _on_tile_event(pawn_id: int, tile: int, kind: StringName, info: Dictionary)
 			_enqueue_after_kills(func() -> void:
 				record_spiky.call()
 				await _play_spiky_pop(tile, bool(info.get("blocked", false))), pawn_id)
+
+
+## 수인 숲 잔칫상 게이지: 네 칸 모두 바깥쪽 판 테두리에 같은 값(0~3)을 띄운다. 값은 연출 차례에 맞춰 바뀐다 (_feast_pending 동안은 연출이 올린다).
+const FOREST_FX = preload("res://scenes/forest_fx.gd")
+## 칸 중심에서 판 바깥쪽으로 떨어진 거리 (판 한 변 = 1).
+const FEAST_GAUGE_REACH: float = 0.125
+var _feast_gauges: Dictionary = {}
+var _feast_pending: int = 0
+
+
+func _build_feast_gauges() -> void:
+	if not BeastForest.active():
+		return
+	for index: int in BoardSpec.bakery_tiles:
+		var gauge := FOREST_FX.FeastGauge.new()
+		gauge.name = "FeastGauge%d" % index
+		_board_layer.add_child(gauge)
+		_feast_gauges[index] = gauge
+		_place_feast_gauge(index)
+	_sync_feast_gauges()
+
+
+func _place_feast_gauge(index: int) -> void:
+	var gauge: Node2D = _feast_gauges.get(index)
+	if gauge == null:
+		return
+	var inward: Vector2 = [Vector2.LEFT, Vector2.DOWN, Vector2.RIGHT, Vector2.UP][mini(index / BoardSpec.side, 3)]
+	var center: Vector2 = BoardSkin.track(tile_norm(index)) - inward * FEAST_GAUGE_REACH
+	gauge.position = _surface_project(center)
+	var along: Vector2 = (_surface_project(center + inward.orthogonal() * 0.1) - gauge.position).normalized()
+	gauge.set("along", along if along.x >= 0.0 else -along)
+
+
+func _sync_feast_gauges() -> void:
+	if _feast_pending == 0 and state != null:
+		_show_feast_stack(state.feast_stack)
+
+
+func _show_feast_stack(stack: int) -> void:
+	for gauge: Node2D in _feast_gauges.values():
+		gauge.set("stack", stack)
+
+
+## 잔칫상에 멈춘 순간: 고기가 떨어지고 게이지가 찬다. 막타면 네 덩이가 터지며 [잔칫상 대박!], 끝나면 게이지가 빈다.
+func _play_feast_visit(tile: int, stack: int, final: bool, spare: bool) -> void:
+	var generation: int = _fx_generation
+	var pace: float = _motion_pace()
+	var at: Vector2 = _pawn_layer.position + _tile_center(tile)
+	var drop := FOREST_FX.MeatDrop.new()
+	drop.name = "FeastMeatDrop"
+	drop.position = at
+	drop.final = final
+	drop.z_index = 62
+	add_child(drop)
+	var duration: float = (1.05 if final else 0.62) * pace
+	_mark_oneshot(drop, duration + 0.2)
+	var tween: Tween = drop.create_tween()
+	tween.tween_property(drop, "progress", 0.36, duration * 0.36)
+	tween.tween_callback(func() -> void:
+		Sfx.play(&"feast_jackpot" if final else &"feast_meat", -5.0)
+		_show_feast_stack(stack))
+	tween.tween_property(drop, "progress", 1.0, duration * 0.64)
+	tween.tween_callback(drop.queue_free)
+	if final:
+		_floating_badge(at + Vector2(0, -84), "잔칫상 대박!", Color("ffd43b"), 30)
+	await _await_freed(drop)
+	if generation != _fx_generation:
+		return
+	_feast_pending = maxi(_feast_pending - 1, 0)
+	if final:
+		_show_feast_stack(0)
+		await _await_tween(_floating_badge(at + Vector2(0, -46), "다음 굴림 +2칸!" if spare else "1회 보호막!", Color("8ce99a"), 24))
+
+
+## 광장 결과 한 줄 (기록용, 지금 언어로).
+func _plaza_result_text(info: Dictionary) -> String:
+	var target: int = int(info.get("target", -1))
+	match StringName(str(info.get("host", ""))):
+		BeastForest.TIG:
+			return L10n.t("앞으로 3칸 더 돌진")
+		BeastForest.BENNY:
+			var got: int = int(info.get("cards", 0))
+			return L10n.tf("생떼 카드 %d장 획득", [got]) if got > 0 else L10n.t("손패가 가득 차 카드를 받지 못했어요")
+		BeastForest.LUPO:
+			if target == -1:
+				return L10n.t("훔칠 손패가 없어 덱에서 카드 1장") if int(info.get("cards", 0)) > 0 else L10n.t("훔칠 손패가 없었어요")
+			return L10n.tf("%s의 손패 1장을 빼앗았지만 내 손패가 가득 차 덱 밑으로" if bool(info.get("burned", false)) else "%s의 손패 1장 강탈", [L10n.t(_player_name(target))])
+		BeastForest.DIANA:
+			if target == -1:
+				return L10n.t("이 말의 다음 굴림 +2칸" if StringName(str(info.get("shield", ""))) == &"steps" else "이 말에 1회 보호막")
+			var victim: PlayerPawn = state.get_pawn(target)
+			var who: String = L10n.tf("%s %d번 말", [L10n.t(_player_name(victim.owner_id)), victim.slot])
+			return L10n.tf("%s에게 꿀밤! 그런데 보호막이 막았어요" if bool(info.get("blocked", false)) else "%s에게 꿀밤! 출발선으로", [who])
+	return ""
+
+
+## 광장 연출에 크게 띄우는 짧은 효과 문구.
+static func _plaza_effect_text(info: Dictionary) -> String:
+	match StringName(str(info.get("host", ""))):
+		BeastForest.TIG: return "+3칸 돌진!"
+		BeastForest.BENNY: return "카드 2장!"
+		BeastForest.LUPO: return "카드 1장!" if int(info.get("target", -1)) == -1 else "손패 1장 강탈!"
+		BeastForest.DIANA:
+			if int(info.get("target", -1)) == -1:
+				return "다음 굴림 +2칸!" if StringName(str(info.get("shield", ""))) == &"steps" else "1회 보호막!"
+			return "보호막이 막았다!" if bool(info.get("blocked", false)) else "전설의 꿀밤!"
+	return ""
+
+
+## 문장이 튀어나올 때의 소리 (디아나는 꿀밤이 닿는 순간에 따로 낸다).
+const PLAZA_CUES: Dictionary = {&"tig": &"tig_roar", &"benny": &"good", &"lupo": &"lupo_snatch"}
+
+
+## 광장에 사도가 나온다 (원인 공개, 약 1.5초). 이 연출이 끝난 뒤에 돌진·카드·사출이 이어진다.
+func _play_plaza_host(tile: int, host: StringName, info: Dictionary) -> void:
+	var pace: float = _motion_pace()
+	var target: int = int(info.get("target", -1))
+	var call_fx := FOREST_FX.HostCall.new()
+	call_fx.name = "PlazaHostCall"
+	call_fx.size = DESIGN_SIZE
+	call_fx.host = host
+	call_fx.title = L10n.tf("%s 등장!", [L10n.t(BeastForest.name_of(host))])
+	call_fx.effect = L10n.t(_plaza_effect_text(info))
+	call_fx.shield = host == BeastForest.DIANA and (target == -1 or bool(info.get("blocked", false)))
+	call_fx.target = _pawn_layer.position + _tile_center(tile)
+	if host == BeastForest.LUPO and target != -1:
+		call_fx.target = _v140_profile_point(target)
+	elif host == BeastForest.DIANA and target != -1:
+		var view: Node2D = _pawn_views.get(target)  # 사출 연출은 이 뒤에 서므로 말은 아직 제자리에 있다
+		if is_instance_valid(view):
+			call_fx.target = _pawn_layer.position + view.position
+	call_fx.z_index = 61
+	add_child(call_fx)
+	var duration: float = 1.55 * pace
+	_mark_oneshot(call_fx, duration + 0.2)
+	var tween: Tween = call_fx.create_tween()
+	tween.tween_property(call_fx, "progress", 0.22, duration * 0.22)
+	if PLAZA_CUES.has(host):
+		tween.tween_callback(func() -> void: Sfx.play(PLAZA_CUES[host], -5.0))
+	tween.tween_property(call_fx, "progress", 0.76, duration * 0.54)
+	tween.tween_callback(func() -> void:
+		if host != BeastForest.DIANA:
+			return
+		if target == -1:
+			Sfx.play(&"good", -4.0)
+			return
+		Sfx.play(&"diana_bonk", -3.0)
+		screen_shake(8.0, 0.14 * pace))
+	tween.tween_property(call_fx, "progress", 1.0, duration * 0.24)
+	tween.tween_callback(call_fx.queue_free)
+	await _await_freed(call_fx)
 
 
 ## 정령산 정령이 깨어난 순간 (불·물·바람은 딱 멈춰서, 땅은 지나가다 멈춰서): 기록 한 줄 + 그 칸 위에 정령 이름. 바람(+1)·불(-1)의 이동은 이 뒤에 선다.
@@ -8731,6 +8913,10 @@ func _pawn_prediction(pawn: PlayerPawn) -> Dictionary:
 				return {"text": "공존", "good": false}  # HANDOFF-087: 1~3R에는 잡지 않고 함께 선다
 		elif leader != pawn:
 			allied = true
+	if tile.tile_type == TileNode.TileType.BAKERY and BeastForest.active() and state.feast_stack == BeastForest.FEAST_GOAL - 1:
+		return {"text": "막타!", "good": true}
+	if tile.tile_type == TileNode.TileType.PLAZA:
+		return {"text": "광장!", "good": true}
 	if tile.tile_type == TileNode.TileType.BAKERY:
 		return {"text": str(BoardCatalog.current_shop()["toast"]), "good": true}
 	if tile.tile_type == TileNode.TileType.CAULDRON:
@@ -10809,6 +10995,8 @@ func _enqueue_batch(entries: Array[Dictionary]) -> void:
 
 ## 연출 큐를 비우고 재생 중인 러너를 멈춘다 (판 초기화·되감기·테스트 정리용). 이미 시작된 트윈은 건드리지 않는다.
 func _reset_presentation() -> void:
+	_feast_pending = 0
+	_sync_feast_gauges()
 	for effect: Node in get_tree().get_nodes_in_group("v140_swamp_motion"):
 		if is_ancestor_of(effect): effect.queue_free()
 	for view: Node2D in _pawn_views.values():

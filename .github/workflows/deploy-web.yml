@@ -728,6 +728,13 @@ jobs:
           test "${PIPESTATUS[0]}" -eq 0
           if grep -q "Lambda capture" /tmp/ui_cause_order_test.log; then echo "freed lambda captures remain"; grep -c "Lambda capture" /tmp/ui_cause_order_test.log; exit 1; fi
 
+      - name: Run Beast Forest gauge, plaza order and feast stage test (1.5.0 M1)
+        if: steps.validation.outputs.scope == 'full'
+        run: |
+          godot --headless --path . -s res://tests/ui_beast_forest_test.gd 2>&1 | tee /tmp/ui_beast_forest_test.log
+          test "${PIPESTATUS[0]}" -eq 0
+          if grep -qE "Lambda capture|SCRIPT ERROR" /tmp/ui_beast_forest_test.log; then grep -E "Lambda capture|SCRIPT ERROR" /tmp/ui_beast_forest_test.log | head; exit 1; fi
+
       - name: Run alkkagi aiming and contact presentation test
         if: steps.validation.outputs.scope == 'full'
         run: godot --headless --path . -s res://tests/ui_alkkagi_test.gd

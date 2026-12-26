@@ -163,3 +163,7 @@ v2의 AI 재해석 심볼에는 원본에 없는 윗부분 곡선과 달라진 �
 ## 잭 오 랜턴 법전 아이콘 교체 (2026-12-06)
 
 기존 도형 임시 그림은 이력 보존하고, built-in image_gen으로 기존 LAW_11 화풍을 참고한 조각 호박 일러스트 LAW_02_JACK_O_LANTERN_V02.png를 제작했습니다. 주황 껍질·안쪽 촛불·청록/보라 잔광, 글자 없는 정방형 아이콘입니다. 원본1254px 보존, 도감 상세보기까지 공유하므로 기존 고해상도 법전과 같은512px·손실0.85·밉맵으로 임포트합니다. 생성 식별자/원본 해시/검수는 tools/art/jack_o_lantern_icon_v02.json. 별도 실제 캐릭터 원화나 음원은 사용하지 않았으며, 트릭컬 리바이브 팬게임의 유령 늪 법전 표현에 사용합니다.
+
+## 1.5 수인 숲 임시 그림·효과음 (2026-12-26)
+
+`assets/board/beast_forest/`, `assets/board/decals/BOARD_FEAST.png`·`BOARD_PLAZA.png`, `assets/fx/beast_v150/`, `content_trickcal/illustrations/laws/LAW_02_BEAST_FEAST.png`는 `tools/art/build_beast_forest_placeholders.py`가 도형으로 그린 프로젝트 자체 임시 그림입니다. 정식 그림이 오면 같은 경로에서 교체합니다. 효과음 5종은 프로젝트 독자 합성음(CC0-1.0)이며 `assets/sfx/curated/CREDITS.md`를 참조합니다.

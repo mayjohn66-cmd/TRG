@@ -4213,3 +4213,63 @@ AI 봇 채우기,Fill with AI Bot,AIボットで埋める
 구속 (+%d),Bound (+%d),拘束 (+%d)
 감옥 (+%d),Jail (+%d),監獄 (+%d)
 내 자리,My seat,自分の席
+수인 숲,Beast Forest,けものの森
+"수인들의 마을 · 잔칫상(카드, 4번째 막타는 대박)과 마을 광장(티그·베니·루포·디아나)","The beastfolk village · Feast Tables (cards, the 4th stop hits the jackpot) and the Village Plaza (Tig, Beni, Rupo, Diana)",けもの村・宴のテーブル（カード、4回目のラストヒットは大当たり）と村の広場（ティグ・ベニー・ルポ・ディアナ）
+"잔칫상은 네 번째로 멈춘 사람이 대박, 광장에서는 수인 4명 중 한 명이 나와요.","The 4th player to stop at a Feast Table hits the jackpot, and one of 4 beastfolk appears at the plaza.",宴のテーブルは4番目に止まった人が大当たり、広場では4人の仲間のうち1人が登場します。
+[상점] 잔칫상 · 4스택 막타 대박,[Shop] Feast Table · 4th stop jackpot,[店] 宴のテーブル・4回目で大当たり
+[장치] 마을 광장 · 수인 4인 랜덤,[Gadget] Plaza · 1 of 4 beastfolk,[装置] 村の広場・4人のうち1人
+전용 특수 승리: 수인 마을 대잔치 (잔칫상 막타 2회),Board special win: Beast Village Feast (land the 4th stop on a Feast Table 2 times),専用特殊勝利：けもの村のごちそう祭り（宴のテーブルのラストヒット2回）
+잔칫상,Feast Table,宴のテーブル
+잔칫상!,Feast!,宴だ！
+막타!,Final hit!,ラストヒット！
+광장!,Plaza!,広場！
+[막타 목표],[Final Hit Goal],[ラストヒット目標]
+잔칫상 막타! (%d/%d),Feast final hit! (%d/%d),宴のラストヒット！(%d/%d)
+"잔칫상 (카드 1장, 4번째는 대박)","Feast Table (1 card, the 4th stop is a jackpot)",宴のテーブル（カード1枚、4回目は大当たり）
+네 잔칫상이 [b]게이지 하나(0/4)[/b]를 함께 써요. 누구든 딱 멈출 때마다 1씩 차고 [b]생떼 카드 1장[/b]! 네 번째로 채운 [b]막타[/b]는 [b]카드 2장 + 1회 보호막[/b](이미 있으면 다음 굴림 +2칸)을 받고 게이지가 비워져요. 업은 말도 한 번으로 세요.,All 4 Feast Tables share [b]one gauge (0/4)[/b]. Every exact stop by anyone adds 1 and gives [b]1 Tantrum Card[/b]! The [b]4th stop[/b] gives [b]2 cards + a one-time shield[/b] (next roll +2 if already shielded) and empties the gauge. Carried pawns count as one stop.,4つの宴のテーブルは[b]ゲージ1つ(0/4)[/b]を共有します。誰でもぴったり止まるたびに1つたまり、[b]駄々っ子カード1枚[/b]！4回目の[b]ラストヒット[/b]は[b]カード2枚＋1回バリア[/b]（すでにあれば次の振り+2マス）をもらい、ゲージが空になります。重なった駒も1回と数えます。
+마을 광장,Village Plaza,村の広場
+마을 광장 (수인 4명 중 한 명),Village Plaza (1 of 4 beastfolk),村の広場（4人のうち1人）
+딱 멈추면 수인 마을 사도 [b]4명 중 한 명[/b]이 같은 확률로 나와요. 한 말은 한 차례에 한 번만 만나요. 지나가기만 하면 아무 일도 없어요.,Stop exactly and [b]one of 4[/b] beastfolk apostles appears with equal odds. Each pawn can meet them only once per turn. Passing by does nothing.,ぴったり止まると、けもの村の使徒[b]4人のうち1人[/b]が同じ確率で現れます。1つの駒が会えるのは1ターンに1回だけ。通過するだけなら何も起きません。
+티그,Tig,ティグ
+베니,Beni,ベニー
+루포,Rupo,ルポ
+디아나,Diana,ディアナ
+이 말이 바로 앞으로 3칸 더 돌진,This pawn charges 3 more spaces right away,この駒がすぐに前へ3マス突進
+가장 앞선 상대의 손패 1장 빼앗기 (내 손패가 가득 차면 덱 밑으로),Steal 1 card from the leading opponent's hand (goes under the deck if your hand is full),先頭の相手の手札を1枚奪う（自分の手札がいっぱいなら山札の下へ）
+가장 가까운 적 말 1개를 출발선으로 (1~3라운드이거나 적 말이 없으면 내 말에 1회 보호막),"Send the nearest enemy pawn back to the start (in Rounds 1-3 or with no enemy pawns, your pawn gets a one-time shield)",一番近い敵の駒1つをスタートへ（1〜3ラウンドや敵の駒がいない時は自分の駒に1回バリア）
+수인 마을 대잔치,Beast Village Feast,けもの村のごちそう祭り
+잔칫상 막타 {p1}회,Land the 4th stop on a Feast Table {p1} times,宴のテーブルのラストヒット{p1}回
+◆ 승리 조건: 잔칫상 막타(4번째 멈춤) {p1}회,◆ Win Condition: Land the 4th stop on a Feast Table {p1} times,◆ 勝利条件: 宴のテーブルのラストヒット（4回目の停止）{p1}回
+잔칫상 막타 %d회 · 수인 마을 대잔치 완성!,%d Feast Table final hits · the Beast Village Feast is on!,宴のテーブルのラストヒット%d回・けもの村のごちそう祭り完成！
+[특수 승리] 수인 마을 대잔치,[Special Win] Beast Village Feast,[特殊勝利] けもの村のごちそう祭り
+수인 숲 보기,View Beast Forest,けものの森を見る
+1~3번째,1st-3rd stop,1〜3回目
+4번째 (막타),4th stop (final hit),4回目（ラストヒット）
+생떼 카드 2장 + 1회 보호막 (이미 있으면 다음 굴림 +2칸),2 Tantrum Cards + a one-time shield (next roll +2 if already shielded),駄々っ子カード2枚＋1回バリア（すでにあれば次の振り+2マス）
+잔칫상 · 고기 %d/%d,Feast Table · Meat %d/%d,宴のテーブル・お肉 %d/%d
+[잔칫상] 고기 %d/%d,[Feast] Meat %d/%d,[宴] お肉 %d/%d
+[잔칫상] 막타! 카드 2장 + 1회 보호막,[Feast] Final hit! 2 cards + one-time shield,[宴] ラストヒット！カード2枚＋1回バリア
+[잔칫상] 막타! 카드 2장 + 다음 굴림 +2칸,[Feast] Final hit! 2 cards + next roll +2,[宴] ラストヒット！カード2枚＋次の振り+2マス
+잔칫상 대박!,Feast jackpot!,宴の大当たり！
+다음 굴림 +2칸!,Next roll +2!,次の振り+2マス！
+1회 보호막!,One-time shield!,1回バリア！
+[광장] %s: %s,[Plaza] %s: %s,[広場] %s：%s
+앞으로 3칸 더 돌진,Charges 3 more spaces,前へ3マス突進
+생떼 카드 %d장 획득,Got %d Tantrum Card(s),駄々っ子カード%d枚獲得
+손패가 가득 차 카드를 받지 못했어요,"Hand is full, so no card was received",手札がいっぱいでカードをもらえませんでした
+훔칠 손패가 없어 덱에서 카드 1장,"No hand to steal from, so 1 card from the deck",奪える手札がなく、山札からカード1枚
+훔칠 손패가 없었어요,There was no hand to steal from,奪える手札がありませんでした
+%s의 손패 1장을 빼앗았지만 내 손패가 가득 차 덱 밑으로,"Stole 1 card from %s, but the hand was full, so it went under the deck",%sの手札を1枚奪ったが、手札がいっぱいで山札の下へ
+%s의 손패 1장 강탈,Stole 1 card from %s,%sの手札を1枚強奪
+이 말의 다음 굴림 +2칸,Next roll +2 for this pawn's owner,次の振り+2マス
+이 말에 1회 보호막,One-time shield on this pawn,この駒に1回バリア
+%s %d번 말,%s's Pawn %d,%sの%d番の駒
+%s에게 꿀밤! 그런데 보호막이 막았어요,Bonk on %s! But a shield blocked it,%sにげんこつ！でもバリアが防ぎました
+%s에게 꿀밤! 출발선으로,Bonk on %s! Back to the start,%sにげんこつ！スタートへ
++3칸 돌진!,Charge +3!,+3マス突進！
+카드 2장!,2 cards!,カード2枚！
+카드 1장!,1 card!,カード1枚！
+손패 1장 강탈!,Steals 1 card!,手札1枚強奪！
+보호막이 막았다!,Shield blocked it!,バリアが防いだ！
+전설의 꿀밤!,Legendary bonk!,伝説のげんこつ！
+출발·코너·반환점은 모든 보드판이 같고 부스터 발판 자리는 수인 숲만 달라요 (기본 규칙 → 특수 칸),"Start, corners and halfway are the same on every board; only Beast Forest has its booster pads elsewhere (Basic Rules → Special Tiles)",スタート・コーナー・折り返しはどのボードも同じで、ブースター床の位置はけものの森だけ違います（基本ルール → 特殊マス）

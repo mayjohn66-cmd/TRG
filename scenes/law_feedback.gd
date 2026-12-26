@@ -12,6 +12,7 @@ const TARGET_RED: Color = Color("ff3b3b")
 const GAIN_STYLE: Dictionary = {
 	&"kills": ["sword", "투기장 처치 +1! (%d/%d)", "LAW_01"],
 	&"bakery": ["croissant", "식권 스탬프 획득! (%d/%d)", "LAW_02"],  # 모나티엄 도시에서는 stamp_text()가 편의점 문구로 바꾼다
+	&"feast": ["meat", "잔칫상 막타! (%d/%d)", "LAW_02"],  # 수인 숲 (1.5.0): 방문이 아니라 네 번째 멈춤만 센다
 	&"ejected": ["anger", "동네북 분노 충전! (%d/%d)", "LAW_06"],
 	&"underdog": ["horse", "하극상 처치 +1! (%d/%d)", "LAW_08"],
 }
@@ -65,6 +66,7 @@ func _is_animating() -> bool:
 
 
 static func icon(icon_name: String) -> Texture2D:
+	if icon_name=="meat": return TextureCache.fetch("res://assets/fx/beast_v150/meat.webp")
 	if icon_name=="mochi_sword": return TextureCache.fetch("res://content_trickcal/illustrations/laws/LAW_01.png")
 	if icon_name=="attack": return TextureCache.fetch("res://content_trickcal/illustrations/laws/LAW_08.png")
 	if icon_name=="perma": return TextureCache.fetch("res://content_trickcal/illustrations/laws/LAW_06.png")

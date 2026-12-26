@@ -92,8 +92,10 @@ func check_boards(menu: StartMenu, boards: Array, plate: Label) -> void:
 		for text: String in board["gimmicks"] + [board["law_line"]]:
 			expect(not text.contains("32칸") and L10n.translate_text(text, "en") != text and L10n.translate_text(text, "ja") != text, "%s 요약 문구 번역 (%s)" % [board["id"], text])
 		var base: Array = VictoryLaw.DEFS["LAW_02"]
-		var law_name: String = str(BoardCatalog.law_variant(board["id"], "LAW_02").get("name", base[0]))
-		expect(str(board["law_line"]).contains(law_name) and str(board["law_line"]).contains("%d회" % int(base[2])), "%s 특수 승리 이름·횟수가 규칙과 같다 (%s)" % [board["id"], board["law_line"]])
+		var variant: Dictionary = BoardCatalog.law_variant(board["id"], "LAW_02")
+		var law_name: String = str(variant.get("name", base[0]))
+		var goal: int = int(variant.get("goal", base[2]))  # 수인 숲은 막타 2회
+		expect(str(board["law_line"]).contains(law_name) and str(board["law_line"]).contains("%d회" % goal), "%s 특수 승리 이름·횟수가 규칙과 같다 (%s)" % [board["id"], board["law_line"]])
 	expect(fills.size() == boards.size(), "보드마다 이름판 색이 다르다")
 	var portals: Array = BoardCatalog.layout_of(&"classic")["portal_tiles"]
 	expect(str(BoardCatalog.def_of(&"classic")["gimmicks"][1]).contains("%d ↔ %d" % [portals[0], portals[1]]), "옷장 칩의 칸 번호가 실제 배치와 같다")

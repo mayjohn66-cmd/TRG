@@ -42,6 +42,11 @@ const SHOP_KINDS: Dictionary = {
 		"name": "호박밭", "toast": "호박 수확!", "law_tag": "[호박 목표]", "visit_stamp": "호박 수확! (%d/%d)", "legend": "호박밭 (카드 1장, 스피키 주의)", "legend_color": Color("ffc078"),
 		"words": {"ko": "호박밭", "en": "pumpkin patch", "ja": "かぼちゃ畑"},
 		"band": Color("ff922b"), "edge": Color("c2560c"), "ink": Color("7a3306"), "decal": "res://assets/board/decals/BOARD_PUMPKIN.png", "decal_span": 0.8},
+	# 수인 숲 (1.5.0): 네 칸이 게이지 하나를 함께 쓴다. 1~3번째는 카드 1장, 4번째(막타)는 카드 2장 + 보호막 (BeastForest)
+	&"feast": {"rulebook": {"art": &"feast", "tone": Color("e07a2f"), "summary": "네 잔칫상이 [b]게이지 하나(0/4)[/b]를 함께 써요. 누구든 딱 멈출 때마다 1씩 차고 [b]생떼 카드 1장[/b]! 네 번째로 채운 [b]막타[/b]는 [b]카드 2장 + 1회 보호막[/b](이미 있으면 다음 굴림 +2칸)을 받고 게이지가 비워져요. 업은 말도 한 번으로 세요."},
+		"name": "잔칫상", "toast": "잔칫상!", "law_tag": "[막타 목표]", "visit_stamp": "잔칫상 막타! (%d/%d)", "legend": "잔칫상 (카드 1장, 4번째는 대박)", "legend_color": Color("ffcf8f"),
+		"words": {"ko": "잔칫상", "en": "feast table", "ja": "宴のテーブル"},
+		"band": Color("eda35a"), "edge": Color("a4561c"), "ink": Color("6b3410"), "decal": "res://assets/board/decals/BOARD_FEAST.png", "decal_span": 0.8},
 }
 ## 옷장 자리(portal_tiles) 칸 종류: 종류마다 규칙이 다르다 (옷장 = 왕복 워프, 자판기 = 랜덤 음료 버프, 가마솥 = 랜덤 물약).
 ## tiles_key: BoardSpec에서 이 칸들을 담는 목록 이름 / warps: 옷장처럼 워프가 있는가 / legend: 도감 미니 보드 범례 / 색·그림 키는 SHOP_KINDS와 같다
@@ -62,11 +67,16 @@ const PORTAL_KINDS: Dictionary = {
 	&"rift": {"rulebook": {"art": &"rift", "tone": Color("7048e8"), "summary": "딱 멈추면 [b]차원문[/b]이 열려요. 반반 확률로 혼돈의 [b]셰이디[/b](턴 종료 · 손패 전부 교체 · 말 랜덤 교체) 또는 질서의 [b]림[/b](반대편 차원문 워프 · 카드 2장 · 1회 보호막)이 나와요."},
 		"name": "차원문", "tiles_key": "rift_tiles", "warps": false, "legend": "차원문 (셰이디 또는 림)", "legend_color": Color("d0bfff"),
 		"band": Color("9775fa"), "edge": Color("5f3dc4"), "ink": Color("3b1f8a"), "decal": "res://assets/board/decals/BOARD_RIFT.png", "decal_span": 0.82},
+	# 수인 숲 (1.5.0): 딱 멈추면 수인 4명 중 한 명이 25%씩 (BeastForest)
+	&"plaza": {"rulebook": {"art": &"plaza", "tone": Color("4f7732"), "summary": "딱 멈추면 수인 마을 사도 [b]4명 중 한 명[/b]이 같은 확률로 나와요. 한 말은 한 차례에 한 번만 만나요. 지나가기만 하면 아무 일도 없어요."},
+		"name": "마을 광장", "tiles_key": "plaza_tiles", "warps": false, "legend": "마을 광장 (수인 4명 중 한 명)", "legend_color": Color("cfe3b0"),
+		"band": Color("8db561"), "edge": Color("4f7732"), "ink": Color("35531f"), "decal": "res://assets/board/decals/BOARD_PLAZA.png", "decal_span": 0.82},
 }
 
 ## 보드 목록. 키:
 ## id·name(한국어 원문)·desc(한 줄 설명)·tiles(칸 수) / shop·portal: 위 칸 종류 / surface: 판 바닥 그림 / palette: 기본 색(BoardSkin.PALETTE_DEFAULT)에서 바꿀 색
 ## plate: 놀이터 이름판·점의 테마 색 (없으면 palette에서) / gimmicks·law_line: 놀이터 요약 카드의 기믹 칩 2개와 전용 특수 승리 한 줄 (HANDOFF-097)
+## layout: (선택) 기본 자리(BoardSpec)와 다른 칸 번호 {bakery_tiles, portal_tiles, dash_tiles} (32칸 기준)
 ## city_buttons: 굴림 버튼을 도시풍으로 / law_variants: {교칙 ID: 바꿔 쓰는 판} (키 설명은 VictoryLaw.variant 참고)
 const BOARDS: Array[Dictionary] = [
 	{"id": &"classic", "plate": {"fill": Color("ddf5e8"), "edge": Color("21735a"), "ink": Color("14523f")},
@@ -153,6 +163,28 @@ const BOARDS: Array[Dictionary] = [
 				"theme": {"font": "bungee", "headline": "JACK-O'-LANTERN!", "lines": "JACK-O'-\nLANTERN!", "ink": "1a0f24", "accent": "ff8c1a", "tilt": -0.055},
 				"paper": "f5ead8", "comic_title": {"upper": "ffd8a8", "lower": "ffffff", "shadow": "7a3306"}},
 		}},
+	# 수인 숲 (1.5.0, V1_5_UPDATE_PLAN 2절): 잔칫상(공용 게이지 4칸, 막타가 큰 보상) · 광장(수인 4명) · 전용 특수 승리 수인 마을 대잔치
+	{"id": &"beast_forest", "plate": {"fill": Color("e4eed2"), "edge": Color("4f7732"), "ink": Color("3a2c1b")},
+		"gimmicks": ["[상점] 잔칫상 · 4스택 막타 대박", "[장치] 마을 광장 · 수인 4인 랜덤"], "law_line": "전용 특수 승리: 수인 마을 대잔치 (잔칫상 막타 2회)",
+		"settings_note": "잔칫상은 네 번째로 멈춘 사람이 대박, 광장에서는 수인 4명 중 한 명이 나와요.", "since": "1.5.0", "name": "수인 숲", "desc": "수인들의 마을 · 잔칫상(카드, 4번째 막타는 대박)과 마을 광장(티그·베니·루포·디아나)", "tiles": 32,
+		"shop": &"feast", "portal": &"plaza", "surface": "res://assets/board/beast_forest/board_surface.png",
+		"layout": {"bakery_tiles": [3, 11, 19, 27], "dash_tiles": [6, 26]},  # 다른 보드(5·13·19·30 / 3·27)와 자리가 다르다 (2026-12-26 사용자 확정)
+		"palette": {  # 깊은 숲: 올리브 이끼 타일 · 우드 브라운 테두리 · 호박 골드 반환점 · 모닥불 주황 부스터
+			"fill": Color("f1f3df"), "edge": Color("5e452a"), "ink": Color("3a2c1b"), "band": Color("a8c082"),
+			"corner_edge": Color("4f7732"), "corner_ink": Color("35531f"), "corner_fill": Color("e4eed2"),
+			"half_edge": Color("a8702a"), "half_ink": Color("6b4315"), "half_fill": Color("f8e6bd"),
+			"shadow": Color(0.2, 0.16, 0.08, 0.16),
+			"dash_base": Color("5e452a"), "dash_inner": Color("e07a2f"), "dash_pulse": Color("ffc35c"), "dash_rim": Color("fff0d2")},
+		"law_variants": {
+			# 수인 마을 대잔치 (V1_5 5절 LAW_02:B): 방문 횟수가 아니라 잔칫상 막타(4번째 멈춤) 2회
+			"LAW_02": {"name": "수인 마을 대잔치", "condition": "잔칫상 막타 {p1}회", "goal": 2, "stat_key": &"feast",
+				"card_title": {"ko": "[특수 승리] 수인 마을 대잔치", "en": "[Special Win] Beast Village Feast", "ja": "[特殊勝利] けもの村のごちそう祭り"},
+				"card_condition": "◆ 승리 조건: 잔칫상 막타(4번째 멈춤) {p1}회",
+				"icon": "laws/LAW_02_BEAST_FEAST.png", "stage": &"beast_feast",
+				"win_reason": "잔칫상 막타 %d회 · 수인 마을 대잔치 완성!", "result_phrase": "BEAST VILLAGE FEAST!", "geometry_key": "LAW_02:B",
+				"theme": {"font": "bungee", "headline": "BEAST VILLAGE FEAST!", "lines": "BEAST VILLAGE\nFEAST!", "ink": "2a1a0c", "accent": "e07a2f", "tilt": -0.055},
+				"paper": "f4ead0", "comic_title": {"upper": "ffd88a", "lower": "ffffff", "shadow": "6b3410"}},
+		}},
 ]
 
 
@@ -229,7 +261,15 @@ static func apply_for_match(id: Variant) -> void:
 
 ## 이 보드의 특수 칸 배치 (전역 값을 바꾸지 않는다: 선택 화면·도감용).
 static func layout_of(id: Variant) -> Dictionary:
-	return BoardSpec.layout_for(tiles_of(id), def_of(id)["portal"], def_of(id)["shop"])
+	return BoardSpec.layout_for(tiles_of(id), def_of(id)["portal"], def_of(id)["shop"], def_of(id)["id"])
+
+
+## 기본 자리와 다른 칸 번호 (없으면 {}). 공개 여부는 보지 않는다 (BoardSpec이 배치를 만들 때만 쓴다).
+static func layout_overrides(id: StringName) -> Dictionary:
+	for board: Dictionary in BOARDS:
+		if board["id"] == id:
+			return board.get("layout", {})
+	return {}
 
 
 ## 선택 화면·도감의 특수 칸 요약 (전역 값을 바꾸지 않고 layout_for로 센다): [[이름, 값], ...]
