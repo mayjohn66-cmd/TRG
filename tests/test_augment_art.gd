@@ -49,8 +49,8 @@ func test_all_draft_icons_resolve_to_the_described_target() -> void:
 		check_eq(texture.resource_path, AugmentArt.ROOT + relative, str(definition.augment_id) + " target image, not an unrelated category fallback")
 		check(not paths.has(texture.resource_path), str(definition.augment_id) + " distinct icon")
 		paths[texture.resource_path] = true
-	check_eq(AugmentRegistry.all().size(), 126, "44 pawns + 26 tools + 11 laws + 3 card packages + 18 super + 18 utility")
-	check_eq(paths.size(), 126, "every draft effect has its own icon")
+	check_eq(AugmentRegistry.all().size(), 130, "44 pawns + 26 tools + 13 laws + 3 card packages + 20 super + 18 utility")
+	check_eq(paths.size(), 130, "every draft effect has its own icon")
 	print("AUGMENT_ART_COVERAGE ", paths.size(), "/95")
 
 

@@ -3078,3 +3078,16 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - 찾은 것: 도감은 상시 능력을 ` · `에서 줄로 나눠 줄마다 번역을 찾는다 → 나뉜 줄도 번역표에 있어야 한다. 모든 기물을 시험이 지킨다. 간식·미니 장난감의 계열 소개(`PAWN_LINES`)가 비어 있어 함께 채웠다.
 - 찾은 것(전부터 있던 것): 연출을 켠 연속 대국에서 새 판으로 넘어갈 때 `_apply_hop`·`_glide_done` 엔진 오류가 났다. 이동 트윈이 보드에 묶여 지워진 말을 인자로 넘겼다 → `bind_node(view)`로 말에 묶는다(`_glide`·`_glide_homerun`·워프).
 - 시험: `test_v150_pawns`(21개), `ui_v150_pawns_test`(161항)를 CI에 넣음. `ui_all_pawn_skills_test`는 38종.
+
+### 7.153-bb HANDOFF-101 M4 특수 승리 2종·카드 3종·초증강 2종 (1.5.0, `next` 전용) (2026-12-26)
+- `LAW_12`·`LAW_13`, `ACT_29`·`ACT_30`·`ACT_34`, `SUPER_22`·`SUPER_23`. 모두 `ReleaseGate`로 잠김: `preview`가 꺼지면 덱 112장·법전 11종·드래프트·도감이 1.4.1과 같다. 자동으로 오르는 법전도 `ReleaseGate.law_open`을 거친다.
+- 법전: `core_engine/victory_law.gd`(`BALANCE`·`DOUBLE_BACK`), `special_victory.gd`. 균형은 자기 차례 끝마다 한 번(쌍이 여럿이어도 +1), 되갚기는 부스터 출발 한 번에 최대 1.
+- 단체 이동: `core_engine/mass_shift.gd`가 옮기기(`move`)와 겹친 칸 정산(`settle`)을 나눈다. 그 사이에 방어를 묻는다. `mass_shifted` → `mass_settled` 신호 순서.
+- 트릭: `GameState.tool_tricks`(다음 차례에 바뀔 도구)·`swapped_tools`(원래 도구). 차례 시작에 바꾸고 끝에 되돌린다(`tool_trick_started`·`tool_trick_ended`).
+- 초증강: `SuperStatus.reverse_active`는 그 라운드만. 셔플은 옮기기 직전에 `board_shuffled`를 보내 화면이 예전 자리를 기억한다. 난수는 모두 `GameState.rng`.
+- 화면: `scenes/v150_board_fx.gd`(단체 이동·소집·소용돌이·역주행 물결을 한 노드가 맡고, 끝나거나 비우면 말을 도착 자리에 놓는다), `scenes/trick_mark.gd`(도구 동전). 셔플 때 정체를 모르는 상대 함정은 물음표로만 돌고 어디서 와서 어디로 갔는지 보이지 않는다. 새 자리의 함정 표시는 내려앉을 때까지 `_trap_pending`으로 숨긴다.
+- 승리 무대: `perfect_balance_stage.gd`(달성 순간 정확히 수평), `double_back_stage.gd`(이긴 사람의 사도 그림을 쓴다).
+- 그림: `tools/art/v150_m4/build.js`가 직접 그린 벡터 11장. 가져온 뒤 1.5.0 누적(그림+소리) 1,489,340 / 1,551,892바이트라 M5에 남은 몫은 약 61 KB다. 소리는 기존 효과음 재사용.
+- 찾은 것: 사출 기록이 원인 카드를 모두 "설치한 함정"으로 적었다 → 함정이 아닌 카드는 `(카드 [이름])`으로 적는다.
+- 남은 것: `ACH_16` 문구의 "11종"은 고정 글이라 1.5.0을 열 때 13종으로 바꿔야 한다. 새 카드의 `parody_quote`는 사용자가 쓸 자리로 비워 두었다.
+- 시험: `test_v150_cards`(21개), `ui_v150_cards_test`(68항, `V150_CAPTURE=폴더`·`V150_LANG=ja`로 화면 저장)를 CI에 넣음. 개수를 세는 시험 3곳을 71종·118장·법전 13종·초증강 20종으로 올림.

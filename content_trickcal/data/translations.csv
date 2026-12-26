@@ -4454,8 +4454,8 @@ OMR 밀려 쓰기,Shifted Answer Sheet,マークシートずれ書き
 내 말 2개가 정확히 16칸 간격인 채 내 차례를 {p1}회 종료,End your turn {p1} times with 2 of your pawns exactly 16 spaces apart,自分の駒2個がちょうど16マス離れた状態で自分のターンを{p1}回終える
 배로 갚아준다!,Double Back!,倍返しだ！
 리벤지 부스터 출발 이동으로 적 말 처치 {p1}회 (한 번 출발에 최대 1회),Capture enemy pawns {p1} times with a Revenge Booster launch move (max 1 per launch),リベンジブースターの出発移動で敵の駒を{p1}回倒す（1回の出発につき最大1回）
-너프 발동 중에서 [b]트릭[/b]만은 공격 방어·만능 방어로 막을 수 있어요,[b]Trick[/b] is the one Nerf card that Attack and Universal defenses can block,デバフ発動のうち[b]トリック[/b]だけは攻撃防御・万能防御で防げます
-상대를 약하게 해요. 이 카드는 공격 방어·만능 방어로 막힐 수 있어요,Weakens an opponent. This card can be blocked by Attack and Universal defenses,相手を弱らせます。このカードは攻撃防御・万能防御で防がれることがあります
+너프 발동 중에서 [b]트릭[/b]만은 공격 방어·만능 방어로 막을 수 있어요,[b]Trick[/b] is the one Nerf card an Attack Guard or All-round Guard can block,デバフ発動のうち[b]トリック[/b]だけは攻撃ガード・オールガードで防げます
+상대를 약하게 해요. 이 카드는 공격 방어·만능 방어로 막힐 수 있어요,Weakens an opponent. This card can be blocked by an Attack Guard or All-round Guard,相手を弱らせます。このカードは攻撃ガード・オールガードで防がれることがあります
 완벽한 간격! (%d/%d),Perfect gap! (%d/%d),完璧な間隔！(%d/%d)
 배로 갚아줬다! (%d/%d),Paid back double! (%d/%d),倍返し成功！(%d/%d)
 [공격 발동] 보드 위 모든 말을 앞 또는 뒤로 1칸 · 겹치면 내 말이 남고 상대 말은 출발선으로 사출,[Attack] Every pawn on the board moves 1 space forward or back · where they collide yours stay and opponents' are launched to the start,[攻撃発動] ボード上のすべての駒を前か後ろへ1マス・重なったら自分の駒が残り相手の駒はスタートへ射出
@@ -4482,3 +4482,4 @@ OMR 밀려 쓰기,Shifted Answer Sheet,マークシートずれ書き
 %s의 %s 처치! (카드 [%s]),%s's %s eliminated! (card [%s]),%sの%sを撃破！（カード[%s]）
 역주행 라운드!,Wrong-Way Round!,逆走ラウンド！
 트릭! 다음 차례의 판정 도구가 [%s](으)로 바뀝니다,Trick! Next turn's judgment tool will be [%s],トリック！次のターンの判定道具が[%s]に変わります
+상대를 약하게 해도 공격이 아닌 [b][너프 발동][/b] 카드는 막을 수 없어요 (트릭은 예외),"[b][Nerf][/b] cards weaken rivals but aren't attacks, so they can't be blocked (except Trick)",相手を弱めても攻撃ではない[b][デバフ発動][/b]カードは防げません（トリックは例外）
