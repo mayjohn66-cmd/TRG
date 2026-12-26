@@ -276,6 +276,22 @@ static func describe(rules: Dictionary) -> String:
 	return L10n.tf("[방 규칙] %s", [" · ".join(parts)])
 
 
+## 대기실 요약 칩 [[글, 종류], ...] (HANDOFF-099): 보드 · 함정 · 법전 · 초증강은 늘, 스피드전 · 랜덤 도구 · 밴은 켜졌을 때만. 종류: board/open/hidden/law/super/option/ban
+static func chips(rules: Dictionary) -> Array:
+	var out: Array = [[BoardCatalog.name_of(rules.get("board", BoardCatalog.DEFAULT_ID)), &"board"]]
+	out.append(["함정 공개", &"open"] if bool(rules.get("trap_reveal", true)) else ["함정 비공개", &"hidden"])
+	out.append(["법전 켜기" if bool(rules.get("laws", true)) else "법전 끄기", &"law"])
+	out.append([{0: "초증강 끄기", 2: "초증강 축제", 3: "초증강 대축제"}.get(int(rules.get("super_freq", 1)), "초증강 기본"), &"super"])
+	if StringName(rules.get("speed", SPEED_NORMAL)) == SPEED_FAST:
+		out.append(["스피드전", &"option"])
+	if bool(rules.get("random_start_tool", false)):
+		out.append(["랜덤 도구", &"option"])
+	var bans: int = (rules.get("card_bans", []) as Array).size() + (rules.get("augment_bans", []) as Array).size()
+	if bans > 0:
+		out.append(["밴 %d개" % bans, &"ban"])
+	return out
+
+
 ## 이 규칙의 템포 업 라운드.
 static func stage_rounds(rules: Dictionary) -> Array[int]:
 	return SPEED_STAGE_ROUNDS.duplicate() if StringName(rules.get("speed", SPEED_NORMAL)) == SPEED_FAST else TempoUp.STAGE_ROUNDS.duplicate()

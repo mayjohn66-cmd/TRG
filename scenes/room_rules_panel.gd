@@ -68,8 +68,13 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	z_index = 80
 	var dim := ColorRect.new()
+	dim.name = "Dim"
 	dim.color = Color(0, 0, 0, 0.55)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	dim.gui_input.connect(func(event: InputEvent) -> void:  # 고른 값은 바로 저장되므로 바깥을 눌러 닫아도 잃는 것이 없다
+		var click: InputEventMouseButton = event as InputEventMouseButton
+		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+			close())
 	add_child(dim)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center := CenterContainer.new()
@@ -275,6 +280,8 @@ func _refresh() -> void:
 
 
 func close() -> void:
+	if is_queued_for_deletion():
+		return
 	closed.emit()
 	queue_free()
 

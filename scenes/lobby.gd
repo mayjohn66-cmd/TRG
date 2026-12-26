@@ -7,6 +7,10 @@ extends Control
 const START_MENU_SCENE: String = "res://scenes/start_menu.tscn"
 const BOARD_SCENE: String = "res://scenes/main_board.tscn"
 const COLOR_GOLD: Color = Color("8a6a1a")  ## 방 코드 배지 글자색 (크림색 배지 위의 진한 금갈색)
+const COPIED_SECONDS: float = 1.8  ## 복사 버튼이 [복사했어요!]로 바뀌어 있는 시간
+const HOST_HELP: String = "방 코드나 초대 링크를 친구에게 보내세요 · 빈자리는 [AI 봇 채우기]로 채울 수 있어요"
+## 규칙 칩 색 (MatchRules.chips의 종류별)
+const RULE_TONES: Dictionary = {&"board": Color("1f7a5c"), &"open": Color("2b8a60"), &"hidden": Color("5c4680"), &"law": Color("2f6fb3"), &"super": Color("a8620a"), &"option": Color("00708f"), &"ban": Color("c0392b")}
 const SEAT_COLORS: Array[Color] = [Color("e03131"), Color("1c7ed6"), Color("2f9e44"), Color("f08c00")]
 
 enum Mode { CHOOSE, HOST, GUEST, QUICK }
@@ -23,8 +27,8 @@ var _panel_box: VBoxContainer = null
 var _top: Dictionary = {}
 var _bottom: Dictionary = {}
 var _status: Label = null
-## 대기실의 방 규칙 한 줄 (방장·참가자).
-var _rules_line: Label = null
+## 대기실의 방 규칙 요약 칩 바 (방장·참가자).
+var _rules_bar: PanelContainer = null
 var _seat_box: BoxContainer = null
 var _start_button: Button = null
 var _guest_box: VBoxContainer = null
@@ -105,6 +109,7 @@ func _clear_panel() -> void:
 	_seat_box = null
 	_guest_box = null
 	_room_label = null
+	_rules_bar = null
 	_quick_status = null
 	_quick_count = null
 	_quick_now_button = null
@@ -188,7 +193,9 @@ func start_quick_match() -> void:
 	_quick_now_button = LobbyTheme.cream_button("지금 바로 시작  (빈자리 AI 채우기)", quick.start_now, 24)
 	_quick_now_button.name = "QuickStartNow"
 	_panel_box.add_child(_quick_now_button)
-	_panel_box.add_child(_button("매칭 취소", leave_room, 14, Color("7a2a2a")))
+	var cancel: Button = _seat_button(LobbyTheme.ghost_button("매칭 취소", leave_room, 14))
+	cancel.name = "CancelMatching"
+	_panel_box.add_child(cancel)
 	quick.start()
 	_refresh_quick()
 
@@ -290,20 +297,15 @@ func start_hosting() -> void:
 	_clear_panel()
 	_title("친선 줘팸터")
 	_panel_box.add_child(_make_code_badge())
-	var help := _label("친구에게 이 방 코드를 알려 주세요. 친구가 코드를 입력하면 자동으로 연결됩니다. 혼자면 AI 3명과, 친구가 있으면 사람끼리(2~4인) 시작하며 비워 둔 자리는 빠지고 AI는 [AI 봇으로 채우기]를 누른 자리만 참여합니다.", 13, Color("3d6b5c"))
-	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	help.custom_minimum_size = Vector2(700, 0)
+	var help: MarqueeLabel = MarqueeLabel.create(HOST_HELP, FontSizes.snap(MobileSupport.text_px(15)), LobbyTheme.INK_SOFT, Vector2(700, 24), HORIZONTAL_ALIGNMENT_CENTER, "HostHelp").shrink_to_fit(12)
 	_panel_box.add_child(help)
 	_seat_box = _new_seat_box()
 	_panel_box.add_child(_seat_box)
 	_status = _label("", 14, Color("c47f00"))
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_panel_box.add_child(_status)
-	var test_tip := _label("혼자 테스트하려면 브라우저 창을 두 개 나란히 띄우세요 (탭 전환은 안 됩니다: 가려진 탭은 브라우저가 멈춥니다).", 11, Color("5a8070"))
-	test_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	test_tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_panel_box.add_child(test_tip)
+	_rules_bar = _make_rules_bar()
+	_panel_box.add_child(_rules_bar)
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 12)
 	_panel_box.add_child(footer)
@@ -311,43 +313,66 @@ func start_hosting() -> void:
 	_start_button.name = "StartGame"
 	_start_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	footer.add_child(_start_button)
-	_rules_line = _rules_label()
-	_panel_box.add_child(_rules_line)
-	_panel_box.move_child(_rules_line, footer.get_index())
 	var rules_button := LobbyTheme.small_button("방 규칙 설정", _open_room_rules, &"blue", 16)
 	rules_button.name = "OpenRoomRules"
 	rules_button.custom_minimum_size = Vector2(150, 0)
 	footer.add_child(rules_button)
-	footer.add_child(_button("방 닫고 나가기", leave_room, 14, Color("7a2a2a")))
 	_rebuild()
 
 
-## 상단 중앙의 황금색 방 코드 배지 + 코드 복사 버튼.
+## 상단 중앙의 크림 방 코드 배지(작은 라벨 + 큰 5자리 코드) + 복사 버튼 둘.
 func _make_code_badge() -> Control:
 	var center := CenterContainer.new()
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	center.add_child(row)
 	var badge := PanelContainer.new()
-	badge.add_theme_stylebox_override("panel", LobbyTheme.style(LobbyTheme.CREAM, LobbyTheme.CREAM_EDGE, 4, 22, 4, 14))
+	badge.name = "RoomCodeBadge"
+	var skin: StyleBoxFlat = LobbyTheme.style(LobbyTheme.CREAM, LobbyTheme.CREAM_EDGE, 4, 22, 4, 6)
+	skin.content_margin_left = 20
+	skin.content_margin_right = 20
+	badge.add_theme_stylebox_override("panel", skin)
 	row.add_child(badge)
+	var inside := HBoxContainer.new()
+	inside.add_theme_constant_override("separation", 12)
+	badge.add_child(inside)
+	var caption := _label("방 코드", 16, Color("7a6534"))
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	inside.add_child(caption)
 	_room_label = _label(_room_text(), 40, COLOR_GOLD)
 	_room_label.name = "RoomCode"
-	badge.add_child(_room_label)
-	var copy := _button("코드 복사", copy_room_code, 16, Color("495a85"))
+	_room_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	inside.add_child(_room_label)
+	var copy := LobbyTheme.small_button("코드 복사", copy_room_code, &"teal", 16)
 	copy.name = "CopyRoomCode"
 	copy.custom_minimum_size = Vector2(130, 56)
+	copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(copy)
 	# 모바일 친구는 코드를 치기 어렵다: 누르면 바로 이 방에 들어오는 초대 링크를 복사한다
-	var invite := _button("초대 링크 복사", copy_invite_link, 16, Color("2b8a3e"))
+	var invite := LobbyTheme.tint_button(LobbyTheme.small_button("초대 링크 복사", copy_invite_link, &"teal", 16), Color("d5f3e2"), LobbyTheme.MINT_EDGE, LobbyTheme.TEAL_DARK)
 	invite.name = "CopyInviteLink"
 	invite.custom_minimum_size = Vector2(170, 56)
+	invite.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(invite)
 	return center
 
 
 func _room_text() -> String:
-	return "[ 방 코드: %s ]" % (service.room_code if service.room_code != "" else "-----")
+	return service.room_code if service.room_code != "" else "-----"
+
+
+## 복사 버튼을 잠깐 [복사했어요!]로 바꿨다 되돌린다 (연달아 눌러도 마지막 누름부터 다시 센다).
+func _flash_copied(button_name: String, original: String) -> void:
+	var button: Button = find_child(button_name, true, false) as Button
+	if button == null:
+		return
+	if button.has_meta("copied_tween"):
+		(button.get_meta("copied_tween") as Tween).kill()
+	button.text = "복사했어요!"
+	var tween: Tween = button.create_tween()
+	tween.tween_interval(COPIED_SECONDS)
+	tween.tween_callback(button.set_text.bind(original))
+	button.set_meta("copied_tween", tween)
 
 
 func _rebuild() -> void:
@@ -362,29 +387,58 @@ func _open_room_rules() -> void:
 	var panel: RoomRulesPanel = RoomRulesPanel.open(self, true)
 	panel.closed.connect(func() -> void:
 		service.broadcast_rules()
-		_refresh_rules_line())
+		_refresh_rules_bar())
 
 
-## 대기실의 방 규칙 한 줄 (방장·참가자 모두 같은 규칙을 본다).
-func _rules_label() -> Label:
-	var line := _label("", 14, Color("1c5d8a"))
-	line.name = "RoomRulesLine"
-	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	line.custom_minimum_size = Vector2(700, 0)
-	line.text = MatchRules.describe(service.shown_rules())
-	return line
+## 대기실의 방 규칙 요약: 크림 상자 + 색 칩 (방장·참가자 모두 같은 규칙을 본다). 프리셋·빈자리 컴퓨터까지 담은 전체 문장은 도움말로 남긴다.
+func _make_rules_bar() -> PanelContainer:
+	var bar := PanelContainer.new()
+	bar.name = "RoomRulesBar"
+	bar.add_theme_stylebox_override("panel", LobbyTheme.style(Color("fbf3dc"), Color("cdbb93"), 2, 16, 0, 8))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	bar.add_child(row)
+	var caption := _label("방 규칙", MobileSupport.text_px(14), Color("7a6534"))
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(caption)
+	var chips := HFlowContainer.new()
+	chips.name = "RuleChips"
+	chips.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	chips.add_theme_constant_override("h_separation", 6)
+	chips.add_theme_constant_override("v_separation", 6)
+	row.add_child(chips)
+	_fill_rules_bar(bar)
+	return bar
 
 
-func _refresh_rules_line() -> void:
-	if _rules_line != null and is_instance_valid(_rules_line):
-		_rules_line.text = MatchRules.describe(service.shown_rules())
+func _fill_rules_bar(bar: PanelContainer) -> void:
+	var rules: Dictionary = service.shown_rules()
+	bar.tooltip_text = MatchRules.describe(rules)
+	bar.accessibility_name = bar.tooltip_text
+	var chips: Node = bar.find_child("RuleChips", true, false)
+	for old: Node in chips.get_children():
+		chips.remove_child(old)
+		old.queue_free()
+	for entry: Array in MatchRules.chips(rules):
+		var tone: Color = RULE_TONES[entry[1]]
+		var chip := _label(str(entry[0]), MobileSupport.text_px(14), Color.WHITE)
+		chip.name = "Chip_%s" % entry[1]
+		var skin: StyleBoxFlat = LobbyTheme.style(tone, tone.darkened(0.3), 2, 10, 0, 4)
+		skin.content_margin_left = 10
+		skin.content_margin_right = 10
+		chip.add_theme_stylebox_override("normal", skin)
+		chips.add_child(chip)
+
+
+func _refresh_rules_bar() -> void:
+	if _rules_bar != null and is_instance_valid(_rules_bar):
+		_fill_rules_bar(_rules_bar)
 
 
 func _rebuild_host() -> void:
 	if _seat_box == null:
 		return
-	_refresh_rules_line()
+	_refresh_rules_bar()
 	for child: Node in _seat_box.get_children():
 		_seat_box.remove_child(child)
 		child.queue_free()
@@ -421,14 +475,14 @@ func _make_host_row(seat: int) -> Control:
 	var actions: VBoxContainer = card["actions"]
 	match state:
 		LobbyModel.SeatState.OPEN, LobbyModel.SeatState.INVITED:
-			var fill := _button("AI 봇으로 채우기", service.set_bot.bind(seat, true), 14, Color("495a85"))
+			var fill := _seat_button(LobbyTheme.small_button("AI 봇 채우기", service.set_bot.bind(seat, true)))
 			fill.name = "FillBot%d" % seat
 			actions.add_child(fill)
 		LobbyModel.SeatState.HUMAN:
 			if seat != LobbyModel.HOST_SEAT:
-				actions.add_child(_button("내보내기", service.kick.bind(seat), 13, Color("7a2a2a")))
+				actions.add_child(_seat_button(LobbyTheme.ghost_button("내보내기", service.kick.bind(seat))))
 		LobbyModel.SeatState.BOT:
-			actions.add_child(_button("비우기", service.set_bot.bind(seat, false), 13, Color("495a85")))
+			actions.add_child(_seat_button(LobbyTheme.ghost_button("비우기", service.set_bot.bind(seat, false))))
 	return card["root"]
 
 
@@ -447,7 +501,7 @@ func _make_seat_card(seat: int, title_text: String, is_me: bool) -> Dictionary:
 	title.text = title_text
 	title.add_theme_font_size_override("font_size", 15)
 	var state_label: Label = card["state"]
-	state_label.text = "나" if is_me else ("AI" if state == LobbyModel.SeatState.BOT else ("준비 완료" if state == LobbyModel.SeatState.HUMAN else ""))
+	state_label.text = "내 자리" if is_me else ("AI" if state == LobbyModel.SeatState.BOT else ("준비 완료" if state == LobbyModel.SeatState.HUMAN else ""))
 	(card["crown"] as Control).visible = seat == LobbyModel.HOST_SEAT and state == LobbyModel.SeatState.HUMAN
 	return card
 
@@ -479,8 +533,8 @@ func _rebuild_guest() -> void:
 	_join_button = null
 	if _guest_connected:
 		_guest_box.add_child(_label("입장 완료! 방장이 게임을 시작하기를 기다리는 중...", 18, Color("2b8a3e")))
-		_rules_line = _rules_label()
-		_guest_box.add_child(_rules_line)
+		_rules_bar = _make_rules_bar()
+		_guest_box.add_child(_rules_bar)
 		var cards := _new_seat_box()
 		_guest_box.add_child(cards)
 		for seat: int in range(1, LobbyModel.SEAT_COUNT + 1):
@@ -528,7 +582,8 @@ func _rebuild_guest() -> void:
 func copy_room_code() -> void:
 	if service.room_code == "":
 		return
-	DisplayServer.clipboard_set(service.room_code)
+	MetaIcon.copy_to_clipboard(service.room_code)
+	_flash_copied("CopyRoomCode", "코드 복사")
 	if _status != null:
 		_status.text = "방 코드 %s 를 복사했습니다. 친구에게 붙여 넣어 보내 주세요." % service.room_code
 
@@ -539,6 +594,7 @@ func copy_invite_link() -> void:
 		return
 	var link: String = RoomCode.invite_url(service.room_code)
 	MetaIcon.copy_to_clipboard(link)
+	_flash_copied("CopyInviteLink", "초대 링크 복사")
 	if _status != null:
 		_status.text = "초대 링크를 복사했습니다. 친구에게 보내면 누르기만 해도 이 방에 들어옵니다."
 
@@ -741,12 +797,8 @@ func _style(bg: Color, border: Color, border_width: int, radius: int, shadow: in
 	return style
 
 
-func _button(text: String, callback: Callable, size_px: int, base: Color) -> Button:
-	var tone: StringName = &"gray"
-	for entry: Array in [["2b8a3e", &"teal"], ["1c6dd0", &"blue"], ["495a85", &"blue"], ["7a2a2a", &"pink"]]:
-		if base == Color(entry[0]):
-			tone = entry[1]
-	if size_px >= 20:
-		var fill: Color = {&"teal": LobbyTheme.TEAL, &"blue": LobbyTheme.BLUE, &"pink": LobbyTheme.PINK, &"gray": Color("6b8f82")}[tone]
-		return LobbyTheme.big_button(text, callback, size_px, fill)
-	return LobbyTheme.small_button(text, callback, tone, size_px)
+## 폰에서는 작은 보조 버튼도 손가락 높이로.
+func _seat_button(button: Button) -> Button:
+	if MobileSupport.touch_mode():
+		button.custom_minimum_size.y = 44.0
+	return button

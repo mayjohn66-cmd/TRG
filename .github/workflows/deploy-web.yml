@@ -530,6 +530,17 @@ jobs:
           godot --headless --audio-driver Dummy --path . -s res://tests/ui_layout_ux_test.gd 2>&1 | tee /tmp/layout_ux.log
           grep -Eq 'LAYOUT [0-9]+ assertions; 0 failures' /tmp/layout_ux.log
 
+      - name: Tool card safe area, waiting room and popups (HANDOFF-098~100)
+        run: |
+          set -euo pipefail
+          for target in tool_card_fit lobby_popup_polish settings_badge_polish; do
+            godot --headless --audio-driver Dummy --path . -s "res://tests/ui_${target}_test.gd" 2>&1 | tee "/tmp/handoff100_${target}.log"
+            grep -Eq '[0-9]+ checks, 0 failures' "/tmp/handoff100_${target}.log"
+            if grep -Eq 'SCRIPT ERROR|SHADER ERROR' "/tmp/handoff100_${target}.log"; then exit 1; fi
+          done
+          godot --headless --audio-driver Dummy --path . -s res://tests/ui_overlap_audit.gd 2>&1 | tee /tmp/overlap_audit.log
+          grep -q 'AUDIT_DONE: 0 spots' /tmp/overlap_audit.log
+
       - name: Check the weekend hotfix 2 regressions
         if: steps.validation.outputs.scope == 'full'
         run: |

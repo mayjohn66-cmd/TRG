@@ -41,18 +41,18 @@ func _run() -> void:
 	_expect(_lobby.mode == Lobby.Mode.HOST and service.in_room() and service.is_host, "방 만들기를 누르면 방장이 된다")
 	_expect(RoomCode.is_valid(service.room_code), "5자리 방 코드가 만들어진다: %s" % service.room_code)
 	var badge: Label = _lobby.find_child("RoomCode", true, false)
-	_expect(badge != null and badge.text == "[ 방 코드: %s ]" % service.room_code, "상단에 방 코드 배지")
+	_expect(badge != null and badge.text == service.room_code, "상단에 방 코드 배지 (괄호 없이 코드만)")
 	_expect(_lobby.find_child("CopyRoomCode", true, false) != null, "코드 복사 버튼")
 	var invite: Button = _lobby.find_child("CopyInviteLink", true, false) as Button
 	_expect(invite != null and invite.text == "초대 링크 복사", "초대 링크 복사 버튼")
 	_expect(RoomCode.invite_url(service.room_code).ends_with("?room=" + service.room_code), "초대 링크에 이 방 코드")
 	_expect(_lobby._seat_box.get_child_count() == 4, "좌석 행 4개")
-	var rules_line: Label = _lobby.find_child("RoomRulesLine", true, false)
-	_expect(rules_line != null and rules_line.text.begins_with("[방 규칙]") and rules_line.text.contains("빈자리 컴퓨터"), "대기실에 방 규칙 한 줄 (%s)" % (rules_line.text if rules_line != null else "없음"))
+	var rules_bar: Control = _lobby.find_child("RoomRulesBar", true, false)
+	_expect(rules_bar != null and rules_bar.find_child("Chip_board", true, false) != null and rules_bar.tooltip_text.contains("빈자리 컴퓨터"), "대기실에 방 규칙 칩 바")
 	GameSession.apply_preset(MatchRules.PRESET_CLASSIC)
 	service.broadcast_rules()
 	await process_frame
-	_expect(rules_line.text.contains("클래식 완주전") and rules_line.text.contains("법전 끄기"), "프리셋을 바꾸면 대기실 줄도 바뀐다 (%s)" % rules_line.text)
+	_expect(rules_bar.tooltip_text.contains("클래식 완주전") and (rules_bar.find_child("Chip_law", true, false) as Label).text == "법전 끄기", "프리셋을 바꾸면 대기실 칩도 바뀐다 (%s)" % rules_bar.tooltip_text)
 	GameSession.reset_rules()
 	service.broadcast_rules()
 	_expect(service.model.state_of(1) == LobbyModel.SeatState.HUMAN and service.model.name_of(1) == "테스터", "1번 좌석은 내 닉네임의 방장")
@@ -71,7 +71,7 @@ func _run() -> void:
 	await process_frame
 	title2 = _lobby._seat_box.find_child("SeatTitle2", true, false)
 	_expect(title2 != null and title2.text == "입장 대기 중...", "P2는 입장 대기 중...")
-	_expect(_lobby._seat_box.find_child("FillBot2", true, false) != null, "대기 중인 자리에 AI 봇으로 채우기 버튼")
+	_expect(_lobby._seat_box.find_child("FillBot2", true, false) != null, "대기 중인 자리에 AI 봇 채우기 버튼")
 	# 친구 입장
 	service.model.guest_joined(2, "친구")
 	service.roster_changed.emit()

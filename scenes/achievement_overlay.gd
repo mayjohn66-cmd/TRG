@@ -1,8 +1,8 @@
 # File: res://scenes/achievement_overlay.gd
 # Class: class_name AchievementOverlay
 # Role: 도전과제 오버레이 (HANDOFF-073, V1_4 11.1 · UI_INTERACTION_SPEC 8.1 · achievements_v140_layout.png).
-#       1366×768 크림·민트: 위 헤더([←] · 도전과제 · 달성률 바 N/30 (P%) · [기록 백업/복구]) + 카테고리 필터 6종 + 2열 업적 카드 + 아래 인정 범위 한 줄.
-#       카드: 달성 완료(금테 ★ · "달성 완료 ★") / 누적 진행 바 / 미달성 / 히든(???). 진입은 허브 [도전과제 N/30]과 도감 [기록 백업/복구] 팝업.
+#       1366×768 크림·민트: 위 헤더([←] · 도전과제 · 달성률 바 N/30 (P%) · [기록 백업/복구]) + 카테고리 필터 6종 + 2열 업적 카드 + 아래 인정 범위·자동 저장 안내 한 줄. [←]·Esc·바깥 누르기로 닫는다.
+#       카드: 달성 완료(금테 · "달성 완료") / 누적 진행 바 / 미달성 / 히든(???). 진입은 허브 [도전과제 N/30]과 도감 [기록 백업/복구] 팝업.
 class_name AchievementOverlay
 extends Control
 
@@ -15,7 +15,7 @@ const PAPER: Color = Color("fff8e6")
 const SKIN = preload("res://scenes/achievement_skin.gd")
 const NAV = preload("res://scenes/rulebook_navigation_art.gd")
 const SETTINGS_ART = preload("res://scenes/settings_control_art.gd")
-const SCOPE_NOTE: String = "인정 범위: 놀이터(싱글) · 온라인(친선/익명) 모두 달성 가능  |  한 화면 핫시트 판 제외"
+const SCOPE_NOTE: String = "인정 범위: 놀이터 · 온라인(친선/익명) (핫시트 제외)  |  달성 기록은 백업 코드에 자동 저장"
 
 ## [기록 백업/복구]를 누르면 부른다 (오버레이는 닫힌다). 비어 있으면 버튼을 숨긴다.
 var on_backup: Callable = Callable()
@@ -53,6 +53,10 @@ func _ready() -> void:
 	dim.color = Color(0, 0, 0, 0.6)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	dim.gui_input.connect(func(event: InputEvent) -> void:
+		var click: InputEventMouseButton = event as InputEventMouseButton
+		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+			close())
 	add_child(dim)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -119,8 +123,7 @@ func _build_header() -> Control:
 	title.text = "도전과제"
 	title.add_theme_font_size_override("font_size", 32)
 	title.add_theme_color_override("font_color", LobbyTheme.INK)
-	title.custom_minimum_size = Vector2(170, 0)
-	title.clip_text = true
+	title.custom_minimum_size = Vector2(170, 0)  # 더 긴 번역(Achievements)은 오른쪽 여백을 쓴다
 	row.add_child(title)
 	var meter := Control.new()
 	meter.name = "Rate"
@@ -169,7 +172,6 @@ func _build_filters() -> Control:
 	for key: StringName in AchievementCatalog.FILTERS:
 		var button := Button.new()
 		button.name = "Filter_%s" % key
-		button.text = L10n.tf("%s (%d)", [L10n.t(str(AchievementCatalog.FILTER_NAMES[key])), AchievementCatalog.filter_count(key)])
 		button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		button.focus_mode = Control.FOCUS_NONE
 		button.toggle_mode=true
@@ -198,6 +200,7 @@ func refresh() -> void:
 	for key: StringName in _filter_buttons:
 		var button: Button = _filter_buttons[key]
 		var on: bool = key == filter
+		button.text = L10n.tf("%s (%d/%d)", [L10n.t(str(AchievementCatalog.FILTER_NAMES[key])), AchievementCatalog.filter_unlocked(key), AchievementCatalog.filter_count(key)])
 		SETTINGS_ART.selection_button(button,6)
 		button.button_pressed=on
 	for child: Node in _grid.get_children():
@@ -240,14 +243,14 @@ static func build_card(id: StringName) -> Control:
 	name_label.add_theme_font_size_override("font_size", 21)
 	name_label.add_theme_color_override("font_color", Color("2b2b2b"))
 	head.add_child(name_label)
-	var badge_text: String = "달성 완료 ★" if unlocked else ("히든" if hidden else "미달성")
+	var badge_text: String = "달성 완료" if unlocked else ("히든" if hidden else "미달성")
 	var badge := Label.new()
 	badge.name = "Badge"
 	badge.text = badge_text
 	badge.add_theme_font_size_override("font_size", 13)
 	badge.add_theme_color_override("font_color", Color("5a4a30"))
 	var badge_box := PanelContainer.new()
-	badge_box.add_theme_stylebox_override("panel", LobbyTheme.style(Color("f8e7af") if unlocked else Color("e9eddf"), Color("c8a451") if unlocked else Color("aeb5a1"), 1, 7, 0, 4))
+	badge_box.add_theme_stylebox_override("panel", LobbyTheme.style(Color("ffd65c") if unlocked else Color("e9eddf"), Color("b98512") if unlocked else Color("aeb5a1"), 2 if unlocked else 1, 7, 0, 4))
 	badge_box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	badge_box.add_child(badge)
 	if progress.is_empty() or unlocked:
@@ -282,13 +285,6 @@ static func build_card(id: StringName) -> Control:
 		count.add_theme_font_size_override("font_size", 15)
 		count.add_theme_color_override("font_color", TEAL_DEEP)
 		line.add_child(count)
-	elif unlocked:
-		var saved := Label.new()
-		saved.name = "Saved"
-		saved.text = "기록 백업 코드에 자동 저장됨"
-		saved.add_theme_font_size_override("font_size", 13)
-		saved.add_theme_color_override("font_color", Color("2f8f5f"))
-		column.add_child(saved)
 	return card
 
 
@@ -300,6 +296,8 @@ func _on_backup() -> void:
 
 
 func close() -> void:
+	if is_queued_for_deletion():
+		return
 	queue_free()
 
 

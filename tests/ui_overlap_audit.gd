@@ -261,7 +261,9 @@ func _collect(node: Node, out: Array[Dictionary]) -> void:
 	if node is Label and str((node as Label).text).strip_edges() != "":
 		var label: Label = node as Label
 		if label.is_visible_in_tree() and label.modulate.a > 0.2 and label.self_modulate.a > 0.2:
-			out.append(_describe_label(label))
+			var item: Dictionary = _describe_label(label)
+			item["rect"] = _scroll_visible(label, item["rect"])
+			out.append(item)
 	elif node is Button and not (node as Button).text.strip_edges().is_empty():
 		var button: Button = node as Button
 		if button.is_visible_in_tree() and button.modulate.a > 0.2:
@@ -274,6 +276,16 @@ func _collect(node: Node, out: Array[Dictionary]) -> void:
 			out.append({"node": button, "text": _shown(button), "rect": rect, "box": box, "clipped": text_size.x > box.size.x + 1.0 or text_size.y > box.size.y + 1.0, "layer": _layer_of(button)})
 	for child: Node in node.get_children():
 		_collect(child, out)
+
+
+## 스크롤 칸 밖으로 넘어가 가려진 부분은 화면에 보이지 않으므로 뺀다 (긴 족보 본문은 스크롤 칸 안에서만 그려진다).
+func _scroll_visible(node: Node, rect: Rect2) -> Rect2:
+	var parent: Node = node.get_parent()
+	while parent != null:
+		if parent is ScrollContainer:
+			rect = rect.intersection((parent as ScrollContainer).get_global_rect())
+		parent = parent.get_parent()
+	return rect
 
 
 ## 화면에 실제로 보이는 글 (Label·Button은 text를 번역해서 그린다).

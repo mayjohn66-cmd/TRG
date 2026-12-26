@@ -225,7 +225,7 @@ static func cream_button(text: String, callback: Callable, size_px: int = 34) ->
 	return button
 
 
-## 작은 둥근 버튼 (슬롯 옆 [AI 봇으로 채우기] 같은 보조 버튼). tone: &"teal"/&"blue"/&"pink"/&"gray"
+## 작은 둥근 버튼 (슬롯 옆 [AI 봇 채우기] 같은 보조 버튼). tone: &"teal"/&"blue"/&"pink"/&"gray"
 static func small_button(text: String, callback: Callable, tone: StringName = &"teal", size_px: int = 14) -> Button:
 	var fill: Color = {&"teal": TEAL, &"blue": BLUE, &"pink": PINK, &"gray": Color("6b8f82")}.get(tone, TEAL)
 	var button := Button.new()
@@ -243,6 +243,24 @@ static func small_button(text: String, callback: Callable, tone: StringName = &"
 		button.pressed.connect(callback)
 	UiSkin.button(button, false, 8.0, 8.0)
 	return button
+
+
+## 버튼 색만 바꾼다 (크림 기본 버튼과 같은 모양·크기).
+static func tint_button(button: Button, fill: Color, edge: Color, ink: Color, raised: bool = true) -> Button:
+	for state: String in ["normal", "hover", "pressed"]:
+		var face: StyleBoxFlat = button.get_theme_stylebox(state) as StyleBoxFlat
+		face.bg_color = fill if state == "normal" else (fill.lightened(0.35) if state == "hover" else fill.darkened(0.08))
+		face.border_color = edge
+		if not raised:
+			face.shadow_size = 0
+	for key: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(key, ink)
+	return button
+
+
+## 저대비 크림 보조 버튼: [기본값으로]·[매칭 취소]·[내보내기]처럼 잘못 누르면 곤란한 일을 큰 버튼 옆에서 한 걸음 물러나 보이게 한다 (HANDOFF-099·100).
+static func ghost_button(text: String, callback: Callable, size_px: int = 14) -> Button:
+	return tint_button(small_button(text, callback, &"gray", size_px), Color("f7f1df"), Color("cfc5a8"), Color("6b6350"), false)
 
 
 ## 굵은 모드 카드 한 장: 큰 제목 / 색 띠(오른쪽 정렬 글씨) / 작은 설명. kind: &"blue"(놀이터) / &"green"(친선 줘팸터) / &"pink"(익명 줘팸터)
@@ -321,20 +339,21 @@ static func input_field(placeholder: String, size_px: int = 24, max_chars: int =
 	return edit
 
 
-## 화면 전체를 어둡게 덮고 가운데에 민트색 둥근 팝업을 띄운다. 반환: {"overlay", "box"(내용을 담는 VBox)}. 바깥을 누르면 닫힌다.
+## 화면 전체를 어둡게 덮고 가운데에 민트색 둥근 팝업을 띄운다. 반환: {"overlay"(PopupOverlay), "box"(내용을 담는 VBox)}. 바깥을 누르거나 Esc로 닫힌다.
 static func popup(parent: Control, width: float = 480.0) -> Dictionary:
-	var overlay := Control.new()
+	var overlay := PopupOverlay.new()
 	overlay.name = "Popup"
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.z_index = 50
 	var dim := ColorRect.new()
+	dim.name = "Dim"
 	dim.color = Color(0, 0.1, 0.07, 0.62)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.add_child(dim)
 	dim.gui_input.connect(func(event: InputEvent) -> void:
 		var click: InputEventMouseButton = event as InputEventMouseButton
 		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
-			overlay.queue_free())
+			overlay.dismiss())
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -349,6 +368,22 @@ static func popup(parent: Control, width: float = 480.0) -> Dictionary:
 	parent.add_child(overlay)
 	MobileSupport.fit_touch_scale(panel, TOUCH_POPUP_SCALE)
 	return {"overlay": overlay, "box": box}
+
+
+## popup()이 까는 막: 바깥 누르기와 Esc가 같은 길(dismiss)로 닫힌다. dismissed는 그 두 경우에 한 번만 온다 ([닫기] 버튼은 자기 소리가 따로 있다).
+class PopupOverlay extends Control:
+	signal dismissed()
+
+	func dismiss() -> void:
+		if is_queued_for_deletion():
+			return
+		dismissed.emit()
+		queue_free()
+
+	func _unhandled_input(event: InputEvent) -> void:
+		if event.is_action_pressed("ui_cancel") and not is_queued_for_deletion():
+			get_viewport().set_input_as_handled()
+			dismiss()
 
 
 ## 폰 가로 화면은 기준 해상도의 약 0.5배로 보여 팝업 글씨가 작다 -> 화면 높이 안에서 최대 1.3배까지 키운다.
@@ -371,10 +406,10 @@ static func show_settings(parent: Control) -> void:
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 10)
 	box.add_child(buttons)
-	var reset := big_button("기본값으로", func() -> void:
+	var reset := ghost_button("기본값으로", func() -> void:
 		reset_settings()
 		overlay.queue_free()
-		show_settings(parent), 18, Color("6c757d"))
+		show_settings(parent), 18)
 	reset.name = "ResetSettings"
 	reset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buttons.add_child(reset)
@@ -427,7 +462,7 @@ static func _add_language_row(box: Container, ink: Color) -> void:
 	option.select(maxi(L10n.LANGUAGES.find(L10n.current_lang), 0))
 	option.item_selected.connect(func(index: int) -> void: LanguageToggle.pick_language(L10n.LANGUAGES[index]))
 	row.add_child(option)
-	var note: Label = label("번역이 아직 없는 문구는 한국어로 나옵니다", 12, ink)
+	var note: Label = label("번역이 아직 없는 문구는 한국어로 나와요", 12, ink)
 	note.modulate = Color(1, 1, 1, 0.65)
 	box.add_child(note)
 

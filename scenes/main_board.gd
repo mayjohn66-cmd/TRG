@@ -26,6 +26,10 @@ const BOARD_SIZE: float = 520.0
 ## 보드 시점. TOP: 완전 탑뷰, TILT: 테이블에 앉아 비스듬히 내려다보는 기울인 탑뷰(세로 압축 + 위쪽이 멀어 보이는 원근 + 서 있는 말과 그림자).
 ## 보드는 한 변 BoardSpec.side칸의 정사각 트랙을 45도 돌려 마름모로 세운다 (0번 출발선이 아래 꼭짓점, 반시계로 오른쪽 -> 위 -> 왼쪽 꼭짓점).
 const TOOL_CARD_CENTER_Y: float = 384.0  ## 판정 도구 카드의 세로 중심 (우측 중앙)
+## 판정 도구 카드가 머무는 세로 안전 구역 (HANDOFF-098): 우상단 프로필 아래 8px ~ 접힌 손패 위 8px. 터치는 손패 누르는 영역이 40px 위까지라 더 짧다.
+const TOOL_CARD_TOP: float = 172.0
+const TOOL_CARD_BOTTOM: float = 656.0
+const TOOL_CARD_BOTTOM_TOUCH: float = 616.0
 const DIAMOND_KX: float = 520.0        ## 회전한 평면 좌표 1.0당 가로 픽셀
 const DIAMOND_KY: float = 330.0        ## 회전한 평면 좌표 1.0당 세로 픽셀 (눌러서 마름모 비율을 만든다)
 enum ViewMode { TOP, TILT }
@@ -67,6 +71,7 @@ const PROFILE_SIZE: Vector2 = Vector2(230, 112)
 const PROFILE_DIM: Color = Color(1, 1, 1, 1)  # HUD-01: 비활성 턴에도 닉네임·말 명도를 떨어뜨리지 않는다 (테두리 강조만 낮춘다)
 const PROFILE_RANKED: Color = Color(1, 1, 1, 1)
 const PROFILE_LIT: Color = Color(1.1, 1.1, 1.1, 1.0)
+const PROFILE_TURN_SCALE: float = 1.05  ## 차례인 사람의 프로필 크기 배율
 const PAWN_SLOT_SIZE: float = 38.0
 ## 좌석 앵커(네 모서리): me=나(우하단, 크게) / right=다음 순서(우상단) / top=맞은편(좌하단) / left=이전 순서(좌상단).
 const SEAT_ME: StringName = &"me"
@@ -505,6 +510,8 @@ var _tool_main: Label = null
 var _tool_sub: Label = null
 var _tool_rules: VBoxContainer = null
 var _tool_note: Label = null
+var _tool_scroll: ScrollContainer = null  ## 족보 본문(_tool_rules + _tool_note). 카드가 안전 구역보다 커질 때만 이 안에서 스크롤한다
+var _tool_body: VBoxContainer = null
 var _tool_toggle: Button = null
 ## 판정 도구 카드의 상세 족보를 펼쳤는가 (처음에는 한두 줄 요약만 보인다).
 var _tool_expanded: bool = false
@@ -2485,17 +2492,30 @@ func _build_tool_board() -> void:
 	_tool_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tool_sub.custom_minimum_size = Vector2(184, 0)
 	center.add_child(_tool_sub)
+	_tool_scroll = ScrollContainer.new()
+	_tool_scroll.name = "ToolRulesScroll"
+	_tool_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_tool_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	center.add_child(_tool_scroll)
+	_tool_body = VBoxContainer.new()
+	_tool_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tool_body.add_theme_constant_override("separation", 8)
+	_tool_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tool_scroll.add_child(_tool_body)
 	_tool_rules = VBoxContainer.new()
 	_tool_rules.add_theme_constant_override("separation", 2)
 	_tool_rules.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	center.add_child(_tool_rules)
+	_tool_body.add_child(_tool_rules)
 	_tool_note = _make_label("", MobileSupport.text_px(12), UiSkin.SOFT)
 	_tool_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_tool_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tool_note.custom_minimum_size = Vector2(184, 0)
-	center.add_child(_tool_note)
+	_tool_body.add_child(_tool_note)
 	_tool_toggle = _make_button("▼ 상세 족보", _on_tool_toggle_pressed, 12, Color("5da530"), 8)
 	_tool_toggle.custom_minimum_size = Vector2(184, 26)
+	if MobileSupport.touch_mode():  # 폰: 손가락 높이로
+		_tool_toggle.custom_minimum_size.y = MobileSupport.TOUCH_BUTTON_HEIGHT
+		_tool_toggle.add_theme_font_size_override("font_size", 14)
 	_tool_toggle.focus_mode = Control.FOCUS_NONE
 	box.add_child(_tool_toggle)
 
@@ -2507,19 +2527,64 @@ func _on_tool_toggle_pressed() -> void:
 	_place_action_row_below_tool_card()
 
 
-## 판정 도구 카드는 화면 우측 중앙(세로 중심 384)을 기준으로 앉고, 펼치면 위아래로 늘어난다. 멈추기·패스 버튼 행은 카드 바로 아래에 붙는다.
+## 판정 도구 카드는 화면 우측 중앙(세로 중심 384)을 기준으로 앉고, 펼치면 위아래로 늘어나되 안전 구역(_tool_card_bottom) 안에 머문다. 멈추기·패스 버튼 행은 카드 바로 아래에 붙는다.
 func _place_action_row_below_tool_card(settle: bool = true) -> void:
+	var bottom: float = _tool_card_bottom()
+	var top: float = _tool_card_top()
+	_fit_tool_rules(bottom - top)
 	var height: float = maxf(_tool_board.size.y, _tool_board.get_combined_minimum_size().y)
 	if settle:
 		_replace_action_row_next_frame.call_deferred(height)  # 글이 줄바꿈되며 카드 높이가 늦게 정해지는 언어(일본어)에서 버튼 행이 겹치지 않게 한 번 더 맞춘다
-	var top_y: float = TOOL_CARD_CENTER_Y - height / 2.0
+	var top_y: float = clampf(TOOL_CARD_CENTER_Y - height / 2.0, top, maxf(bottom - height, top))
 	_set_layout_base(_tool_board, Vector2(1144, top_y))
 	_set_layout_base(_action_row, Vector2(1134, top_y + height + 8.0))
-	# 펼친 판정 도구 카드(야추·블랙잭 등)가 커서 [감정 표현] 버튼 자리까지 내려오면 그 버튼을 카드(와 버튼 행) 아래로 비킨다
-	var row_bottom: float = top_y + height + 8.0 + (maxf(_action_row.size.y, 32.0) + 6.0 if _action_row.visible and _action_row.get_children().any(func(child: Node) -> bool: return child is CanvasItem and (child as CanvasItem).visible) else 0.0)
+	# 접힌 카드의 버튼 행이 [감정 표현] 자리까지 내려오면 그 버튼을 아래로 비킨다 (족보를 펼친 동안에는 감정 표현을 숨긴다)
+	var row_bottom: float = top_y + height + 8.0 + (_action_row_height() + 6.0 if _action_row_height() > 0.0 else 0.0)
 	var emote_y: float = 538.0 if MobileSupport.touch_mode() else 554.0
 	_set_layout_base(_emote_row, Vector2(1030.0, minf(maxf(emote_y, row_bottom + 4.0), 604.0)))
 	_apply_layout_now()
+
+
+## 카드 아래 버튼 행이 실제로 차지하는 높이 (보이는 버튼이 없으면 0).
+func _action_row_height() -> float:
+	if not _action_row.visible or not _action_row.get_children().any(func(child: Node) -> bool: return child is CanvasItem and (child as CanvasItem).visible):
+		return 0.0
+	return maxf(_action_row.size.y, 32.0)
+
+
+## 판정 도구 카드가 올라갈 수 있는 가장 위 y (기준 해상도): 우상단 프로필의 실제 높이(손패·터치에 따라 112보다 크다)와 차례일 때 커지는 만큼까지 비킨다.
+func _tool_card_top() -> float:
+	var top: float = TOOL_CARD_TOP
+	for player_id: int in _profiles:
+		var panel: Control = _profiles[player_id]["panel"] as Control
+		if panel.visible and _profiles[player_id]["anchor"] == SEAT_RIGHT:
+			top = maxf(top, SEAT_POSITIONS[SEAT_RIGHT].y + panel.size.y * PROFILE_TURN_SCALE + 4.0)
+	return top
+
+
+## 판정 도구 카드가 내려올 수 있는 가장 아래 y (기준 해상도): 접힌 손패 위 8px, 버튼 행이나 공용 손패 안내가 떠 있으면 그 위까지.
+func _tool_card_bottom() -> float:
+	var bottom: float = TOOL_CARD_BOTTOM_TOUCH if MobileSupport.touch_mode() else TOOL_CARD_BOTTOM
+	var notice: Control = get_node_or_null("SharedHandNotice") as Control
+	if notice != null and notice.visible:
+		bottom = minf(bottom, notice.position.y - _off_right.y - 8.0)
+	if _action_row_height() > 0.0:
+		bottom -= _action_row_height() + 8.0
+	return bottom
+
+
+## 카드가 limit보다 커질 때만 족보 본문을 스크롤로 줄인다: 이름 줄과 [▲ 접기]는 늘 보인다.
+func _fit_tool_rules(limit: float) -> void:
+	_tool_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_tool_scroll.custom_minimum_size.y = 0.0
+	_tool_scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var full: float = _tool_board.get_combined_minimum_size().y
+	if _tool_scroll.visible and full > limit:
+		var body: float = _tool_scroll.get_combined_minimum_size().y
+		_tool_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		_tool_scroll.custom_minimum_size.y = maxf(body - (full - limit), 40.0)
+		_tool_scroll.mouse_filter = Control.MOUSE_FILTER_STOP
+	_tool_board.reset_size()
 
 
 func _replace_action_row_next_frame(previous_height: float) -> void:
@@ -2529,6 +2594,7 @@ func _replace_action_row_next_frame(previous_height: float) -> void:
 	await get_tree().process_frame
 	if not is_instance_valid(_tool_board):
 		return
+	_fit_tool_rules(_tool_card_bottom() - _tool_card_top())
 	var height: float = maxf(_tool_board.size.y, _tool_board.get_combined_minimum_size().y)
 	if absf(height - previous_height) > 0.5:
 		_place_action_row_below_tool_card(false)
@@ -2541,6 +2607,8 @@ func _apply_tool_expand() -> void:
 	_tool_toggle.text = "▲ 접기" if _tool_expanded else "▼ 상세 족보"
 	_tool_rules.visible = has_rules and _tool_expanded
 	_tool_note.visible = has_rules and _tool_expanded and _tool_note.text != ""
+	_tool_scroll.visible = _tool_rules.visible
+	_refresh_emote_row()
 
 
 ## 화면 위쪽 가운데에 증강 타임라인을 둔다 (왼쪽 [피드백]과 오른쪽 [언어] 버튼 사이).
@@ -5690,7 +5758,7 @@ func _refresh_players() -> void:
 		var profile_light := PROFILE_RANKED if rank > 0 else PROFILE_DIM
 		if is_turn or game_over:
 			profile_light = PROFILE_LIT
-		_set_profile_light(panel, profile_light, Vector2(1.05, 1.05) if is_turn else Vector2.ONE)
+		_set_profile_light(panel, profile_light, Vector2.ONE * PROFILE_TURN_SCALE if is_turn else Vector2.ONE)
 		_refresh_status_stamps(player_id)
 
 
@@ -6104,7 +6172,15 @@ class FinishStar extends Control:
 ## 리벤지 부스터가 장전된 대기 말: 프로필 칸이 이글이글 불탄다 (주황 네온 테두리 + 칸 가장자리에서 넘실대는 불꽃, 글자 없음).
 ## 대기석에서 불타는 리벤지 부스터 칸. steps가 있으면 [리벤지 +N칸 대기중] 글자 배지를 상시 붙인다 (출격하기 전부터 보너스가 있다는 걸 알리게).
 ## compact: 프로필의 작은 말 칸은 글자가 들어가지 않아 [+N]만 적는다.
-func _paint_revenge_glow(host: Control, on: bool, steps: int = 0, compact: bool = false) -> void:
+## 기물 독 칸은 아래 상태 줄이 하나뿐이라 배지가 뜨면 [대기] 라벨(Place)을 숨긴다. in_place: 구속·감옥이 겹쳐 라벨이 [구속 (+N)]을 적으므로 배지 대신 불꽃 테두리만 (HANDOFF-098).
+func _paint_revenge_glow(host: Control, on: bool, steps: int = 0, compact: bool = false, in_place: bool = false) -> void:
+	var place: Label = host.get_node_or_null("Place") as Label
+	if place != null:
+		place.visible = compact or not on or steps <= 0 or in_place
+		# 불꽃 위에서도 읽히게: 겹친 상태일 때만 불꽃 앞에 짙은 외곽선으로
+		place.z_index = 1 if in_place and on else 0
+		place.add_theme_color_override("font_outline_color", Color("3b1206"))
+		place.add_theme_constant_override("outline_size", 5 if in_place and on else 0)
 	var glow: Panel = host.get_node_or_null("RevengeGlow") as Panel
 	var tag: Label = host.get_node_or_null("RevengeBadge") as Label
 	if not on:
@@ -6151,7 +6227,7 @@ func _paint_revenge_glow(host: Control, on: bool, steps: int = 0, compact: bool 
 		flame.visible = not compact
 		flame.position = Vector2(7,6)
 		flame.size = Vector2(14,14)
-		tag.show()
+		tag.visible = not in_place
 	if glow == null:
 		glow = Panel.new()
 		glow.name = "RevengeGlow"
@@ -8045,6 +8121,7 @@ func _build_pawn_dock() -> void:
 		letter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		button.add_child(letter)
 		var place := _make_label("", 14, Color("ffe8a3"))
+		place.name = "Place"
 		place.position = Vector2(0, 56)
 		place.size = Vector2(SLOT_SIZE.x, 22)
 		place.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -8143,8 +8220,9 @@ func _build_emote_row() -> void:
 
 ## 감정 표현은 내 자리를 직접 조작하는 판(AI 대전·온라인)에서만 쓴다. 4인 수동 조작은 기물 독이 같은 자리를 쓴다.
 func _refresh_emote_row() -> void:
-	if _emote_row != null:
-		_emote_row.visible = (ai_mode or net != null) and not manager.is_game_over and _player_ids.has(local_player_id)
+	if _emote_row != null and manager != null:
+		# 상세 족보를 펼친 동안에는 카드가 같은 자리를 쓰므로 잠시 숨기고, 접으면 바로 돌아온다 (HANDOFF-098)
+		_emote_row.visible = (ai_mode or net != null) and not manager.is_game_over and _player_ids.has(local_player_id) and not _tool_rules.visible
 		if not _emote_row.visible:
 			_close_emote_picker()
 
@@ -8385,6 +8463,9 @@ func _refresh_pawn_dock() -> void:
 		var letter: String = pawn.letter()
 		(parts["letter"] as Label).text = letter if letter != "" else PawnCatalog.basic_letter()
 		(parts["letter"] as Label).add_theme_color_override("font_color", Color("ff6b6b") if pawn.is_promoted_shogi() else Color("f8f9fa"))
+		var revenge_wait: bool = pawn.revenge_boost and not pawn.has_left_start and not pawn.is_finished
+		var revenge_steps: int = _revenge_steps(pawn) if revenge_wait else 0
+		var held: bool = pawn.blocked_this_turn or pawn.restrained_turns > 0 or pawn.is_imprisoned
 		var place: String = "완주" if pawn.is_finished else ("대기" if not pawn.has_left_start else "%d번" % pawn.current_tile_idx)
 		if pawn.blocked_this_turn or pawn.restrained_turns > 0:
 			place = "구속"
@@ -8392,9 +8473,12 @@ func _refresh_pawn_dock() -> void:
 			place = "감옥"
 		elif pawn.revenge_boost and not pawn.has_left_start:
 			place = ""  # 리벤지 부스터는 칸이 불타고, 아래 배지가 [리벤지 +N칸 대기중]을 적는다
-		(parts["place"] as Label).text = place
-		var revenge_wait: bool = pawn.revenge_boost and not pawn.has_left_start and not pawn.is_finished
-		_paint_revenge_glow(button, revenge_wait, _revenge_steps(pawn) if revenge_wait else 0)
+		if held and revenge_steps > 0:
+			place += " (+%d)" % revenge_steps  # 못 움직이는 게 먼저: 배지 대신 [구속 (+N)] 한 줄로 (번역은 "구속 (+%d)" 행)
+		var place_label: Label = parts["place"]
+		place_label.text = place
+		place_label.add_theme_font_size_override("font_size", _chip_px(place_label, SLOT_SIZE.x - 6.0, 14))
+		_paint_revenge_glow(button, revenge_wait, revenge_steps, false, held)
 		var badge: Label = parts["badge"]
 		badge.visible = false
 		badge.text = "x%d" % (pawn.carried.size() + 1)

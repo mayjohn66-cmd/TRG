@@ -1807,14 +1807,14 @@ func _test_hud_overhaul() -> void:
 		manager.state.tools[current] = ToolRegistry.create(tool_id)
 		_board._refresh_controls()
 		_expect(_board._tool_main.text != "" and _board.TOOL_CARDS.has(tool_id), "%s 카드 규칙 요약 있음" % tool_id)
-		# 상세 족보를 펼쳐도 화면 오른쪽 밖으로 잘리지 않고, 아래 [감정 표현] 버튼을 덮지 않는다
+		# 상세 족보를 펼쳐도 화면 오른쪽 밖으로 잘리지 않고, 펼친 동안 [감정 표현]은 숨는다 (HANDOFF-098)
 		_board._tool_expanded = true
 		_board._apply_tool_expand()
 		_board._tool_board.reset_size()
 		_board._place_action_row_below_tool_card()
 		var card_rect: Rect2 = _board._tool_board.get_global_rect()
 		_expect(card_rect.end.x <= 1366.0 and card_rect.position.y >= 0.0, "%s 족보 카드가 화면 안 (%s)" % [tool_id, card_rect])
-		_expect(card_rect.end.y <= _board._emote_button.get_global_rect().position.y, "%s 족보 카드가 감정 표현 버튼을 덮지 않는다 (%s)" % [tool_id, card_rect])
+		_expect(not _board._emote_row.visible and card_rect.position.y >= MainBoard.TOOL_CARD_TOP - 0.5 and card_rect.end.y <= MainBoard.TOOL_CARD_BOTTOM + 0.5, "%s 족보 카드가 안전 구역 안 (%s)" % [tool_id, card_rect])
 		_board._tool_expanded = false
 		_board._apply_tool_expand()
 		_board._tool_board.reset_size()

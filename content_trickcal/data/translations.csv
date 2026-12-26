@@ -269,7 +269,6 @@ ko,en,ja
 AI 대전,vs AI,AI対戦
 AI 대전: 내 자리만 직접 조작하고 나머지는 봇이 플레이합니다. 4P 수동 조작: 한 화면에서 모두 직접 조작합니다.,"vs AI: you control your seat, bots play the rest. 4P Hotseat: control everyone on one screen.",AI対戦: 自分の席だけ操作し、残りはボットがプレイします。4P手動操作: 1画面で全員を操作します。
 AI 봇,AI Bot,AIボット
-AI 봇으로 채우기,Fill with AI Bot,AIボットで埋める
 AI 상대 %d명,%d AI opponents,AI相手 %d人
 AI/억까가 너무 매워요,AI / bad luck is too spicy,AI/理不尽が辛すぎる
 A는 11 (넘으면 1) · 히트로 더 뽑거나 스탠드로 확정,"A = 11 (or 1 if over) · Hit to draw, Stand to lock in",Aは11 (超えたら1) · ヒットで引くかスタンドで確定
@@ -306,7 +305,6 @@ XXI. 세계 (The World),XXI. The World,XXI. 世界 (The World)
 XXI\n세계,XXI\nWorld,XXI\n世界
 X\n수레바퀴,X\nWheel,X\n運命の輪
 [ 리롤 (1회) ],[ Reroll (1) ],[ リロール (1回) ]
-[ 방 코드: %s ],[ Room code: %s ],[ ルームコード: %s ]
 [%d라운드 특수 승리] 달성: %s,[Round %d Special Victory] achieved: %s,[第%dラウンド特殊勝利] 達成: %s
 [%s %d호기 - %s],[%s Unit %d - %s],[%s %d号機 - %s]
 [%s 이번 턴 이동 실패!],[%s failed to move this turn!],[%s 今回の移動失敗！]
@@ -716,7 +714,6 @@ v%s · 비공식 팬 제작 게임 · 원작 제작사와 무관한 비영리 �
 게임 종료,Game over,ゲーム終了
 게임 종료!,Game Over!,ゲーム終了！
 게임 종료. [새 게임]으로 다시 시작하세요.,Game over. Press [New Game] to play again.,ゲーム終了。[新しいゲーム]で再開してください。
-게임 중 말이 잡히거나 완주하면 이렇게 반응합니다.,Your avatar reacts like this when pawns are captured or finish.,ゲーム中に駒が捕まったり完走するとこう反応します。
 게임 중 오른쪽 카드에 규칙표가 나와요,A rules table shows on the right card in-game,ゲーム中は右のカードにルール表が出ます
 게임을 나갈까요?,Leave the game?,ゲームを終了しますか？
 게임을 시작할 수 없습니다. 방을 다시 만들어 주세요.,Can't start the game. Please create the room again.,ゲームを開始できません。ルームを作り直してください。
@@ -1109,7 +1106,6 @@ v%s · 비공식 팬 제작 게임 · 원작 제작사와 무관한 비영리 �
 밟은 적 말 +3칸 미끄러짐 + 카드 1장 강탈,Enemy who steps on it slides +3 spaces + 1 card stolen,踏んだ敵の駒を+3マス滑らせ、カードを1枚強奪
 밟은 적 말 +{p1}칸 미끄러짐 + 카드 1장 강탈,Enemy who steps on it slides +{p1} spaces + 1 card stolen,踏んだ敵の駒を+{p1}マス滑らせ、カードを1枚強奪
 밟은 적 말 ↔ 보드 꼴찌 말 위치 교환,Swaps the enemy pawn that stepped here with the last-place pawn on the board.,踏んだ敵の駒 ↔ ボード上の最下位駒の位置を入れ替える
-방 닫고 나가기,Close Room & Leave,部屋を閉じて退出
 방 연결에 실패했습니다. (방장이 게임 중이거나 네트워크가 원활하지 않습니다),Couldn't connect to the room. (Host is in a game or the network is unstable),部屋への接続に失敗しました。(ホストがゲーム中か、ネットワークが不安定です)
 방 코드,Room code,ルームコード
 방 코드 %s 를 복사했습니다. 친구에게 붙여 넣어 보내 주세요.,Copied room code %s. Paste it to your friends.,ルームコード %s をコピーしました。友達に貼り付けて送ってください。
@@ -1152,7 +1148,6 @@ v%s · 비공식 팬 제작 게임 · 원작 제작사와 무관한 비영리 �
 버리고 다시!,Discard and redo!,捨ててやり直し！
 버터,Butter,バター
 번,#,番
-번역이 아직 없는 문구는 한국어로 나옵니다,Untranslated text appears in Korean,未翻訳の文言は韓国語で表示されます
 범용,Utility,汎用
 범용 보급,Utility Supply,汎用補給
 법전,Codex,法典
@@ -1737,7 +1732,6 @@ v%s · 비공식 팬 제작 게임 · 원작 제작사와 무관한 비영리 �
 치트/디버그 꺼짐,Cheat/Debug off,チート/デバッグ OFF
 치트/디버그 켜짐 (메뉴에서도 열 수 있어요),Cheat/Debug on (also in the menu),チート/デバッグ ON (メニューからも開けます)
 친구에게 받은 5자리 코드를 입력하면 바로 합류합니다.,Enter the 5-character code from a friend to join.,友達からもらった5桁のコードを入力するとすぐ合流します。
-"친구에게 이 방 코드를 알려 주세요. 친구가 코드를 입력하면 자동으로 연결됩니다. 혼자면 AI 3명과, 친구가 있으면 사람끼리(2~4인) 시작하며 비워 둔 자리는 빠지고 AI는 [AI 봇으로 채우기]를 누른 자리만 참여합니다.","Share this room code with friends; they connect once they enter it. Alone, you play 3 AI; with friends, humans play together (2~4). Empty seats are dropped, and AI only joins seats where you pressed [Fill with AI Bot].",友達にこのルームコードを教えてください。友達がコードを入力すると自動で接続されます。1人ならAI 3人と、友達がいれば人同士(2~4人)で始まり、空けた席は抜けて、AIは[AIボットで埋める]を押した席だけ参加します。
 친구의 입장을 기다리는 중입니다. 방 코드를 알려 주세요.,Waiting for friends to join. Share the room code.,友達の入室を待っています。ルームコードを教えてください。
 친선 줘팸터,Friendly Brawl,親善バトル
 친치로 · 777 슬롯,Chinchiro · 777 Slots,チンチロ · 777スロット
@@ -1951,7 +1945,6 @@ v%s · 비공식 팬 제작 게임 · 원작 제작사와 무관한 비영리 �
 호텔,Hotel,ホテル
 호텔 (P%d) - 다른 플레이어가 멈추면 통행료,Hotel (P%d) - others who stop pay a toll,ホテル (P%d) - 他のプレイヤーが止まると通行料
 호텔 건설,Build Hotel,ホテル建設
-혼자 테스트하려면 브라우저 창을 두 개 나란히 띄우세요 (탭 전환은 안 됩니다: 가려진 탭은 브라우저가 멈춥니다).,"To test alone, open two browser windows side by side (not tabs: hidden tabs get paused).",1人でテストするにはブラウザのウィンドウを2つ並べて開いてください (タブ切り替えは不可: 隠れたタブはブラウザが停止します)。
 홀수 눈금으로 전진하면 +1칸,+1 space on odd rolls,奇数の出目で前進すると +1マス
 화면,Display,画面
 화면 언어,Language,表示言語
@@ -4000,14 +3993,12 @@ Lv.6 용암: 시작 판정 도구 무작위 · 함정 비공개 · 초증강 2�
 입문,Beginner,入門
 정복,Conquest,制覇
 명장면,Highlights,名場面
-누적·히든,Cumulative · Hidden,累計・隠し
+누적·히든,Totals · Hidden,累計・隠し
 %s (%d),%s (%d),%s (%d)
 도전과제 달성!,Achievement Unlocked!,実績解除!
-인정 범위: 놀이터(싱글) · 온라인(친선/익명) 모두 달성 가능  |  한 화면 핫시트 판 제외,Counts in Playground (solo) and online (friendly/anonymous)  |  Excludes same-screen hotseat matches,対象: 遊び場(シングル)・オンライン(フレンド/匿名)で達成可能  |  同一画面ホットシートは除外
 도전과제,Achievements,実績
 히든,Hidden,隠し
 미달성,Locked,未達成
-기록 백업 코드에 자동 저장됨,Saved automatically in your backup code,記録バックアップコードに自動保存
 도전과제 %d/%d,Achievements %d/%d,実績 %d/%d
 도전과제 %d/%d 보기 (코드에 자동 포함),View achievements %d/%d (included in code),実績 %d/%d を見る(コードに自動で含む)
 +2칸 (누적 2),+2 spaces (total 2),+2マス (累計2)
@@ -4212,3 +4203,13 @@ pinball","ピンボール
 클리어 · 최고 %dR,Cleared · Best R%d,クリア・最速 %dR
 정복 %d / %d,Conquered %d / %d,制覇 %d / %d
 클리어,Cleared,クリア
+AI 봇 채우기,Fill with AI Bot,AIボットで埋める
+방 코드나 초대 링크를 친구에게 보내세요 · 빈자리는 [AI 봇 채우기]로 채울 수 있어요,Send friends the room code or invite link · Fill empty seats with [Fill with AI Bot],ルームコードか招待リンクを友達に送ろう・空席は［AIボットで埋める］で埋められます
+인정 범위: 놀이터 · 온라인(친선/익명) (핫시트 제외)  |  달성 기록은 백업 코드에 자동 저장,"Counts in: Playground · Online (friendly/anonymous), not hotseat  |  Achievements save to your backup code automatically",対象: 遊び場・オンライン(フレンド/匿名)(ホットシート除く)  |  達成記録はバックアップコードに自動保存
+게임 중 말이 잡히거나 완주하면 이렇게 반응해요,Your avatar reacts like this when pawns are captured or finish,ゲーム中に駒が捕まったり完走するとこう反応します
+번역이 아직 없는 문구는 한국어로 나와요,Untranslated text appears in Korean,未翻訳の文言は韓国語で表示されます
+달성 완료,Achieved,達成済み
+%s (%d/%d),%s (%d/%d),%s (%d/%d)
+구속 (+%d),Bound (+%d),拘束 (+%d)
+감옥 (+%d),Jail (+%d),監獄 (+%d)
+내 자리,My seat,自分の席

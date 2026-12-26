@@ -306,3 +306,18 @@ func test_english_translations_use_only_glyphs_in_the_game_font() -> void:
 			if code > 127 and not (code >= 0xAC00 and code <= 0xD7A3) and not font.has_char(code):
 				missing[row[1][index]] = row[0]
 	check(missing.is_empty(), "영어 번역에 글꼴에 없는 글자: %s" % str(missing))
+
+
+## 표 CSV는 모든 줄의 칸 수가 머리줄과 같다 (따옴표 없는 쉼표 하나가 뒤 칸을 밀어 일본어 홀덤 카드에 영어가 나왔다).
+func test_data_tables_have_matching_column_counts() -> void:
+	for name: String in DirAccess.get_files_at("res://content_trickcal/data"):
+		if not name.ends_with(".csv"):
+			continue
+		var file := FileAccess.open("res://content_trickcal/data/" + name, FileAccess.READ)
+		var columns: int = file.get_csv_line().size()
+		var line: int = 1
+		while not file.eof_reached():
+			var row: PackedStringArray = file.get_csv_line()
+			line += 1
+			if row.size() > 1 or (row.size() == 1 and row[0] != ""):
+				check_eq(row.size(), columns, "%s %d번째 줄(%s) 칸 수" % [name, line, row[0]])

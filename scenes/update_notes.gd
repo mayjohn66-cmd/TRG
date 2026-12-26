@@ -54,8 +54,10 @@ static func fill_body(body: VBoxContainer, entry: Dictionary) -> void:
 		var block := VBoxContainer.new()  # 섹션마다 한 덩어리: 머리글과 항목 사이는 좁게, 덩어리 사이는 넓게
 		block.add_theme_constant_override("separation", 8)
 		body.add_child(block)
-		var section_label: Label = LobbyTheme.label("■ " + pick(section.get("head", "")), 18, Color("2b8a3e"))
+		var section_label: Label = LobbyTheme.label(pick(section.get("head", "")), 20, LobbyTheme.TEAL)
 		section_label.name = "NotesSection"
+		section_label.add_theme_color_override("font_outline_color", LobbyTheme.TEAL)  # 같은 색 외곽선 = 굵은 소제목
+		section_label.add_theme_constant_override("outline_size", 2)
 		block.add_child(section_label)
 		for item: Variant in section.get("items", []):
 			var line: Label = LobbyTheme.label("· " + pick(item), 16, INK)
@@ -66,7 +68,7 @@ static func fill_body(body: VBoxContainer, entry: Dictionary) -> void:
 			block.add_child(line)
 
 
-## 공지 한 줄: [공지] 1.0.1 업데이트 ........ ▼ [보기]. 누르면 그 아래에 본문이 펼쳐진다 (한 번에 하나만).
+## 공지 한 줄: [공지] 1.0.1 업데이트 ........ ▼ 보기. 누르면 그 아래에 본문이 펼쳐진다 (한 번에 하나만).
 static func make_row(entry: Dictionary, index: int, rows: Array[Dictionary]) -> Control:
 	var wrap := VBoxContainer.new()
 	wrap.add_theme_constant_override("separation", 0)
@@ -105,7 +107,7 @@ static func make_row(entry: Dictionary, index: int, rows: Array[Dictionary]) -> 
 	body_panel.add_theme_stylebox_override("panel", LobbyTheme.style(Color("eef7e9"), Color("8fbf88"), 2, 6, 0, 16))
 	body_panel.visible = false
 	var body := VBoxContainer.new()
-	body.add_theme_constant_override("separation", 16)
+	body.add_theme_constant_override("separation", 20)
 	body_panel.add_child(body)
 	fill_body(body, entry)
 	wrap.add_child(body_panel)
@@ -120,7 +122,7 @@ static func toggle_row(rows: Array[Dictionary], index: int) -> void:
 	for i: int in rows.size():
 		var show: bool = open_now and i == index
 		(rows[i]["panel"] as Control).visible = show
-		(rows[i]["arrow"] as Label).text = ("▲ [" + L10n.t("접기") + "]") if show else ("▼ [" + L10n.t("보기") + "]")
+		(rows[i]["arrow"] as Label).text = ("▲ " + L10n.t("접기")) if show else ("▼ " + L10n.t("보기"))
 
 
 ## 팝업을 연다.
@@ -159,12 +161,6 @@ static func open(parent: Control) -> Control:
 	Sfx.bind_button(close, &"notice_close")
 	close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buttons.add_child(close)
-	# The shared popup already dismisses on a dim-background click.
-	# Give that path the same close sound, without another button click layer.
-	var dim: Control = overlay.get_child(0) as Control
-	dim.gui_input.connect(func(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			if not overlay.has_meta("notice_close_sounded"):
-				overlay.set_meta("notice_close_sounded", true)
-				Sfx.play(&"notice_close"))
+	# 바깥 누르기와 Esc도 [닫기]와 같은 소리를 한 번 낸다
+	(overlay as LobbyTheme.PopupOverlay).dismissed.connect(func() -> void: Sfx.play(&"notice_close"))
 	return overlay

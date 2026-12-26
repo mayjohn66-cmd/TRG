@@ -126,6 +126,11 @@ static func filter_count(filter: StringName) -> int:
 	return total
 
 
+## 이 필터에서 이미 달성한 수.
+static func filter_unlocked(filter: StringName) -> int:
+	return DEFS.filter(func(def: Dictionary) -> bool: return in_filter(def["id"], filter) and PlayerSave.has_achievement(def["id"])).size()
+
+
 static func is_hidden(id: Variant) -> bool:
 	return bool(def_of(id).get("hidden", false))
 

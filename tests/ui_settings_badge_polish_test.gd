@@ -47,11 +47,34 @@ func run() -> void:
 	var badge := host.get_node("RevengeBadge") as Label
 	expect(badge.text == "+%d" % board._revenge_steps(pawn) and not badge.text.contains("\n"), "badge shows only the actual bonus")
 	expect(badge.size.y <= 28 and host.get_rect().size == Vector2(76,88), "compact badge preserves the pawn slot")
-	expect((board._pawn_slot_parts[0]["place"] as Label).text == "", "waiting label cannot duplicate the revenge badge")
+	var place := board._pawn_slot_parts[0]["place"] as Label
+	expect(badge.visible and not place.visible, "waiting label cannot duplicate the revenge badge")
+	pawn.restrained_turns = 1
+	board._refresh_all()
+	var steps: int = board._revenge_steps(pawn)
+	expect(place.visible and place.text == "구속 (+%d)" % steps and not badge.visible and (host.get_node("RevengeGlow") as Control).visible, "bound pawn keeps the flame frame and states the bonus on one line (%s)" % place.text)
+	pawn.restrained_turns = 0
+	pawn.is_imprisoned = true
+	board._refresh_all()
+	expect(place.visible and place.text == "감옥 (+%d)" % steps and not badge.visible, "jailed pawn states the bonus on one line (%s)" % place.text)
+	for lang: String in ["ko","en","ja"]:
+		L10n.set_language(lang)
+		board._refresh_all()
+		expect(place.get_theme_font("font").get_string_size(place.atr(place.text),HORIZONTAL_ALIGNMENT_LEFT,-1,place.get_theme_font_size("font_size")).x <= 76.0, "%s jailed line fits the 76px slot (%s)" % [lang,place.atr(place.text)])
+		expect(lang == "ko" or place.atr(place.text) != place.text, "%s jailed line is translated" % lang)
+	L10n.set_language("ko")
+	pawn.is_imprisoned = false
+	board._refresh_all()
+	expect(badge.visible and not place.visible, "released pawn returns to the badge")
 	expect(host.tooltip_text.contains(L10n.tf("리벤지 +%d칸 대기중",[board._revenge_steps(pawn)])), "full explanation remains in the tooltip")
 	pawn.revenge_boost = false
 	board._refresh_all()
 	expect(not badge.visible and host.tooltip_text == original_tip, "cleared bonus restores the original tooltip")
+	expect(place.visible and place.text != "", "cleared bonus restores the waiting label")
+	board._paint_revenge_glow(host, true, 4)
+	expect(badge.visible and not place.visible, "painting the badge directly also hides the waiting label")
+	board._paint_revenge_glow(host, false)
+	expect(not badge.visible and place.visible, "clearing it directly restores the waiting label")
 	expect(board.state.rng.state == rng, "badge never rolls gameplay RNG")
 	var skin := load("res://scenes/roll_button_skin.gd")
 	var normal: AtlasTexture = skin._face(false)
