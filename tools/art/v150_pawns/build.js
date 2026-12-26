@@ -127,5 +127,11 @@ const ART = {
     await page.screenshot({ path: path.join(OUT, `${name}_V01.png`), omitBackground: true });
     console.log(name, fs.statSync(path.join(OUT, `${name}_V01.png`)).size);
   }
+  // 세트 대표 그림 (그림이 빠졌을 때의 마지막 후보): 첫 기물을 256px로
+  await page.setViewportSize({ width: 256, height: 256 });
+  for (const [name, source] of [['PAWN_STATIONERY', 'STATION_ERASER'], ['PAWN_CAMPING', 'CAMP_FIRE']]) {
+    await page.setContent(`<style>*{margin:0}svg{display:block}</style><svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 512 512">${ART[source]}</svg>`);
+    await page.screenshot({ path: path.join(OUT, `${name}.png`), omitBackground: true });
+  }
   await browser.close();
 })();

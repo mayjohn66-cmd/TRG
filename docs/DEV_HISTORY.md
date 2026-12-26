@@ -3076,4 +3076,5 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - 화면: `V140PawnSkillCutin`에 동작 8종, 대상 창은 `_start_v150_skill`. 말 위 표시(불꽃·도토리·빨간 -N)는 `pawn_token.gd`, 압정 모형은 `BoardStructure._draw_tack`. UX-03 강제 정지 미리보기에 미니 압정을 넣고, 지우개는 첫 공개 함정을 지나간다.
 - 그림: `tools/art/v150_pawns/build.js`가 직접 그린 벡터를 512px로 굽는다(가져온 뒤 합계 약 260 KB). 정식 원화를 같은 경로에 덮어쓰면 바뀐다. 소리는 기존 효과음 재사용(1.5.0 누적 64 / 140 KB 그대로).
 - 찾은 것: 도감은 상시 능력을 ` · `에서 줄로 나눠 줄마다 번역을 찾는다 → 나뉜 줄도 번역표에 있어야 한다. 모든 기물을 시험이 지킨다. 간식·미니 장난감의 계열 소개(`PAWN_LINES`)가 비어 있어 함께 채웠다.
-- 시험: `test_v150_pawns`(21개), `ui_v150_pawns_test`(157항)를 CI에 넣음. `ui_all_pawn_skills_test`는 38종.
+- 찾은 것(전부터 있던 것): 연출을 켠 연속 대국에서 새 판으로 넘어갈 때 `_apply_hop`·`_glide_done` 엔진 오류가 났다. 이동 트윈이 보드에 묶여 지워진 말을 인자로 넘겼다 → `bind_node(view)`로 말에 묶는다(`_glide`·`_glide_homerun`·워프).
+- 시험: `test_v150_pawns`(21개), `ui_v150_pawns_test`(161항)를 CI에 넣음. `ui_all_pawn_skills_test`는 38종.

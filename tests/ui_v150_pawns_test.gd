@@ -18,6 +18,7 @@ func run() -> void:
 	for index: int in 8: await cutin_check(index)
 	for index: int in 8: await board_check(index)
 	await marks_check()
+	await freed_view_check()
 	for failure: String in failures: printerr("V150_PAWN_FAIL ", failure)
 	if failures.is_empty(): print("V150_PAWN_OK: %d checks" % checks)
 	quit(0 if failures.is_empty() else 1)
@@ -110,6 +111,29 @@ func board_check(index: int) -> void:
 	board._announcer.skip_current()
 	for frame: int in 3: await process_frame
 	board._reset_presentation()
+	board.queue_free(); await process_frame
+
+class TweenErrors extends Logger:
+	var count: int = 0
+	func _log_error(_function: String, _file: String, _line: int, code: String, rationale: String, _editor: bool, _type: int, _traces: Array[ScriptBacktrace]) -> void:
+		if (code + rationale).contains("Tweener"): count += 1
+
+## 말이 날아가는 도중에 새 판이 말을 지우면 이동 연출도 함께 끝난다 (예전에는 지워진 말을 계속 옮기려다 엔진 오류가 났다).
+func freed_view_check() -> void:
+	var errors := TweenErrors.new()
+	OS.add_logger(errors)
+	var board: MainBoard = await _board()
+	for opts: Dictionary in [{"dur": 0.6}, {"homerun": true}]:
+		var view := Node2D.new()
+		board.add_child(view)
+		board._glide(view, Vector2(300, 200), 1.0, opts)
+		var tween: Tween = view.get_meta("fx")
+		await process_frame
+		expect(tween.is_valid(), "이동 연출이 돌고 있다 %s" % opts)
+		view.free()
+		for frame: int in 3: await process_frame
+		expect(not tween.is_valid() and errors.count == 0, "지워진 말의 이동 연출이 오류 없이 끝난다 %s" % opts)
+	OS.remove_logger(errors)
 	board.queue_free(); await process_frame
 
 func marks_check() -> void:

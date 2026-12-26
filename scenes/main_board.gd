@@ -4217,7 +4217,7 @@ func _stage_warp(pawn_id: int, from_tile: int, to_tile: int) -> void:
 		_kill_fx(view)
 		view.z_index = 4
 		view.set_meta("land_tile", to_tile)
-		var warp: Tween = create_tween()
+		var warp: Tween = create_tween().bind_node(view)
 		warp.tween_property(view, "scale", Vector2.ONE * 0.05, 0.22 * pace).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		warp.parallel().tween_property(view, "modulate:a", 0.0, 0.22 * pace)
 		warp.tween_callback(func() -> void: view.position = target)
@@ -11733,7 +11733,7 @@ func _glide(view: Node2D, to_pos: Vector2, to_scale: float, opts: Dictionary = {
 	if bool(opts.get("homerun", false)):
 		_glide_homerun(view, to_pos, to_scale, delay, bool(opts.get("land_thud", false)))
 		return
-	var tween: Tween = create_tween()
+	var tween: Tween = create_tween().bind_node(view)  # 새 판이 말을 지우면 연출도 함께 끝난다
 	if delay > 0.0:
 		tween.tween_interval(delay)
 	if opts.has("land_tile"):
@@ -11763,7 +11763,7 @@ func _glide_homerun(view: Node2D, to_pos: Vector2, to_scale: float, delay: float
 	var exit_pos: Vector2 = parent.get_global_transform().affine_inverse() * exit_global if parent != null else exit_global
 	var duration: float = HOMERUN_SECONDS * _motion_pace()
 	var from_scale: float = view.scale.x
-	var tween: Tween = create_tween()
+	var tween: Tween = create_tween().bind_node(view)
 	if delay > 0.0:
 		tween.tween_interval(delay)
 	tween.tween_callback(func() -> void:
