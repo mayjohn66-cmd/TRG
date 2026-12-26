@@ -25,7 +25,7 @@ func test_all_draft_icons_resolve_to_the_described_target() -> void:
 					relative = "pawns/MOB_KYUI_V01.png"
 				if subtype == GameEnums.PawnSubType.ODD_MELON:
 					relative = "pawns/ODD_MELON_V01.png"
-				if definition.payload in [GameEnums.PawnKind.SNACK, GameEnums.PawnKind.TOY]:
+				if definition.payload in [GameEnums.PawnKind.SNACK, GameEnums.PawnKind.TOY, GameEnums.PawnKind.STATIONERY, GameEnums.PawnKind.CAMPING]:
 					relative = "pawns/%s_V01.png" % GameEnums.PawnSubType.keys()[subtype]
 				if definition.payload == GameEnums.PawnKind.YUT:
 					relative = "pawns/YUT.png"
@@ -49,8 +49,8 @@ func test_all_draft_icons_resolve_to_the_described_target() -> void:
 		check_eq(texture.resource_path, AugmentArt.ROOT + relative, str(definition.augment_id) + " target image, not an unrelated category fallback")
 		check(not paths.has(texture.resource_path), str(definition.augment_id) + " distinct icon")
 		paths[texture.resource_path] = true
-	check_eq(AugmentRegistry.all().size(), 118, "36 pawns + 26 tools + 11 laws + 3 card packages + 18 super + 18 utility")
-	check_eq(paths.size(), 118, "every draft effect has its own icon")
+	check_eq(AugmentRegistry.all().size(), 126, "44 pawns + 26 tools + 11 laws + 3 card packages + 18 super + 18 utility")
+	check_eq(paths.size(), 126, "every draft effect has its own icon")
 	print("AUGMENT_ART_COVERAGE ", paths.size(), "/95")
 
 

@@ -21,6 +21,15 @@ const V140_SPRITES: Dictionary = {
 	"TOY_BALL": ROOT + "TOY_BALL_V01.png",
 	"TOY_SPINNER": ROOT + "TOY_SPINNER_V01.png",
 	"TOY_LEGO": ROOT + "TOY_LEGO_V01.png",
+	# 1.5.0 M3 문방구·캠핑 (tools/art/v150_pawns/build.js)
+	"STATION_ERASER": ROOT + "STATION_ERASER_V01.png",
+	"STATION_DDAKJI": ROOT + "STATION_DDAKJI_V01.png",
+	"STATION_MAGNET": ROOT + "STATION_MAGNET_V01.png",
+	"STATION_TACK": ROOT + "STATION_TACK_V01.png",
+	"CAMP_FIRE": ROOT + "CAMP_FIRE_V01.png",
+	"CAMP_ACORN": ROOT + "CAMP_ACORN_V01.png",
+	"CAMP_TENT": ROOT + "CAMP_TENT_V01.png",
+	"CAMP_BOOMERANG": ROOT + "CAMP_BOOMERANG_V01.png",
 }
 static var _regions: Dictionary = {}
 

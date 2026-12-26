@@ -21,7 +21,7 @@ func test_all_catalog_states_have_distinct_illustrations() -> void:
 			subtypes[subtype] = true
 			var key: String = GameEnums.PawnSubType.keys()[subtype]
 			var filename: String = {"MOB_KYUI": "MOB_KYUI_V01.png", "ODD_MELON": "ODD_MELON_V01.png"}.get(key, "YUT.png" if kind == GameEnums.PawnKind.YUT else key + ".png")
-			if kind in [GameEnums.PawnKind.SNACK, GameEnums.PawnKind.TOY]:
+			if kind in [GameEnums.PawnKind.SNACK, GameEnums.PawnKind.TOY, GameEnums.PawnKind.STATIONERY, GameEnums.PawnKind.CAMPING]:
 				filename = key + "_V01.png"
 			if kind==GameEnums.PawnKind.TRPG:
 				filename=AugmentArt.ROOT+"augments/pawns/"+key+"_V02.png"
@@ -35,7 +35,7 @@ func test_all_catalog_states_have_distinct_illustrations() -> void:
 		token.configure_npc(behavior)
 		_check_art(token.artwork, "NPC_ROBBER.png" if behavior == GameEnums.NpcBehavior.CHASE_NEAREST else "NPC_GHOST.png", sources)
 		token.free()
-	check_eq(sources.size(), 48, "42 normal (1.4.0 간식 4 · 미니 장난감 4 포함) + 4 promoted + 2 NPC illustrations")
+	check_eq(sources.size(), 56, "50 normal (1.4.0 간식 4 · 미니 장난감 4, 1.5.0 문방구 4 · 캠핑 4 포함) + 4 promoted + 2 NPC illustrations")
 	print("PAWN_ART_COVERAGE ", sources.size(), "/40")
 
 

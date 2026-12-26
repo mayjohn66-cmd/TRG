@@ -271,6 +271,7 @@ func advance_to_next_player() -> void:
 	if state != null:
 		for guarded: PlayerPawn in state.pawns_of(leaving):
 			guarded.turn_guard = false  # 나이트 [기사의 맹세]는 이번 차례까지만
+		CampingPawns.tick_embers(state, leaving)  # 캠프파이어 (1.5.0 M3): 움직이지 않았으면 불씨 +1
 	# 특수 승리: 한 차례의 행동(이동·처치·카드·방어)이 다 끝나 차례가 넘어가는 순간 판정한다 (행동 도중에는 기록만 오른다).
 	if _judge_special_victory(leaving):
 		return
@@ -675,6 +676,8 @@ func can_use_skill(player_id: int, pawn_id: int) -> bool:
 		return false
 	if (PawnCatalog.skill_of(pawn.sub_type()) == &"plant_mine" or PawnCatalog.skill_of(pawn.sub_type()) == &"cucumber") and state.board.get_tile(pawn.current_tile_idx).has_trap():
 		return false  # 한 칸에 함정은 하나만
+	if V150SkillCommand.SKILLS.has(PawnCatalog.skill_of(pawn.sub_type())) and not V150SkillCommand.available(state, pawn, PawnCatalog.skill_of(pawn.sub_type())):
+		return false  # 문방구·캠핑 (1.5.0 M3): 노릴 말·갈 칸이 없거나 초반 보호 중이면 버튼을 끈다
 	return true
 
 
@@ -774,6 +777,8 @@ func _handle_use_skill(actor: int, params: Dictionary) -> void:
 			_skill_snack(actor, pawn, skill, params)
 		&"domino_push", &"wall_bounce", &"full_spin", &"brick_join":
 			_skill_toy(actor, pawn, skill)
+		&"erase_cover", &"ddakji_slam", &"polarity_flip", &"paper_pin", &"campfire_leap", &"acorn_throw", &"camp_call", &"boomerang_orbit":
+			_skill_v150(actor, pawn, skill, params)
 		&"keima_jump":
 			var jump: Array[int] = PawnSkills.keima_path(state, pawn)
 			if jump.is_empty():
@@ -868,6 +873,29 @@ func _skill_toy(actor: int, pawn: PlayerPawn, skill: StringName) -> void:
 	if command.report != null:
 		_emit_event(&"move_resolved", command.report.to_dict())
 	if _check_victory(command.report):
+		return
+	_broadcast_state()
+
+
+## 문방구·캠핑 필살기 (1.5.0 M3): 굴림은 그대로 남는다. params {"target": 말 ID}가 없으면 첫 후보를 노린다.
+func _skill_v150(actor: int, pawn: PlayerPawn, skill: StringName, params: Dictionary) -> void:
+	var from_tile: int = pawn.current_tile_idx
+	var command := V150SkillCommand.new(actor, pawn.entity_id, skill, int(params.get("target", params.get("partner", -1))))
+	command.bind_state(state)
+	if not command.can_execute(_make_ctx(actor)):
+		action_rejected.emit(actor, &"use_skill", &"invalid_skill")
+		return
+	_emit_skill_preparing(actor, pawn, skill, {"from": from_tile, "target": command.target_id})
+	if not command_stack.execute_command(command, _make_ctx(actor)):
+		action_rejected.emit(actor, &"use_skill", &"invalid_skill")
+		return
+	_emit_skill_event(actor, pawn, skill, {"from": from_tile, "tile": command.landing_tile, "target": command.target_id, "victims": command.victims, "pushed": command.pushed})
+	if command.report != null:
+		_extra_turn_pending = _extra_turn_pending or command.report.extra_turn
+		_emit_event(&"move_resolved", command.report.to_dict())
+	if _check_victory(command.report):
+		return
+	if _open_counter_offer(&"turn_begin"):
 		return
 	_broadcast_state()
 
@@ -1724,6 +1752,7 @@ func _begin_turn(new_turn: bool = true) -> void:
 		_card_played_this_turn = false
 	state.hurt_players.clear()
 	if new_turn:
+		CampingPawns.mark_turn(state, current_player_id())  # 캠프파이어 (1.5.0 M3): 이번 차례에 움직였는지 끝날 때 본다
 		state.shadow_clone.clear()
 		state.shadow_first.clear()
 	state.roll_bonus = 0
@@ -1947,9 +1976,10 @@ func _apply_roll_result(result: RollResult) -> void:
 		state.corner_buff.erase(roller)
 		var collect: int = CollectibleBuffs.roll_bonus(state, roller)  # 수집품 코롯토: 완주하면 모든 굴림 +1
 		var gauge: int = UtilityAugments.full_power_bonus(state, roller, result.tool_id, _roll_power) if ctx.dice_value > 0 else 0  # 풀 파워 (1.3.1)
-		var boosted: int = maxi(ctx.dice_value + state.roll_bonus + permanent + corner + collect + gauge, 0)
-		if state.roll_bonus != 0 or permanent != 0 or corner != 0 or collect != 0 or gauge != 0:
-			_emit_event(&"roll_boosted", {"player_id": roller, "from": ctx.dice_value, "to": boosted, "corner": corner, "permanent": permanent, "bonus": state.roll_bonus, "collect": collect, "gauge": gauge})
+		var acorn: int = CampingPawns.take_acorns(state, roller) if ctx.dice_value > 0 else 0  # 도토리 주머니 (1.5.0 M3): 0칸 굴림에는 쓰지 않고 남겨 둔다
+		var boosted: int = maxi(ctx.dice_value + state.roll_bonus + permanent + corner + collect + gauge + acorn, 0)
+		if state.roll_bonus != 0 or permanent != 0 or corner != 0 or collect != 0 or gauge != 0 or acorn != 0:
+			_emit_event(&"roll_boosted", {"player_id": roller, "from": ctx.dice_value, "to": boosted, "corner": corner, "permanent": permanent, "bonus": state.roll_bonus, "collect": collect, "gauge": gauge, "acorn": acorn})
 			state.roll_bonus = 0
 		if int(state.gambler_round.get(roller, -1)) == state.round_number:
 			_emit_event(&"gambler_doubled", {"player_id": roller, "from": boosted, "to": boosted * SuperAugments.gambler_multiplier()})

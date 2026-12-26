@@ -80,6 +80,7 @@ func configure(value: PlayerPawn, color: Color, images: bool = true) -> void:
 	key += ":mercury=%s" % pawn.mercury
 	key += ":retreat=%s" % pawn.retreated_run  # UX-08 [재완주 필요] 배지
 	key += ":snack=%s:%s:%s" % [pawn.sugar_coat and pawn.has_left_start, pawn.pudding_awake, pawn.pudding_round]  # 1.4.0 간식 표시
+	key += ":camp=%s:%s:%s" % [pawn.embers, pawn.acorn, _penalty()]  # 1.5.0 캠핑·견제 표시
 	if key == _signature:
 		return
 	# 괴상한 멜론 (v1.1): 함정을 먹을 때마다 한 단계씩 커진다 (최대 3단계 = 1.6배)
@@ -360,6 +361,7 @@ func _draw() -> void:
 	# 슬롯 번호 배지는 그리지 않는다 (기물 그림을 가려 거슬린다는 피드백). 몇 번 말인지는 고르기 카드의 [N번 말]이 알려 준다.
 	# 리벤지 부스터는 말 옆 불꽃 대신 프로필 칸이 불타는 것으로만 보여 준다 (main_board._paint_revenge_glow)
 	_draw_status_chips()
+	_draw_penalty_mark()
 	if skill_ready():
 		var bolt := PackedVector2Array([Vector2(13,-29),Vector2(8,-20),Vector2(12,-20),Vector2(10,-13),Vector2(18,-23),Vector2(14,-23)])
 		_poly(bolt, Color(1,0.88,0.25,_pulse), INK, 0.9)
@@ -383,6 +385,41 @@ func _draw_snack_base() -> void:
 				_ring(Color("fcc419"), 1.0, 2.6)
 			elif pawn.pudding_round > 0:
 				_ring(Color("f783ac"), 0.5, 2.0)  # 숙성 중 (반 바퀴)
+		GameEnums.PawnSubType.CAMP_FIRE:  # 불씨 (1.5.0 M3): 받침 앞에 작은 불꽃 1~3개
+			if pawn.has_left_start:
+				for k: int in pawn.embers:
+					_ember(Vector2((float(k) - (pawn.embers - 1) * 0.5) * 10.0, 7.5))
+		GameEnums.PawnSubType.CAMP_ACORN:
+			if pawn.acorn:
+				_acorn(Vector2(0.0, 7.0 if is_board_token else 1.5))
+
+
+## 다음 이동에서 깎일 칸 수 (압정 종이 고정·부메랑 스치기, 1.5.0 M3).
+func _penalty() -> int:
+	return StationeryPawns.penalty_of(pawn) if pawn != null and pawn.carrier == null and not pawn.is_finished else 0
+
+
+func _ember(at: Vector2) -> void:
+	_poly(PackedVector2Array([at + Vector2(0, -7), at + Vector2(3.8, -1), at + Vector2(2.6, 3.2), at + Vector2(-2.6, 3.2), at + Vector2(-3.8, -1)]), Color("ff7a2b"), INK, 1.1)
+	_poly(PackedVector2Array([at + Vector2(0, -3), at + Vector2(1.7, 0.6), at + Vector2(0, 2.6), at + Vector2(-1.7, 0.6)]), Color("ffe169"), Color.TRANSPARENT, 0.0)
+
+
+func _acorn(at: Vector2) -> void:
+	_poly(PackedVector2Array([at + Vector2(-3.8, -1), at + Vector2(3.8, -1), at + Vector2(2.6, 3.4), at + Vector2(0, 5.6), at + Vector2(-2.6, 3.4)]), Color("e09040"), INK, 1.1)
+	_poly(PackedVector2Array([at + Vector2(-5, -1), at + Vector2(-3.4, -4.6), at + Vector2(3.4, -4.6), at + Vector2(5, -1)]), Color("7a441d"), INK, 1.1)
+
+
+## 견제 표시: 말 왼쪽 아래의 빨간 [-N] 동그라미. 보드 위 말에만 붙는다.
+func _draw_penalty_mark() -> void:
+	var penalty: int = _penalty()
+	if penalty <= 0 or not is_board_token:
+		return
+	var at := Vector2(-15.0, -6.0)
+	draw_circle(at, 8.2, INK, true, -1.0, true)
+	draw_circle(at, 6.9, Color("e03131"), true, -1.0, true)
+	var text: String = "-%d" % penalty
+	var width: float = FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+	draw_string(FONT, at + Vector2(-width * 0.5, 3.6), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color.WHITE)
 
 
 func _ring(color: Color, portion: float, width: float) -> void:

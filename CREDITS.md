@@ -171,3 +171,7 @@ v2의 AI 재해석 심볼에는 원본에 없는 윗부분 곡선과 달라진 �
 ## 1.5 판정 도구 3종 임시 그림 (2026-12-26)
 
 `content_trickcal/illustrations/dice/DICE_PENCIL.png`·`DICE_CLAW.png`·`DICE_FISHING.png`와 `assets/ui/trickcal/roll_success_v02/golden_fish.webp`는 `scenes/v150_tool_view.gd`의 자체 3D 모델을 찍은 그림이고, `exam_100.webp`는 코드로 그린 자체 도형입니다. 외부 그림은 쓰지 않았습니다. 정식 그림이 나오면 같은 경로에 덮어씁니다.
+
+## 1.5 문방구·캠핑 기물 8종 그림 (2026-12-26)
+
+`content_trickcal/illustrations/pawns/STATION_*_V01.png`·`CAMP_*_V01.png` 8장은 `tools/art/v150_pawns/build.js`가 직접 그린 벡터(SVG)를 투명 PNG로 구운 프로젝트 자체 그림입니다. 외부 그림이나 AI 생성 그림은 쓰지 않았습니다. 정식 원화가 나오면 같은 경로에 덮어씁니다. 효과음은 기존 등록 소리만 다시 씁니다.

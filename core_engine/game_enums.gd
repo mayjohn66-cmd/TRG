@@ -18,7 +18,7 @@ enum Phase {
 }
 
 ## 기물 세트(계열). BASIC은 아직 진화하지 않은 기본 말이다. 진화한 말은 세트 안에서 1~4호기(unit_no)를 순서대로 받는다.
-enum PawnKind { BASIC, YUT, CHESS, JANGGI, MONOPOLY, GO, SHOGI, ARCADE, TRPG, COLLECTIBLE, SNACK, TOY }
+enum PawnKind { BASIC, YUT, CHESS, JANGGI, MONOPOLY, GO, SHOGI, ARCADE, TRPG, COLLECTIBLE, SNACK, TOY, STATIONERY = 13, CAMPING = 14 }
 
 ## 호기별 세부 기물. (세트, 호기)에서 PawnCatalog.sub_type_of()가 정한다. 체스 퀸은 5번째 호기 번호(CHESS_QUEEN_UNIT)로 표현한다.
 enum PawnSubType {
@@ -35,6 +35,8 @@ enum PawnSubType {
 	COLLECT_COROTTO, COLLECT_CHIBI,  # 수집품 세트: 코롯토·치비구루미 (완주하면 버프)
 	SNACK_JELLY_BEAR, SNACK_DONUT, SNACK_PUDDING, SNACK_MACARON,  # 1.4.0 간식 세트: 젤리 곰·미니 도넛·미니 푸딩·마카롱
 	TOY_DOMINO, TOY_BALL, TOY_SPINNER, TOY_LEGO,  # 1.4.0 미니 장난감 세트: 도미노 블록·탱탱볼·피젯 스피너·레고 브릭
+	STATION_ERASER, STATION_DDAKJI, STATION_MAGNET, STATION_TACK,  # 1.5.0 문방구 세트 (EVO_13): 지우개·딱지·말굽 자석·압정
+	CAMP_FIRE, CAMP_ACORN, CAMP_TENT, CAMP_BOOMERANG,  # 1.5.0 수인 숲 캠핑 세트 (EVO_14): 캠프파이어·도토리 주머니·캠핑 텐트·사냥 부메랑
 }
 
 ## 체스 폰이 승진해 퀸이 된 뒤의 호기 번호.

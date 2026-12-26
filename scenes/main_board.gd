@@ -1867,6 +1867,7 @@ func _bind_state() -> void:
 	state.card_stolen.connect(func(player_id: int, card_id: StringName) -> void:
 		_steal_from = player_id  # 바로 뒤의 카드 획득은 이 사람 프로필에서 날아온다
 		_log_line("P%d의 카드 [%s]를 도적이 빼앗았습니다" % [player_id, _card_name(card_id)], Color("ff6b6b")))
+	state.card_peeked.connect(_on_card_peeked)
 	for starter: Variant in state.start_tools:  # 랜덤 도구 스타트 (1.4.0 M5): 판 시작에 각자 받은 도구를 알린다
 		_log_line(L10n.tf("[랜덤 도구 스타트] %s: %s", [_player_name(int(starter)), L10n.t((state.tools[int(starter)] as BaseJudgmentTool).display_name)]), Color("ffd43b"))
 	state.npc_spawned.connect(func(npc_id: int, tile: int) -> void:
@@ -3566,6 +3567,8 @@ static func _structure_kind(attachment: TileAttachment) -> StringName:
 		return &"cucumber"
 	if attachment.attachment_id == "TRP_SYRUP":
 		return &"syrup"  # 미니 도넛 끈적 시럽 (1.4.0): 공개 함정
+	if attachment.attachment_id == "TRP_TACK":
+		return &"tack"  # 압정이 떠난 칸의 미니 압정 (1.5.0 M3): 공개 함정
 	return &""
 
 
@@ -3600,7 +3603,7 @@ func _refresh_structures() -> void:
 			_pawn_layer.move_child(model, 0)  # 말 그림보다 먼저 그려 말이 건물 앞에 선다 (z를 낮추면 보드 칸 밑으로 숨는다)
 			_structure_views[index] = {"kind": model.kind, "owner": wanted[index]["owner"], "node": model}
 			if _fx_on():
-				Sfx.play(&"cucumber_plant" if model.kind == &"cucumber" or model.kind == &"syrup" else (&"build_hotel" if model.kind == &"hotel" else &"build_mine"), -2.0)
+				Sfx.play(&"cucumber_plant" if model.kind == &"cucumber" or model.kind == &"syrup" else (&"build_hotel" if model.kind == &"hotel" else (&"toy_click" if model.kind == &"tack" else &"build_mine")), -2.0)
 				# 땅에서 솟아오르듯 세워진다
 				model.scale = Vector2(1.0, 0.05)
 				model.create_tween().tween_property(model, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -5787,7 +5790,7 @@ func _announce_match_phase() -> void:
 ## 가속 보너스의 내역을 [이름, 칸] 목록으로 (UX-01 합산 식). 내역이 없으면 [가속 보너스, 차이] 하나.
 static func _roll_boost_terms(data: Dictionary) -> Array:
 	var terms: Array = []
-	for pair: Array in [["gauge", "풀 파워"], ["collect", "수집품 코롯토"], ["permanent", "슈파볼트 탑승"], ["corner", "도착 칸 버프"], ["bonus", "카드 보너스"]]:
+	for pair: Array in [["gauge", "풀 파워"], ["collect", "수집품 코롯토"], ["permanent", "슈파볼트 탑승"], ["corner", "도착 칸 버프"], ["acorn", "도토리 주머니"], ["bonus", "카드 보너스"]]:
 		var amount: int = int(data.get(pair[0], 0))
 		if amount != 0:
 			terms.append([pair[1], amount])
@@ -5815,6 +5818,8 @@ func _roll_boost_reason(data: Dictionary) -> String:
 		parts.append(L10n.t("슈파볼트 탑승 %+d") % permanent)
 	if corner != 0:
 		parts.append(L10n.t("도착 칸 버프 %+d") % corner)
+	if int(data.get("acorn", 0)) != 0:
+		parts.append(L10n.t("도토리 주머니 %+d") % int(data["acorn"]))
 	if bonus != 0:
 		parts.append(L10n.t("카드 보너스 %+d") % bonus)
 	if parts.is_empty():
@@ -7947,6 +7952,12 @@ func _fill_pawn_tip(pawn_id: int) -> void:
 		status += "  보호막 있음"
 	elif pawn.sub_type() == GameEnums.PawnSubType.BADUK_WHITE:
 		status += "  방어막 있음" if pawn.shield else "  (방어막 깨짐)"
+	if pawn.embers > 0:
+		status += "\n" + L10n.tf("불씨 %d개: 다음 이동 +%d칸", [pawn.embers, pawn.embers * CampingPawns.EMBER_STEPS])
+	if pawn.acorn:
+		status += "\n" + L10n.tf("도토리 저장: 다음 굴림 +%d칸", [CampingPawns.ACORN_STEPS])
+	if StationeryPawns.penalty_of(pawn) > 0:
+		status += "\n" + L10n.tf("견제: 다음 이동 -%d칸 (최소 1칸)", [StationeryPawns.penalty_of(pawn)])
 	_tip_title.text = "%s  - P%d%s" % [PawnCatalog.full_name(pawn.kind, pawn.unit_no), pawn.owner_id, status]
 	# 판정 도구 카드처럼 구분선 위에 패시브(둘이면 줄 나눔), 아래에 필살기. [패시브]·[필살기] 머리말은 쓰지 않는다.
 	var passive: String = PawnCatalog.passive_lines(pawn.kind, pawn.unit_no)
@@ -8187,7 +8198,7 @@ func _attachment_tip_lines(attachment: TileAttachment) -> Array[String]:
 		kind = "지뢰"
 	elif _structure_kind(attachment) == &"cucumber":
 		kind = "설치물"
-	elif _structure_kind(attachment) == &"syrup":
+	elif _structure_kind(attachment) == &"syrup" or _structure_kind(attachment) == &"tack":
 		kind = "함정"
 	if _mimic_disguised(attachment):
 		var box_lines: Array[String] = ["[보급 상자]", "멈추면 무언가 들어 있을 것 같다…"]
@@ -8199,7 +8210,7 @@ func _attachment_tip_lines(attachment: TileAttachment) -> Array[String]:
 		effect = "다른 플레이어가 멈추면 통행료"
 	elif id == "TRP_CUKE" and known:
 		effect = "적이 이 칸에 멈추면 오이 카드 1장을 받고 오이는 사라집니다"
-	elif id == "TRP_SYRUP":
+	elif id == "TRP_SYRUP" or id == "TRP_TACK":
 		effect = "적이 지나가거나 멈추면 이 칸에서 강제로 멈춥니다 (1회)"
 	elif known:
 		effect = card_summary(StringName(id))
@@ -8776,6 +8787,7 @@ func _pawn_move_plan(pawn: PlayerPawn) -> Dictionary:
 static func public_forced_stop(state: GameState, pawn: PlayerPawn, path: Array[int]) -> Dictionary:
 	if pawn == null or state.movement_direction() <= 0:
 		return {}
+	var erasing: bool = pawn.sub_type() == GameEnums.PawnSubType.STATION_ERASER and pawn.eraser_round != state.round_number  # 지우개 (1.5.0 M3): 첫 함정은 지우고 지나간다
 	for index: int in path.size() - 1:
 		var tile_index: int = path[index]
 		var tile: TileNode = state.board.get_tile(tile_index)
@@ -8786,8 +8798,13 @@ static func public_forced_stop(state: GameState, pawn: PlayerPawn, path: Array[i
 		if pawn.is_trap_immune() or pawn.sub_type() == GameEnums.PawnSubType.ODD_MELON or _trap_guarded(state, pawn):
 			continue
 		for attachment: TileAttachment in tile.attachments:
+			if erasing and attachment.attachment_id.begins_with("TRP") and attachment.owner_id != pawn.owner_id and not attachment.is_hidden_trap:
+				erasing = false
+				break
 			if attachment.attachment_id == TrapMagnet.ID and not attachment.is_hidden_trap and attachment.owner_id != pawn.owner_id:
 				return {"index": index, "reason": &"magnet"}
+			if attachment.attachment_id == "TRP_TACK" and attachment.owner_id != pawn.owner_id:
+				return {"index": index, "reason": &"tack"}
 	return {}
 
 
@@ -10342,10 +10359,46 @@ func _start_skill(pawn: PlayerPawn) -> void:
 				_log_line("[뱅크샷] 앞쪽에 들이받을 적이 없습니다.", Color("868e96"))
 				return
 			_act(&"use_skill", {"pawn_id": pawn.entity_id})
+		&"erase_cover", &"ddakji_slam", &"polarity_flip", &"paper_pin", &"campfire_leap", &"acorn_throw", &"camp_call", &"boomerang_orbit":
+			_start_v150_skill(pawn)
 		_:
 			# 따로 고를 것이 없는 필살기(윷말 한 번 더!·지진·베기·뒷발차기·지뢰·호텔·기사의 맹세 등)는 바로 쓴다.
 			# 위에 없는 새 필살기도 여기로 와서 버튼을 눌렀는데 아무 일도 없는 일이 생기지 않는다.
 			_act(&"use_skill", {"pawn_id": pawn.entity_id})
+
+
+## 문방구·캠핑 필살기 (1.5.0 M3): 노릴 말이 여럿이면 고르고, 하나뿐이거나 고를 것이 없으면 바로 쓴다.
+const V150_NO_TARGET: Dictionary = {
+	&"erase_cover": "[지우개 따먹기] 앞 2칸 안에 덮을 적의 말이 없습니다.",
+	&"ddakji_slam": "[풀스윙 딱지치기] 바로 앞 칸에 적의 말이 없습니다.",
+	&"polarity_flip": "[극성 반전] 앞뒤 2칸 안에 밀어낼 적의 말이 없습니다.",
+	&"paper_pin": "[종이 고정] 보드 위에 적의 말이 없습니다.",
+	&"campfire_leap": "[모닥불 점화] 결승선 앞이라 더 도약할 칸이 없습니다.",
+	&"acorn_throw": "[도토리 투척] 앞 3칸 안에 맞힐 적의 말이 없습니다.",
+	&"camp_call": "[긴급 야영 소집] 출발선에서 대기 중인 내 말이 없습니다.",
+	&"boomerang_orbit": "[부메랑 궤도] 앞 3칸 안에 맞힐 적의 말이 없습니다.",
+}
+
+
+func _start_v150_skill(pawn: PlayerPawn) -> void:
+	var skill: StringName = PawnCatalog.skill_of(pawn.sub_type())
+	if not V150SkillCommand.available(state, pawn, skill):
+		_refuse_card(str(V150_NO_TARGET[skill]))
+		return
+	var options: Array[Dictionary] = []
+	for target: PlayerPawn in V150SkillCommand.targets(state, pawn, skill):
+		if skill == &"camp_call":
+			options.append({"label": "말 %d번 (출발 대기)" % target.slot, "value": target.entity_id})
+		else:
+			options.append({"label": L10n.tf("%s · %s (%d번 타일)", [L10n.t(_player_name(target.owner_id)), L10n.t(target.display_label()), target.current_tile_idx]), "value": target.entity_id})
+	if options.size() <= 1:
+		_act(&"use_skill", {"pawn_id": pawn.entity_id, "target": int(options[0]["value"]) if not options.is_empty() else -1})
+		return
+	_show_choice("야영지로 부를 대기 말" if skill == &"camp_call" else "필살기로 노릴 적의 말", options, _on_v150_target_picked.bind(pawn.entity_id))
+
+
+func _on_v150_target_picked(value: Variant, pawn_id: int) -> void:
+	_act(&"use_skill", {"pawn_id": pawn_id, "target": int(value)})
 
 
 func _on_drop_partner_picked(value: Variant, fu_id: int) -> void:
@@ -10491,6 +10544,9 @@ func _on_v140_skill_preparing(data: Dictionary) -> void:
 		&"brick_join": _set_hint(id,{"drop":true,"land_big":true})
 		&"drop": _set_hint(int(data.get("partner",-1)),{"drop":true})
 		&"warp", &"fianchetto": _set_hint(id,{"arc":96.0,"peak":1.7,"dur":.9})
+		&"erase_cover": _set_hint(id,{"arc":70.0,"peak":1.3,"dur":.55,"land_big":true})
+		&"campfire_leap": _set_hint(id,{"arc":110.0,"peak":1.25,"dur":.7})
+		&"camp_call": _set_hint(int(data.get("target",-1)),{"arc":86.0,"peak":1.2,"dur":.65,"from_scale":.35,"from_alpha":0.0})
 	var stamp := {"key":"skill", "sub":PawnCatalog.skill_name(skill), "cinematic":true,
 		"voice_path":AvatarCatalog.voice_path(_avatar_for(int(data["player_id"])), &"skill")}
 	_announce_gate(tr_ui("skill.tag"), "필살기 발동!", "", PLAYER_COLORS[int(data["player_id"])], _skill_cutin(pawn, PLAYER_COLORS[int(data["player_id"])], data), 1.3, stamp)
@@ -10564,6 +10620,21 @@ func _on_skill_used(data: Dictionary) -> void:
 			body = "%d번 타일에 오이 설치" % int(data["from"])
 		&"hotel":
 			body = "%d번 타일에 호텔 건설 (밟은 적은 멈춤)" % int(data["from"])
+		&"erase_cover", &"ddakji_slam", &"boomerang_orbit":
+			body = "%d개의 말을 출발선으로!" % (data["victims"] as Array).size()
+			if skill == &"ddakji_slam":
+				_fx_when_announced(screen_shake.bind(9.0, 0.3))
+		&"polarity_flip":
+			body = "적의 말 %d개를 바깥으로 2칸 밀쳐 냅니다!" % (data["pushed"] as Array).size()
+		&"paper_pin":
+			body = "%s의 다음 이동 -3칸" % _pawn_name(int(data["target"]))
+			_refresh_pawn_marks(int(data["target"]))
+		&"acorn_throw":
+			body = "%s이(가) %d번 타일로 밀려납니다" % [_pawn_name(int(data["target"])), int(data["tile"])]
+		&"campfire_leap":
+			body = "%d번 타일로 도약!" % int(data["tile"])
+		&"camp_call":
+			body = "%s이(가) 야영지에 합류!" % _pawn_name(int(data["target"]))
 	_log_line("[필살기] %s: %s - %s" % [who, PawnCatalog.skill_name(skill), body.replace("\n", " ")], Color("ffa94d"))
 	if _v140_skill_opened.get(int(data["pawn_id"]), &"") == skill:
 		_v140_skill_opened.erase(int(data["pawn_id"]))
@@ -11268,6 +11339,28 @@ func _on_necklace_exploded(pawn_id: int, tile: int) -> void:
 		_necklace_blast_tiles[pawn_id] = tile
 
 
+## 딱지 (1.5.0 M3): 잡힌 사람의 손패 1장을 모두에게 보여 준다. 카드는 손에 그대로 남는다.
+func _on_card_peeked(by_player: int, victim: int, card_id: StringName) -> void:
+	_log_line(L10n.tf("[딱지] %s의 손패 공개: [%s]", [L10n.t(_player_name(victim)), L10n.t(_card_name(card_id))]), Color("ffa94d"))
+	_record(by_player, L10n.tf("딱지가 %s의 손패를 뒤집었다! %s", [_log_who(victim), _bq(L10n.t(_card_name(card_id)))]))
+	if _fx_on():
+		var center := CenterContainer.new()  # 카드가 알림 폭만큼 늘어나지 않게
+		center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		center.add_child(_make_card_face(card_id))
+		_announce("딱지", "손패 공개!", L10n.tf("%s의 손패: %s", [L10n.t(_player_name(victim)), L10n.t(_card_name(card_id))]), Color("ffa94d"), center, 1.3)
+
+
+## 말 위의 상태 표시(불씨·도토리·견제)만 다시 그린다.
+func _refresh_pawn_marks(pawn_id: int) -> void:
+	var view: Node2D = _pawn_views.get(pawn_id)
+	var pawn: PlayerPawn = state.get_pawn(pawn_id) if state != null else null
+	if view == null or not is_instance_valid(view) or pawn == null:
+		return
+	var token := view.get_node_or_null("Bounce/Token") as PawnToken
+	if token != null:
+		token.configure(pawn, token.owner_color, token.use_art)
+
+
 ## 기물 고유 능력이 발동했다: 그 말 머리 위에 [기물] 원인 뱃지를 띄운다 (연출 큐 순서대로, 걸음을 끊지 않는다).
 func _on_passive_triggered(pawn_id: int, passive: StringName) -> void:
 	if PassiveCallout.text(passive) == "" or not _fx_on():
@@ -11290,6 +11383,10 @@ const V140_PASSIVE_FX: Dictionary = {
 	&"macaron_push": [Color("d6336c"), &"dash", &"ring"], &"domino_chain": [Color("343a40"), &"slam", &"shards"],
 	&"ball_bounce": [Color("2f9e44"), &"hop", &"squash"], &"spinner_boost": [Color("ae3ec9"), &"warp", &"ring"],
 	&"lego_follow": [Color("e03131"), &"toy_click", &"ring"],
+	&"erase_trap": [Color("1c7ed6"), &"ticket_rustle", &"shards"], &"ddakji_flip": [Color("e8590c"), &"card_impact", &"burst"],
+	&"magnet_pull": [Color("c2255c"), &"toy_click", &"ring"], &"ember_dash": [Color("e8590c"), &"dash", &"burst"],
+	&"acorn_store": [Color("2f9e44"), &"card_pick", &"squash"], &"tent_ward": [Color("1c7ed6"), &"cover_drop", &"ring"],
+	&"boomerang_graze": [Color("d9480f"), &"dash", &"shards"],
 }
 
 
@@ -12182,7 +12279,7 @@ static func _trap_guarded(state: GameState, pawn: PlayerPawn) -> bool:
 
 
 ## UX-03: 미리보기 경로가 끊긴 까닭 (말 고르기 배지 끝에 붙는다).
-const FORCED_STOP_TEXT: Dictionary = {&"earth": "[정지! 땅 정령]", &"magnet": "[정지! 전기자석파]"}
+const FORCED_STOP_TEXT: Dictionary = {&"earth": "[정지! 땅 정령]", &"magnet": "[정지! 전기자석파]", &"tack": "[정지! 미니 압정]"}
 
 
 func _show_undefended_tag(pawn_id: int, reason: StringName, at: Vector2 = Vector2.INF) -> void:
@@ -15827,6 +15924,7 @@ func _attachment_name(attachment_id: String) -> String:
 		"TRP_C04": return "물의 세례를 받아라"
 		"TRP_CUKE": return "오이"
 		"TRP_SYRUP": return "끈적 시럽"
+		"TRP_TACK": return "미니 압정"
 		"HOTEL": return "호텔"
 	return attachment_id
 
@@ -17039,6 +17137,16 @@ class BoardStructure extends Node2D:
 			_draw_hotel()
 		elif kind == &"syrup":
 			_draw_syrup()
+		elif kind == &"tack":
+			_draw_tack()
+
+	## 미니 압정 (1.5.0 M3): 바늘이 위로 선 압정 셋. 받침 색으로 누구 것인지 보인다.
+	func _draw_tack() -> void:
+		for at: Vector2 in [Vector2(0, -3), Vector2(-9, 1), Vector2(9, 2)]:
+			draw_colored_polygon(PackedVector2Array([at + Vector2(-1.7, -1), at + Vector2(1.7, -1), at + Vector2(0, -13)]), Color("e9edf3"))
+			draw_polyline(PackedVector2Array([at + Vector2(-1.7, -1), at + Vector2(0, -13), at + Vector2(1.7, -1)]), INK, 1.0, true)
+			_ellipse(at, Vector2(6.2, 2.9), color, INK)
+			_ellipse(at + Vector2(-1.6, -0.8), Vector2(2.0, 0.8), color.lightened(0.55))
 
 	## 미니 도넛 끈적 시럽 (1.4.0): 반투명 분홍 웅덩이 + 설탕 알갱이.
 	func _draw_syrup() -> void:

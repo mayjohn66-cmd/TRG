@@ -40,6 +40,8 @@ const AUGMENT_SINCE: Dictionary = {
 const PAWN_KIND_SINCE: Dictionary = {
 	GameEnums.PawnKind.SNACK: "1.4.0",
 	GameEnums.PawnKind.TOY: "1.4.0",  # 미니 장난감 세트 (M5: 도미노 블록·탱탱볼·피젯 스피너·레고 브릭)
+	GameEnums.PawnKind.STATIONERY: "1.5.0",  # 문방구 세트 (HANDOFF-101 M3: 지우개·딱지·말굽 자석·압정)
+	GameEnums.PawnKind.CAMPING: "1.5.0",  # 수인 숲 캠핑 세트 (HANDOFF-101 M3: 캠프파이어·도토리 주머니·캠핑 텐트·사냥 부메랑)
 }
 
 

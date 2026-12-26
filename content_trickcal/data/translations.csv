@@ -4344,3 +4344,101 @@ the Rod","竿を
 ◆ ゲージのある道具のみ（サイコロ・ユッ・チンチロ・ヨット・ピンボール・パンチングマシン・えんぴつ・釣り竿）"
 ◆ 게이지 도구(주사위·윷·친치로·야추·핀볼·펀치 머신·연필·낚싯대)만,"◆ Gauge tools only (Dice, Yut, Chinchiro, Yacht, Pinball, Punch Machine, Pencil, Fishing Rod)",◆ ゲージのある道具のみ（サイコロ・ユッ・チンチロ・ヨット・ピンボール・パンチングマシン・えんぴつ・釣り竿）
 ◆ 게이지 도구(주사위·윷·친치로·야추·핀볼·펀치 머신)만,"◆ Gauge tools only (Dice, Yut, Chinchiro, Yacht, Pinball, Punch Machine)",◆ ゲージのある道具のみ（サイコロ・ユッ・チンチロ・ヨット・ピンボール・パンチングマシン）
+문방구,Stationery,文房具
+캠핑,Camping,キャンプ
+문방구:지우개,Stationery: Eraser,文房具:消しゴム
+지우개,Eraser,消しゴム
+길에서 만난 첫 적 함정을 지우고 +1칸 (라운드당 1회),Erases the first enemy trap on its path and moves +1 (once per round),道中で最初に出会った敵の罠を消して+1マス（ラウンドごとに1回）
+지우개 따먹기,Eraser Flip,消しゴム落とし
+앞 1~2칸의 적 말 1개를 덮어 처치하고 그 칸으로 이동 (4라운드부터),Cover and capture 1 enemy pawn 1–2 tiles ahead and move there (from round 4),前方1〜2マスの敵駒1つに覆いかぶさって倒し、そのマスへ移動（4ラウンドから）
+문방구:딱지,Stationery: Ddakji,文房具:メンコ
+딱지,Ddakji,メンコ
+적 말을 잡으면 +2칸 더 가고 상대 손패 1장 공개 (라운드당 1회),"When it captures, moves +2 more and reveals 1 card of that player (once per round)",敵駒を捕獲すると+2マス進み、相手の手札1枚を公開（ラウンドごとに1回）
+풀스윙 딱지치기,Full-Swing Slam,フルスイングメンコ
+앞 1칸의 적 말을 보호막까지 무시하고 출발선으로 (4라운드부터),"Send the enemy pawn 1 tile ahead back to start, ignoring shields (from round 4)",1マス前の敵駒をバリア無視でスタートへ戻す（4ラウンドから）
+문방구:말굽 자석,Stationery: Horseshoe Magnet,文房具:U字磁石
+말굽 자석,Horseshoe Magnet,U字磁石
+멈춘 칸 바로 뒤 1칸의 내 말을 끌어와 업는다,Pulls your pawn on the tile right behind its stop and stacks it,止まったマスのすぐ後ろ1マスの自分の駒を引き寄せておんぶする
+극성 반전,Polarity Flip,極性反転
+앞뒤 2칸의 모든 적 말을 바깥쪽으로 2칸 밀어낸다,Push every enemy pawn within 2 tiles ahead or behind 2 tiles outward,前後2マスの敵駒すべてを外側へ2マス押し出す
+문방구:압정,Stationery: Push Pin,文房具:画びょう
+압정,Push Pin,画びょう
+떠난 칸에 1라운드 동안 미니 압정 · 밟은 적은 그 칸에서 멈춘다,Leaves a mini tack on the tile it left for 1 round · enemies that step on it stop there,離れたマスに1ラウンドの間ミニ画びょう・踏んだ敵はそのマスで止まる
+종이 고정,Paper Pin,紙止め
+고른 적 말 1개의 다음 이동 -3칸 (최소 1칸),The chosen enemy pawn moves 3 less on its next move (minimum 1),選んだ敵駒1つの次の移動-3マス（最低1マス）
+캠핑:캠프파이어,Camping: Campfire,キャンプ:キャンプファイヤー
+캠프파이어,Campfire,キャンプファイヤー
+내 차례에 움직이지 않으면 불씨 +1 (최대 3) · 다음 이동에 불씨마다 +2칸,Gains 1 ember each turn it does not move (max 3) · next move +2 per ember,自分の番に動かなければ火種+1（最大3）・次の移動で火種ごとに+2マス
+모닥불 점화,Ignite,焚き火点火
+"바로 앞으로 4칸 도약 (중간 함정·말 무시, 결승선 앞까지)","Leap 4 tiles ahead (ignores traps and pawns on the way, stops before the goal)",4マス前へジャンプ（途中の罠・駒は無視、ゴール手前まで）
+캠핑:도토리 주머니,Camping: Acorn Pouch,キャンプ:どんぐり袋
+도토리 주머니,Acorn Pouch,どんぐり袋
+상점·잔칫상·호박밭·정령 칸에 멈추면 도토리 1개 저장 · 다음 내 굴림 +2칸,"Stopping on a shop, feast, pumpkin or spirit tile stores 1 acorn · your next roll +2",ショップ・ごちそう・カボチャ畑・精霊マスに止まるとどんぐり1個を保存・次の自分の出目+2マス
+도토리 투척,Acorn Throw,どんぐり投げ
+앞 3칸의 적 말 1개를 뒤로 2칸 밀어낸다,Knock 1 enemy pawn within 3 tiles ahead back 2 tiles,前方3マスの敵駒1つを2マス後ろへ押し戻す
+캠핑:캠핑 텐트,Camping: Camping Tent,キャンプ:キャンプテント
+캠핑 텐트,Camping Tent,キャンプテント
+코너에 정확히 멈추면 보호막 1회,Stopping exactly on a corner grants 1 shield,コーナーにぴったり止まるとバリア1回
+긴급 야영 소집,Emergency Camp Call,緊急キャンプ召集
+대기 말 1개를 이 말의 칸으로 불러 바로 업는다,Call 1 waiting pawn to this tile and stack it at once,待機中の駒1つをこの駒のマスへ呼び、すぐにおんぶする
+캠핑:사냥 부메랑,Camping: Hunting Boomerang,キャンプ:狩りのブーメラン
+사냥 부메랑,Hunting Boomerang,狩りのブーメラン
+이동 중 지나친 첫 적 말의 다음 이동 -1칸 (최소 1칸),The first enemy pawn it passes moves 1 less on its next move (minimum 1),移動中に最初に追い越した敵駒の次の移動-1マス（最低1マス）
+부메랑 궤도,Boomerang Orbit,ブーメラン軌道
+앞 3칸의 적 말 1개를 출발선으로 · 나는 제자리 (4라운드부터),Send 1 enemy pawn within 3 tiles ahead back to start while staying put (from round 4),前方3マスの敵駒1つをスタートへ戻し、自分はその場（4ラウンドから）
+지,Er,消
+딱,Dj,札
+자,Mt,磁
+압,Tk,鋲
+토,Ac,実
+텐,Te,幕
+붐,Bm,弧
+[지우개] 함정 쓱싹! +1칸,[Eraser] Trap wiped! +1,[消しゴム] 罠をゴシゴシ！ +1マス
+[딱지] 넘겼다! +2칸,[Ddakji] Flipped! +2,[メンコ] ひっくり返した！ +2マス
+[말굽 자석] 착! 아군 합류,[Magnet] Snap! Ally joins,[U字磁石] ピタッ！ 味方合流
+[압정] 종이 고정 -3칸,[Push Pin] Pinned down -3,[画びょう] 紙止め -3マス
+[사냥 부메랑] 스친 자국 -1칸,[Boomerang] Grazed -1,[狩りのブーメラン] かすり傷 -1マス
+[캠프파이어] 불씨 폭발!,[Campfire] Ember burst!,[キャンプファイヤー] 火種爆発！
+[도토리 주머니] 도토리 저장!,[Acorn Pouch] Acorn stored!,[どんぐり袋] どんぐり保存！
+[캠핑 텐트] 야영 방어!,[Camping Tent] Camp shield!,[キャンプテント] 野営ガード！
+[사냥 부메랑] 스치기 견제!,[Boomerang] Graze!,[狩りのブーメラン] かすめて牽制！
+캠프파이어 불씨 +%d칸,Campfire embers +%d,キャンプファイヤーの火種 +%dマス
+캠프파이어 불씨,Campfire embers,キャンプファイヤーの火種
+견제 -%d칸,Slowed -%d,牽制 -%dマス
+견제,Slowed,牽制
+도토리 주머니 %+d,Acorn Pouch %+d,どんぐり袋 %+d
+미니 압정,Mini Tack,ミニ画びょう
+[정지! 미니 압정],[Stop! Mini Tack],[停止! ミニ画びょう]
+[지우개 따먹기] 앞 2칸 안에 덮을 적의 말이 없습니다.,[Eraser Flip] No enemy pawn within 2 tiles ahead.,[消しゴム落とし] 前方2マス以内に敵の駒がいません。
+[풀스윙 딱지치기] 바로 앞 칸에 적의 말이 없습니다.,[Full-Swing Slam] No enemy pawn on the tile right ahead.,[フルスイングメンコ] すぐ前のマスに敵の駒がいません。
+[극성 반전] 앞뒤 2칸 안에 밀어낼 적의 말이 없습니다.,[Polarity Flip] No enemy pawn to push within 2 tiles.,[極性反転] 前後2マス以内に押し出せる敵の駒がいません。
+[종이 고정] 보드 위에 적의 말이 없습니다.,[Paper Pin] No enemy pawn on the board.,[紙止め] ボード上に敵の駒がいません。
+[모닥불 점화] 결승선 앞이라 더 도약할 칸이 없습니다.,[Ignite] Right before the goal: nowhere left to leap.,[焚き火点火] ゴール手前なので、これ以上ジャンプできません。
+[도토리 투척] 앞 3칸 안에 맞힐 적의 말이 없습니다.,[Acorn Throw] No enemy pawn within 3 tiles ahead.,[どんぐり投げ] 前方3マス以内に敵の駒がいません。
+[긴급 야영 소집] 출발선에서 대기 중인 내 말이 없습니다.,[Emergency Camp Call] You have no pawn waiting at the start.,[緊急キャンプ召集] スタートで待機中の自分の駒がいません。
+[부메랑 궤도] 앞 3칸 안에 맞힐 적의 말이 없습니다.,[Boomerang Orbit] No enemy pawn within 3 tiles ahead.,[ブーメラン軌道] 前方3マス以内に敵の駒がいません。
+야영지로 부를 대기 말,Waiting pawn to call to camp,キャンプに呼ぶ待機中の駒
+필살기로 노릴 적의 말,Enemy pawn to target,必殺技で狙う敵の駒
+%s · %s (%d번 타일),%s · %s (tile %d),%s・%s（%d番マス）
+%d개의 말을 출발선으로!,%d pawn(s) back to start!,駒%d個をスタートへ！
+적의 말 %d개를 바깥으로 2칸 밀쳐 냅니다!,Pushes %d enemy pawn(s) 2 tiles outward!,敵の駒%d個を外側へ2マス押し出します！
+%s의 다음 이동 -3칸,%s: next move -3,%sの次の移動-3マス
+%s이(가) %d번 타일로 밀려납니다,%s is knocked to tile %d,%sが%d番マスへ押し戻されます
+%s이(가) 야영지에 합류!,%s joins the camp!,%sがキャンプに合流！
+불씨 %d개: 다음 이동 +%d칸,Embers %d: next move +%d,火種%d個：次の移動+%dマス
+도토리 저장: 다음 굴림 +%d칸,Acorn stored: next roll +%d,どんぐり保存：次の出目+%dマス
+견제: 다음 이동 -%d칸 (최소 1칸),Slowed: next move -%d (minimum 1),牽制：次の移動-%dマス（最低1マス）
+[딱지] %s의 손패 공개: [%s],[Ddakji] %s reveals a card: [%s],[メンコ] %sの手札公開：[%s]
+딱지가 %s의 손패를 뒤집었다! %s,Ddakji flipped a card of %s! %s,メンコが%sの手札をめくった！ %s
+손패 공개!,Hand revealed!,手札公開！
+%s의 손패: %s,%s's card: %s,%sの手札：%s
+"젤리 곰·미니 도넛·미니 푸딩·마카롱. 막고, 익고, 아군을 밀어 줘요.","Jelly Bear, Mini Donut, Mini Pudding, Macaron. They block, ripen and push allies along.",グミベア・ミニドーナツ・ミニプリン・マカロン。防いで、熟して、味方を押し出します。
+도미노·탱탱볼·스피너·레고. 튕기고 이어져서 한 번 더 나아가요.,"Domino, Bouncy Ball, Spinner, Brick. They bounce and chain for extra movement.",ドミノ・スーパーボール・スピナー・ブロック。跳ねてつながって、さらに進みます。
+지우개·딱지·자석·압정. 함정을 지우고 상대를 밀고 붙잡아요.,"Eraser, Ddakji, Magnet, Push Pin. They wipe traps, shove rivals and hold them in place.",消しゴム・メンコ・磁石・画びょう。罠を消し、相手を押して足止めします。
+모닥불·도토리·텐트·부메랑. 쉬면서 힘을 모아 크게 움직여요.,"Campfire, Acorns, Tent, Boomerang. They rest, store power, then make a big move.",焚き火・どんぐり・テント・ブーメラン。休んで力をためて、大きく動きます。
+떠난 칸에 1라운드 동안 미니 압정,Leaves a mini tack on the tile it left for 1 round,離れたマスに1ラウンドの間ミニ画びょう
+밟은 적은 그 칸에서 멈춘다,Enemies that step on it stop there,踏んだ敵はそのマスで止まる
+내 차례에 움직이지 않으면 불씨 +1 (최대 3),Gains 1 ember each turn it does not move (max 3),自分の番に動かなければ火種+1（最大3）
+다음 이동에 불씨마다 +2칸,Next move +2 per ember,次の移動で火種ごとに+2マス
+다음 내 굴림 +2칸,Your next roll +2,次の自分の出目+2マス
+상점·잔칫상·호박밭·정령 칸에 멈추면 도토리 1개 저장,"Stopping on a shop, feast, pumpkin or spirit tile stores 1 acorn",ショップ・ごちそう・カボチャ畑・精霊マスに止まるとどんぐり1個を保存

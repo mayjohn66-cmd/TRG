@@ -46,7 +46,7 @@ func run() -> void:
 			expect(Sfx.EVENTS.has(cue.event) or Sfx.SYNTH.has(cue.event) or Sfx.ALIASES.has(cue.event),"known sound event: %s"%cue.event)
 			expect(cue.at>0 and cue.at<1.3,"sound follows action clock")
 		baseline.free();cutin.queue_free();await process_frame
-	expect(seen.size()==30 and V140PawnSkillCutin.SKILLS.size()==seen.size(),"all30 skills covered exactly once")
+	expect(seen.size()==38 and V140PawnSkillCutin.SKILLS.size()==seen.size(),"all38 skills covered exactly once")
 	for skill: StringName in V140PawnSkillCutin.SKILLS.slice(8): await board_check(skill)
 	for failure: String in failures: printerr("ALL_SKILLS_FAIL ",failure)
 	if failures.is_empty(): print("ALL_SKILLS_OK: %d checks"%checks)
@@ -65,13 +65,14 @@ func board_check(skill: StringName) -> void:
 	var friend: PlayerPawn = helper.place(board.state,player*10+2,10,[9])
 	var enemy: int = (2 if player==1 else 1)*10+1
 	helper.place(board.state,enemy,7,[6])
-	if skill==&"drop": helper.place(board.state,friend.entity_id,0,[],false)
+	board.state.round_number = 5  # 처치 필살기는 4라운드부터 (1.5.0 M3)
+	if skill in [&"drop",&"camp_call"]: helper.place(board.state,friend.entity_id,0,[],false)
 	if skill in [&"back_kick",&"arrow_shot"]: helper.place(board.state,enemy,4,[3])
 	board._refresh_all()
 	var events: Array = []
 	board.manager.event_received.connect(func(kind: StringName,_data: Dictionary) -> void: events.append(kind))
 	board.instant_roll_for_test=false
-	board.manager._handle_use_skill(player,{"pawn_id":pawn.entity_id,"partner":friend.entity_id,"tile":BoardSpec.halfway_tile,"angle":0.0,"power":.5})
+	board.manager._handle_use_skill(player,{"pawn_id":pawn.entity_id,"partner":friend.entity_id,"target":friend.entity_id if skill==&"camp_call" else enemy,"tile":BoardSpec.halfway_tile,"angle":0.0,"power":.5})
 	expect(events.has(&"skill_used"),"valid engine action: %s"%skill)
 	expect(board._announcer.active and board._announcer._current.get("extra") is V140PawnSkillCutin,"animated intro on real route: %s"%skill)
 	expect(board._announcer.history.count("필살기 발동!")==1,"one intro only: %s"%skill)

@@ -58,6 +58,15 @@ const TEXTS: Dictionary = {
 	&"spinner_boost": "[피젯 스피너] 가속!",
 	&"spin_card": "[피젯 스피너] 풀 스핀 카드+1!",
 	&"lego_follow": "[레고 브릭] 딸깍! +1칸",
+	&"erase_trap": "[지우개] 함정 쓱싹! +1칸",
+	&"ddakji_flip": "[딱지] 넘겼다! +2칸",
+	&"magnet_pull": "[말굽 자석] 착! 아군 합류",
+	&"paper_pinned": "[압정] 종이 고정 -3칸",
+	&"boomerang_slow": "[사냥 부메랑] 스친 자국 -1칸",
+	&"ember_dash": "[캠프파이어] 불씨 폭발!",
+	&"acorn_store": "[도토리 주머니] 도토리 저장!",
+	&"tent_ward": "[캠핑 텐트] 야영 방어!",
+	&"boomerang_graze": "[사냥 부메랑] 스치기 견제!",
 }
 ## 뱃지 테두리 색: 이동 보너스(노랑) / 방어·면역(하늘) / 처치(빨강) / 카드(초록) / 승급·워프(보라).
 const COLORS: Dictionary = {
@@ -66,6 +75,8 @@ const COLORS: Dictionary = {
 	&"dog_pad": Color("8ce99a"), &"car_booster": Color("8ce99a"), &"plane_halfway": Color("8ce99a"), &"sweeper_defuse": Color("8ce99a"), &"yut_reroll": Color("8ce99a"),
 	&"plane_warp": Color("b197fc"), &"knight_guard": Color("74c0fc"), &"stack_magnet": Color("b197fc"),
 	&"jelly_cushion": Color("74c0fc"), &"sugar_coat": Color("74c0fc"), &"pudding_awake": Color("b197fc"), &"macaron_push": Color("b197fc"),
+	&"magnet_pull": Color("b197fc"), &"tent_ward": Color("74c0fc"), &"acorn_store": Color("8ce99a"),
+	&"paper_pinned": Color("ff6b6b"), &"boomerang_slow": Color("ff6b6b"), &"boomerang_graze": Color("ff6b6b"),
 }
 
 

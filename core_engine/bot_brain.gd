@@ -842,6 +842,35 @@ static func skill_option(state: GameState, pawn: PlayerPawn) -> Dictionary:
 		&"brick_join":
 			var leader: PlayerPawn = ToyPawns.join_leader(state, pawn)
 			return {"params": {}, "value": SKILL_USE_THRESHOLD + 1.0} if leader != null and state.pawn_progress_distance(leader) + 3 < state.pawn_progress_distance(pawn) else {}
+		&"erase_cover", &"ddakji_slam", &"boomerang_orbit":  # 문방구·캠핑 (1.5.0 M3): 가장 많이 나아간, 처치할 수 있는 적
+			var strike: StringName = PawnCatalog.skill_of(pawn.sub_type())
+			var prey_id: int = -1
+			var best_prey: float = 0.0
+			for enemy: PlayerPawn in V150SkillCommand.targets(state, pawn, strike):
+				if strike != &"ddakji_slam" and MoveExecutor.is_capture_immune(state, enemy):
+					continue
+				var worth: float = pawn_progress(state, enemy)
+				if worth > best_prey:
+					best_prey = worth
+					prey_id = enemy.entity_id
+			return {"params": {"target": prey_id}, "value": best_prey} if prey_id != -1 else {}
+		&"polarity_flip":  # 앞의 적을 밀어 주는 손해보다 뒤의 추격을 떼어 놓는 이득이 클 때만
+			var gain: int = 0
+			for push: Array in StationeryPawns.polarity_moves(state, pawn):
+				gain += (push[0] as PlayerPawn).current_tile_idx - int(push[1])
+			return {"params": {}, "value": SKILL_USE_THRESHOLD + float(gain)} if gain > 0 else {}
+		&"paper_pin":  # 결승선에 가까운 적의 발을 묶는다
+			var runners: Array[PlayerPawn] = V150SkillCommand.targets(state, pawn, &"paper_pin")
+			return {"params": {"target": runners[0].entity_id}, "value": SKILL_USE_THRESHOLD + 1.0} if not runners.is_empty() and state.pawn_progress_distance(runners[0]) <= 12 else {}
+		&"campfire_leap":
+			var leap: int = CampingPawns.leap_tile(state, pawn)
+			return {"params": {}, "value": SKILL_USE_THRESHOLD + 1.0} if leap - pawn.current_tile_idx >= 3 and not state.board.get_tile(leap).attachments.any(func(a: TileAttachment) -> bool: return a.owner_id != pawn.owner_id and visible_trap(state, a)) else {}
+		&"acorn_throw":
+			var thrown: Array[PlayerPawn] = V150SkillCommand.targets(state, pawn, &"acorn_throw")
+			return {"params": {"target": thrown.back().entity_id}, "value": SKILL_USE_THRESHOLD + 1.0} if not thrown.is_empty() else {}
+		&"camp_call":
+			var campers: Array[PlayerPawn] = V150SkillCommand.targets(state, pawn, &"camp_call")
+			return {"params": {"target": campers[0].entity_id}, "value": SKILL_USE_THRESHOLD + 1.5} if not campers.is_empty() else {}
 		&"macaron_call":
 			var waiting: Array[PlayerPawn] = PawnSkills.drop_partners(state, pawn)
 			if waiting.is_empty():

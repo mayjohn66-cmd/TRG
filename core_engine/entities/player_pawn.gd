@@ -64,6 +64,14 @@ var full_spin_turn: int = -1
 var spin_card_turn: int = -1
 var lego_round: int = -1
 var lego_follows: int = 0
+## 1.5.0 M3 문방구·캠핑 (HANDOFF-101): 지우개·딱지가 패시브를 쓴 라운드 · 캠프파이어 불씨 수와 차례 시작 칸 · 도토리 저장 여부.
+var eraser_round: int = -1
+var ddakji_round: int = -1
+var embers: int = 0
+var ember_from: int = -1
+var acorn: bool = false
+## 이 말의 다음 이동에서 깎이는 칸 수 (압정 [종이 고정] 3 · 사냥 부메랑 스치기 1, 어떤 말이든 걸린다. 겹치면 큰 쪽).
+var move_penalty: int = 0
 const MELON_MAX: int = 3
 
 
@@ -124,6 +132,11 @@ func evolve(new_kind: GameEnums.PawnKind, new_unit_no: int) -> void:
 	spin_card_turn = -1
 	lego_round = -1
 	lego_follows = 0
+	eraser_round = -1
+	ddakji_round = -1
+	embers = 0
+	ember_from = -1
+	acorn = false
 
 
 func display_label() -> String:
@@ -178,6 +191,10 @@ func reset_to_start() -> void:
 	restrained_turns = 0
 	blocked_this_turn = false
 	carrier = null
+	embers = 0  # 캠프파이어: 사출되면 불씨가 꺼진다
+	ember_from = -1
+	acorn = false
+	move_penalty = 0
 	sugar_coat = sub_type() == GameEnums.PawnSubType.SNACK_DONUT  # 도넛: 출발선에서 다시 코팅을 입고 출격한다 (C3)
 	if not pudding_awake:
 		pudding_round = 0  # 푸딩: 각성 전에 사출되면 숙성이 처음부터 (C5)

@@ -49,6 +49,12 @@ static func capture(state: GameState) -> TurnSnapshot:
 			"spin_card_turn": pawn.spin_card_turn,
 			"lego_round": pawn.lego_round,
 			"lego_follows": pawn.lego_follows,
+			"eraser_round": pawn.eraser_round,
+			"ddakji_round": pawn.ddakji_round,
+			"embers": pawn.embers,
+			"ember_from": pawn.ember_from,
+			"acorn": pawn.acorn,
+			"move_penalty": pawn.move_penalty,
 			"shield_hit": pawn.shield_broken_hit,
 			"carrier": pawn.carrier.entity_id if pawn.carrier != null else -1,
 			"carried": carried_ids,
@@ -170,6 +176,12 @@ func restore(state: GameState, restore_meta: bool = false) -> void:
 		pawn.spin_card_turn = int(entry.get("spin_card_turn", -1))
 		pawn.lego_round = int(entry.get("lego_round", -1))
 		pawn.lego_follows = int(entry.get("lego_follows", 0))
+		pawn.eraser_round = int(entry.get("eraser_round", -1))
+		pawn.ddakji_round = int(entry.get("ddakji_round", -1))
+		pawn.embers = int(entry.get("embers", 0))
+		pawn.ember_from = int(entry.get("ember_from", -1))
+		pawn.acorn = bool(entry.get("acorn", false))
+		pawn.move_penalty = int(entry.get("move_penalty", 0))
 		pawn.shield_broken_hit = bool(entry.get("shield_hit", false))
 		pawn.carrier = null
 		pawn.carried.clear()

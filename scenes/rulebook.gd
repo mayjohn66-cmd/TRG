@@ -2852,6 +2852,10 @@ const PAWN_LINES: Dictionary = {
 	GameEnums.PawnKind.ARCADE: "킹 체커·루도·8번 공·스타 카트·지뢰찾기 공병·모브 큐이·괴상한 멜론.",
 	GameEnums.PawnKind.TRPG: "전사·마법사·궁수·도적. 처치하면 레벨 업, 곧바로 추가 전진!",
 	GameEnums.PawnKind.COLLECTIBLE: "코롯토, 치비구루미. 완주하면 수집 버프를 얻어요!",
+	GameEnums.PawnKind.SNACK: "젤리 곰·미니 도넛·미니 푸딩·마카롱. 막고, 익고, 아군을 밀어 줘요.",
+	GameEnums.PawnKind.TOY: "도미노·탱탱볼·스피너·레고. 튕기고 이어져서 한 번 더 나아가요.",
+	GameEnums.PawnKind.STATIONERY: "지우개·딱지·자석·압정. 함정을 지우고 상대를 밀고 붙잡아요.",
+	GameEnums.PawnKind.CAMPING: "모닥불·도토리·텐트·부메랑. 쉬면서 힘을 모아 크게 움직여요.",
 }
 
 

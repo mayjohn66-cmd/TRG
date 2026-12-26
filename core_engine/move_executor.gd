@@ -82,6 +82,22 @@ static func plan_path(state: GameState, mover: PlayerPawn, ctx: RuleContext, rep
 		if mover.sub_type() == GameEnums.PawnSubType.LUDO_AVENGER:
 			report.passives.append(&"ludo_revenge")
 	var sub: GameEnums.PawnSubType = mover.sub_type()
+	var rolled: bool = ctx.charge_depth == 0 and not bool(ctx.metadata.get("forced", false))
+	# 캠프파이어 (1.5.0 M3): 쌓인 불씨마다 +2칸. 실제로 첫 칸을 밟을 때 쓴다 (_consume_marks)
+	if rolled and sub == GameEnums.PawnSubType.CAMP_FIRE and mover.embers > 0:
+		steps += mover.embers * CampingPawns.EMBER_STEPS
+		report.ability_notes.append("캠프파이어 불씨 +%d칸" % (mover.embers * CampingPawns.EMBER_STEPS))
+		report.passives.append(&"ember_dash")
+	# 견제 (1.5.0 M3): 압정 [종이 고정] -3 · 사냥 부메랑 스치기 -1. 최소 1칸은 간다
+	if rolled and StationeryPawns.penalty_of(mover) > 0:
+		var penalty: int = StationeryPawns.penalty_of(mover)
+		var slowed: int = maxi(steps - penalty, 1)
+		if slowed != steps:
+			report.ability_notes.append("견제 -%d칸" % (steps - slowed))
+			report.passives.append(&"paper_pinned" if penalty >= StationeryPawns.PIN_STEPS else &"boomerang_slow")
+			steps = slowed
+	if rolled and not ctx.is_preview:
+		ctx.metadata["spend_marks"] = true
 	# 미니 푸딩 (1.4.0, C5): 각성 전 숙성 중이면 굴림 이동마다 -1칸 (최소 1칸), 3라운드차 각성 뒤 영구 +2칸
 	if sub == GameEnums.PawnSubType.SNACK_PUDDING and ctx.charge_depth == 0:
 		var aged: int = SnackPawns.adjusted_steps(state, mover, steps)
@@ -363,6 +379,8 @@ static func apply_step(
 		is_first: bool,
 		report: MoveReport) -> StepOutcome:
 	var from_tile: int = mover.current_tile_idx
+	if is_first and bool(ctx.metadata.get("spend_marks", false)):
+		_spend_marks(mover, ctx, from_tile)
 	var is_forward: bool = state.board.commit_step(mover, destination)
 	if is_forward and from_tile == GameEnums.GOAL_TILE:
 		mover.retreated_run = false
@@ -397,6 +415,14 @@ static func apply_step(
 		if _sink_hostile_attachments(state, mover, destination, report):
 			ctx.metadata["ship_used"] = true
 			state.passive_triggered.emit(mover.entity_id, &"ship_sink")
+
+	# 지우개 (1.5.0 M3): 길에서 만난 첫 적 함정을 발동 없이 지우고, 이동이 끝나면 +1칸 (라운드당 1회)
+	if mover.sub_type() == GameEnums.PawnSubType.STATION_ERASER and mover.eraser_round != state.round_number and _primary_move(ctx):
+		_erase_trap(state, mover, destination, report)
+	# 사냥 부메랑 (1.5.0 M3): 지나친 첫 적 말의 다음 이동 -1칸 (이동당 1번)
+	if not is_last and mover.sub_type() == GameEnums.PawnSubType.CAMP_BOOMERANG and _primary_move(ctx) and not bool(ctx.metadata.get("grazed", false)):
+		if CampingPawns.graze(state, mover, destination):
+			ctx.metadata["grazed"] = true
 
 	# 나이트 점프: 중간 칸의 설치물은 무시하고 도착 칸의 설치물만 판정한다.
 	var skip_attachments: bool = not is_last and mover.jumps_over_attachments()
@@ -433,6 +459,37 @@ static func apply_step(
 		_finish(state, mover, report)
 		return StepOutcome.FINISHED
 	return StepOutcome.CONTINUE
+
+
+## 굴림 이동의 첫 칸에서 이번 이동에 쓴 표식(캠프파이어 불씨·견제)을 지우고 떠난 칸을 적어 둔다 (압정이 finalize에서 쓴다).
+static func _spend_marks(mover: PlayerPawn, ctx: RuleContext, from_tile: int) -> void:
+	ctx.metadata.erase("spend_marks")
+	ctx.metadata["left_tile"] = from_tile
+	StationeryPawns.clear_penalty(mover)
+	if mover.sub_type() == GameEnums.PawnSubType.CAMP_FIRE:
+		mover.embers = 0
+
+
+## 지우개: 이 칸의 적 함정 하나를 발동 없이 지운다.
+static func _erase_trap(state: GameState, mover: PlayerPawn, tile_index: int, report: MoveReport) -> void:
+	var tile: TileNode = state.board.get_tile(tile_index)
+	for attachment: TileAttachment in tile.attachments.duplicate():
+		if attachment.owner_id == mover.owner_id or not attachment.attachment_id.begins_with("TRP"):
+			continue
+		tile.remove_attachment(attachment)
+		mover.eraser_round = state.round_number
+		report.erase_bonus = StationeryPawns.ERASE_BONUS
+		report.destroyed_attachments.append({"tile": tile_index, "attachment_id": attachment.attachment_id})
+		state.passive_triggered.emit(mover.entity_id, &"erase_trap")
+		return
+
+
+## 지우개가 함정을 지운 이동의 이어지는 +1칸 (도착 정산은 이어 간 칸에서 한다).
+static func _erase_onward(state: GameState, mover: PlayerPawn, ctx: RuleContext, report: MoveReport) -> void:
+	var follow: RuleContext = ctx.make_follow_up(report.erase_bonus)
+	report.erase_bonus = 0
+	follow.metadata["leap_follow_up"] = true
+	report.merge(execute(state, mover, follow))
 
 
 ## 역주행 표지판(TRP_11): 남은 칸수만큼 뒤로 걷는다 (1번 칸 하한). 뒤로 밟는 칸의 함정은 평소처럼 판정하고, 다른 표지판은 다시 뒤집지 않는다.
@@ -499,7 +556,14 @@ static func _checkers_jump_at(state: GameState, mover: PlayerPawn, tile: int, re
 
 ## 이동 마무리: 정상 도착(CONTINUE/HALTED)이면 도착 처리(빵집·워프·잡기·업기·후속 효과)를 수행한다.
 static func finalize(state: GameState, mover: PlayerPawn, ctx: RuleContext, report: MoveReport, outcome: StepOutcome) -> void:
+	# 압정 (1.5.0 M3): 굴림 이동으로 떠난 칸에 미니 압정을 남긴다 (함정에 걸려 출발선으로 돌아갔으면 남기지 않는다)
+	if mover.sub_type() == GameEnums.PawnSubType.STATION_TACK and outcome != StepOutcome.TRAPPED and ctx.metadata.has("left_tile"):
+		StationeryPawns.leave_tack(state, mover, int(ctx.metadata["left_tile"]))
+		ctx.metadata.erase("left_tile")
 	if outcome == StepOutcome.CONTINUE and report.leapfrog_pending > 0 and ctx.charge_depth == 0 and _leap_onward(state, mover, ctx, report):
+		return
+	if outcome == StepOutcome.CONTINUE and report.erase_bonus > 0 and _primary_move(ctx):
+		_erase_onward(state, mover, ctx, report)
 		return
 	if outcome == StepOutcome.CONTINUE or outcome == StepOutcome.HALTED:
 		_resolve_landing(state, mover, ctx, report)
@@ -522,7 +586,8 @@ static func _leap_onward(state: GameState, mover: PlayerPawn, ctx: RuleContext, 
 		return true  # 처치 효과로 이미 더 움직였다
 	report.leapfrog_bonus += leap
 	state.leapfrog_boosted.emit(mover.entity_id, waypoint, leap)
-	var follow: RuleContext = ctx.make_follow_up(leap)
+	var follow: RuleContext = ctx.make_follow_up(leap + report.erase_bonus)  # 지우개가 함정을 지웠으면 그 +1칸도 이어서
+	report.erase_bonus = 0
 	follow.metadata["leap_follow_up"] = true
 	report.merge(execute(state, mover, follow))
 	return true
@@ -546,6 +611,7 @@ static func _grant_corner_buff(state: GameState, mover: PlayerPawn, report: Move
 		return
 	state.corner_buff[mover.owner_id] = CORNER_BUFF_STEPS  # 겹쳐 쌓이지 않는다
 	report.corner_buff = CORNER_BUFF_STEPS
+	CampingPawns.pitch_tent(state, mover)  # 캠핑 텐트 (1.5.0 M3): 1회 보호막
 
 
 ## 모노폴리 비행기: 반환점(BoardSpec.halfway_tile)을 지나거나 밟을 때마다 손패에 생떼 카드 1장을 보충한다 (1.3.1, 전에는 미니카 패시브).
@@ -708,6 +774,8 @@ static func _resolve_landing(state: GameState, mover: PlayerPawn, ctx: RuleConte
 		var card_id: StringName = state.draw_card(mover.owner_id)
 		if card_id != &"":
 			report.drawn_card = card_id
+	if _primary_move(ctx) and not mover.is_finished and not mover.is_imprisoned:
+		CampingPawns.store_acorn(state, mover, tile)  # 도토리 주머니 (1.5.0 M3)
 	var soda_steps: int = 0
 	if tile.tile_type == TileNode.TileType.VENDING and _primary_move(ctx) and not mover.is_finished and not mover.is_imprisoned:
 		var drink: StringName = VendingDrinks.pick(state)  # 모나티엄 도시 자판기: 딱 멈추면 음료수 한 캔 (랜덤 버프)
@@ -980,6 +1048,12 @@ static func _resolve_captures(state: GameState, mover: PlayerPawn, ctx: RuleCont
 			state.bounties.erase(mover.owner_id)
 			ctx.capture_charge_steps += UtilityAugments.BOUNTY_STEPS
 			state.bounty_claimed.emit(mover.owner_id, bounty_pawn, UtilityAugments.BOUNTY_STEPS)
+	# 딱지 (1.5.0 M3): 잡으면 +2칸 더 가고 잡힌 사람의 손패 1장 공개 (라운드당 1회, 필살기·추가 이동의 처치에는 붙지 않는다)
+	if mover.sub_type() == GameEnums.PawnSubType.STATION_DDAKJI and mover.ddakji_round != state.round_number and _primary_move(ctx) and not victims[0].has_left_start:
+		mover.ddakji_round = state.round_number
+		ctx.capture_charge_steps += StationeryPawns.DDAKJI_CHARGE
+		state.passive_triggered.emit(mover.entity_id, &"ddakji_flip")
+		StationeryPawns.peek_card(state, mover.owner_id, victims[0].owner_id)
 	if ctx.capture_extra_turn:
 		report.extra_turn = true
 		if mover.kind == GameEnums.PawnKind.YUT:
@@ -1069,9 +1143,24 @@ static func magnet_target_from(state: GameState, mover: PlayerPawn, from_tile: i
 static func _resolve_stacking(state: GameState, mover: PlayerPawn, ctx: RuleContext, report: MoveReport) -> void:
 	if not ctx.allow_stacking or mover.current_tile_idx == GameEnums.GOAL_TILE:
 		return
+	# 말굽 자석 (1.5.0 M3): 바로 뒤 1칸의 내 말을 이 칸으로 끌어와 업는다 (끌려온 말은 이 칸의 함정을 다시 밟지 않는다)
+	var pulled: PlayerPawn = StationeryPawns.magnet_partner(state, mover) if _primary_move(ctx) and not bool(ctx.metadata.get("no_warp_chain", false)) else null
+	if pulled != null:
+		var pulled_from: int = pulled.current_tile_idx
+		pulled.current_tile_idx = mover.current_tile_idx
+		pulled.push_step(mover.current_tile_idx)
+		state.sync_stack_position(pulled)
+		state.passive_triggered.emit(mover.entity_id, &"magnet_pull")
+		state.pawn_stepped.emit(pulled.entity_id, pulled_from, mover.current_tile_idx)
+		for member: PlayerPawn in pulled.stack_members():
+			report.magnet_pulled.append(member.entity_id)
+			report.stacked_pawn_ids.append(member.entity_id)
+		state.stack_pawns(mover, pulled)
 	var partners: Array[PlayerPawn] = _stack_partners(state, mover, mover.current_tile_idx)
 	var magnet: bool = false
 	if partners.is_empty():
+		if pulled != null:
+			return  # 끌어왔으면 앞칸으로 당겨 붙지 않는다
 		var target: int = magnet_target(state, mover) if _primary_move(ctx) and not bool(ctx.metadata.get("no_warp_chain", false)) else -1  # 굴림 이동만 (필살기·순간이동 착지는 아님)
 		if target == -1:
 			return

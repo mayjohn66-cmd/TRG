@@ -17,6 +17,8 @@ const SET_NAMES: Dictionary = {
 	GameEnums.PawnKind.COLLECTIBLE: "수집품",
 	GameEnums.PawnKind.SNACK: "간식",
 	GameEnums.PawnKind.TOY: "미니 장난감",
+	GameEnums.PawnKind.STATIONERY: "문방구",
+	GameEnums.PawnKind.CAMPING: "캠핑",
 }
 const EVOLVABLE_SETS: Array[GameEnums.PawnKind] = [
 	GameEnums.PawnKind.YUT,
@@ -30,6 +32,8 @@ const EVOLVABLE_SETS: Array[GameEnums.PawnKind] = [
 	GameEnums.PawnKind.COLLECTIBLE,
 	GameEnums.PawnKind.SNACK,  # 1.4.0 (ReleaseGate.PAWN_KIND_SINCE)
 	GameEnums.PawnKind.TOY,  # 1.4.0 M5
+	GameEnums.PawnKind.STATIONERY,  # 1.5.0 M3
+	GameEnums.PawnKind.CAMPING,  # 1.5.0 M3
 ]
 const SubType := GameEnums.PawnSubType
 ## 세트별 1~4호기(체스는 5번째 = 승진한 퀸)의 세부 기물.
@@ -45,6 +49,8 @@ const SUB_TYPES: Dictionary = {
 	GameEnums.PawnKind.COLLECTIBLE: [SubType.COLLECT_COROTTO, SubType.COLLECT_CHIBI],
 	GameEnums.PawnKind.SNACK: [SubType.SNACK_JELLY_BEAR, SubType.SNACK_DONUT, SubType.SNACK_PUDDING, SubType.SNACK_MACARON],
 	GameEnums.PawnKind.TOY: [SubType.TOY_DOMINO, SubType.TOY_BALL, SubType.TOY_SPINNER, SubType.TOY_LEGO],
+	GameEnums.PawnKind.STATIONERY: [SubType.STATION_ERASER, SubType.STATION_DDAKJI, SubType.STATION_MAGNET, SubType.STATION_TACK],
+	GameEnums.PawnKind.CAMPING: [SubType.CAMP_FIRE, SubType.CAMP_ACORN, SubType.CAMP_TENT, SubType.CAMP_BOOMERANG],
 }
 ## 세부 기물 이름 / 보드 위 한 글자 라벨 / 한 줄 능력 설명.
 const SUB_NAMES: Dictionary = {
@@ -60,6 +66,8 @@ const SUB_NAMES: Dictionary = {
 	SubType.COLLECT_COROTTO: "수집품:코롯토", SubType.COLLECT_CHIBI: "수집품:치비구루미",
 	SubType.SNACK_JELLY_BEAR: "간식:젤리 곰", SubType.SNACK_DONUT: "간식:미니 도넛", SubType.SNACK_PUDDING: "간식:미니 푸딩", SubType.SNACK_MACARON: "간식:마카롱",
 	SubType.TOY_DOMINO: "미니 장난감:도미노 블록", SubType.TOY_BALL: "미니 장난감:탱탱볼", SubType.TOY_SPINNER: "미니 장난감:피젯 스피너", SubType.TOY_LEGO: "미니 장난감:레고 브릭",
+	SubType.STATION_ERASER: "문방구:지우개", SubType.STATION_DDAKJI: "문방구:딱지", SubType.STATION_MAGNET: "문방구:말굽 자석", SubType.STATION_TACK: "문방구:압정",
+	SubType.CAMP_FIRE: "캠핑:캠프파이어", SubType.CAMP_ACORN: "캠핑:도토리 주머니", SubType.CAMP_TENT: "캠핑:캠핑 텐트", SubType.CAMP_BOOMERANG: "캠핑:사냥 부메랑",
 }
 ## 나리(成り) 승급 뒤 이름 / 한 글자 라벨 (보병 -> 토금, 비차 -> 용왕, 각행 -> 용마, 계마 -> 성계).
 const PROMOTED_NAMES: Dictionary = {
@@ -81,6 +89,8 @@ const SUB_LETTERS: Dictionary = {
 	SubType.COLLECT_COROTTO: "코", SubType.COLLECT_CHIBI: "치",
 	SubType.SNACK_JELLY_BEAR: "곰", SubType.SNACK_DONUT: "넛", SubType.SNACK_PUDDING: "푸", SubType.SNACK_MACARON: "롱",
 	SubType.TOY_DOMINO: "도", SubType.TOY_BALL: "볼", SubType.TOY_SPINNER: "스", SubType.TOY_LEGO: "레",
+	SubType.STATION_ERASER: "지", SubType.STATION_DDAKJI: "딱", SubType.STATION_MAGNET: "자", SubType.STATION_TACK: "압",
+	SubType.CAMP_FIRE: "불", SubType.CAMP_ACORN: "토", SubType.CAMP_TENT: "텐", SubType.CAMP_BOOMERANG: "붐",
 }
 ## 영어 화면의 보드판 라벨 (한두 글자).
 const PROMOTED_LETTERS_EN: Dictionary = {
@@ -99,6 +109,8 @@ const SUB_LETTERS_EN: Dictionary = {
 	SubType.COLLECT_COROTTO: "Co", SubType.COLLECT_CHIBI: "Cg",
 	SubType.SNACK_JELLY_BEAR: "Jb", SubType.SNACK_DONUT: "Dn", SubType.SNACK_PUDDING: "Pd", SubType.SNACK_MACARON: "Mc",
 	SubType.TOY_DOMINO: "Dm", SubType.TOY_BALL: "Bb", SubType.TOY_SPINNER: "Fs", SubType.TOY_LEGO: "Lg",
+	SubType.STATION_ERASER: "Er", SubType.STATION_DDAKJI: "Dj", SubType.STATION_MAGNET: "Mt", SubType.STATION_TACK: "Tk",
+	SubType.CAMP_FIRE: "Cf", SubType.CAMP_ACORN: "Ac", SubType.CAMP_TENT: "Te", SubType.CAMP_BOOMERANG: "Bm",
 }
 ## 일본어 화면의 보드판 라벨 (한 글자, 한자·가나).
 const PROMOTED_LETTERS_JA: Dictionary = {
@@ -117,6 +129,8 @@ const SUB_LETTERS_JA: Dictionary = {
 	SubType.COLLECT_COROTTO: "コ", SubType.COLLECT_CHIBI: "チ",
 	SubType.SNACK_JELLY_BEAR: "熊", SubType.SNACK_DONUT: "輪", SubType.SNACK_PUDDING: "プ", SubType.SNACK_MACARON: "マ",
 	SubType.TOY_DOMINO: "ド", SubType.TOY_BALL: "ボ", SubType.TOY_SPINNER: "ス", SubType.TOY_LEGO: "レ",
+	SubType.STATION_ERASER: "消", SubType.STATION_DDAKJI: "札", SubType.STATION_MAGNET: "磁", SubType.STATION_TACK: "鋲",
+	SubType.CAMP_FIRE: "火", SubType.CAMP_ACORN: "実", SubType.CAMP_TENT: "幕", SubType.CAMP_BOOMERANG: "弧",
 }
 ## 언어별 보드판 라벨 표 (한국어는 SUB_LETTERS·PROMOTED_LETTERS).
 const LETTERS_BY_LANG: Dictionary = {"en": [SUB_LETTERS_EN, PROMOTED_LETTERS_EN], "ja": [SUB_LETTERS_JA, PROMOTED_LETTERS_JA]}
@@ -163,6 +177,14 @@ const SUB_ABILITIES: Dictionary = {
 	SubType.TOY_BALL: "코너를 지나가거나 멈추면 +2칸 바운스 (이동당 1회)",
 	SubType.TOY_SPINNER: "같은 차례 2번째 굴림 이동 +1칸 · 3번째부터 +2칸",
 	SubType.TOY_LEGO: "다른 내 말이 굴림 이동을 마치면 +1칸 따라온다 (라운드당 2번, 31번 칸까지)",
+	SubType.STATION_ERASER: "길에서 만난 첫 적 함정을 지우고 +1칸 (라운드당 1회)",
+	SubType.STATION_DDAKJI: "적 말을 잡으면 +2칸 더 가고 상대 손패 1장 공개 (라운드당 1회)",
+	SubType.STATION_MAGNET: "멈춘 칸 바로 뒤 1칸의 내 말을 끌어와 업는다",
+	SubType.STATION_TACK: "떠난 칸에 1라운드 동안 미니 압정 · 밟은 적은 그 칸에서 멈춘다",
+	SubType.CAMP_FIRE: "내 차례에 움직이지 않으면 불씨 +1 (최대 3) · 다음 이동에 불씨마다 +2칸",
+	SubType.CAMP_ACORN: "상점·잔칫상·호박밭·정령 칸에 멈추면 도토리 1개 저장 · 다음 내 굴림 +2칸",
+	SubType.CAMP_TENT: "코너에 정확히 멈추면 보호막 1회",
+	SubType.CAMP_BOOMERANG: "이동 중 지나친 첫 적 말의 다음 이동 -1칸 (최소 1칸)",
 }
 ## 1회용 필살기: 세부 기물 -> 스킬 ID / 이름 / 설명. 필살기가 없으면 스킬 ID가 빈 값이다.
 const SKILL_IDS: Dictionary = {
@@ -196,6 +218,14 @@ const SKILL_IDS: Dictionary = {
 	SubType.TOY_BALL: &"wall_bounce",
 	SubType.TOY_SPINNER: &"full_spin",
 	SubType.TOY_LEGO: &"brick_join",
+	SubType.STATION_ERASER: &"erase_cover",
+	SubType.STATION_DDAKJI: &"ddakji_slam",
+	SubType.STATION_MAGNET: &"polarity_flip",
+	SubType.STATION_TACK: &"paper_pin",
+	SubType.CAMP_FIRE: &"campfire_leap",
+	SubType.CAMP_ACORN: &"acorn_throw",
+	SubType.CAMP_TENT: &"camp_call",
+	SubType.CAMP_BOOMERANG: &"boomerang_orbit",
 }
 ## 나리 승급해야 쓸 수 있는 필살기 (용왕·용마).
 const PROMOTED_SKILLS: Array[StringName] = [&"slash", &"horse"]
@@ -230,6 +260,14 @@ const SKILL_NAMES: Dictionary = {
 	&"wall_bounce": "벽 튕기기",
 	&"full_spin": "풀 스핀",
 	&"brick_join": "브릭 결합",
+	&"erase_cover": "지우개 따먹기",
+	&"ddakji_slam": "풀스윙 딱지치기",
+	&"polarity_flip": "극성 반전",
+	&"paper_pin": "종이 고정",
+	&"campfire_leap": "모닥불 점화",
+	&"acorn_throw": "도토리 투척",
+	&"camp_call": "긴급 야영 소집",
+	&"boomerang_orbit": "부메랑 궤도",
 }
 const SKILL_TEXTS: Dictionary = {
 	&"shoot": "조준 발사 → 적 전원 출발선, 근처 안착",
@@ -262,6 +300,14 @@ const SKILL_TEXTS: Dictionary = {
 	&"wall_bounce": "앞 4칸 중 말이 없는 가장 먼 칸으로 점프 (중간 함정 무시)",
 	&"full_spin": "이번 차례 다음 굴림 +2칸 · 그 굴림이 한 번 더면 카드 1장",
 	&"brick_join": "가장 앞선 내 다른 말의 바로 뒤 칸으로 즉시 이동",
+	&"erase_cover": "앞 1~2칸의 적 말 1개를 덮어 처치하고 그 칸으로 이동 (4라운드부터)",
+	&"ddakji_slam": "앞 1칸의 적 말을 보호막까지 무시하고 출발선으로 (4라운드부터)",
+	&"polarity_flip": "앞뒤 2칸의 모든 적 말을 바깥쪽으로 2칸 밀어낸다",
+	&"paper_pin": "고른 적 말 1개의 다음 이동 -3칸 (최소 1칸)",
+	&"campfire_leap": "바로 앞으로 4칸 도약 (중간 함정·말 무시, 결승선 앞까지)",
+	&"acorn_throw": "앞 3칸의 적 말 1개를 뒤로 2칸 밀어낸다",
+	&"camp_call": "대기 말 1개를 이 말의 칸으로 불러 바로 업는다",
+	&"boomerang_orbit": "앞 3칸의 적 말 1개를 출발선으로 · 나는 제자리 (4라운드부터)",
 }
 
 

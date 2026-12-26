@@ -787,6 +787,10 @@ jobs:
         if: steps.validation.outputs.scope == 'full'
         run: godot --headless --audio-driver Dummy --path . -s res://tests/ui_v150_tools_test.gd
 
+      - name: Run 1.5.0 stationery and camping pawns
+        if: steps.validation.outputs.scope == 'full'
+        run: godot --headless --audio-driver Dummy --path . -s res://tests/ui_v150_pawns_test.gd
+
       - name: Run 1.4.0 card and hyper augment cut-ins
         if: steps.validation.outputs.scope == 'full'
         run: godot --headless --audio-driver Dummy --path . -s res://tests/ui_v140_cutin_test.gd

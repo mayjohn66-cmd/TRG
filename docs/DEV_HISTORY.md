@@ -3063,3 +3063,17 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - 소리: `Sfx.SYNTH` → OGG 9종 40 KB (1.5.0 누적 64 / 140 KB).
 - 찾은 것: 상태 알약이 보는 `gold`를 복권이 배열로 쓰고 있어 오류가 났다 → 인형뽑기는 `gold_doll`. 모든 도구의 대박 표시가 참/거짓인지 시험이 지킨다.
 - 시험: `test_v150_tools`(9개), `ui_v150_tools_test`(678항, `V150_SHOT_DIR=폴더`·`V150_LANG=ja`로 화면 저장)를 CI에 넣음.
+
+### 7.153-ba HANDOFF-101 M3 문방구·캠핑 기물 8종 (1.5.0, `next` 전용) (2026-12-26)
+- `PawnKind.STATIONERY = 13`·`CAMPING = 14`. 증강 id는 `EVO_<종류 번호>_<기물>`이라 사용자가 정한 대로 13부터 시작한다. 기획서의 EVO_12는 1.4 기획에서 간식에 붙였던 이름일 뿐 코드에서는 비어 있다(간식 10, 미니 장난감 11).
+- `ReleaseGate.PAWN_KIND_SINCE`로 잠김: `preview`가 꺼지면 드래프트·도감·메뉴가 1.4.1과 같다.
+- 엔진: `core_engine/stationery_pawns.gd`·`camping_pawns.gd`(규칙 값과 판정), `commands/v150_skill_command.gd`(필살기 8종, `targets()`·`available()`을 버튼·봇·화면이 함께 쓴다), `board/trap_tack.gd`(미니 압정, 무한의 함정 집계 제외). 난수는 딱지 손패 공개 한 곳, `GameState.rng`.
+- 이동 계산(`MoveExecutor.plan_path`): 불씨 +2칸씩과 견제(-3·-1, 큰 쪽만, 최소 1칸)는 굴림 이동에만 붙는다. 미리보기는 세기만 하고, 실제 첫 칸을 밟을 때 `_spend_marks`가 쓴다.
+- 밀기·넉백(`StationeryPawns.shove`)은 도착 칸의 함정만 판정한다: 상점·워프·잡기·업기·완주는 없다. 도약과 밀기는 결승선(결승 구역이 있으면 그 앞)에서 멈춘다.
+- 처치 필살기 3종은 `strike_allowed`로 1~3라운드와 평화주의자에서 막힌다. 방어 카드·1회 보호막 규칙은 포격과 같고, 풀스윙 딱지치기만 1회 보호막을 벗긴 뒤 친다(방어 카드로 되돌리면 보호막도 돌아온다).
+- 말 상태 6개(`eraser_round`·`ddakji_round`·`embers`·`ember_from`·`acorn`·`move_penalty`)는 스냅숏과 공격 되돌리기에 들어 있다.
+- 컴퓨터: `BotBrain.skill_option`에 8종. 처치는 가장 많이 나아간 적, 종이 고정은 결승까지 12칸 이하인 적, 극성 반전은 밀어 주는 손해보다 떼어 놓는 이득이 클 때만.
+- 화면: `V140PawnSkillCutin`에 동작 8종, 대상 창은 `_start_v150_skill`. 말 위 표시(불꽃·도토리·빨간 -N)는 `pawn_token.gd`, 압정 모형은 `BoardStructure._draw_tack`. UX-03 강제 정지 미리보기에 미니 압정을 넣고, 지우개는 첫 공개 함정을 지나간다.
+- 그림: `tools/art/v150_pawns/build.js`가 직접 그린 벡터를 512px로 굽는다(가져온 뒤 합계 약 260 KB). 정식 원화를 같은 경로에 덮어쓰면 바뀐다. 소리는 기존 효과음 재사용(1.5.0 누적 64 / 140 KB 그대로).
+- 찾은 것: 도감은 상시 능력을 ` · `에서 줄로 나눠 줄마다 번역을 찾는다 → 나뉜 줄도 번역표에 있어야 한다. 모든 기물을 시험이 지킨다. 간식·미니 장난감의 계열 소개(`PAWN_LINES`)가 비어 있어 함께 채웠다.
+- 시험: `test_v150_pawns`(21개), `ui_v150_pawns_test`(157항)를 CI에 넣음. `ui_all_pawn_skills_test`는 38종.

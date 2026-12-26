@@ -35,6 +35,8 @@ signal card_drawn(player_id: int, card_id: StringName)
 ## Read-only presentation snapshot, before redistribution changes pieces/hands.
 signal redistribution_started(hand_counts: Dictionary, reference_player: int)
 signal card_stolen(player_id: int, card_id: StringName)
+## 딱지(1.5.0 문방구): 잡힌 사람(victim)의 손패 1장이 모두에게 공개됐다 (카드는 그대로 손에 남는다).
+signal card_peeked(by_player: int, victim: int, card_id: StringName)
 ## 서버 롤백(ACT_31, 1.4.0): attacker가 victim의 손패 card_id를 덱 맨 밑으로 태웠다.
 signal card_rolled_back(attacker: int, victim: int, card_id: StringName)
 ## 전원 공용 손패(SUPER_20, 1.4.0): 각자 넣은 장수 {player: n}와 합친 공용 손패 장수.
@@ -1295,7 +1297,7 @@ func pawn_state(pawn: PlayerPawn) -> Dictionary:
 		carried_ids.append(carried_pawn.entity_id)
 	return {"tile": pawn.current_tile_idx, "history": pawn.step_history.duplicate(), "started": pawn.has_left_start,
 		"finished": pawn.is_finished, "revenge": pawn.revenge_boost, "comeback": pawn.comeback_run, "restrained": pawn.restrained_turns,
-		"imprisoned": pawn.is_imprisoned, "shield": pawn.shield, "ward": pawn.ward, "ward_box": pawn.ward_box, "mercury": pawn.mercury, "turn_guard": pawn.turn_guard, "sugar_coat": pawn.sugar_coat, "jelly_guard_round": pawn.jelly_guard_round, "pudding_round": pawn.pudding_round, "carrier": pawn.carrier.entity_id if pawn.carrier != null else -1, "carried": carried_ids}
+		"imprisoned": pawn.is_imprisoned, "shield": pawn.shield, "ward": pawn.ward, "ward_box": pawn.ward_box, "mercury": pawn.mercury, "turn_guard": pawn.turn_guard, "sugar_coat": pawn.sugar_coat, "jelly_guard_round": pawn.jelly_guard_round, "pudding_round": pawn.pudding_round, "embers": pawn.embers, "acorn": pawn.acorn, "move_penalty": pawn.move_penalty, "carrier": pawn.carrier.entity_id if pawn.carrier != null else -1, "carried": carried_ids}
 
 
 ## 방어으로 피해를 되돌린다: 저장한 말 상태·휴식·밴·기록을 복원하고, 공격으로 오른 특수 승리 기록을 되돌린다.
@@ -1325,6 +1327,9 @@ func undo_attack(entry: Dictionary) -> void:
 		pawn.sugar_coat = bool(data.get("sugar_coat", pawn.sugar_coat))
 		pawn.jelly_guard_round = int(data.get("jelly_guard_round", pawn.jelly_guard_round))
 		pawn.pudding_round = int(data.get("pudding_round", pawn.pudding_round))
+		pawn.embers = int(data.get("embers", pawn.embers))
+		pawn.acorn = bool(data.get("acorn", pawn.acorn))
+		pawn.move_penalty = int(data.get("move_penalty", pawn.move_penalty))
 		if from_tile != pawn.current_tile_idx:
 			pawn_teleported.emit(pawn.entity_id, pawn.current_tile_idx)
 	for pawn_id: Variant in saved.keys():
