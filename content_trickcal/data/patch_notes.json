@@ -1,6 +1,50 @@
 {
  "entries": [
   {
+   "id": "1.4.1",
+   "date": "",
+   "title": {
+    "ko": "1.4.1 업데이트",
+    "en": "Update 1.4.1",
+    "ja": "1.4.1アップデート"
+   },
+   "sections": [
+    {
+     "head": {
+      "ko": "개선",
+      "en": "Improvements",
+      "ja": "改善"
+     },
+     "items": [
+      {
+       "ko": "친선 대기방을 정리했어요: 방 코드가 크게 보이고, 복사하면 [복사했어요!]로 알려 주고, 방 규칙을 색 칩으로 보여 줘요. 판정 도구 상세 족보를 펼쳐도 다른 버튼과 겹치지 않아요",
+       "en": "The friendly waiting room is tidier: a larger room code, a [Copied!] confirmation, and room rules shown as color chips. Expanded Judgment Tool details no longer overlap other buttons",
+       "ja": "フレンド待機室を整理しました：ルームコードを大きく表示し、コピーすると［コピーしました！］と知らせ、部屋ルールは色付きチップで見せます。判定ツールの詳しい役表を開いてもほかのボタンと重なりません"
+      },
+      {
+       "ko": "도전과제 필터에 달성한 수가 함께 보이고, 도전과제·방 규칙 창은 바깥을 눌러, 설정·공지 창은 Esc로도 닫을 수 있어요",
+       "en": "Achievement filters now show how many you have earned. Tap outside to close Achievements and Room Rules, or press Esc to close Settings and Notices",
+       "ja": "実績のフィルターに達成数も表示されます。実績・部屋ルールの画面は外側を押して、設定・お知らせの画面はEscでも閉じられます"
+      }
+     ]
+    },
+    {
+     "head": {
+      "ko": "버그 수정",
+      "en": "Bug fixes",
+      "ja": "バグ修正"
+     },
+     "items": [
+      {
+       "ko": "친선 방 규칙 [시작 판정 도구]를 켜도 적용되지 않던 문제와, 일본어 화면의 텍사스 홀덤 설명이 영어로 나오던 문제를 고쳤어요",
+       "en": "Fixed the friendly room rule for random starting tools not taking effect, and the Texas Hold'em description showing in English on the Japanese screen",
+       "ja": "フレンド部屋ルールのランダム開始ツールをオンにしても反映されない問題と、日本語画面でテキサスホールデムの説明が英語になる問題を修正しました"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "id": "1.4",
    "date": "",
    "title": {
@@ -129,11 +173,6 @@
        "ko": "방 코드와 기록 코드는 공백·소문자가 섞여도 그대로 붙여넣을 수 있어요. 로딩 화면에는 게임 팁이 나와요",
        "en": "Room and backup codes can be pasted even with spaces or lowercase letters. Loading screens now show game tips",
        "ja": "ルームコードと記録コードは、空白や小文字が混ざっていてもそのまま貼り付けられます。ロード画面にはゲームのヒントが表示されます"
-      },
-      {
-       "ko": "친선 대기방을 정리했어요: 방 코드가 크게 보이고, 복사하면 [복사했어요!]로 알려 주고, 방 규칙을 색 칩으로 보여 줘요. 판정 도구 상세 족보를 펼쳐도 다른 버튼과 겹치지 않아요",
-       "en": "The friendly waiting room is tidier: a larger room code, a [Copied!] confirmation, and room rules shown as color chips. Expanded Judgment Tool details no longer overlap other buttons",
-       "ja": "フレンド待機室を整理しました：ルームコードを大きく表示し、コピーすると［コピーしました！］と知らせ、部屋ルールは色付きチップで見せます。判定ツールの詳しい役表を開いてもほかのボタンと重なりません"
       }
      ]
     },
@@ -187,11 +226,6 @@
        "ko": "영어·일본어 화면에서 펀치 머신·다트·해적 룰렛·핀볼의 굴리기 버튼 글자가 한국어로 남던 문제를 고쳤어요",
        "en": "Fixed the roll button text for the Punch Machine, Darts, Pirate Roulette and Pinball staying in Korean in English and Japanese",
        "ja": "英語・日本語画面でパンチングマシン・ダーツ・海賊ルーレット・ピンボールの振るボタンの文字が韓国語のまま残る問題を修正しました"
-      },
-      {
-       "ko": "친선 방 규칙 [시작 판정 도구]를 켜도 적용되지 않던 문제와, 일본어 화면의 텍사스 홀덤 설명이 영어로 나오던 문제를 고쳤어요",
-       "en": "Fixed the friendly room rule for random starting tools not taking effect, and the Texas Hold'em description showing in English on the Japanese screen",
-       "ja": "フレンド部屋ルールのランダム開始ツールをオンにしても反映されない問題と、日本語画面でテキサスホールデムの説明が英語になる問題を修正しました"
       }
      ]
     }

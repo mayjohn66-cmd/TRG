@@ -256,6 +256,8 @@ func _collect(node: Node, out: Array[Dictionary]) -> void:
 		return
 	if _board != null and (node == _board._hand_stack or node == _board._dock) and node != null:
 		return  # 손패는 카드를 겹쳐 쌓아 펼치는 것이 설계라 글자 겹침으로 세지 않는다 (카드 글자는 ui_text_fit_test가 본다)
+	if node is ToolWarmup:
+		return  # 셰이더를 미리 준비하려고 거의 투명하게 그려 두는 층: 플레이어에게 보이지 않는다
 	if _skip_draft and _board != null and node == _board._draft_overlay:
 		return  # 증강 선택 창이 아닌 상태를 볼 때 남아 있는 창은 건너뛴다
 	if node is Label and str((node as Label).text).strip_edges() != "":
