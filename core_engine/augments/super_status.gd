@@ -6,8 +6,8 @@
 class_name SuperStatus
 extends RefCounted
 
-## 평화주의자가 쓸 수 없는 카드: 말을 출발선으로 보내는 카드 (뱅·UDO +4·운명의 수레바퀴·내 앞을 막지마·일기토·슈팡 특급 배송).
-const KILL_CARDS: Array[StringName] = [&"ACT_02", &"ACT_03", &"ACT_08", &"ACT_09", &"ACT_09A", &"ACT_09B", &"ACT_09C", &"ACT_09D", &"ACT_09E", &"ACT_09F", &"ACT_09G", &"ACT_10", &"ACT_13"]
+## 평화주의자가 쓸 수 없는 카드: 말을 출발선으로 보내는 카드 (뱅·UDO +4·운명의 수레바퀴·내 앞을 막지마·일기토·슈팡 특급 배송·옥상으로 따라와!).
+const KILL_CARDS: Array[StringName] = [&"ACT_02", &"ACT_03", &"ACT_08", &"ACT_09", &"ACT_09A", &"ACT_09B", &"ACT_09C", &"ACT_09D", &"ACT_09E", &"ACT_09F", &"ACT_09G", &"ACT_10", &"ACT_13", &"ACT_34"]
 ## 사출 목걸이: 이동 거리 배수.
 const NECKLACE_MOVE_MULTIPLIER: int = 2
 
@@ -136,6 +136,16 @@ static func is_necklace(state: GameState, pawn: PlayerPawn) -> bool:
 ## 목걸이를 찰 수 있는 말: 보드 위에 나와 있는 내 대표 말.
 static func necklace_candidates(state: GameState, player_id: int) -> Array[PlayerPawn]:
 	return SuperAugments.board_leaders(state, player_id)
+
+
+# --- 역주행 라운드 (SUPER_22, 1.5.0): 이번 라운드가 끝날 때까지 모두의 굴림 이동이 거꾸로 -------------------------
+
+static func set_reverse(state: GameState) -> void:
+	state.super_status["reverse"] = state.round_number
+
+
+static func reverse_active(state: GameState) -> bool:
+	return state != null and int(state.super_status.get("reverse", -1)) == state.round_number
 
 
 # --- 잡기 규칙 연결 -----------------------------------------------------------------------------------------

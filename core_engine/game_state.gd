@@ -45,6 +45,14 @@ signal shared_hand_merged(counts: Dictionary, pool_size: int)
 signal finger_snapped(burned: Dictionary)
 ## ACT_01이 턴 순서 반전을 요청했다. 턴 순서는 TurnManager가 소유하므로 TurnManager가 구독해 처리한다.
 signal turn_order_reverse_requested()
+## 단체 이동 카드 (1.5.0: ACT_29 OMR 밀려 쓰기 · ACT_34 옥상으로 따라와!): 말을 옮기기 직전. moves [{pawn, from, to}] (to 0 = 완주), info {by, direction | corner}.
+signal mass_shifted(kind: StringName, moves: Array[Dictionary], info: Dictionary)
+## 단체 이동 뒤 겹친 칸의 정산: 밀려난 말 id들.
+signal mass_settled(kind: StringName, ejected: Array[int])
+## 트릭 (ACT_30, 1.5.0): target의 다음 차례 판정 도구가 tool_id로 바뀐다.
+signal tool_tricked(by_player: int, target: int, tool_id: StringName)
+## 보드 대환장 셔플 (SUPER_23, 1.5.0): 자리를 바꾸기 직전. moves [{pawn, from, to}], traps [{id, from, to}].
+signal board_shuffled(moves: Array[Dictionary], traps: Array)
 ## ACT_03 우노 +4 결과: victim 플레이어의 선두 말이 from_tile에서 to_tile로 4칸 후퇴했다.
 signal bomb_resolved(shooter: int, victim: int, pawn_id: int, from_tile: int, to_tile: int)
 ## ACT_02 뱅! 저격 결과: 저격당한 선두 말이 from_tile에서 to_tile로 2칸 밀려났다.
@@ -199,6 +207,12 @@ var plaza_turns: Dictionary = {}
 var nukes: Array[Dictionary] = []
 ## 변신! (ACT_28, 1.4.0): 게임 전체에서 낸 발동 카드 기록 [{"player": 낸 사람, "card": 카드}] (최근 8장, 변신! 자신 제외).
 var instant_log: Array[Dictionary] = []
+## 단체 이동 카드의 남은 정산 (MassShift): 방어 여부가 모두 정해진 뒤 겹친 칸·완주·도착 함정을 마저 처리한다. 비어 있으면 없음.
+var mass_pending: Dictionary = {}
+## 트릭 (ACT_30, 1.5.0): 플레이어 -> 다음 차례에 쓸 바뀐 판정 도구 ID (그 차례가 시작될 때 지워진다).
+var tool_tricks: Dictionary = {}
+## 트릭으로 바뀐 차례 동안 맡아 둔 원래 판정 도구 {플레이어: BaseJudgmentTool} (차례가 끝나면 돌려준다, 스냅샷에는 담지 않는다).
+var swapped_tools: Dictionary = {}
 ## 그림자 분신술 (ACT_32, 1.4.0): 이번 차례 굴림을 내 말 2개에 나눌 수 있는 사람 {player_id: true}. 차례가 끝나면 사라진다.
 var shadow_clone: Dictionary = {}
 ## 분신술로 나눈 첫 이동을 한 말 (두 번째 이동은 다른 말로) {player_id: 말 id}.
@@ -605,6 +619,8 @@ func send_to_start(pawn: PlayerPawn, by_player: int) -> void:
 				_note_entry_stat(entry, TALLY_KILLS,by_player)
 			if underdog:
 				_note_entry_stat(entry, &"underdog",by_player)
+	if enemy_kill:
+		count_revenge(entry)
 	stat_tile = -1
 	if not hurt_players.has(pawn.owner_id):
 		hurt_players.append(pawn.owner_id)
@@ -902,9 +918,10 @@ func any_hand_has_cards() -> bool:
 # 턴 진행 방향
 # ---------------------------------------------------------------------------
 
-## 이번 이동에 적용할 전체 이동 방향. 말은 절대 뒤로 가지 않으므로 언제나 +1이다 (우노 리버스는 턴 순서만 뒤집는다).
+## 이번 라운드의 굴림 이동 방향: 평소 +1, 초증강 역주행 라운드(SUPER_22) 동안 -1 (우노 리버스는 턴 순서만 뒤집는다).
+## 출발선에서 나가는 말은 역주행 라운드에도 앞으로 간다 (MoveExecutor.plan_path).
 func movement_direction() -> int:
-	return 1
+	return -1 if SuperStatus.reverse_active(self) else 1
 
 
 ## 현재 진행 방향 기준으로 player_id 다음에 턴을 잡는 플레이어.
@@ -1257,6 +1274,32 @@ func _note_entry_stat(entry: Dictionary, key: StringName, owner: int) -> void:
 	var stats: Dictionary = entry["stats"]
 	stats[key] = int(stats.get(key, 0)) + 1
 
+## 배로 갚아준다! (LAW_13, 1.5.0): 리벤지 부스터 출발 이동의 처치 사건을 센다. 한 출발에서 몇을 잡아도 +1이고, 방어 여부가 정해지지 않은 처치는 확정될 때 센다.
+func count_revenge(entry: Dictionary) -> void:
+	if not entry.has("revenge_event") or bool(entry["countered"]) or not bool(entry.get("stats_committed", true)):
+		return
+	var stats: Dictionary = entry["stats"]
+	if int(stats.get(&"kills", 0)) <= 0:
+		return
+	for other: Dictionary in attack_log:
+		if str(other.get("revenge_event", "")) == str(entry["revenge_event"]) and bool(other.get("revenge_counted", false)):
+			return
+	entry["revenge_counted"] = true
+	stats[VictoryLaw.DOUBLE_BACK] = 1
+	add_stat(int(entry.get("attacker", -1)), VictoryLaw.DOUBLE_BACK)
+
+
+## 리벤지 부스터 출발 이동 하나의 번호 (같은 차례에 잡혔다 다시 나와도 다르다).
+func revenge_event_id(pawn: PlayerPawn) -> String:
+	return "%d:%d:%d" % [turn_serial, pawn.entity_id, _attack_serial]
+
+
+## 이미 닫은 공격 출처를 같은 번호로 다시 연다 (단체 이동 카드의 정산: 같은 피해자 기록에 이어서 남는다).
+func resume_attack(source: Dictionary) -> void:
+	_attack_stack.append(attack_source)
+	attack_source = source.duplicate()
+
+
 ## Confirm counters only after the victim declines/has no usable defence.
 func commit_attack(entry: Dictionary) -> void:
 	if entry.is_empty() or bool(entry["countered"]) or bool(entry.get("stats_committed",true)):return
@@ -1267,6 +1310,7 @@ func commit_attack(entry: Dictionary) -> void:
 		if owner>=1:add_stat(owner,key,int(entry["stats"][key]))
 	if int(entry["stats"].get(&"kills",0))>0:
 		law_stats[victim][LAST_HIT_ROUND]=round_number
+	count_revenge(entry)
 	for key: String in entry["effects"]:
 		if key.begins_with("trpg:"):
 			var pawn := get_pawn(int(key.trim_prefix("trpg:")))
@@ -1381,8 +1425,18 @@ func undo_attack(entry: Dictionary) -> void:
 		if key.begins_with("stat:"):
 			law_stats[victim] = law_stats.get(victim, {})
 			(law_stats[victim] as Dictionary)[StringName(key.trim_prefix("stat:"))] = int(effects[key])
+	if effects.has("tool_trick"):  # 트릭 (1.5.0): 다음 차례의 도구 바꿔치기를 되돌린다
+		if StringName(effects["tool_trick"]) == &"":
+			tool_tricks.erase(victim)
+		else:
+			tool_tricks[victim] = StringName(effects["tool_trick"])
 	stats.clear()
 	entry["countered"] = true
+	if bool(entry.get("revenge_counted", false)):  # 배로 갚아준다!: 막은 처치가 센 사건이면 빼고, 같은 출발에서 잡은 다른 말이 있으면 그것으로 다시 센다
+		entry["revenge_counted"] = false
+		add_stat(attacker, VictoryLaw.DOUBLE_BACK, -1)
+		for other: Dictionary in attack_log:
+			count_revenge(other)
 
 
 func is_banned(player_id: int) -> bool:

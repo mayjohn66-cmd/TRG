@@ -24,7 +24,7 @@ func _def(effect: StringName) -> AugmentDef:
 
 
 func test_twelve_super_augments_are_registered_with_names_and_descriptions() -> void:
-	check_eq(SuperAugments.ALL_IDS.size(), 18, "초증강 18종 (1.4.0 전원 공용 손패·핑거 스냅, 평화주의자·날조와 선동·눈먼 자의 도시·사출 목걸이 포함)")
+	check_eq(SuperAugments.ALL_IDS.size(), 20, "초증강 20종 (1.5.0 역주행 라운드·보드 대환장 셔플, 1.4.0 전원 공용 손패·핑거 스냅, 평화주의자·날조와 선동·눈먼 자의 도시·사출 목걸이 포함)")
 	var state: GameState = _state()
 	for effect: StringName in SuperAugments.ALL_IDS:
 		var def: AugmentDef = _def(effect)

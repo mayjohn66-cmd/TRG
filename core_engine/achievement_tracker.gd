@@ -188,7 +188,7 @@ func _on_ranked(rank: int, reason: String) -> void:
 	var laws: Array = PlayerSave.cleared_laws()
 	if not laws.has(reason):
 		laws.append(reason)
-	if laws.size() >= LawRegistry.ALL_IDS.size():
+	if laws.size() >= LawRegistry.open_ids().size():
 		_grant(&"ACH_16")
 
 

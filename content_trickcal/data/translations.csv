@@ -4442,3 +4442,15 @@ the Rod","竿を
 다음 이동에 불씨마다 +2칸,Next move +2 per ember,次の移動で火種ごとに+2マス
 다음 내 굴림 +2칸,Your next roll +2,次の自分の出目+2マス
 상점·잔칫상·호박밭·정령 칸에 멈추면 도토리 1개 저장,"Stopping on a shop, feast, pumpkin or spirit tile stores 1 acorn",ショップ・ごちそう・カボチャ畑・精霊マスに止まるとどんぐり1個を保存
+역주행 라운드,Wrong-Way Round,逆走ラウンド
+◆ 이번 라운드 동안 모든 플레이어의 말이 뒤로 이동한다 (1번 칸에서 정지)\n◆ 출발선에서 나가는 말은 그대로 앞으로 · 역주행으로는 완주할 수 없다,"◆ This round, every player's pawns move backward (they stop at space 1)\n◆ Pawns leaving the start still go forward · you can't finish while going backward",◆ このラウンドの間、全プレイヤーの駒が後ろへ移動する（1番マスで停止）\n◆ スタートから出る駒はそのまま前へ・逆走ではゴールできない
+보드 대환장 셔플,Total Board Shuffle,ボード大混乱シャッフル
+◆ 트랙 위 모든 말의 자리를 무작위로 서로 바꾼다 (업은 말은 함께)\n◆ 설치된 함정도 전부 다른 빈 칸으로 옮긴다,◆ Randomly trade the positions of every pawn on the track (stacked pawns stay together)\n◆ Every set trap also moves to another empty space,◆ トラック上のすべての駒の位置をランダムに入れ替える（おんぶ中の駒は一緒）\n◆ 設置された罠もすべて別の空きマスへ移す
+역주행 라운드! 이번 라운드가 끝날 때까지 모든 말이 뒤로 이동합니다 (1번 칸에서 정지),Wrong-Way Round! Every pawn moves backward until this round ends (stopping at space 1).,逆走ラウンド！このラウンドが終わるまですべての駒が後ろへ移動します（1番マスで停止）
+보드 대환장 셔플! 말 %d개와 함정 %d개의 자리가 전부 바뀌었습니다,Total Board Shuffle! %d pawns and %d traps have all changed places.,ボード大混乱シャッフル！駒%d個と罠%d個の位置がすべて入れ替わりました
+OMR 밀려 쓰기,Shifted Answer Sheet,マークシートずれ書き
+옥상으로 따라와!,Meet Me on the Rooftop!,屋上に来い！
+트릭,Trick,トリック
+내 말 2개가 정확히 16칸 간격인 채 내 차례를 {p1}회 종료,End your turn {p1} times with 2 of your pawns exactly 16 spaces apart,自分の駒2個がちょうど16マス離れた状態で自分のターンを{p1}回終える
+배로 갚아준다!,Double Back!,倍返しだ！
+리벤지 부스터 출발 이동으로 적 말 처치 {p1}회 (한 번 출발에 최대 1회),Capture enemy pawns {p1} times with a Revenge Booster launch move (max 1 per launch),リベンジブースターの出発移動で敵の駒を{p1}回倒す（1回の出発につき最大1回）

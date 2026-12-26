@@ -161,5 +161,5 @@ static func progress_of(id: Variant) -> Dictionary:
 		"boards":
 			return {"value": PlayerSave.toured_boards().size(), "goal": TOUR_COUNT}
 		"laws":
-			return {"value": PlayerSave.law_count(), "goal": LawRegistry.ALL_IDS.size()}
+			return {"value": PlayerSave.law_count(), "goal": LawRegistry.open_ids().size()}
 	return {"value": PlayerSave.achievement_counter(key), "goal": int(COUNTER_GOALS.get(key, 0))}

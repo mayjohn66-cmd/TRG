@@ -262,7 +262,7 @@ static func apply_retroactive() -> bool:
 		wanted.append("ACH_14")
 	if has_law("LAW_05"):
 		wanted.append("ACH_15")
-	if law_count() >= LawRegistry.ALL_IDS.size():
+	if law_count() >= LawRegistry.open_ids().size():
 		wanted.append("ACH_16")
 	var changed: bool = false
 	for id: String in wanted:

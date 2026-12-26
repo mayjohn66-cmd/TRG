@@ -18,6 +18,11 @@ const BLOCKS: StringName = &"blocks"
 const GIGA: StringName = &"giga"
 ## 수인 마을 대잔치 (LAW_02의 수인 숲판, 1.5.0): 잔칫상 막타(4번째) 횟수.
 const FEAST: StringName = &"feast"
+## 완벽한 균형 (LAW_12, 1.5.0): 내 말 2개가 정확히 BALANCE_GAP칸 간격인 채 끝낸 내 차례 수.
+const BALANCE: StringName = &"balance"
+const BALANCE_GAP: int = 16
+## 배로 갚아준다! (LAW_13, 1.5.0): 리벤지 부스터 출발 이동으로 적 말을 잡은 사건 수 (한 출발에 최대 +1).
+const DOUBLE_BACK: StringName = &"double_back"
 ## 사도 포위망: 말 사이에 필요한 최소 간격.
 const SPREAD_GAP: int = 4
 
@@ -34,6 +39,8 @@ const DEFS: Dictionary = {
 	"LAW_09": ["방해령 허리케인 포스!!", "방해령 {p1}종(베루·사리·메죵)을 모두 손패에 모은 채 내 차례 종료", 3, HAUNT, "종"],
 	"LAW_10": ["5중 나생문", "공격·잡기·함정·스피키를 {p1}회 막아내기 (방어 카드·보호막·사출 면역)", 5, BLOCKS, "회"],  # 1.4.0 M5
 	"LAW_11": ["천원돌파", "내 말 {p1}개 이상을 업은 채 한 번에 동시 완주", 3, GIGA, "말"],  # 1.4.0 M6
+	"LAW_12": ["완벽한 균형", "내 말 2개가 정확히 16칸 간격인 채 내 차례를 {p1}회 종료", 2, BALANCE, "회"],  # 1.5.0 M4
+	"LAW_13": ["배로 갚아준다!", "리벤지 부스터 출발 이동으로 적 말 처치 {p1}회 (한 번 출발에 최대 1회)", 2, DOUBLE_BACK, "회"],  # 1.5.0 M4
 }
 ## 보드마다 같은 자리(같은 기록·같은 목표)를 바꿔 쓰는 판은 BoardCatalog.BOARDS의 law_variants에 있다 (규칙·저장·도장은 원래 교칙과 같다).
 ## 판 항목 키: name·condition(교칙 이름·조건 문구) / card_title{ko,en,ja}(선택 카드 제목) / win_reason·result_phrase(결과 문구)
@@ -75,7 +82,7 @@ static func condition_template(id: String) -> String:
 ## 법전에 있는 동안만 세는 순간 기록 (교칙이 제정되면 모두 0부터 다시 센다). 누적 기록(처치·빵집·사출·꼴찌 처치)도 제정 시점에 0부터 다시 센다 (SpecialVictory.on_law_enacted).
 const SESSION_KEYS: Array[StringName] = [BEST_MOVE, BEST_CHAIN]
 ## ACT_06 이의 있음으로 0으로 되돌릴 수 있는 기록 (지금 보드 상태로 정해지는 설치물·포위망은 제외).
-const RESETTABLE_KEYS: Array[StringName] = [KILLS, BAKERY, BEST_MOVE, EJECTED, BEST_CHAIN, UNDERDOG, BLOCKS, FEAST]
+const RESETTABLE_KEYS: Array[StringName] = [KILLS, BAKERY, BEST_MOVE, EJECTED, BEST_CHAIN, UNDERDOG, BLOCKS, FEAST, BALANCE, DOUBLE_BACK]
 
 var stat_key: StringName = &""
 ## 보드별 판이 정한 목표 (0이면 표의 목표).
@@ -142,6 +149,22 @@ func is_danger(state: GameState, player_id: int) -> bool:
 ## 사도 포위망: 트랙 위(출발선·결승 제외)에 따로 서 있는 내 말 중 서로 SPREAD_GAP칸 이상 떨어진 말의 최대 수 (앞에서부터 욕심껏 센다).
 static func spread_count(state: GameState, player_id: int) -> int:
 	return spread_pawn_ids(state, player_id).size()
+
+
+## 완벽한 균형: 트랙 위(대기·완주 제외)에서 정확히 BALANCE_GAP칸 떨어진 내 말 한 쌍 [뒤 말 id, 앞 말 id] (없으면 빈 배열). 업힌 말은 업은 말 하나로 본다.
+static func balance_pair(state: GameState, player_id: int) -> Array[int]:
+	var by_tile: Dictionary = {}
+	for pawn: PlayerPawn in state.pawns_of(player_id):
+		if pawn.is_finished or not pawn.has_left_start or pawn.carrier != null or pawn.current_tile_idx == GameEnums.GOAL_TILE:
+			continue
+		if not by_tile.has(pawn.current_tile_idx):
+			by_tile[pawn.current_tile_idx] = pawn.entity_id
+	var tiles: Array = by_tile.keys()
+	tiles.sort()
+	for tile: int in tiles:
+		if by_tile.has(tile + BALANCE_GAP):
+			return [int(by_tile[tile]), int(by_tile[tile + BALANCE_GAP])] as Array[int]
+	return [] as Array[int]
 
 
 ## 사도 포위망에 지금 세어지는 내 말들 (화면에서 그 말에 표시를 붙인다).

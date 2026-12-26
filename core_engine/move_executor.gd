@@ -59,6 +59,7 @@ static func preview_path(state: GameState, pawn: PlayerPawn, dice_value: int) ->
 
 
 ## 기물 능력을 반영한 이동 경로를 계산한다. 동기 실행(execute)과 TurnManager 비동기 이동이 공유한다.
+## 역주행 라운드에는 모든 추가 칸도 뒤로 붙는다.
 ## 세부 기물: 퀸 +2칸, 룩·비차 직진 +2칸, 각행 코너 +2칸(용마 +3), 비숍 코너 진입 +1칸, 포 +3칸(경로 중간에 말), 마·상 +2칸(바로 앞 칸이 비면), 스타 카트 추가 이동 +2칸, 루도 복수자 리벤지 부스터 발동 시 +4칸.
 static func plan_path(state: GameState, mover: PlayerPawn, ctx: RuleContext, report: MoveReport) -> Array[int]:
 	# 후퇴는 없다: 눈금이 음수여도 0칸으로 본다.
@@ -66,9 +67,15 @@ static func plan_path(state: GameState, mover: PlayerPawn, ctx: RuleContext, rep
 	var sign_dir: int = 1
 	if steps == 0:
 		return [] as Array[int]
+	if ctx.charge_depth == 0:
+		# 역주행 라운드 (SUPER_22, 1.5.0): 굴림 이동은 뒤로. 출발선에서 나가는 이동과 카드·필살기로 미는 이동은 그대로 앞으로 간다
+		var forced: bool = bool(ctx.metadata.get("forced", false)) or StringName(ctx.metadata.get("skill", &"")) != &""
+		ctx.metadata["heading"] = -1 if SuperStatus.reverse_active(state) and mover.has_left_start and not forced else 1
+	var way: int = int(ctx.metadata.get("heading", 1))
+	report.backward = way < 0
 	# 점프 부스트로 이어 가는 추가 이동은 그 칸수만 그대로 간다 (기물 능력·부스트를 다시 붙이지 않는다).
 	if is_leap_follow_up(ctx):
-		return state.board.calculate_path(mover, steps, ctx)
+		return _route(state, mover, steps, ctx)
 	# 사출 목걸이: 목걸이를 찬 말은 이동 거리가 2배 (미리보기도 같은 길을 보여 준다).
 	if ctx.charge_depth == 0 and SuperStatus.is_necklace(state, mover):
 		steps *= SuperStatus.NECKLACE_MOVE_MULTIPLIER
@@ -131,44 +138,44 @@ static func plan_path(state: GameState, mover: PlayerPawn, ctx: RuleContext, rep
 		steps += NARI_BONUS * sign_dir
 		report.ability_notes.append("나리 승급 +%d칸" % NARI_BONUS)
 		report.passives.append(&"nari_bonus")
-	var path: Array[int] = state.board.calculate_path(mover, steps, ctx)
+	var path: Array[int] = _route(state, mover, steps, ctx)
 	# 이동 1단계(리벤지 부스터 선행 전진) 칸은 판정하지 않는다: 경로를 보는 기물 능력·점프 부스트는 2단계(눈금 이동) 구간만 본다.
 	var lead: int = report.revenge_bonus
 	# 룩·차: 코너를 꺾지 않는 직진(중간 칸에 코너가 없음)이면 +2칸.
 	if mover.gets_straight_bonus() and is_straight(dice_segment(path, lead)):
 		steps += 2 * sign_dir
-		path = state.board.calculate_path(mover, steps, ctx)
+		path = _route(state, mover, steps, ctx)
 		report.ability_notes.append(("차" if sub == GameEnums.PawnSubType.JANGGI_CHA else "룩") + " 직진 +2칸")
 		report.passives.append(&"straight_cha" if sub == GameEnums.PawnSubType.JANGGI_CHA else &"straight_rook")
 	# 비숍: 코너 바로 앞 칸에 멈추게 되면 +1칸 더 가서 코너에 들어간다.
-	if sub == GameEnums.PawnSubType.CHESS_BISHOP and not path.is_empty() and BoardSpec.bonus_corner_tiles.has(posmod(path.back() + 1, BoardSpec.tile_count)):
+	if sub == GameEnums.PawnSubType.CHESS_BISHOP and not path.is_empty() and BoardSpec.bonus_corner_tiles.has(posmod(path.back() + way, BoardSpec.tile_count)):
 		steps += sign_dir
-		path = state.board.calculate_path(mover, steps, ctx)
+		path = _route(state, mover, steps, ctx)
 		report.ability_notes.append("비숍 코너 진입 +1칸")
 		report.passives.append(&"bishop_corner")
 	# 나이트: 코너 바로 앞 칸에 멈추게 되면 +2칸 (코너를 넘어 한 칸 더).
-	if sub == GameEnums.PawnSubType.CHESS_KNIGHT and not path.is_empty() and BoardSpec.bonus_corner_tiles.has(posmod(path.back() + 1, BoardSpec.tile_count)):
+	if sub == GameEnums.PawnSubType.CHESS_KNIGHT and not path.is_empty() and BoardSpec.bonus_corner_tiles.has(posmod(path.back() + way, BoardSpec.tile_count)):
 		steps += 2 * sign_dir
-		path = state.board.calculate_path(mover, steps, ctx)
+		path = _route(state, mover, steps, ctx)
 		report.ability_notes.append("나이트 코너 도약 +2칸")
 		report.passives.append(&"knight_corner")
 	match sub:
 		GameEnums.PawnSubType.JANGGI_PO:
 			if _path_jumps_over_pawn(state, mover, dice_segment(path, lead), true):
-				path = state.board.calculate_path(mover, steps + 3 * sign_dir, ctx)
+				path = _route(state, mover, steps + 3 * sign_dir, ctx)
 				report.cannon_bonus = true
 				report.ability_notes.append("포 넘기 +3칸")
 				report.passives.append(&"po_jump")
 		GameEnums.PawnSubType.JANGGI_MA:
 			var first: Array[int] = dice_segment(path, lead)
 			if not first.is_empty() and not _tile_has_other_pawn(state, mover, first[0]):
-				path = state.board.calculate_path(mover, steps + 2 * sign_dir, ctx)
+				path = _route(state, mover, steps + 2 * sign_dir, ctx)
 				report.ability_notes.append("마 +2칸")
 				report.passives.append(&"ma_leap")
 		GameEnums.PawnSubType.JANGGI_SANG:
 			var first: Array[int] = dice_segment(path, lead)
 			if not first.is_empty() and not _tile_has_other_pawn(state, mover, first[0]):
-				path = state.board.calculate_path(mover, steps + 2 * sign_dir, ctx)
+				path = _route(state, mover, steps + 2 * sign_dir, ctx)
 				report.ability_notes.append("상 도약 +2칸")
 				report.passives.append(&"sang_leap")
 	# [범용] 관성 드리프트 (v1.1): 굴림 이동이 코너를 지나갈(도착 칸 제외) 때마다 +2칸. 늘어난 길이 또 코너를 지나면 그것도 센다.
@@ -180,7 +187,7 @@ static func plan_path(state: GameState, mover: PlayerPawn, ctx: RuleContext, rep
 				break
 			steps += (corners - counted) * UtilityAugments.DRIFT_STEPS
 			counted = corners
-			path = state.board.calculate_path(mover, steps, ctx)
+			path = _route(state, mover, steps, ctx)
 		if counted > 0:
 			report.ability_notes.append("관성 드리프트 +%d칸" % (counted * UtilityAugments.DRIFT_STEPS))
 			report.passives.append(&"drift")
@@ -194,14 +201,14 @@ static func plan_path(state: GameState, mover: PlayerPawn, ctx: RuleContext, rep
 	# 탱탱볼 (1.4.0 M5, G5): 이번 이동이 코너(0번 제외)를 지나가거나 멈추면 +2칸 (이동당 1회)
 	if sub == GameEnums.PawnSubType.TOY_BALL and not path.is_empty() and dice_segment(path, lead).any(func(tile: int) -> bool: return BoardSpec.bonus_corner_tiles.has(tile)):
 		steps += ToyPawns.BALL_BOUNCE
-		path = state.board.calculate_path(mover, steps, ctx)
+		path = _route(state, mover, steps, ctx)
 		report.ability_notes.append("탱탱볼 바운스 +%d칸" % ToyPawns.BALL_BOUNCE)
 		report.passives.append(&"ball_bounce")
 	# 젤리 곰 쫀득 탄력 (1.4.0, C1): 홀수 라운드, 도착할 칸 바로 다음 칸이 비어 있으면 +2칸 (차례당 1회)
 	if ctx.charge_depth == 0 and not path.is_empty() and path.back() != GameEnums.GOAL_TILE and SnackPawns.jelly_leap_ready(state, mover) \
-			and not _tile_has_other_pawn(state, mover, posmod(path.back() + 1, BoardSpec.tile_count)):
+			and not _tile_has_other_pawn(state, mover, posmod(path.back() + way, BoardSpec.tile_count)):
 		steps += SnackPawns.JELLY_LEAP
-		path = state.board.calculate_path(mover, steps, ctx)
+		path = _route(state, mover, steps, ctx)
 		report.ability_notes.append("젤리 곰 탄력 +%d칸" % SnackPawns.JELLY_LEAP)
 		report.passives.append(&"jelly_leap")
 		if not ctx.is_preview:
@@ -210,6 +217,20 @@ static func plan_path(state: GameState, mover: PlayerPawn, ctx: RuleContext, rep
 		report.revenge_total = path.size()
 	if not ctx.is_preview:
 		ctx.metadata["planned_steps"] = path.size()  # 역주행 표지판(TRP_11)이 남은 칸수를 센다
+	return path
+
+
+## 지금 향한 방향으로 steps칸의 경로. 역주행 라운드에는 한 칸씩 뒤로 가되 1번 칸에서 멈춘다 (출발선·결승선으로 넘어가지 않는다).
+static func _route(state: GameState, mover: PlayerPawn, steps: int, ctx: RuleContext) -> Array[int]:
+	if int(ctx.metadata.get("heading", 1)) > 0:
+		return state.board.calculate_path(mover, steps, ctx)
+	var path: Array[int] = []
+	var tile: int = mover.current_tile_idx
+	for _i: int in maxi(steps, 0):
+		if tile <= 1:
+			break
+		tile -= 1
+		path.append(tile)
 	return path
 
 
@@ -385,6 +406,8 @@ static func apply_step(
 	if is_forward and from_tile == GameEnums.GOAL_TILE:
 		mover.retreated_run = false
 	if not mover.has_left_start:
+		if is_first and mover.revenge_boost and state.boost_gimmicks:
+			ctx.metadata["revenge_event"] = state.revenge_event_id(mover)  # 배로 갚아준다! (LAW_13, 1.5.0): 이 출발 이동의 처치는 한 사건
 		SnackPawns.on_sortie(state, mover)  # 간식: 푸딩 숙성 시작 · 도넛 설탕 코팅 (1.4.0)
 		mover.revenge_boost = false  # 복수 부스터는 출발할 때 한 번 쓰이고 사라진다
 		if is_first and report.revenge_bonus > 0:
@@ -399,7 +422,7 @@ static func apply_step(
 	if mover.sub_type() == GameEnums.PawnSubType.SNACK_MACARON and mover.macaron_push_turn != state.turn_serial and destination != GameEnums.GOAL_TILE:
 		_macaron_push(state, mover, destination, report)
 	if not is_last and (mover.sub_type() == GameEnums.PawnSubType.CHECKERS_KING or mover.is_giant_melon()):
-		_checkers_jump(state, mover, destination, report)  # 다 자란 괴상한 멜론도 굴러가며 스친 적을 처치한다
+		_checkers_jump(state, mover, ctx, destination, report)  # 다 자란 괴상한 멜론도 굴러가며 스친 적을 처치한다
 	if not is_last:
 		# 강아지: 특수 발판(빵집·옷장 자리의 칸: 빵집·편의점·마녀 상점·옷장·자판기·가마솥·정령 칸)을 지나가기만 해도 카드 1장 (1.3.1, 모든 보드)
 		if mover.sub_type() == GameEnums.PawnSubType.MONO_DOG and is_special_pad(state, destination):
@@ -435,7 +458,9 @@ static func apply_step(
 			return StepOutcome.TRAPPED
 		report.stopped_early = true
 		if int(ctx.metadata.get("reverse_left", 0)) > 0:
-			_reverse_onward(state, mover, ctx, report)  # 역주행 표지판: 남은 칸수만큼 뒤로
+			_reverse_onward(state, mover, ctx, report)  # 역주행 표지판: 남은 칸수만큼 반대로
+			if mover.is_finished:
+				return StepOutcome.FINISHED  # 역주행 라운드에 다시 앞으로 뒤집혀 결승선을 넘었다
 			return StepOutcome.TRAPPED if not mover.has_left_start else StepOutcome.HALTED
 		# 스프링 대포에 실려 결승선까지 날아갔다.
 		if destination != GameEnums.GOAL_TILE and mover.current_tile_idx == GameEnums.GOAL_TILE and mover.can_finish(state):
@@ -444,7 +469,7 @@ static func apply_step(
 		return StepOutcome.HALTED
 
 	# 정령산 땅 정령: 지나가기만 해도 그 칸에서 멈춘다 (멈춘 칸에서 평소 도착 정산을 한다)
-	if not is_last and is_forward and _primary_move(ctx) and state.board.get_tile(destination).tile_type == TileNode.TileType.SPIRIT \
+	if not is_last and (is_forward or report.backward) and _primary_move(ctx) and state.board.get_tile(destination).tile_type == TileNode.TileType.SPIRIT \
 			and MountainSpirits.at(state, destination) == MountainSpirits.EARTH and not mover.is_finished:
 		report.stopped_early = true
 		report.spirit = MountainSpirits.EARTH
@@ -492,12 +517,22 @@ static func _erase_onward(state: GameState, mover: PlayerPawn, ctx: RuleContext,
 	report.merge(execute(state, mover, follow))
 
 
-## 역주행 표지판(TRP_11): 남은 칸수만큼 뒤로 걷는다 (1번 칸 하한). 뒤로 밟는 칸의 함정은 평소처럼 판정하고, 다른 표지판은 다시 뒤집지 않는다.
+## 역주행 표지판(TRP_11): 남은 칸수만큼 지금 향한 방향의 반대로 걷는다. 평소에는 뒤로(1번 칸 하한), 역주행 라운드에는 다시 앞으로(결승선 완주 가능).
+## 밟는 칸의 함정은 평소처럼 판정하고, 다른 표지판은 다시 뒤집지 않는다.
 static func _reverse_onward(state: GameState, mover: PlayerPawn, ctx: RuleContext, report: MoveReport) -> void:
 	var left: int = int(ctx.metadata["reverse_left"])
 	ctx.metadata.erase("reverse_left")
 	ctx.metadata["reversed"] = true
 	report.reversed_steps = 0
+	if int(ctx.metadata.get("heading", 1)) < 0:
+		ctx.metadata["heading"] = 1
+		report.backward = false
+		var onward: Array[int] = state.board.calculate_path(mover, left, ctx)
+		for index: int in onward.size():
+			report.reversed_steps += 1
+			if apply_step(state, mover, ctx, onward[index], index == onward.size() - 1, false, report) != StepOutcome.CONTINUE or not mover.has_left_start:
+				break
+		return
 	var back: Array[int] = state.board.calculate_path(mover, -left, ctx)
 	for index: int in back.size():
 		if back[index] == GameEnums.GOAL_TILE or back[index] < 1:
@@ -533,10 +568,10 @@ static func _forget_attack(state: GameState, serial: int, victim: int) -> void:
 
 
 ## 체커 킹: 지나가는 칸의 적 대표 말을 모두 뛰어넘으며 잡는다 (백돌 방어막은 막는다).
-static func _checkers_jump(state: GameState, mover: PlayerPawn, tile: int, report: MoveReport) -> void:
+static func _checkers_jump(state: GameState, mover: PlayerPawn, ctx: RuleContext, tile: int, report: MoveReport) -> void:
 	if tile == GameEnums.GOAL_TILE or MatchPhase.blocks_move_capture(state):
 		return  # HANDOFF-087 초반 보호: 스침 처치도 1~3라운드에는 없다
-	state.begin_attack({"kind": &"capture", "attacker": mover.owner_id, "attacker_pawn": mover.entity_id, "tile": tile})
+	state.begin_attack(_capture_source(mover, ctx, tile))
 	_checkers_jump_at(state, mover, tile, report)
 	state.end_attack()
 
@@ -560,6 +595,8 @@ static func finalize(state: GameState, mover: PlayerPawn, ctx: RuleContext, repo
 	if mover.sub_type() == GameEnums.PawnSubType.STATION_TACK and outcome != StepOutcome.TRAPPED and ctx.metadata.has("left_tile"):
 		StationeryPawns.leave_tack(state, mover, int(ctx.metadata["left_tile"]))
 		ctx.metadata.erase("left_tile")
+	if report.backward and report.path.is_empty() and ctx.charge_depth == 0:
+		return  # 역주행 라운드: 이미 1번 칸이라 움직이지 않았다 (도착 정산도 없다)
 	if outcome == StepOutcome.CONTINUE and report.leapfrog_pending > 0 and ctx.charge_depth == 0 and _leap_onward(state, mover, ctx, report):
 		return
 	if outcome == StepOutcome.CONTINUE and report.erase_bonus > 0 and _primary_move(ctx):
@@ -1038,7 +1075,7 @@ static func _resolve_captures(state: GameState, mover: PlayerPawn, ctx: RuleCont
 	if ctx.is_canceled:
 		ctx.is_canceled = false
 		return
-	state.begin_attack({"kind": &"capture", "attacker": mover.owner_id, "attacker_pawn": mover.entity_id, "tile": mover.current_tile_idx})
+	state.begin_attack(_capture_source(mover, ctx, mover.current_tile_idx))
 	_apply_capture_effects(state, mover, victims, report)
 	state.end_attack()
 	# [범용] 현상금 수배서 (v1.1): 수배된 말을 잡으면 그 자리에서 +10칸 더 간다 (8번 공 돌진과 같은 추가 이동)
@@ -1063,6 +1100,14 @@ static func _resolve_captures(state: GameState, mover: PlayerPawn, ctx: RuleCont
 		var charge_ctx: RuleContext = ctx.make_follow_up(ctx.capture_charge_steps)
 		var charge_report: MoveReport = execute(state, mover, charge_ctx)
 		report.merge(charge_report)
+
+
+## 잡기 공격의 출처. 리벤지 부스터로 나온 출발 이동이면 그 사건 번호를 붙인다 (LAW_13 배로 갚아준다!).
+static func _capture_source(mover: PlayerPawn, ctx: RuleContext, tile: int) -> Dictionary:
+	var source: Dictionary = {"kind": &"capture", "attacker": mover.owner_id, "attacker_pawn": mover.entity_id, "tile": tile}
+	if ctx.metadata.has("revenge_event"):
+		source["revenge_event"] = ctx.metadata["revenge_event"]
+	return source
 
 
 ## 잡힌 대표 말(과 업힌 말)을 기록하고 출발선으로 보낸다.

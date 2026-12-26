@@ -259,6 +259,8 @@ static func super_augment_score(effect: StringName) -> float:
 			return 38.0  # 선두 말이 이번 라운드에 못 끝내면 터진다
 		SuperAugments.BLIND_CITY:
 			return 25.0  # 혼돈: 내 말도 잡힌다
+		SuperAugments.REVERSE_ROUND:
+			return 32.0  # 모두가 한 라운드를 잃는다 (1.5.0)
 	return 35.0
 
 
@@ -357,7 +359,7 @@ static func plan_turn_card(state: GameState, player_id: int, tried: Dictionary, 
 static func _plan_one_turn_card(state: GameState, player_id: int, card: BaseCard, rng: RandomNumberGenerator) -> Dictionary:
 	match card.card_id:
 		&"ACT_04":  # 긴급 로켓 부스터: 굴림 +3, 역주행 중이 아니면 60%
-			if state.reverse_move_rounds_left == 0 and rng.randf() < 0.6:
+			if state.reverse_move_rounds_left == 0 and not SuperStatus.reverse_active(state) and rng.randf() < 0.6:
 				return {"card_id": card.card_id, "params": {}}
 		&"ACT_02":  # 뱅! 저격: 선두 말이 결승에 가장 가까운 상대를 70%
 			var victims: Array[int] = BangCommand.target_players(state, player_id)
@@ -513,6 +515,33 @@ static func _plan_one_turn_card(state: GameState, player_id: int, card: BaseCard
 					best_tile = tile
 			if best_tile != -1 and rng.randf() < 0.5:
 				return {"card_id": card.card_id, "params": {"tile": best_tile}}
+		&"ACT_29":  # OMR 밀려 쓰기 (1.5.0): 내 이득이 큰 방향으로 (사출 > 1칸)
+			var best_direction: int = 0
+			var best_shift: float = 0.0
+			for direction: int in [1, -1]:
+				var value: float = mass_shift_value(state, player_id, MassShift.OMR, direction)
+				if card.is_legal(state, player_id, {"direction": direction}) and value > best_shift:
+					best_shift = value
+					best_direction = direction
+			if best_direction != 0 and rng.randf() < (0.8 if best_shift >= 5.0 else 0.35):
+				return {"card_id": card.card_id, "params": {"direction": best_direction}}
+		&"ACT_34":  # 옥상으로 따라와! (1.5.0): 적 말을 가장 많이 날리는 코너
+			var best_corner: int = -1
+			var best_haul: float = 3.0
+			for corner: int in BoardSpec.bonus_corner_tiles:
+				if not CardRooftop.is_target_tile(state, corner):
+					continue
+				var haul: float = mass_shift_value(state, player_id, MassShift.ROOFTOP, corner)
+				if haul > best_haul:
+					best_haul = haul
+					best_corner = corner
+			if best_corner != -1 and rng.randf() < 0.75:
+				return {"card_id": card.card_id, "params": {"tile": best_corner}}
+		&"ACT_30":  # 트릭 (1.5.0): 가장 앞선 상대의 다음 차례 도구를 바꾼다
+			var tricked: Array[int] = ToolTrickCommand.targets(state, player_id)
+			var front_runner: int = state.race_leader(player_id)
+			if not tricked.is_empty() and rng.randf() < 0.5:
+				return {"card_id": card.card_id, "params": {"target_player": front_runner if tricked.has(front_runner) else tricked[0]}}
 		&"ACT_31":  # 서버 롤백 (1.4.0): 손패가 가장 많은 상대의 방어 카드부터 (D1)
 			var victims: Array[int] = CardRollback.targets(state, player_id)
 			if not victims.is_empty() and rng.randf() < 0.6:
@@ -541,6 +570,31 @@ static func _plan_one_turn_card(state: GameState, player_id: int, card: BaseCard
 	return {}
 
 
+## 단체 이동 카드(OMR·옥상)를 냈을 때의 어림 이득: 옮겨지는 칸 수 + 겹쳐서 날아갈 말 (내 말의 손해는 뺀다). 상태를 바꾸지 않는다.
+static func mass_shift_value(state: GameState, player_id: int, kind: StringName, spot: int) -> float:
+	var value: float = 0.0
+	var moves: Array[Dictionary] = MassShift.plan(state, kind, spot)
+	for entry: Dictionary in moves:
+		var pawn: PlayerPawn = state.get_pawn(int(entry["pawn"]))
+		var to: int = int(entry["to"]) if int(entry["to"]) != GameEnums.GOAL_TILE else BoardSpec.tile_count + 6
+		var gain: float = float(to - int(entry["from"])) * pawn.stack_members().size()
+		value += gain if pawn.owner_id == player_id else -gain / maxf(state.player_ids.size() - 1, 1.0)
+	if MatchPhase.blocks_move_capture(state) or SuperStatus.pacifist_active(state, player_id) or state.amnesia_active():
+		return value
+	var landing: Dictionary = {}
+	for leader: PlayerPawn in MassShift.track_leaders(state):
+		landing[leader] = leader.current_tile_idx
+	for entry: Dictionary in moves:
+		landing[state.get_pawn(int(entry["pawn"]))] = int(entry["to"])
+	for mine: PlayerPawn in landing:
+		if mine.owner_id != player_id or int(landing[mine]) == GameEnums.GOAL_TILE:
+			continue
+		for other: PlayerPawn in landing:
+			if other.owner_id != player_id and landing[other] == landing[mine] and other.current_tile_idx != mine.current_tile_idx:
+				value += (4.0 + other.current_tile_idx * 0.3) * other.stack_members().size()
+	return value
+
+
 ## 개입 창(지금은 피해를 입은 뒤의 RESOLUTION 창뿐)에서 이 봇이 낼 카드 하나. 없으면 빈 Dictionary.
 ## roll_value: 방금 확정된 눈금 (INTERRUPT_ROLL에서만 의미 있음). actor_is_bot: 지금 턴인 플레이어가 봇인가.
 static func plan_window_card(state: GameState, player_id: int, phase: int, roll_value: int, actor_is_bot: bool, current_player: int, tried: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
@@ -564,7 +618,11 @@ static func plan_window_card(state: GameState, player_id: int, phase: int, roll_
 const COUNTER_PREFERENCE: Array[StringName] = [&"CNT_02", &"CNT_03", &"CNT_11", &"CNT_07", &"CNT_05", &"CNT_06", &"CNT_10", &"CNT_09", &"CNT_08", &"CNT_04", &"CNT_01"]
 
 
-static func choose_counter(state: GameState, _player_id: int, cards: Array, entry: Dictionary, _rng: RandomNumberGenerator) -> StringName:
+static func choose_counter(state: GameState, player_id: int, cards: Array, entry: Dictionary, _rng: RandomNumberGenerator) -> StringName:
+	# 단체 이동 카드 (1.5.0): 1칸 밀린 정도에는 방어 카드를 쓰지 않고, 이대로 두면 출발선으로 날아갈 때만 막는다
+	if not state.mass_pending.is_empty() and MassShift.CARD_IDS.values().has(StringName(entry.get("card_id", &""))) \
+			and not MassShift.doomed(state).any(func(pawn: PlayerPawn) -> bool: return pawn.owner_id == player_id):
+		return &""
 	for card_id: StringName in COUNTER_PREFERENCE:
 		if not cards.has(card_id):
 			continue

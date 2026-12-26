@@ -10,6 +10,8 @@ const SIEGE_LAW: String = "LAW_05"
 const HURRICANE_LAW: String = "LAW_09"
 ## 천원돌파 (1.4.0 M6): 일반 완주(4/4)보다 먼저 인정한다 (10.8 P4).
 const GIGA_LAW: String = "LAW_11"
+## 완벽한 균형 (1.5.0 M4): 내 차례가 끝나는 순간에 센다 (note_balance).
+const BALANCE_LAW: String = "LAW_12"
 
 
 ## 이 플레이어가 지금 법전의 특수 승리 조건 하나를 달성했다면 그 교칙 ID(법전 순서로 첫 번째), 아니면 빈 값.
@@ -40,6 +42,35 @@ static func giga_possible(state: GameState) -> bool:
 		if state.pawns_of(player_id).filter(func(pawn: PlayerPawn) -> bool: return not pawn.is_finished).size() >= 3:
 			return true
 	return false
+
+
+## 완벽한 균형을 누군가 아직 이룰 수 있는가: 졸업하지 않은 사람 중 남은(완주 안 한) 말이 2개 이상인 사람이 있다.
+static func balance_possible(state: GameState) -> bool:
+	for player_id: int in state.player_ids:
+		if state.is_graduated(player_id):
+			continue
+		if state.pawns_of(player_id).filter(func(pawn: PlayerPawn) -> bool: return not pawn.is_finished).size() >= 2:
+			return true
+	return false
+
+
+## 이 교칙이 지금 판에서 나올 만한가 (증강 드래프트·자동 법전 공통).
+static func law_possible(state: GameState, law_id: String) -> bool:
+	match law_id:
+		GIGA_LAW: return giga_possible(state)
+		BALANCE_LAW: return balance_possible(state)
+	return true
+
+
+## 완벽한 균형: turn_player의 차례가 끝날 때 16칸 간격인 말 한 쌍이 있으면 +1 (두 쌍이어도 +1, 같은 자리를 지켜도 다음 차례에 또 센다).
+## 법전에 걸려 있을 때만 센다. 셌으면 그 한 쌍 [뒤 말 id, 앞 말 id].
+static func note_balance(state: GameState, turn_player: int) -> Array[int]:
+	if turn_player < 1 or state.is_graduated(turn_player) or not state.rulebook.has_law(BALANCE_LAW):
+		return [] as Array[int]
+	var pair: Array[int] = VictoryLaw.balance_pair(state, turn_player)
+	if not pair.is_empty():
+		state.add_stat(turn_player, VictoryLaw.BALANCE)
+	return pair
 
 
 ## 법전에 걸린 이 교칙의 목표 수치 (없으면 교칙 기본값).

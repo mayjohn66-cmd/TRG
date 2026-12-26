@@ -63,4 +63,7 @@ func make_follow_up(follow_steps: int) -> RuleContext:
 	follow.allow_stacking = allow_stacking
 	follow.exact_goal_required = exact_goal_required
 	follow.charge_depth = charge_depth + 1
+	follow.metadata["heading"] = int(metadata.get("heading", 1))  # 역주행 라운드 (1.5.0): 이어지는 이동도 본 이동과 같은 방향
+	if metadata.has("revenge_event"):
+		follow.metadata["revenge_event"] = metadata["revenge_event"]  # 배로 갚아준다!: 같은 출발 이동의 처치는 한 사건
 	return follow

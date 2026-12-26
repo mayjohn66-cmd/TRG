@@ -23,7 +23,10 @@ const NECKLACE: StringName = &"SUPER_16"
 const SHARED_HAND: StringName = &"SUPER_20"    # 전원 공용 손패 (1.4.0: 다음 증강전까지 모두의 손패가 공용 10장)
 const FINGER_SNAP: StringName = &"SUPER_21"    # 핑거 스냅 (1.4.0: 모두의 손패 절반을 무작위로 소각)       # 사출 목걸이 (내 말 하나: 모든 공격 방어·이동 2배, 라운드가 끝나면 터져 사출)
 
-const ALL_IDS: Array[StringName] = [FLIP, REDISTRIBUTE, DEVIL, MINEFIELD, RAID, GAMBLER, CASTLING, BAKERY, SNIPER, NITRO, RUNAWAY, GUARANTEE, PACIFIST, AGITATE, BLIND_CITY, NECKLACE, SHARED_HAND, FINGER_SNAP]
+const REVERSE_ROUND: StringName = &"SUPER_22"  # 역주행 라운드 (1.5.0: 이번 라운드 모두의 굴림 이동이 거꾸로, 1번 칸 하한)
+const BOARD_SHUFFLE: StringName = &"SUPER_23"  # 보드 대환장 셔플 (1.5.0: 트랙 위 말 자리를 서로 바꾸고 함정을 빈 칸으로 다시 놓는다)
+
+const ALL_IDS: Array[StringName] = [FLIP, REDISTRIBUTE, DEVIL, MINEFIELD, RAID, GAMBLER, CASTLING, BAKERY, SNIPER, NITRO, RUNAWAY, GUARANTEE, PACIFIST, AGITATE, BLIND_CITY, NECKLACE, SHARED_HAND, FINGER_SNAP, REVERSE_ROUND, BOARD_SHUFFLE]
 ## 고른 사람의 말도 휘말려 출발선으로 사출될 수 있는 초증강: 증강 카드 왼쪽 위에 경고 아이콘(커서를 대면 SELF_RISK_NOTE)을 띄운다.
 ## 판 뒤집기(실패하면 내 말 추방) / 지뢰밭(누구든 밟으면 반경 안 전원) / 니트로(멈춘 칸의 말 전부) / 기관차(그 변의 말 전부) / 연대책임(하나가 탈락하면 둘 다).
 ## 악마의 계약은 완주한 말을 되돌리는 정해진 대가라 넣지 않는다.
@@ -117,6 +120,8 @@ const INFO: Dictionary = {
 	NECKLACE: ["사출 목걸이", "◆ 내 말 1개를 골라 목걸이를 채운다: 모든 공격 방어 · 이동 거리 x2\n◆ 라운드가 끝나면 목걸이가 터져 그 말이 사출"],
 	SHARED_HAND: ["전원 공용 손패", "◆ 다음 증강전까지 모두의 손패가 중앙 공용 손패(최대 10장)로 합쳐진다\n◆ 자기 차례에 누구나 먼저 꺼내 쓴다 · 방어 카드는 맞은 사람이 꺼내 쓴다"],
 	FINGER_SNAP: ["핑거 스냅", "◆ 모든 플레이어(나 포함) 손패의 절반(내림)을 무작위로 소각 (덱 맨 밑으로)"],
+	REVERSE_ROUND: ["역주행 라운드", "◆ 이번 라운드 동안 모든 플레이어의 말이 뒤로 이동한다 (1번 칸에서 정지)\n◆ 출발선에서 나가는 말은 그대로 앞으로 · 역주행으로는 완주할 수 없다"],
+	BOARD_SHUFFLE: ["보드 대환장 셔플", "◆ 트랙 위 모든 말의 자리를 무작위로 서로 바꾼다 (업은 말은 함께)\n◆ 설치된 함정도 전부 다른 빈 칸으로 옮긴다"],
 }
 
 
@@ -160,7 +165,9 @@ static func is_available(effect: StringName, state: GameState, player_id: int) -
 			return state.finished_count(player_id) >= 1  # 되돌릴 완주 말이 있어야 한다
 		MINEFIELD:
 			return not empty_normal_tiles(state).is_empty()
-		CASTLING:
+		REVERSE_ROUND:
+			return not SuperStatus.reverse_active(state)
+		CASTLING, BOARD_SHUFFLE:
 			return board_leaders(state).size() >= 2
 		SNIPER:
 			return not board_leaders(state, -1, player_id).is_empty()
@@ -206,6 +213,8 @@ static func apply(effect: StringName, state: GameState, player_id: int, params: 
 		NITRO: return _apply_nitro(state, player_id)
 		SHARED_HAND: return _apply_shared_hand(state, player_id)
 		FINGER_SNAP: return _apply_finger_snap(state)
+		REVERSE_ROUND: return _apply_reverse_round(state)
+		BOARD_SHUFFLE: return _apply_board_shuffle(state)
 	return {"ok": false, "text": "알 수 없는 초증강입니다"}
 
 
@@ -499,6 +508,74 @@ static func _apply_castling(state: GameState) -> Dictionary:
 		if i != j and leaders[i].current_tile_idx != leaders[j].current_tile_idx:
 			state.swap_stacks(leaders[i], leaders[j])
 	return {"ok": true, "text": "보드 위 말 %d개의 위치를 전부 섞었습니다!" % leaders.size()}
+
+
+static func _apply_reverse_round(state: GameState) -> Dictionary:
+	SuperStatus.set_reverse(state)
+	return {"ok": true, "text": "역주행 라운드! 이번 라운드가 끝날 때까지 모든 말이 뒤로 이동합니다 (1번 칸에서 정지)"}
+
+
+## 보드 대환장 셔플: 트랙 위 말 덩어리의 자리를 1:1로 치환한다 (사톨로 순환: 모두가 다른 덩어리의 자리로 간다). 안착으로 함정·잡기·업기는 일어나지 않는다.
+## 함정(TRP)은 말이 없는 빈 일반 칸으로, 코너 전용 함정은 코너끼리 다시 놓는다. 자리가 모자라면 원래 칸에 남는다.
+static func _apply_board_shuffle(state: GameState) -> Dictionary:
+	var leaders: Array[PlayerPawn] = board_leaders(state)
+	if leaders.size() < 2:
+		return {"ok": false, "text": "섞을 말이 부족합니다"}
+	var spots: Array[Dictionary] = []
+	for leader: PlayerPawn in leaders:
+		spots.append({"tile": leader.current_tile_idx, "history": leader.step_history.duplicate()})
+	for i: int in range(spots.size() - 1, 0, -1):
+		var j: int = state.rng.randi_range(0, i - 1)
+		var held: Dictionary = spots[i]
+		spots[i] = spots[j]
+		spots[j] = held
+	var moves: Array[Dictionary] = []
+	for index: int in leaders.size():
+		moves.append({"pawn": leaders[index].entity_id, "from": leaders[index].current_tile_idx, "to": int(spots[index]["tile"])})
+	var occupied: Dictionary = {}
+	for spot: Dictionary in spots:
+		occupied[int(spot["tile"])] = true
+	var lifted: Array[Dictionary] = []
+	for tile: TileNode in state.board.tiles:
+		for attachment: TileAttachment in tile.attachments.duplicate():
+			if attachment.attachment_id.begins_with("TRP"):
+				lifted.append({"trap": attachment, "from": tile.tile_id})
+	var traps: Array[Dictionary] = _plan_trap_shuffle(state, lifted, occupied)
+	state.board_shuffled.emit(moves, traps.map(func(entry: Dictionary) -> Dictionary: return {"id": (entry["trap"] as TileAttachment).attachment_id, "from": entry["from"], "to": entry["to"]}))
+	for index: int in leaders.size():
+		leaders[index].current_tile_idx = int(spots[index]["tile"])
+		leaders[index].step_history.assign(spots[index]["history"])
+		state.sync_stack_position(leaders[index])
+	for entry: Dictionary in traps:
+		state.board.get_tile(int(entry["from"])).remove_attachment(entry["trap"])
+	for entry: Dictionary in traps:
+		state.board.get_tile(int(entry["to"])).add_attachment(entry["trap"])
+	return {"ok": true, "text": "보드 대환장 셔플! 말 %d개와 함정 %d개의 자리가 전부 바뀌었습니다" % [leaders.size(), traps.size()]}
+
+
+## 함정마다 새 칸을 정한다 (한 칸에 하나, 되도록 원래 칸이 아닌 곳). 반환: [{trap, from, to}]
+static func _plan_trap_shuffle(state: GameState, lifted: Array[Dictionary], occupied: Dictionary) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var taken: Dictionary = {}
+	for corner: bool in [false, true]:
+		var group: Array[Dictionary] = []
+		for entry: Dictionary in lifted:
+			if BoardSpec.bonus_corner_tiles.has(int(entry["from"])) == corner:
+				group.append(entry)
+		for entry: Dictionary in group:
+			var free: Array[int] = []
+			for index: int in range(1, BoardSpec.tile_count):
+				var fits: bool = BoardSpec.bonus_corner_tiles.has(index) if corner else not BoardSpec.is_special_tile(index)
+				var clear: bool = state.board.get_tile(index).attachments.all(func(other: TileAttachment) -> bool: return other.attachment_id.begins_with("TRP"))
+				if fits and clear and not occupied.has(index) and not taken.has(index):
+					free.append(index)
+			var moved: Array[int] = free.filter(func(index: int) -> bool: return index != int(entry["from"]))
+			if not moved.is_empty():
+				free = moved
+			var to: int = free[state.rng.randi_range(0, free.size() - 1)] if not free.is_empty() else int(entry["from"])
+			taken[to] = true
+			result.append({"trap": entry["trap"], "from": int(entry["from"]), "to": to})
+	return result
 
 
 static func _apply_bakery(state: GameState, player_id: int) -> Dictionary:

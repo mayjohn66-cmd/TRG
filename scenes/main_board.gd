@@ -1324,7 +1324,7 @@ func _record_meta_progress(player_id: int, rank: int) -> void:
 		return
 	var reason: String = str(state.rank_reasons.get(player_id, ""))
 	if LawRegistry.ALL_IDS.has(reason) and PlayerSave.mark_law(reason):
-		_log_line("[법전 수집] 새 도장: %s (%d/%d)" % [VictoryChecker.short_reason(StringName(reason)), PlayerSave.law_count(), LawRegistry.ALL_IDS.size()], Color("ffd43b"))
+		_log_line("[법전 수집] 새 도장: %s (%d/%d)" % [VictoryChecker.short_reason(StringName(reason)), PlayerSave.law_count(), LawRegistry.open_ids().size()], Color("ffd43b"))
 	if rank == 1 and net == null and ai_mode:
 		var level: int = _bot.difficulty if _bot != null else GameSession.bot_difficulty()
 		if PlayerSave.record_buldak(level, int(state.round_number)):

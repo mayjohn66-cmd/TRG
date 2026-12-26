@@ -269,6 +269,8 @@ func advance_to_next_player() -> void:
 	_counter_offer = {}
 	var leaving: int = current_player_id()
 	if state != null:
+		for returned: int in ToolTrickCommand.restore(state):  # 트릭 (1.5.0 M4): 바뀐 차례가 끝나면 원래 판정 도구로
+			_emit_event(&"tool_trick_ended", {"player_id": returned, "tool_id": (state.tools[returned] as BaseJudgmentTool).tool_id})
 		for guarded: PlayerPawn in state.pawns_of(leaving):
 			guarded.turn_guard = false  # 나이트 [기사의 맹세]는 이번 차례까지만
 		CampingPawns.tick_embers(state, leaving)  # 캠프파이어 (1.5.0 M3): 움직이지 않았으면 불씨 +1
@@ -1053,6 +1055,12 @@ func _open_counter_offer(resume: StringName) -> bool:
 			"card_id": entry.get("card_id", &""), "trap_id": entry.get("trap_id", ""), "pawns": (entry["pawns"] as Dictionary).keys(), "cards": cards})
 		_broadcast_state()
 		return true
+	if not state.mass_pending.is_empty():
+		# 단체 이동 카드 (1.5.0 M4): 막을 사람은 다 막았다. 겹친 칸·완주·도착 함정을 정산하고, 함정 피해는 다시 방어 여부를 묻는다
+		MassShift.settle(state)
+		if _check_victory(null):
+			return true
+		return _open_counter_offer(resume)
 	return false
 
 
@@ -1596,7 +1604,7 @@ func _auto_law_due() -> bool:
 func _auto_law_candidates() -> Array[String]:
 	var candidates: Array[String] = []
 	for law_id: String in LawRegistry.ALL_IDS:
-		if VictoryLaw.is_victory_id(law_id) and law_id != SpecialVictory.HURRICANE_LAW and MatchRules.law_allowed(state, law_id) and not state.rulebook.has_law(law_id):
+		if VictoryLaw.is_victory_id(law_id) and law_id != SpecialVictory.HURRICANE_LAW and SpecialVictory.law_possible(state, law_id) and MatchRules.law_allowed(state, law_id) and not state.rulebook.has_law(law_id):
 			candidates.append(law_id)
 	return candidates
 
@@ -1804,6 +1812,9 @@ func _begin_turn(new_turn: bool = true) -> void:
 		_emit_event(&"nuke_detonated", blast)
 	if not blasts.is_empty() and _check_victory(null):
 		return
+	if new_turn and ToolTrickCommand.begin(state, current_player_id()):  # 트릭 (1.5.0 M4): 이번 차례만 다른 판정 도구
+		_emit_event(&"tool_trick_started", {"player_id": current_player_id(), "tool_id": (state.tools[current_player_id()] as BaseJudgmentTool).tool_id,
+			"original": (state.swapped_tools[current_player_id()] as BaseJudgmentTool).tool_id})
 	state.turn_snapshot = TurnSnapshot.capture(state)
 	(state.tools[current_player_id()] as BaseJudgmentTool).on_turn_begin(state.rng)
 	if appease:
@@ -2235,7 +2246,7 @@ const KAIJI_SHOW_STEPS: int = 8
 ## (2026-11 제보: 리벤지 부스터 +8칸 뒤 주사위 11칸, 한 차례 19칸을 갔는데도 따로 세어 9/16에 머물렀다)
 ## 이제는 한 차례 동안 말 하나가 전진한 칸 수를 모두 더한다: 리벤지 부스터 + 눈금 + 템포 업 + 가속·추가 굴림. 이번 이동까지의 합계를 돌려준다.
 func kaiji_steps(report: MoveReport) -> int:
-	var total: int = int(_turn_pawn_steps.get(report.pawn_id, 0)) + report.path.size()
+	var total: int = int(_turn_pawn_steps.get(report.pawn_id, 0)) + (0 if report.backward else report.path.size())  # 역주행 라운드에 뒤로 간 칸은 전진이 아니다
 	_turn_pawn_steps[report.pawn_id] = total
 	return total
 
@@ -2279,6 +2290,9 @@ func _judge_special_victory(turn_player: int = -1) -> bool:
 func _judge_special_victory_inner(turn_player: int) -> bool:
 	if is_game_over or state == null:
 		return is_game_over
+	var balanced: Array[int] = SpecialVictory.note_balance(state, turn_player)  # 완벽한 균형 (1.5.0 M4): 내 차례가 끝나는 순간의 간격
+	if not balanced.is_empty():
+		_emit_event(&"law_balance", {"player_id": turn_player, "pawns": balanced, "value": state.stat(turn_player, VictoryLaw.BALANCE), "goal": SpecialVictory.goal_of(state, SpecialVictory.BALANCE_LAW)})
 	var siege: Dictionary = SpecialVictory.update_siege(state, turn_player)
 	for broken: int in siege["broken"]:
 		_emit_event(&"siege_broken", {"player_id": broken})

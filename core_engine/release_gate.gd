@@ -24,6 +24,7 @@ const CARD_SINCE: Dictionary = {
 	&"CNT_16": "1.4.0", &"TRP_11": "1.4.0", &"TRP_12": "1.4.0", &"TRP_13": "1.4.0",
 	&"ACT_09A": "1.4.0", &"ACT_09B": "1.4.0", &"ACT_09C": "1.4.0", &"ACT_09D": "1.4.0", &"ACT_09E": "1.4.0", &"ACT_09F": "1.4.0", &"ACT_09G": "1.4.0",
 	&"SUM_05": "1.4.0",
+	&"ACT_29": "1.5.0", &"ACT_30": "1.5.0", &"ACT_34": "1.5.0",  # OMR 밀려 쓰기 · 트릭 · 옥상으로 따라와! (HANDOFF-101 M4)
 }
 ## 그 버전부터 덱·카드 패키지·도감에서 빠지는 카드. (1.4.0 HANDOFF-083: 일기토 데스매치 ACT_09는 다시 덱에 돌아와 종목별 일기토 7종과 공존한다.)
 const CARD_UNTIL: Dictionary = {}
@@ -34,6 +35,8 @@ const AUGMENT_SINCE: Dictionary = {
 	&"AUG_LAW_10": "1.4.0",  # 5중 나생문 (M5)
 	&"AUG_LAW_11": "1.4.0",  # 천원돌파 (M6)
 	&"AUG_INST_RELOAD": "1.4.0", &"AUG_INST_MOBILIZE": "1.4.0",  # 리로딩·총동원령 (M6)
+	&"SUPER_22": "1.5.0", &"SUPER_23": "1.5.0",  # 역주행 라운드 · 보드 대환장 셔플 (HANDOFF-101 M4)
+	&"AUG_LAW_12": "1.5.0", &"AUG_LAW_13": "1.5.0",  # 완벽한 균형 · 배로 갚아준다! (HANDOFF-101 M4)
 }
 
 ## 기물 계열별 공개 버전 (그 계열의 진화 증강 전부).
@@ -68,6 +71,11 @@ static func card_open(card_id: StringName) -> bool:
 
 
 ## 증강이 공개되었는가 (판정 도구 교체는 TOOL_SINCE, 기물 진화는 PAWN_KIND_SINCE도 본다).
+## 이 법전 교칙이 공개됐는가 (증강 이름표 AUG_<법전 id>를 같이 쓴다. 자동 법전·방 규칙 목록도 이걸 본다).
+static func law_open(law_id: String) -> bool:
+	return is_open(str(AUGMENT_SINCE.get(StringName("AUG_" + law_id), "")))
+
+
 static func augment_open(definition: AugmentDef) -> bool:
 	if not is_open(str(AUGMENT_SINCE.get(definition.augment_id, ""))):
 		return false

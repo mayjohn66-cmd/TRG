@@ -119,8 +119,8 @@ func is_available(state: GameState, player_id: int) -> bool:
 		GameEnums.AugmentCategory.TOOL_SWAP:
 			return (state.tools[player_id] as BaseJudgmentTool).tool_id != payload and GameData.enabled("dice", payload)
 		GameEnums.AugmentCategory.LAW_ENACT:
-			if String(payload) == SpecialVictory.GIGA_LAW and not SpecialVictory.giga_possible(state):
-				return false  # 천원돌파: 아무도 3말 업기를 만들 수 없으면 뺀다 (10.8 P1)
+			if not SpecialVictory.law_possible(state, String(payload)):
+				return false  # 천원돌파·완벽한 균형: 아무도 조건을 만들 수 없으면 뺀다 (10.8 P1)
 			return not state.rulebook.has_law(payload)
 		GameEnums.AugmentCategory.SUPER_GAMBLE:
 			return SuperAugments.is_available(payload, state, player_id)
@@ -300,7 +300,10 @@ func _apply_evolution(state: GameState, player_id: int, params: Dictionary) -> D
 
 func _apply_tool(state: GameState, player_id: int) -> Dictionary:
 	var tool: BaseJudgmentTool = ToolRegistry.create(payload)
-	state.tools[player_id] = tool
+	if state.swapped_tools.has(player_id):
+		state.swapped_tools[player_id] = tool  # 트릭(ACT_30)에 걸린 차례: 차례가 끝나 돌려받을 도구를 바꾼다
+	else:
+		state.tools[player_id] = tool
 	return {"ok": true, "text": "판정 도구가 [%s](으)로 바뀌었습니다" % tool.display_name}
 
 

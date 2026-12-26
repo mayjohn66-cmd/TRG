@@ -26,6 +26,7 @@ func _run() -> void:
 	if card_id == &"CNT_16":
 		# 계획대로 [기타 방어]: 피해는 그대로 두고(되돌리지 않음) 카드 3장 (손패가 가득 차면 넘치는 만큼 못 받는다)
 		entry["countered"] = true
+		entry["absorbed"] = true  # 그대로 맞았다: 단체 이동 카드의 정산에서 빠지지 않는다 (MassShift)
 		for _i: int in CardRegistry.param(&"CNT_16", CardCounter.PLANNED_DRAW):
 			state.draw_card(sender_id)
 		return
@@ -77,6 +78,8 @@ static func reflect(game: GameState, entry: Dictionary, reflector: int) -> void:
 	match StringName(entry.get("card_id", &"")):
 		&"ACT_23":
 			game.hacked_turns[attacker] = int(game.hacked_turns.get(attacker, 0)) + 1  # 전문적 해킹 반사: 해킹을 건 사람의 다음 턴이 자동 진행
+		&"ACT_30":
+			ToolTrickCommand.curse(game, reflector, attacker)  # 트릭 반사: 건 사람의 다음 차례 판정 도구가 바뀐다
 		_:
 			var front: PlayerPawn = game.front_pawn_of(attacker)
 			if front != null:

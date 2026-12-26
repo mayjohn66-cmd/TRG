@@ -71,6 +71,8 @@ var domino_chained: Array[int] = []
 var lego_followed: Array[int] = []
 ## 문방구·캠핑 (1.5.0 M3): 지우개가 함정을 지워 더 갈 칸 수 · 말굽 자석이 끌어온 아군 말 id들.
 var erase_bonus: int = 0
+## 역주행 라운드(SUPER_22, 1.5.0)에 뒤로 간 이동인가.
+var backward: bool = false
 var magnet_pulled: Array[int] = []
 ## 마카롱이 밀어 준 아군 말 id (-1이면 없음, 1.4.0).
 var macaron_pushed: int = -1
@@ -222,4 +224,5 @@ func to_dict() -> Dictionary:
 		"plaza_host": plaza_host,
 		"plaza_detail": plaza_detail,
 		"end_turn_now": end_turn_now,
+		"backward": backward,
 	}

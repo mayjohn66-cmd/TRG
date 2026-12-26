@@ -184,7 +184,7 @@ static func laws_full(state: GameState) -> bool:
 
 ## 이 법전이 이번 판에 나올 수 있는가 (law_pool이 비어 있으면 모두).
 static func law_allowed(state: GameState, law_id: String) -> bool:
-	if not augment_allowed(state, StringName("AUG_" + law_id)):
+	if not ReleaseGate.law_open(law_id) or not augment_allowed(state, StringName("AUG_" + law_id)):
 		return false
 	if law_id == SpecialVictory.HURRICANE_LAW:
 		for card_id: StringName in HauntCommand.IDS:

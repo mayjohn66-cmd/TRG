@@ -84,6 +84,8 @@ static func capture(state: GameState) -> TurnSnapshot:
 		"law_stats": state.law_stats.duplicate(true),
 		"attack_log": state.attack_log.duplicate(true),
 		"banned": state.banned_turns.duplicate(),
+		"tool_tricks": state.tool_tricks.duplicate(),
+		"mass_pending": state.mass_pending.duplicate(true),
 		"bonds": state.bonds.duplicate(),
 		"forced_roll": state.forced_roll.duplicate(),
 		"extra_turns": state.extra_turns.duplicate(),
@@ -223,6 +225,8 @@ func restore(state: GameState, restore_meta: bool = false) -> void:
 		state.law_stats = (data["law_stats"] as Dictionary).duplicate(true)
 	state.attack_log.assign((data.get("attack_log", []) as Array).duplicate(true))
 	state.banned_turns = (data.get("banned", {}) as Dictionary).duplicate()
+	state.tool_tricks = (data.get("tool_tricks", {}) as Dictionary).duplicate()
+	state.mass_pending = (data.get("mass_pending", {}) as Dictionary).duplicate(true)
 	state.bonds = (data.get("bonds", {}) as Dictionary).duplicate()
 	state.forced_roll = (data.get("forced_roll", {}) as Dictionary).duplicate()
 	state.extra_turns = (data.get("extra_turns", {}) as Dictionary).duplicate()
