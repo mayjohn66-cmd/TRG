@@ -13,14 +13,14 @@ const HEADER_HEIGHT: float = 24.0
 ## 이 카운터를 쓰는 도구 8종.
 const TOOLS: Array[StringName] = [&"DICE_CROC", &"DICE_SODA", &"REVOLVER", &"DICE_PIRATE", &"DICE_BLACKJACK", &"DICE_YACHT", &"YUT", &"DICE_ICECREAM"]
 ## 재굴림으로 칸수가 이어 쌓이는 도구 (한 차례 안에서 합산).
-## HANDOFF-092: 나머지 판정 도구는 결과 공개 때 한 번 팝인 (단발·확정형, 진행 점 없음). 26종 모두 기본 적용.
+## HANDOFF-092: 나머지 판정 도구는 결과 공개 때 한 번 팝인 (단발·확정형, 진행 점 없음). 29종 모두 기본 적용.
 ## 실기에서 어색한 도구는 여기에 한 줄로 넣어 뺀다 (그 도구는 예전 "N칸 전진" 글자로 돌아간다).
 # 2026-12 실기 점검: 블랙잭·야추는 판 가운데 카드 매트가 자기 칸수를 보여 주는데, 카운터가 그 위(블랙잭 상태 글자·야추 고정 주사위 칸)를 가렸다.
 # HANDOFF-095 (2026-12-10 안 A 확정): 홀덤(교환 창 z=80이 카운터 위·자체 족보 라벨 중복)·핀볼(핀볼대 우상단 모서리 겹침·구멍 숫자가 곧 칸수)·
 # 기본 주사위(눈금이 곧 칸수: 매 턴 시선만 흩어진다)도 뺀다. 이 5종은 예전 자체 표기(주사위 위 "N칸 전진!"·족보+칸수·핀볼 캡션)로 돌아간다.
 const HERO_COUNTER_EXCLUDED_TOOLS: Array[StringName] = [&"DICE_BLACKJACK", &"DICE_YACHT", &"HOLDEM", &"DICE_PINBALL", &"D6"]
 ## 대박 표시(금테 "대박! ★")로 보는 결과 표시
-const JACKPOT_FLAGS: Array[String] = ["jackpot", "overload", "golden", "secret", "perfect", "bull", "world", "yakuman", "blackjack"]
+const JACKPOT_FLAGS: Array[String] = ["jackpot", "overload", "golden", "secret", "perfect", "bull", "world", "yakuman", "blackjack", "star", "gold_doll"]
 ## 합산 누적형 4종 (치킨게임): 멈출 때까지 하나의 총합. 나머지 "한 번 더!" 도구는 HANDOFF-093 선투척 스택(칩 큐)으로 보여 준다.
 const SUM_TOOLS: Array[StringName] = [&"DICE_CROC", &"DICE_SODA", &"REVOLVER", &"DICE_PIRATE"]
 const CHIP_HEIGHT: float = 17.0
@@ -246,12 +246,12 @@ static func state_for(result: Dictionary, previous: int = 0, chips_before: Array
 	return out
 
 
-## 이 도구 결과를 카운터에 띄우는가 (26종 기본, 제외 목록만 뺀다). 알 수 없는 도구는 띄우지 않는다.
+## 이 도구 결과를 카운터에 띄우는가 (29종 기본, 제외 목록만 뺀다). 알 수 없는 도구는 띄우지 않는다.
 static func shows(tool_id: StringName) -> bool:
 	return (TOOLS.has(tool_id) or SINGLE_TOOLS.has(tool_id)) and not HERO_COUNTER_EXCLUDED_TOOLS.has(tool_id)
 
 
-const SINGLE_TOOLS: Array[StringName] = [&"D6", &"CHINCHIRO", &"LIFE_ROULETTE", &"SLOT_777", &"DICE_STOCK", &"DICE_DARTS", &"DICE_OMIKUJI", &"DICE_COOKIE", &"DICE_CAPSULE", &"HOLDEM", &"DICE_HWATU", &"DICE_MAHJONG", &"DICE_TAROT", &"DICE_PINBALL", &"DICE_SCRATCH", &"DICE_FUKUBIKI", &"DICE_KARAOKE", &"DICE_PUNCH"]
+const SINGLE_TOOLS: Array[StringName] = [&"D6", &"CHINCHIRO", &"LIFE_ROULETTE", &"SLOT_777", &"DICE_STOCK", &"DICE_DARTS", &"DICE_OMIKUJI", &"DICE_COOKIE", &"DICE_CAPSULE", &"HOLDEM", &"DICE_HWATU", &"DICE_MAHJONG", &"DICE_TAROT", &"DICE_PINBALL", &"DICE_SCRATCH", &"DICE_FUKUBIKI", &"DICE_KARAOKE", &"DICE_PUNCH", &"DICE_PENCIL", &"DICE_CLAW", &"DICE_FISHING"]
 
 
 ## 단발 도구의 대박(재굴림 아님): 표시 사전 + 주식 상한가·슬롯 777·핀볼 ★10·홀덤 스트레이트 플러시.

@@ -310,6 +310,8 @@ func _step_roll() -> void:
 			_act(player_id, &"roll", {"keep": BotBrain.holdem_keep_mask((tool as ToolHoldem).cards)})
 	elif tool is ToolBlackjack and tool.has_pending_state():
 		_act(player_id, &"roll" if BotBrain.should_hit_blackjack(tool) else &"stop")
+	elif tool is ToolClaw:
+		_act(player_id, &"roll", {"doll": BotBrain.choose_doll(manager.state, player_id)})
 	else:
 		_act(player_id, &"roll", _gauge({}, player_id, tool))
 	_delay(DELAY_ROLL_RESULT)

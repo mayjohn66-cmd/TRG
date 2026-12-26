@@ -13,16 +13,19 @@ const TROPHIES := {
 	&"DICE_SCRATCH": ["scratch_ticket", "slap"], &"DICE_SODA": ["soda_can", "drop"], &"DICE_FUKUBIKI": ["rainbow_ball", "roll"],
 	&"DICE_CAPSULE": ["capsule_shell", "roll"], &"DICE_CROC": ["croc_tooth", "stamp"], &"DICE_PIRATE": ["pirate_sword", "stamp"],
 	&"DICE_KARAOKE": ["karaoke_100", "stamp"], &"CHINCHIRO": ["red_six", "stamp"], &"DICE_DARTS": ["bullseye", "stamp"],
+	&"DICE_PENCIL": ["exam_100", "slap"], &"DICE_FISHING": ["golden_fish", "drop"],  # 1.5.0
 }
 ## 칸을 더해 가며 계속 도전하는 도구: 안전하게 넘긴 시도(스스로 멈춘 확정 제외)가 성공이다.
 const SUM_TOOLS: Array[StringName] = [&"REVOLVER",&"DICE_SODA",&"DICE_CROC",&"DICE_PIRATE"]
 const TOOLS: Array[StringName] = [&"REVOLVER",&"LIFE_ROULETTE",&"DICE_MAHJONG",&"DICE_TAROT",&"DICE_YACHT",&"DICE_BLACKJACK",&"DICE_DARTS",
-	&"DICE_ICECREAM",&"DICE_OMIKUJI",&"DICE_SCRATCH",&"DICE_SODA",&"DICE_FUKUBIKI",&"DICE_CAPSULE",&"DICE_CROC",&"DICE_PIRATE",&"DICE_KARAOKE",&"CHINCHIRO"]
+	&"DICE_ICECREAM",&"DICE_OMIKUJI",&"DICE_SCRATCH",&"DICE_SODA",&"DICE_FUKUBIKI",&"DICE_CAPSULE",&"DICE_CROC",&"DICE_PIRATE",&"DICE_KARAOKE",&"CHINCHIRO",&"DICE_PENCIL",&"DICE_FISHING"]
 const ART_DIR := "res://assets/ui/trickcal/roll_success_v02/%s.webp"
 const PAINTED_DIR := "res://assets/ui/trickcal/roll_success_v03/%s.webp"
 const PAINTED := ["casing", "icecream_stick", "omikuji", "scratch_ticket", "soda_can", "rainbow_ball", "capsule_shell"]
 const MAX_SHOWN := 6
-const FALL_TOOLS: Array[StringName] = [&"REVOLVER", &"DICE_SODA", &"DICE_FUKUBIKI", &"DICE_CAPSULE", &"DICE_ICECREAM", &"DICE_SCRATCH"]
+const FALL_TOOLS: Array[StringName] = [&"REVOLVER", &"DICE_SODA", &"DICE_FUKUBIKI", &"DICE_CAPSULE", &"DICE_ICECREAM", &"DICE_SCRATCH", &"DICE_PENCIL", &"DICE_FISHING"]
+## 바닥에 한 줄로 나란히 세우는 전리품 (빈 캔 · 황금 물고기 트로피)
+const UPRIGHT: Array[StringName] = [&"DICE_SODA", &"DICE_FISHING"]
 const SETTLE := 0.30  # v02 전리품 정착 시간 (이후 _process 정지)
 var tool_id: StringName = &""
 var count: int = 0
@@ -98,7 +101,7 @@ func configure(tool: StringName) -> void:
 	custom_minimum_size = Vector2(246,166) if tool == &"DICE_DARTS" else (Vector2(210,146) if is_ink_stamp(tool) else Vector2(180,102))
 
 static func shown_limit(tool: StringName) -> int:
-	return 4 if tool == &"DICE_SODA" else MAX_SHOWN
+	return 4 if tool in UPRIGHT else MAX_SHOWN
 
 func _mode() -> String:
 	return shelf_mode(tool_id)
@@ -214,7 +217,7 @@ func _slot(i: int) -> Dictionary:
 	var mode := _mode()
 	match mode:
 		"drop":
-			if tool_id == &"DICE_SODA":
+			if tool_id in UPRIGHT:
 				# Separate upright cans stand side by side on one floor line.
 				var edge := 50.0
 				return {"pos":Vector2(size.x*0.5-edge*0.5+[-69.0,-23.0,23.0,69.0][i%4],size.y-edge-6.0),"edge":edge,"turn":0.0}
@@ -316,7 +319,7 @@ func _pose() -> void:
 		if tool_id != &"DICE_CAPSULE":
 			var rest_center := _stamp_rest + mark.size*0.5
 			mark.position += _fall_offset(rest_center,t,_latest)
-			mark.rotation += (1.0-t)*(0.18 if tool_id == &"DICE_SODA" else [0.7,-0.6,1.0,-0.4,0.8,-0.9][_latest%6])
+			mark.rotation += (1.0-t)*(0.18 if tool_id in UPRIGHT else [0.7,-0.6,1.0,-0.4,0.8,-0.9][_latest%6])
 		return
 	match _mode():
 		"hang":
@@ -333,14 +336,14 @@ func _entry_center(index: int) -> Vector2:
 	return Vector2(size.x*0.5+[-3.0,2.0,-1.0,4.0,0.0,-4.0][index%6],8.0)
 
 func _fall_offset(rest_center: Vector2, t: float, index: int) -> Vector2:
-	var drift: float = [7.0,-9.0,5.0,-6.0,8.0,-4.0][index%6] if tool_id != &"DICE_SODA" else 0.0
+	var drift: float = [7.0,-9.0,5.0,-6.0,8.0,-4.0][index%6] if not tool_id in UPRIGHT else 0.0
 	if t < 0.72:
 		var f := t/0.72
 		var contact := rest_center-Vector2(drift,0)
 		var at := Vector2(lerpf(_entry_center(index).x,contact.x,smoothstep(0.0,1.0,f)),lerpf(8.0,contact.y,f*f))
 		return at-rest_center
 	var settle := (t-0.72)/0.28
-	return Vector2(-drift*pow(1.0-settle,2.0),-sin(settle*PI)*(2.0 if tool_id == &"DICE_SODA" else 7.0)*(1.0-settle))
+	return Vector2(-drift*pow(1.0-settle,2.0),-sin(settle*PI)*(2.0 if tool_id in UPRIGHT else 7.0)*(1.0-settle))
 
 func _update_viewport() -> void:
 	if _vp != null:
@@ -375,7 +378,7 @@ func _sync_shelf_models() -> void:
 	for i: int in _shelf_models.size():
 		var mark := _stamps[i]
 		var model := _shelf_models[i]
-		var grounded := tool_id in [&"DICE_SODA",&"DICE_FUKUBIKI"]
+		var grounded := tool_id in [&"DICE_SODA",&"DICE_FISHING",&"DICE_FUKUBIKI"]
 		var slot := _slot(i)
 		var rest_pos: Vector2 = slot.pos
 		var center := (rest_pos if grounded else mark.position) + mark.size*0.5

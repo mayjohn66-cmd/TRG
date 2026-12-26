@@ -178,4 +178,13 @@ const FILES: Dictionary = {
 	&"tig_roar": ["res://assets/sfx/curated/tig_roar_01.ogg"],
 	&"lupo_snatch": ["res://assets/sfx/curated/lupo_snatch_01.ogg"],
 	&"diana_bonk": ["res://assets/sfx/curated/diana_bonk_01.ogg"],
+	&"pencil_roll": ["res://assets/sfx/curated/pencil_roll_01.ogg"],
+	&"claw_motor": ["res://assets/sfx/curated/claw_motor_01.ogg"],
+	&"claw_grab": ["res://assets/sfx/curated/claw_grab_01.ogg"],
+	&"claw_drop": ["res://assets/sfx/curated/claw_drop_01.ogg"],
+	&"claw_slip": ["res://assets/sfx/curated/claw_slip_01.ogg"],
+	&"fish_cast": ["res://assets/sfx/curated/fish_cast_01.ogg"],
+	&"fish_plop": ["res://assets/sfx/curated/fish_plop_01.ogg"],
+	&"fish_reel": ["res://assets/sfx/curated/fish_reel_01.ogg"],
+	&"fish_splash": ["res://assets/sfx/curated/fish_splash_01.ogg"],
 }

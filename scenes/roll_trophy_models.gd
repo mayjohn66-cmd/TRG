@@ -3,7 +3,7 @@
 class_name RollTrophyModels
 extends RefCounted
 
-const TOOLS: Array[StringName] = [&"REVOLVER", &"DICE_SCRATCH", &"DICE_SODA", &"DICE_FUKUBIKI", &"DICE_CAPSULE"]
+const TOOLS: Array[StringName] = [&"REVOLVER", &"DICE_SCRATCH", &"DICE_SODA", &"DICE_FUKUBIKI", &"DICE_CAPSULE", &"DICE_FISHING"]
 const CAPSULE = preload("res://assets/models/optimized/v4/capsule_gacha/capsule.scn")
 const TICKET = preload("res://assets/models/optimized/v4/scratch_lottery/scratch_ticket.scn")
 const CYLINDER = preload("res://assets/models/optimized/v4/revolver/cylinder_v03.scn")
@@ -39,6 +39,7 @@ static func make(tool: StringName, print_texture: Texture2D = null) -> Node3D:
 		&"REVOLVER": facing.rotation = Vector3(0.12, 1.18, -0.08)
 		&"DICE_SCRATCH": facing.rotation = Vector3.ZERO
 		&"DICE_SODA": facing.rotation = Vector3(0.30, -0.24, 0)
+		&"DICE_FISHING": facing.rotation = Vector3(0.18, -0.20, 0)
 		&"DICE_CAPSULE": facing.rotation = Vector3(0.32, -0.20, 0)
 	var bounds := bounds_of(facing)
 	var extent := maxf(maxf(bounds.size.x, bounds.size.y), 0.01)
@@ -154,6 +155,18 @@ static func _source(tool: StringName) -> Node3D:
 			builder._root.free()
 			builder.free()
 			return can
+		&"DICE_FISHING":
+			# 낚싯대 무대의 황금 대어를 그대로 받침대에 얹은 트로피
+			var angler := V150ToolView.new()
+			var trophy := Node3D.new()
+			var fish: Node3D = angler.fish_model(&"golden")
+			fish.position = Vector3(-0.66, 0.80, 0)  # 가로로 눕혀 머리가 왼쪽을 본다
+			fish.rotation = Vector3(0, 0, PI / 2.0)
+			trophy.add_child(fish)
+			angler._part(trophy, V140ToolView._cyl(0.07, 0.13, 0.36, 10), Color("e0a52a"), Vector3(0, 0.32, 0))
+			angler._part(trophy, V140ToolGeometry.round_box(Vector3(1.10, 0.18, 0.60), 0.06), Color("6b3f24"), Vector3(0, 0.08, 0))
+			angler.free()
+			return trophy
 		&"DICE_FUKUBIKI":
 			var ball := MeshInstance3D.new()
 			ball.mesh = V140ToolView._ball(0.15)

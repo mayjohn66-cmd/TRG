@@ -34,7 +34,7 @@ static func kind_for(result: Dictionary) -> int:
 			return Kind.FAIL
 	if bool(result.get("ends_turn", false)) and int(result.get("steps", 0)) <= 0 and not bool(result.get("reroll", false)):
 		return Kind.FAIL
-	for key: String in ["full", "jackpot", "perfect", "overload", "blackjack", "again"]:
+	for key: String in ["full", "jackpot", "perfect", "overload", "blackjack", "again", "gold_doll"]:
 		if bool(details.get(key, false)):
 			return Kind.JACKPOT
 	if bool(result.get("reroll", false)):

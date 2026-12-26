@@ -12,6 +12,9 @@ var revealing := false
 var result_done := false
 var view: V140ToolView
 var teeth: Array[Button] = []
+## 인형뽑기 (1.5.0): 오른쪽 선택 버튼 셋과, 상자 안 인형 위의 누르는 자리 셋.
+var doll_cards: Array[Button] = []
+var doll_hits: Array[Button] = []
 var _pressed: Array = []
 var _panel: Panel
 var _title: Label
@@ -66,7 +69,7 @@ func _ready() -> void:
 	_panel = Panel.new()
 	_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new() if on_board else JudgmentTableStyle.surface())  # 꺼낸 도구는 창 없이 판 위에 놓인다
 	add_child(_panel)
-	view = V140ToolView.new()
+	view = V150ToolView.new() if tool_id == &"DICE_CLAW" else V140ToolView.new()
 	_panel.add_child(view)
 	view.begin(tool_id, {"details": {"teeth": _pressed, "shakes": _shakes}, "steps": 0, "can_continue": true})
 	_camera = view._stage.get_camera_3d()
@@ -82,6 +85,8 @@ func _ready() -> void:
 		_camera.position = Vector3(0, 2.2, 7)
 		_camera.look_at(Vector3(0, 1.58, .65))
 		_input_size = 2.3
+	elif tool_id == &"DICE_CLAW":
+		_input_size = _camera.size  # 크레인은 고를 때와 결과가 같은 시점이다
 	else:
 		_input_size = 4.2
 		if tool_id == &"DICE_SODA":
@@ -96,7 +101,7 @@ func _ready() -> void:
 	_input_pose = _camera.transform
 	_camera.size = _input_size
 	_title = _label(24)
-	_title.text = L10n.t({&"DICE_CROC":"악어 룰렛", &"DICE_FUKUBIKI":"후쿠비키 추첨기", &"DICE_SODA":"탄산캔 흔들어 따기", &"DICE_KARAOKE":"노래방 점수판"}.get(tool_id, ""))
+	_title.text = L10n.t({&"DICE_CROC":"악어 룰렛", &"DICE_FUKUBIKI":"후쿠비키 추첨기", &"DICE_SODA":"탄산캔 흔들어 따기", &"DICE_KARAOKE":"노래방 점수판", &"DICE_CLAW":"인형뽑기 크레인"}.get(tool_id, ""))
 	_caption = _label(18)
 	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_caption.minimum_size_changed.connect(_layout.call_deferred)
@@ -122,6 +127,16 @@ func _ready() -> void:
 			button.pressed.connect(_commit.bind(&"roll", {"tooth": i}))
 			_panel.add_child(button)
 			teeth.append(button)
+	if tool_id == &"DICE_CLAW":
+		for i: int in ToolClaw.DOLLS.size():
+			var spec: Array = ToolClaw.DOLLS[i]
+			var steps: String = str(spec[2]) if spec[2] == spec[3] else "%d~%d" % [spec[2], spec[3]]
+			var card := _button("", _commit.bind(&"roll", {"doll": i}))
+			card.name = "DollCard%d" % i
+			card.text = "%s\n%d%% · %s" % [L10n.t(ToolClaw.DOLL_NAMES[i]), spec[1], L10n.tf("%s칸", [steps])]
+			card.add_theme_font_size_override("font_size", 17)
+			doll_cards.append(card)
+			doll_hits.append(_hit_button(L10n.t(ToolClaw.DOLL_NAMES[i]), _commit.bind(&"roll", {"doll": i})))
 	_unlock()
 	resized.connect(_layout)
 	_layout()
@@ -183,8 +198,10 @@ func _layout() -> void:
 		_caption.position = Vector2(16, view.position.y + V140ToolView.SIZE.y * factor + 4)
 		_caption.size = Vector2(_panel.size.x - 32, 52)
 	for button: Button in [_stop, _turn, _cancel]: button.size = Vector2(controls_width, 52)
+	if tool_id == &"DICE_CLAW": _layout_dolls(x, controls_width)
 	_place_pill()
 	_place_teeth()
+	_place_dolls()
 	_place_prop_buttons()
 
 ## 치킨게임 도구(악어·탄산)를 판 위에서 다룰 때: 소품은 가운데, 그 아래 안내/알약, 맨 아래 가운데 [확정] (리볼버·해적과 같은 자리).
@@ -216,6 +233,7 @@ func _layout_stop_centered() -> void:
 	_cancel.position = Vector2(stop.end.x + GAP, stop.position.y)
 	_place_pill()
 	_place_teeth()
+	_place_dolls()
 	_place_prop_buttons()
 
 ## 결과 알약: 판 위 결과면 소품 바로 아래 가운데, 아니면 오른쪽 안내 칸 맨 위 (버튼과 겹치지 않는다).
@@ -237,6 +255,28 @@ func pill() -> ToolStatusPill:
 func result_text() -> String:
 	return _pill.text if _pill != null and _pill.visible else _caption.text
 
+
+## 오른쪽 칸: 안내 한 줄 · 인형 셋 · 취소. 낮은 화면에서는 버튼 높이를 줄여 서로 겹치지 않는다.
+func _layout_dolls(x: float, width: float) -> void:
+	if revealing: return
+	_caption.position = Vector2(x, 52)
+	_caption.size = Vector2(width, 44)
+	const GAP := 8.0
+	var top := 102.0
+	var bottom := _panel.size.y - 14.0
+	_cancel.size.y = 44
+	_cancel.position = Vector2(x, bottom - _cancel.size.y)
+	var height := minf(76.0, (_cancel.position.y - GAP - top) / 3.0 - GAP)
+	for i: int in doll_cards.size():
+		doll_cards[i].add_theme_font_size_override("font_size", 17 if height >= 60.0 else 13)  # 일본어 글꼴은 줄이 높아 두 줄이 버튼을 밀어낸다
+		doll_cards[i].size = Vector2(width, height)
+		doll_cards[i].position = Vector2(x, top + i * (height + GAP))
+
+func _place_dolls() -> void:
+	for i: int in doll_hits.size():
+		var tall: float = V150ToolView.doll_top(i) * V140ToolView.SIZE.y / _input_size * view.scale.y
+		doll_hits[i].size = Vector2(maxf(44.0, tall * 0.62), maxf(44.0, tall * 1.08))
+		doll_hits[i].position = project(V150ToolView.doll_center(i)) - doll_hits[i].size / 2
 
 func _style_hit_target(button: Button) -> void:
 	var hover := UiSkin.surface(Color(1, .95, .65, .16), Color("d7bc6b"), 2, 22)
@@ -307,11 +347,11 @@ func _lock() -> void:
 	_cancel.disabled = true
 	_stop.disabled = true
 	_turn.disabled = true
-	for button: Button in teeth: button.disabled = true
+	for button: Button in teeth + doll_cards + doll_hits: button.disabled = true
 	if _prop_button != null: _prop_button.disabled = true
 	if _tab_button != null: _tab_button.disabled = true
 	if revealing:
-		for button: Button in [_turn, _stop, _cancel]: button.hide()
+		for button: Button in [_turn, _stop, _cancel] + doll_cards + doll_hits: button.hide()
 		_layout()
 
 func _unlock() -> void:
@@ -325,7 +365,10 @@ func _unlock() -> void:
 	_cancel.show()
 	_stop.visible = tool_id in [&"DICE_CROC", &"DICE_SODA"]
 	_stop.disabled = _pressed.is_empty()
-	_turn.visible = tool_id != &"DICE_CROC"
+	_turn.visible = tool_id not in [&"DICE_CROC", &"DICE_CLAW"]
+	for button: Button in doll_cards + doll_hits:
+		button.disabled = false
+		button.show()
 	_turn.disabled = false
 	if _prop_button != null: _prop_button.disabled = false
 	if _tab_button != null: _tab_button.disabled = false
@@ -340,6 +383,7 @@ func _unlock() -> void:
 		&"DICE_FUKUBIKI": _caption.text = L10n.t("손잡이를 눌러 돌리세요.")
 		&"DICE_SODA": _caption.text = L10n.tf("%d회 흔듦", [_shakes])
 		&"DICE_KARAOKE": _caption.text = L10n.t("마이크를 눌러 노래하세요.")
+		&"DICE_CLAW": _caption.text = L10n.t("뽑을 인형을 고르세요")
 	if _title != null: _layout()  # 재선택 시 결과 라벨과 버튼 배치를 복원한다.
 
 
@@ -351,7 +395,7 @@ func start_result(result: Dictionary, pace: float = 1.0) -> void:
 	_clock = 0
 	_pace = 1.0 / maxf(pace, .1)
 	_cashout = tool_id == &"DICE_CROC" and bool(result.get("details", {}).get("voluntary", false))
-	_duration = .85 if _cashout else float(V140ToolView.TOTAL[tool_id]) + .35
+	_duration = .85 if _cashout else float(V150ToolView.NEW_TOTAL[tool_id] if tool_id == &"DICE_CLAW" else V140ToolView.TOTAL[tool_id]) + .35
 	if tool_id == &"DICE_SODA" and bool(result.get("can_continue", false)): _duration = 1.3
 	_lock()
 	_caption.text = ""
@@ -360,7 +404,7 @@ func start_result(result: Dictionary, pace: float = 1.0) -> void:
 	var cues: Array[Dictionary] = []
 	if _cashout: cues.append(PresentationAudio.cue(.1, &"good", -6))
 	else:
-		for entry: Array in V140ToolView.sound_cues(tool_id, result): cues.append(PresentationAudio.cue(entry[0], entry[1], entry[2],-1.0,float(entry[3]) if entry.size()>3 else 1.0))
+		for entry: Array in (V150ToolView.sound_cues(tool_id, result) if tool_id == &"DICE_CLAW" else V140ToolView.sound_cues(tool_id, result)): cues.append(PresentationAudio.cue(entry[0], entry[1], entry[2],-1.0,float(entry[3]) if entry.size()>3 else 1.0))
 	_input_audio.cancel()
 	_duration=maxf(_duration,PresentationAudio.tail(cues,1.0/_pace)*_pace)
 	_audio.start(self, cues)
@@ -385,7 +429,7 @@ func _process(delta: float) -> void:
 		if not _cashout: view.apply_time(_clock)
 		var p := smoothstep(0, .25 if tool_id == &"DICE_CROC" else .8, _clock)
 		_camera.transform = _input_pose.interpolate_with(_wide, p)
-		_camera.size = lerpf(_input_size, _input_size if tool_id == &"DICE_KARAOKE" else 4.2, p)
+		_camera.size = lerpf(_input_size, _input_size if tool_id in [&"DICE_KARAOKE", &"DICE_CLAW"] else 4.2, p)
 		if tool_id == &"DICE_CROC" and not _cashout:
 			view._parts["jaw"].rotation.x = lerpf(-1, view._parts["jaw"].rotation.x, p)
 		elif tool_id == &"DICE_FUKUBIKI":
@@ -393,13 +437,14 @@ func _process(delta: float) -> void:
 		if _cashout or view.settled:
 			if not _pill.visible:
 				_caption.text = ""
-				_pill.text = V140ToolView.caption(tool_id, _result.get("details", {}), int(_result.get("steps", 0)), bool(_result.get("can_continue", false)))
+				_pill.text = V150ToolView.caption(tool_id, _result.get("details", {}), int(_result.get("steps", 0))) if tool_id == &"DICE_CLAW" else V140ToolView.caption(tool_id, _result.get("details", {}), int(_result.get("steps", 0)), bool(_result.get("can_continue", false)))
 				_pill.set_kind(ToolStatusPill.kind_for(_result))
 				_pill.visible = true
 				_place_pill()
 		_audio.advance(_clock)
 		result_done = _clock >= _duration
 	_place_teeth()
+	_place_dolls()
 	_place_prop_buttons()
 
 func _input(event: InputEvent) -> void:
@@ -409,6 +454,10 @@ func _input(event: InputEvent) -> void:
 		if event.keycode == KEY_ESCAPE:
 			get_viewport().set_input_as_handled()
 			canceled.emit()
+		elif tool_id == &"DICE_CLAW":
+			if event.keycode in [KEY_1, KEY_2, KEY_3]:  # 숫자 키로도 고른다 (스페이스로 아무거나 뽑히지 않게)
+				get_viewport().set_input_as_handled()
+				_commit(&"roll", {"doll": event.keycode - KEY_1})
 		elif tool_id != &"DICE_CROC" and event.keycode == KEY_SPACE:
 			get_viewport().set_input_as_handled()
 			_commit(&"roll", {})

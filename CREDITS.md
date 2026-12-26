@@ -167,3 +167,7 @@ v2의 AI 재해석 심볼에는 원본에 없는 윗부분 곡선과 달라진 �
 ## 1.5 수인 숲 임시 그림·효과음 (2026-12-26)
 
 `assets/board/beast_forest/`, `assets/board/decals/BOARD_FEAST.png`·`BOARD_PLAZA.png`, `assets/fx/beast_v150/`, `content_trickcal/illustrations/laws/LAW_02_BEAST_FEAST.png`는 `tools/art/build_beast_forest_placeholders.py`가 도형으로 그린 프로젝트 자체 임시 그림입니다. 정식 그림이 오면 같은 경로에서 교체합니다. 효과음 5종은 프로젝트 독자 합성음(CC0-1.0)이며 `assets/sfx/curated/CREDITS.md`를 참조합니다.
+
+## 1.5 판정 도구 3종 임시 그림 (2026-12-26)
+
+`content_trickcal/illustrations/dice/DICE_PENCIL.png`·`DICE_CLAW.png`·`DICE_FISHING.png`와 `assets/ui/trickcal/roll_success_v02/golden_fish.webp`는 `scenes/v150_tool_view.gd`의 자체 3D 모델을 찍은 그림이고, `exam_100.webp`는 코드로 그린 자체 도형입니다. 외부 그림은 쓰지 않았습니다. 정식 그림이 나오면 같은 경로에 덮어씁니다.

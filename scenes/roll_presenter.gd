@@ -12,7 +12,7 @@ signal finished
 signal result_shown
 var _shown_sent: bool = false
 
-const SUPPORTED: Array[StringName] = [&"D6", &"CHINCHIRO", &"YUT", &"LIFE_ROULETTE", &"SLOT_777", &"HOLDEM", &"DICE_HWATU", &"DICE_MAHJONG", &"DICE_TAROT", &"REVOLVER", &"DICE_STOCK", &"DICE_DARTS", &"DICE_OMIKUJI", &"DICE_ICECREAM", &"DICE_COOKIE", &"DICE_CAPSULE", &"DICE_PIRATE", &"DICE_SCRATCH", &"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE", &"DICE_PUNCH"]
+const SUPPORTED: Array[StringName] = [&"D6", &"CHINCHIRO", &"YUT", &"LIFE_ROULETTE", &"SLOT_777", &"HOLDEM", &"DICE_HWATU", &"DICE_MAHJONG", &"DICE_TAROT", &"REVOLVER", &"DICE_STOCK", &"DICE_DARTS", &"DICE_OMIKUJI", &"DICE_ICECREAM", &"DICE_COOKIE", &"DICE_CAPSULE", &"DICE_PIRATE", &"DICE_SCRATCH", &"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE", &"DICE_PUNCH", &"DICE_PENCIL", &"DICE_CLAW", &"DICE_FISHING"]
 const YUT_NAMES: Dictionary = {0: "낙", 1: "도", 2: "개", 3: "걸", 4: "윷", 5: "모"}
 const SLOT_SYMBOLS: Array[String] = ["체리", "레몬", "종", "BAR", "다이아", "7"]
 const SUITS: Array[String] = ["♣", "◆", "♥", "♠"]
@@ -44,7 +44,7 @@ const PLACE_TIME: float = 0.26
 const PLACE_SETTLE: float = 0.16
 const PLACE_LIFT: float = 70.0
 ## 꺼내기 도구 (1.3.1): 미리 놓여 있지 않다가 위에서 "쿵" 떨어져 판 위에 놓인다. 손으로 다루는 첫 장면(손 도구 창)도 같이 떨어진다.
-const DROP_TOOLS: Array[StringName] = [&"SLOT_777", &"DICE_STOCK", &"DICE_OMIKUJI", &"DICE_ICECREAM", &"DICE_COOKIE", &"DICE_CAPSULE", &"DICE_SCRATCH", &"DICE_DARTS", &"DICE_PIRATE", &"LIFE_ROULETTE", &"REVOLVER"]  # 마작은 카드 시점 매트에서 (1.3.1)
+const DROP_TOOLS: Array[StringName] = [&"SLOT_777", &"DICE_STOCK", &"DICE_OMIKUJI", &"DICE_ICECREAM", &"DICE_COOKIE", &"DICE_CAPSULE", &"DICE_SCRATCH", &"DICE_DARTS", &"DICE_PIRATE", &"LIFE_ROULETTE", &"REVOLVER", &"DICE_CLAW", &"DICE_FISHING"]  # 마작은 카드 시점 매트에서 (1.3.1)
 ## 주식 차트는 태블릿처럼 아래에서 위로 꺼낸다 (떨어지지 않고 올라온다).
 const RISE_TOOLS: Array[StringName] = [&"DICE_STOCK"]
 const DROP_HEIGHT: float = 420.0
@@ -172,6 +172,7 @@ var _icecream_view: IceCreamView = null
 var _cookie_view: FortuneCookieView = null
 ## 1.4.0 판정 도구 4종 (악어·후쿠비키·탄산캔·노래방) 결과 무대 하나를 돌려 쓴다.
 var _v140_view: V140ToolView = null
+var _v150_view: V150ToolView = null  ## 육각 연필·인형뽑기·낚싯대 (1.5.0)
 var _punch_view: PunchMachineView = null  ## 펀치 머신 (1.4.0 M6) 경량 3D 무대
 var _capsule_view: CapsuleGachaView = null
 var _pirate_view: PirateBarrelView = null
@@ -292,7 +293,7 @@ func play(tool_id: StringName, result: Dictionary, power: float = 0.5, continues
 	# 이어서 당길 리볼버는 다음 시도까지 그림을 남긴다. 해적 룰렛은 1.3.1부터 보드 위 대기 통(MainBoard._pirate_idle)이 칼을 꽂은 채 이어 받는다
 	# (예전에는 이 그림을 남겨 둔 동안 [칼 꽂기] 버튼이 숨어 스페이스로만 꽂을 수 있었다 - 제보)
 	_hold_after = tool_id == &"REVOLVER" and bool(result.get("can_continue", false))
-	if tool_id in [&"HOLDEM", &"DICE_HWATU", &"DICE_TAROT", &"DICE_MAHJONG", &"YUT", &"LIFE_ROULETTE", &"SLOT_777", &"REVOLVER", &"DICE_OMIKUJI", &"DICE_ICECREAM", &"DICE_COOKIE", &"DICE_CAPSULE", &"DICE_PIRATE", &"DICE_SCRATCH", &"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE", &"DICE_PUNCH"]:
+	if tool_id in [&"HOLDEM", &"DICE_HWATU", &"DICE_TAROT", &"DICE_MAHJONG", &"YUT", &"LIFE_ROULETTE", &"SLOT_777", &"REVOLVER", &"DICE_OMIKUJI", &"DICE_ICECREAM", &"DICE_COOKIE", &"DICE_CAPSULE", &"DICE_PIRATE", &"DICE_SCRATCH", &"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE", &"DICE_PUNCH", &"DICE_PENCIL", &"DICE_CLAW", &"DICE_FISHING"]:
 		last_display = ""
 	_mode = tool_id
 	_t = 0.0
@@ -302,7 +303,7 @@ func play(tool_id: StringName, result: Dictionary, power: float = 0.5, continues
 	_build(tool_id)
 	_position_center()
 	if anchor_view_at.is_finite() and skip_place:
-		var held: Control = _dart_view if tool_id == &"DICE_DARTS" else (_pirate_view if tool_id == &"DICE_PIRATE" else null)
+		var held: Control = _dart_view if tool_id == &"DICE_DARTS" else (_pirate_view if tool_id == &"DICE_PIRATE" else (_v150_view if tool_id == &"DICE_FISHING" else null))
 		if held != null:
 			position = anchor_view_at - Vector2(size.x * 0.5, held.size.y * 0.5)  # 그림은 맨 위(이름표 숨김)라 세로 가운데는 그림 높이의 절반
 	if not is_equal_approx(table_scale, 1.0) and not TOSS_TOOLS.has(tool_id):
@@ -379,6 +380,9 @@ func play(tool_id: StringName, result: Dictionary, power: float = 0.5, continues
 	elif tool_id == &"DICE_PUNCH":
 		for cue: Array in PunchMachineView.sound_cues(_result):
 			cues.append(PresentationAudio.cue(float(cue[0]), cue[1], float(cue[2]),-1.0,float(cue[3]) if cue.size()>3 else 1.0))
+	elif V150ToolView.supports(tool_id):
+		for cue: Array in V150ToolView.sound_cues(tool_id, _result):
+			cues.append(PresentationAudio.cue(float(cue[0]), cue[1], float(cue[2]), -1.0, float(cue[3]) if cue.size() > 3 else 1.0))
 	elif V140ToolView.KINDS.has(tool_id):
 		for cue: Array in V140ToolView.sound_cues(tool_id, _result):
 			cues.append(PresentationAudio.cue(float(cue[0]), cue[1], float(cue[2]),-1.0,float(cue[3]) if cue.size()>3 else 1.0))
@@ -395,7 +399,7 @@ func play(tool_id: StringName, result: Dictionary, power: float = 0.5, continues
 		if bool(_result.get("details", {}).get("again", false)):
 			cues.append(PresentationAudio.cue(IceCreamView.STICK_LAND_AT, &"stick_land", -8.0))
 			cues.append(PresentationAudio.cue(IceCreamView.REFILL_AT, &"good", -6.0))
-	if V140ToolView.KINDS.has(tool_id) or tool_id == &"DICE_PUNCH":
+	if V140ToolView.KINDS.has(tool_id) or V150ToolView.supports(tool_id) or tool_id == &"DICE_PUNCH":
 		_total=maxf(_total,PresentationAudio.tail(cues))
 	_new_audio.start(self,cues)
 	await finished
@@ -1004,13 +1008,14 @@ func release_views() -> void:
 	_cookie_view = null
 	_scratch_view = null
 	_v140_view = null
+	_v150_view = null
 	_punch_view = null
 
 
 ## 다시 쓰는 소품 연출 화면 (만들어 둔 것만).
 func _reused_views() -> Array:
 	var views: Array = []
-	for view: Variant in [_dart_view, _capsule_view, _pirate_view, _scratch_view, _cookie_view, _v140_view, _punch_view]:
+	for view: Variant in [_dart_view, _capsule_view, _pirate_view, _scratch_view, _cookie_view, _v140_view, _v150_view, _punch_view]:
 		if view != null and is_instance_valid(view):
 			views.append(view)
 	return views
@@ -1307,6 +1312,14 @@ func _build(tool_id: StringName) -> void:
 			_v140_view.begin(tool_id, _result)
 			_total = _v140_view.total_time
 			_make_card_result(V140ToolView.caption(tool_id, _result.get("details", {}), int(_result.get("steps", 0)), bool(_result.get("can_continue", false))))
+		&"DICE_PENCIL", &"DICE_CLAW", &"DICE_FISHING":
+			_title.text = {&"DICE_PENCIL": "육각 연필", &"DICE_CLAW": "인형뽑기", &"DICE_FISHING": "강태공 낚싯대"}[tool_id]
+			if _v150_view == null or not is_instance_valid(_v150_view):
+				_v150_view = V150ToolView.new()
+			_stage_view(_v150_view)
+			_v150_view.begin(tool_id, _result, _power)
+			_total = _v150_view.total_time
+			_make_card_result(V150ToolView.caption(tool_id, _result.get("details", {}), int(_result.get("steps", 0))))
 		&"DICE_PUNCH":
 			_title.text = "펀치 머신"
 			if _punch_view == null or not is_instance_valid(_punch_view):
@@ -1580,6 +1593,7 @@ func _update(t: float) -> void:
 		&"DICE_COOKIE": _update_2d(_cookie_view, t)
 		&"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE": _update_2d(_v140_view, t)
 		&"DICE_PUNCH": _update_2d(_punch_view, t)
+		&"DICE_PENCIL", &"DICE_CLAW", &"DICE_FISHING": _update_2d(_v150_view, t)
 		&"DICE_CAPSULE": _update_2d(_capsule_view, t)
 		&"DICE_PIRATE": _update_2d(_pirate_view, t)
 		&"DICE_SCRATCH": _update_2d(_scratch_view, t)
@@ -1775,6 +1789,7 @@ func _final_text(tool_id: StringName, result: Dictionary) -> String:
 		&"DICE_ICECREAM": return IceCreamView.caption(details, int(result.get("steps", 0)))
 		&"DICE_COOKIE": return FortuneCookieView.caption(details, int(result.get("steps", 0)))
 		&"DICE_PUNCH": return PunchMachineView.caption(details, int(result.get("steps", 0)))
+		&"DICE_PENCIL", &"DICE_CLAW", &"DICE_FISHING": return V150ToolView.caption(tool_id, details, int(result.get("steps", 0)))
 		&"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE": return V140ToolView.caption(tool_id, details, int(result.get("steps", 0)), bool(result.get("can_continue", false)))
 		&"DICE_CAPSULE": return CapsuleGachaView.caption(details, int(result.get("steps", 0)))
 		&"DICE_PIRATE": return PirateBarrelView.caption(details, int(result.get("steps", 0)), bool(result.get("can_continue", false)))

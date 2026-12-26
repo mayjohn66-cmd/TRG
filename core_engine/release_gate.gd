@@ -14,6 +14,7 @@ const TOOL_SINCE: Dictionary = {
 	&"DICE_PIRATE": "1.3.0",
 	&"DICE_SCRATCH": "1.3.0",
 	&"DICE_CROC": "1.4.0", &"DICE_FUKUBIKI": "1.4.0", &"DICE_SODA": "1.4.0", &"DICE_KARAOKE": "1.4.0", &"DICE_PUNCH": "1.4.0",
+	&"DICE_PENCIL": "1.5.0", &"DICE_CLAW": "1.5.0", &"DICE_FISHING": "1.5.0",
 }
 
 

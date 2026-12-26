@@ -60,3 +60,7 @@
 `feast_meat`, `feast_jackpot`, `tig_roar`, `lupo_snatch`, `diana_bonk` 5종은 `Sfx.SYNTH` 독자 합성음(CC0-1.0)입니다. 외부 샘플은 쓰지 않았습니다. 24kHz 모노 Vorbis q1, 합계 24,080B.
 
 재현: `SYNTH_EVENTS=이름,이름`을 준 `export_v140_synth.gd` → `master_v140_synth.py`에 같은 이름을 인자로. 해시·음량은 manifest에 기록합니다.
+
+## 1.5 판정 도구 효과음 (2026-12-26)
+
+`pencil_roll`, `claw_motor`, `claw_grab`, `claw_drop`, `claw_slip`, `fish_cast`, `fish_plop`, `fish_reel`, `fish_splash` 9종은 `Sfx.SYNTH` 독자 합성음(CC0-1.0)입니다. 외부 샘플은 쓰지 않았습니다. 24kHz 모노 Vorbis q1, 합계 40,426B.

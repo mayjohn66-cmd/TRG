@@ -791,6 +791,8 @@ var _action_row: HFlowContainer = null
 var _roll_pad: RollPad = null
 ## 불스아이 다트: 내가 던질 차례에 보드 한가운데 보이는 과녁 (던지기 전 대기 표시).
 var _dart_idle: DartBoardView = null
+## 꺼내 놓은 강태공 낚싯대 (1.5.0): 판 위 연못. 버튼으로 던지면 그 자리에서 연출이 이어진다.
+var _fishing_idle: V150ToolView = null
 var _pirate_press: Vector2 = Vector2.ZERO
 var _pirate_moved: float = 0.0
 ## 해적 룰렛 대기 통 (1.3.1): 내 차례에 보드 위에 칼이 꽂힌 그대로 서 있고, 끌어서 돌린 뒤 [칼 꽂기]로 꽂는다.
@@ -9022,6 +9024,9 @@ const TOOL_CARDS: Dictionary = {
 	&"DICE_SODA": ["캔", Color("1c7ed6"), "흔들수록 +3칸! 너무 흔들면 펑! 적당할 때 따세요.", "폭발 → 0칸·턴 종료"],
 	&"DICE_KARAOKE": ["노", Color("ae3ec9"), "마이크를 잡고 열창! 100점이면 서비스 연장 9칸 + 한 번 더!", "★100점 9칸+한번더"],
 	&"DICE_PUNCH": ["펀", Color("e03131"), "펀치백을 힘껏 후려라! 950점 넘으면 기계 과부하 12칸!", "★950점+ 12칸"],
+	&"DICE_PENCIL": ["연", Color("e8a200"), "모르는 문제는 연필에게! 별이 나오면 주관식 적중 10칸 + 한 번 더!", "★주관식 적중 10칸+한번더"],
+	&"DICE_CLAW": ["뽑", Color("d6336c"), "인형 셋 중 하나를 골라 뽑아라! 작을수록 안전, 클수록 한 방!", "★대형 황금 인형 12칸"],
+	&"DICE_FISHING": ["낚", Color("1098ad"), "찌가 풍덩! 무엇이 걸렸을까? 황금 대어면 12칸 + 한 번 더!", "★황금 대어 12칸+한번더"],
 	&"DICE_SCRATCH": ["복", Color("3c78d8"), "칸 3개를 긁어 당첨 문양을 맞춰라!", "★황금 문양은 2배"],
 }
 
@@ -9050,6 +9055,9 @@ const TOOL_RULES: Dictionary = {
 	&"DICE_SODA": {"rows": [["따기", "기본 2칸 + 흔든 횟수 × 3칸"], ["1번째 흔들기", "폭발 10%"], ["2번째 흔들기", "폭발 20%"], ["3번째 흔들기", "폭발 35%"], ["4번째 흔들기", "폭발 50% · 성공하면 14칸 자동"], ["폭발", "누적 0칸, 턴 종료"]], "note": "흔들지 않고 바로 따도 2칸 · 2번 흔들고 따기가 평균 가장 멀리"},
 	&"DICE_KARAOKE": {"rows": [["60점대 (1/8)", "1칸"], ["70점대 (2/8)", "3칸"], ["80점대 (2/8)", "5칸"], ["90점대 (2/8)", "7칸"], ["★100점 (1/8)", "9칸 + 한 번 더"]], "note": "0칸 없음 · 최소 1칸"},
 	&"DICE_PUNCH": {"rows": [["~299점 (20%)", "2칸"], ["300~599점 (35%)", "4칸"], ["600~799점 (25%)", "6칸"], ["800~949점 (15%)", "8칸"], ["★950~999점 (5%)", "12칸"]], "note": "0칸 없음 · 최소 2칸 · 파워 게이지는 [풀 파워]만"},
+	&"DICE_PENCIL": {"rows": [["1 ~ 5번 (각 1/6)", "번호만큼 (1~5칸)"], ["★주관식 적중 (1/6)", "10칸 + 한 번 더"]], "note": "0칸 없음 · 최소 1칸 · 파워 게이지는 [풀 파워]만"},
+	&"DICE_CLAW": {"rows": [["소형 인형 (90%)", "3~4칸"], ["중형 경품 (70%)", "6~8칸"], ["★대형 황금 인형 (45%)", "12칸"], ["놓치면", "1칸"]], "note": "0칸 없음 · 굴릴 때마다 뽑을 인형을 직접 고른다"},
+	&"DICE_FISHING": {"rows": [["낡은 장화 (15%)", "1칸"], ["피라미 (25%)", "3칸"], ["통통한 붕어 (30%)", "5칸"], ["대형 잉어 (20%)", "8칸"], ["★황금 대어 (10%)", "12칸 + 한 번 더"]], "note": "0칸 없음 · 최소 1칸 · 파워 게이지는 [풀 파워]만"},
 	&"DICE_SCRATCH": {"rows": [["3개 일치", "12칸 + 한 번 더"], ["2개 일치", "5칸"], ["1개 일치", "1칸"], ["꽝", "0칸"], ["★황금 문양", "일치한 칸이 황금이면 칸수 2배"]], "note": "당첨 문양은 ♠♥◆♣ 중 하나 · 칸마다 당첨 문양이 나올 확률 43%"},
 	&"DICE_CAPSULE": {"rows": [["버터 (35%) · 셰이디 (30%)", "2칸 / 3칸 (흔함)"], ["벨리타 (20%)", "4칸 (보통)"], ["죠안 (10%)", "6칸 (희귀)"], ["★시크릿 에르핀 (5%)", "8칸 + 한 번 더"]], "note": "버튼만 누르면 코인 넣기 · 돌리기 · 캡슐 열기까지 자동 · 순수한 운"},
 	&"DICE_COOKIE": {"rows": [["1칸 (10%) · 2칸 (15%)", "종이에 적힌 대로"], ["3칸 (25%) · 4칸 (20%)", "종이에 적힌 대로"], ["5칸 (15%) · 6칸 (10%)", "종이에 적힌 대로"], ["★대박 쿠키 (5%)", "8칸"]], "note": "쿠키를 깨면 안의 종이에 몇 칸 갈지 적혀 있어요 · 순수한 운"},
@@ -9193,6 +9201,7 @@ func _refresh_controls() -> void:
 	_roll_button.disabled = not can_roll or _tile_pick_active or _ui_busy() or manager.stack_offer_pending() or manager.duel_pending() or _is_bot_turn() or manager.hammer_pending(player_id)
 	_refresh_roll_pad()
 	_refresh_dart_idle(tool)
+	_refresh_fishing_idle(tool)
 	_refresh_pirate_idle(tool)
 	_refresh_holdem_exchange(tool)
 	_refresh_tool_stage()
@@ -9437,6 +9446,21 @@ func _refresh_dart_idle(tool: BaseJudgmentTool) -> void:
 	_dart_idle.mouse_filter = Control.MOUSE_FILTER_STOP if show else Control.MOUSE_FILTER_IGNORE
 
 
+## 꺼낸 낚싯대와 연못을 판 한가운데에 세워 둔다 (굴리기 버튼은 아래에서 파워 게이지를 모은다).
+func _refresh_fishing_idle(tool: BaseJudgmentTool) -> void:
+	var show: bool = tool is ToolFishing and _roll_view_allowed() and not _fx_busy and not _is_bot_turn() and manager.current_player_id() == _dock_owner() and _fx_on() and not _needs_take_out(tool)
+	if _fishing_idle == null:
+		if not show:
+			return  # 낚싯대를 쓰지 않는 판에서는 3D 화면을 만들지 않는다
+		_fishing_idle = V150ToolView.new()
+		_fishing_idle.name = "FishingIdle"
+		_fishing_idle.visible = false
+		add_child(_fishing_idle)
+		_fishing_idle.show_rest(&"DICE_FISHING")
+	_fishing_idle.position = _board_center() - V140ToolView.SIZE * 0.5 - Vector2(0, 40)
+	_fishing_idle.visible = show
+
+
 ## 판 시작: 4라운드 증강(첫 도구 교체) 전에 3D 도구 화면을 하나씩 미리 그려 둔다 (연출이 없는 한가한 순간에만, 보드 밑에 작게).
 func _start_tool_warmup() -> void:
 	if not _fx_on():
@@ -9649,6 +9673,9 @@ func _roll_button_label(tool: BaseJudgmentTool) -> String:
 		&"DICE_FUKUBIKI": return "손잡이\n돌리기"
 		&"DICE_KARAOKE": return "노래\n부르기"
 		&"DICE_PUNCH": return "펀치\n날리기"  # 1.4.0 M6: 꺼낸 뒤 파워 게이지를 모아 친다
+		&"DICE_PENCIL": return "연필\n굴리기"  # 1.5.0
+		&"DICE_CLAW": return "인형\n뽑기"
+		&"DICE_FISHING": return "낚싯대\n던지기"
 	return tr_ui("btn.roll")
 
 
@@ -9658,8 +9685,8 @@ const TAKE_OUT_TOOLS: Array[StringName] = [&"DICE_HWATU", &"HOLDEM", &"SLOT_777"
 ## 꺼내 놓고 그 위에서 다루는 도구 (1.3.1): [꺼내기]를 누르면 판 위에 과녁·해적 통·룰렛 원판·리볼버가 위에서 쿵 떨어지고,
 ## 그다음 과녁 누르기·구멍 누르기·원판 돌리기·[발사]로 굴린다. 꺼내기 전에는 아무것도 놓여 있지 않다.
 ## 1.4.0 도구(악어 룰렛·후쿠비키·탄산캔·노래방)도 [꺼내기]로 판 위에 내려놓은 뒤 이빨·손잡이·캔·마이크를 직접 다룬다.
-const GATED_TAKE_OUT: Array[StringName] = [&"DICE_DARTS", &"DICE_PIRATE", &"LIFE_ROULETTE", &"REVOLVER", &"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE", &"DICE_PUNCH"]
-const V140_TAKE_OUT: Array[StringName] = [&"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE"]
+const GATED_TAKE_OUT: Array[StringName] = [&"DICE_DARTS", &"DICE_PIRATE", &"LIFE_ROULETTE", &"REVOLVER", &"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE", &"DICE_PUNCH", &"DICE_CLAW", &"DICE_FISHING"]
+const V140_TAKE_OUT: Array[StringName] = [&"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE", &"DICE_CLAW"]
 var _taken_out_key: String = ""
 
 
@@ -9691,6 +9718,7 @@ func _take_out(tool: BaseJudgmentTool) -> void:
 	match tool.tool_id:
 		&"DICE_DARTS": dropped = [_dart_idle]
 		&"DICE_PIRATE": dropped = [_pirate_idle]
+		&"DICE_FISHING": dropped = [_fishing_idle]
 		_: dropped = [_roll_pad]
 	for node: CanvasItem in dropped:
 		if node != null and node.visible:
@@ -9972,7 +10000,7 @@ func _on_roll_pressed(power_override: float = -1.0) -> void:
 	if tool is ToolCrocRoulette:
 		_open_v140_control(tool)
 		return
-	if tool.tool_id in [&"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE"] and not instant_roll_for_test:
+	if tool.tool_id in [&"DICE_FUKUBIKI", &"DICE_SODA", &"DICE_KARAOKE", &"DICE_CLAW"] and not instant_roll_for_test:
 		_open_v140_control(tool)
 		return
 	# Yut, Mahjong, cards, roulette, slots and the toy gun emit their own
@@ -16071,6 +16099,8 @@ func _handle_roll_event(data: Dictionary) -> void:
 		_presenter.dart_start_turn = _dart_idle.face_turn()  # 돌던 과녁 판이 그 각도에서 이어 돈다
 	elif _presenter.skip_place and tool_id == &"DICE_PIRATE" and _pirate_idle != null:
 		_presenter.anchor_view_at = _pirate_idle.position + _pirate_idle.size * 0.5
+	elif _presenter.skip_place and tool_id == &"DICE_FISHING" and _fishing_idle != null:
+		_presenter.anchor_view_at = _fishing_idle.position + _fishing_idle.size * 0.5
 	var rest: Dictionary = _rest_prop_seen
 	if not rest.is_empty() and rest["tool"] == tool_id and tool_id in [&"D6", &"CHINCHIRO", &"YUT"] and int(data["player_id"]) == _dock_owner() \
 			and int(data["player_id"]) == int(rest["player"]) and Time.get_ticks_msec() - int(rest["msec"]) < 2500:

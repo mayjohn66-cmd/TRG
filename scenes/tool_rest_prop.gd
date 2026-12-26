@@ -14,7 +14,7 @@ const KINDS: Dictionary = {
 	&"D6": "dice", &"CHINCHIRO": "dice", &"YUT": "yut", &"SLOT_777": "slot",
 	&"HOLDEM": "cards", &"DICE_HWATU": "cards", &"DICE_TAROT": "cards", &"DICE_MAHJONG": "tiles",
 	&"DICE_OMIKUJI": "view", &"DICE_ICECREAM": "view", &"DICE_COOKIE": "view", &"DICE_CAPSULE": "view",
-	&"DICE_SCRATCH": "view", &"DICE_STOCK": "view",  # 해적 룰렛은 보드 위 대기 통(1.3.1)이 있다
+	&"DICE_SCRATCH": "view", &"DICE_STOCK": "view", &"DICE_PENCIL": "view",  # 해적 룰렛은 보드 위 대기 통(1.3.1)이 있다
 }
 const CARD_BACKS: Dictionary = {&"HOLDEM": "backs/POKER_BACK", &"DICE_HWATU": "backs/HWATU_BACK", &"DICE_TAROT": "backs/TAROT_BACK"}
 
@@ -114,6 +114,7 @@ func _make(id: StringName) -> Control:
 		&"DICE_COOKIE": return FortuneCookieView.new()
 		&"DICE_CAPSULE": return CapsuleGachaView.new()
 		&"DICE_SCRATCH": return ScratchTicketView.new()
+		&"DICE_PENCIL": return V150ToolView.new()
 	return StockChartView.new()
 
 
@@ -130,6 +131,8 @@ func _pose(id: StringName, content: Control) -> void:
 		"slot":
 			(content as SlotMachine3D).begin([5, 5, 5], 0.5)
 			(content as SlotMachine3D).apply_time(0.0)
+		"view" when id == &"DICE_PENCIL":
+			(content as V150ToolView).show_rest(id)
 		"view":
 			content.call("begin", {})
 			content.call("apply_time", 0.3 if id == &"DICE_ICECREAM" else 0.0)  # 아이스크림은 막대가 들어온 뒤

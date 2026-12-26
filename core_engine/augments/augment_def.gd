@@ -228,6 +228,8 @@ func describe(state: GameState, player_id: int) -> String:
 ## CSV의 desc(+spec_preview)를 쓴다. {p1}·{p2}는 param_1·param_2 값으로 바뀐다. 판정 도구는 spec_preview가 비어 있으면 dice_table.csv의 spec_table을 붙인다.
 func _table_text(state: GameState, _player_id: int) -> String:
 	var text: String = desc.replace("{p1}", param_1).replace("{p2}", param_2)
+	if category == GameEnums.AugmentCategory.UTILITY and payload == UtilityAugments.FULL_POWER:
+		text = UtilityAugments.with_new_gauge_tools(text)
 	var spec: String = spec_preview.replace("{p1}", param_1).replace("{p2}", param_2)
 	if spec.strip_edges() == "" and category == GameEnums.AugmentCategory.TOOL_SWAP:
 		spec = "• " + ToolRegistry.spec_text(payload)

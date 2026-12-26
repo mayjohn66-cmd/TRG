@@ -503,6 +503,9 @@ func _handle_roll(actor: int, params: Dictionary = {}) -> void:
 	# 악어 룰렛 (1.4.0): 누른 이빨 번호 (함정 이빨은 굴림 시작에 정해져 있고, 고른 이빨로 판정한다)
 	if params.has("tooth") and tool is ToolCrocRoulette and (params["tooth"] is int or params["tooth"] is float):
 		(tool as ToolCrocRoulette).prefer_tooth(int(params["tooth"]))
+	# 인형뽑기 (1.5.0): 이번에 뽑을 인형 0 소형 · 1 중형 · 2 대형 (없으면 중형)
+	if tool is ToolClaw:
+		(tool as ToolClaw).prefer_doll(int(params["doll"]) if params.get("doll") is int or params.get("doll") is float else ToolClaw.DEFAULT_DOLL)
 	# 탄산캔 (1.4.0): 흔들지 않고 바로 따기 (기본 2칸)
 	if bool(params.get("open", false)) and tool is ToolSodaShake and not tool.has_pending_state():
 		(tool as ToolSodaShake).prefer_open()

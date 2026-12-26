@@ -39,6 +39,46 @@ static func choose_pawn(state: GameState, player_id: int, dice_value: int) -> in
 	return best_id
 
 
+## 인형뽑기 (1.5.0, V1_5 3.2)에서 뽑을 인형. 난수를 쓰지 않는다.
+## 완주각(소형의 3칸으로 결승) → 소형 / 12칸에 잡을 말이 있으면 대형, 6~8칸이면 중형 / 1위보다 CLAW_CHASE_GAP칸 넘게 뒤지면 대형 / 그 밖에는 중형.
+const CLAW_CHASE_GAP: int = 12
+
+static func choose_doll(state: GameState, player_id: int) -> int:
+	if _claw_hits(state, player_id, 3, true):
+		return ToolClaw.SMALL
+	if _claw_hits(state, player_id, 12, false):
+		return ToolClaw.LARGE
+	for steps: int in [6, 7, 8]:
+		if _claw_hits(state, player_id, steps, true) or _claw_hits(state, player_id, steps, false):
+			return ToolClaw.MEDIUM
+	var leader: int = state.race_leader(player_id)
+	if leader != -1 and _remaining(state, player_id) - _remaining(state, leader) > CLAW_CHASE_GAP:
+		return ToolClaw.LARGE
+	return ToolClaw.MEDIUM
+
+
+## 이 눈금으로 완주하는 말(goal) 또는 적을 잡는 말이 있는가.
+static func _claw_hits(state: GameState, player_id: int, steps: int, goal: bool) -> bool:
+	for pawn: PlayerPawn in state.selectable_pawns(player_id, steps):
+		var path: Array[int] = MoveExecutor.preview_path(state, pawn, steps)
+		if path.is_empty():
+			continue
+		if goal and path.back() == GameEnums.GOAL_TILE and pawn.can_finish(state):
+			return true
+		if not goal and has_capturable_enemy(state, pawn, path.back()):
+			return true
+	return false
+
+
+## 아직 완주하지 않은 말들의 남은 칸 합.
+static func _remaining(state: GameState, player_id: int) -> int:
+	var total: int = 0
+	for pawn: PlayerPawn in state.pawns_of(player_id):
+		if not pawn.is_finished:
+			total += state.pawn_progress_distance(pawn)
+	return total
+
+
 ## 이 말이 이번 눈금으로 움직일 때의 점수:
 ## 결승 완주 +100 / 적 말 잡기 +60 / 출발선 외 코너(BoardSpec.bonus_corner_tiles)·빵집에 정확히 멈춤 +40 / 새 말 꺼내기 또는 선두 말 전진 +20.
 ## 그 외에는 결승에 가까워진 만큼 약간의 가산점을, 눈에 보이는 상대 호텔로 들어가면 감점을 준다.

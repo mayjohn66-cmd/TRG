@@ -115,7 +115,7 @@ func _pure() -> void:
 	expect(HeroStepCounter.state_for(_res(&"DICE_PUNCH", 9, {"overload": true})).header == "대박! ★", "펀치 과부하는 대박")
 	expect(HeroStepCounter.state_for(_res(&"DICE_STOCK", 10, {"event": ToolStockChart.EVENT_LIMIT_UP})).header == "대박! ★", "주식 상한가는 대박")
 	expect(HeroStepCounter.state_for(_res(&"CHINCHIRO", 0, {"shoben": true}, false, true)).kind == Kind.FAIL, "친치로 쇼벤 0칸!")
-	expect(HeroStepCounter.SINGLE_TOOLS.size() + HeroStepCounter.TOOLS.size() == 26, "26종 전수 (%d)" % (HeroStepCounter.SINGLE_TOOLS.size() + HeroStepCounter.TOOLS.size()))
+	expect(HeroStepCounter.SINGLE_TOOLS.size() + HeroStepCounter.TOOLS.size() == 29, "29종 전수 (%d)" % (HeroStepCounter.SINGLE_TOOLS.size() + HeroStepCounter.TOOLS.size()))
 	var excluded: Array[StringName] = [&"DICE_BLACKJACK", &"DICE_YACHT", &"HOLDEM", &"DICE_PINBALL", &"D6"]
 	expect(HeroStepCounter.HERO_COUNTER_EXCLUDED_TOOLS == excluded and not HeroStepCounter.shows(&"UNKNOWN_TOOL"), "HANDOFF-095 확정 제외 5종 · 모르는 도구는 안 띄움 (%s)" % [HeroStepCounter.HERO_COUNTER_EXCLUDED_TOOLS])
 	var kept: int = 0
@@ -125,7 +125,7 @@ func _pure() -> void:
 		else:
 			kept += 1
 			expect(HeroStepCounter.shows(id) and not HeroStepCounter.state_for(_res(id, 5, {})).is_empty(), "%s 유지: 카운터 상태 있음" % id)
-	expect(kept == 21, "유지 21종 (%d)" % kept)
+	expect(kept == 24, "유지 24종 (%d)" % kept)
 	expect(HeroStepCounter.TOOLS.size() == 8, "8종 공통 적용")
 
 

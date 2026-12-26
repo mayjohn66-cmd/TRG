@@ -17,6 +17,7 @@ const ORDER: Array[StringName] = [
 	&"DICE_DARTS", &"DICE_CAPSULE", &"DICE_PIRATE", &"DICE_COOKIE", &"DICE_SCRATCH",
 	# 1.4.0 도구: 처음 꺼낼 때 셰이더 준비로 한 프레임 100ms 넘게 멈칫했다 (노래방 점수판 제보)
 	&"DICE_KARAOKE", &"DICE_SODA", &"DICE_CROC", &"DICE_FUKUBIKI", &"DICE_PUNCH",
+	&"DICE_PENCIL", &"DICE_CLAW", &"DICE_FISHING",
 ]
 ## 하나를 몇 프레임 그리나.
 const RENDER_FRAMES: int = 3
@@ -147,6 +148,8 @@ func _make(id: StringName) -> Control:
 		&"DICE_PUNCH": return PunchMachineView.new()
 	if V140ToolView.KINDS.has(id):
 		return V140ToolView.new()
+	if V150ToolView.supports(id):
+		return V150ToolView.new()
 	return null
 
 
@@ -162,6 +165,11 @@ func _pose(id: StringName, view: Control) -> void:
 		&"DICE_PUNCH":
 			var punch: BaseJudgmentTool = ToolRegistry.create(id)
 			(view as PunchMachineView).begin(punch.roll(_rng).to_dict() if punch != null else {}, 0.8)
+		&"DICE_PENCIL", &"DICE_CLAW", &"DICE_FISHING":
+			var v150 := view as V150ToolView
+			v150.begin(id, {"details": {"face": ToolPencil.STAR_FACE, "star": true, "doll": ToolClaw.LARGE, "success": true, "catch": &"golden", "golden": true}})
+			v150.apply_time(float(V150ToolView.NEW_SETTLE_AT[id]) + 0.05)
+			return
 		&"DICE_KARAOKE", &"DICE_SODA", &"DICE_CROC", &"DICE_FUKUBIKI":
 			# 결과 장면(점수판 불빛·100점 빛줄기·터진 캔 등)까지 그려 그 재질도 준비한다
 			var tool: BaseJudgmentTool = ToolRegistry.create(id)

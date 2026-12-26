@@ -1,4 +1,4 @@
-## 연속 성공 전리품(RollSuccess) 18종: v01 6종(윷·별·초승달·엄지척·점수봉·배팅 칩) + HANDOFF-094 v02 12종 전리품 선반.
+## 연속 성공 전리품(RollSuccess) 20종: v01 6종(윷·별·초승달·엄지척·점수봉·배팅 칩) + HANDOFF-094 v02 12종 전리품 선반 + 1.5.0 2종(시험지·황금 물고기).
 ## 트리거·미추가 필터·최근 6개 상한·정착 후 _process 정지·되감기 초기화·자산 예산·좌측 로그/HeroStepCounter 비겹침.
 extends SceneTree
 var history: RollSuccessHistory
@@ -290,11 +290,11 @@ func v02_shelf() -> void:
 	for fixture: String in ["rope", "tray"]:
 		var file := FileAccess.open(RollSuccessDisplay.PAINTED_DIR % fixture,FileAccess.READ)
 		if file != null: total += file.get_length()
-	check(RollSuccessDisplay.TROPHIES.size()==12 and total<=250*1024,"12 v02 sprites within 250 KB (%d bytes)" % total)
+	check(RollSuccessDisplay.TROPHIES.size()==14 and total<=250*1024,"14 v02 sprites within 250 KB (%d bytes)" % total)
 	var all := {}
 	for id: StringName in RollSuccessDisplay.TOOLS: all[id] = true
 	all[&"YUT"] = true
-	check(all.size()==18,"18 kinds covered (%d)" % all.size())
+	check(all.size()==20,"20 kinds covered (%d)" % all.size())
 
 ## 실제 판: 좌측 선반이 우상단 HeroStepCounter·좌측 하단 최근 기록과 겹치지 않는다 (PC 1366×768 · 모바일 844×390).
 func layout_checks() -> void:

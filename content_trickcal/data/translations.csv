@@ -4273,3 +4273,74 @@ AI 봇 채우기,Fill with AI Bot,AIボットで埋める
 보호막이 막았다!,Shield blocked it!,バリアが防いだ！
 전설의 꿀밤!,Legendary bonk!,伝説のげんこつ！
 출발·코너·반환점은 모든 보드판이 같고 부스터 발판 자리는 수인 숲만 달라요 (기본 규칙 → 특수 칸),"Start, corners and halfway are the same on every board; only Beast Forest has its booster pads elsewhere (Basic Rules → Special Tiles)",スタート・コーナー・折り返しはどのボードも同じで、ブースター床の位置はけものの森だけ違います（基本ルール → 特殊マス）
+육각 연필,Hexagon Pencil,六角えんぴつ
+육각 연필 굴리기,Hexagon Pencil Roll,六角えんぴつ転がし
+인형뽑기,Claw Machine,クレーンゲーム
+인형뽑기 크레인,Claw Machine,クレーンゲーム
+강태공 낚싯대,Master Angler Rod,太公望の釣り竿
+모르는 문제는 연필에게! 별이 나오면 주관식 적중 10칸 + 한 번 더!,No clue? Ask the pencil! A star means a perfect guess: 10 + Extra Roll!,わからない問題はえんぴつに聞け！星が出れば記述式的中10マス+もう1回！
+★주관식 적중 10칸+한번더,★Essay Hit 10 + Extra Roll,★記述式的中10マス+もう1回
+"인형 셋 중 하나를 골라 뽑아라! 작을수록 안전, 클수록 한 방!","Pick one of three dolls! Smaller is safer, bigger is a jackpot!",3つのぬいぐるみから1つ狙え！小さいほど安全、大きいほど一発逆転！
+★대형 황금 인형 12칸,★Large Gold Doll: 12,★大きな黄金ぬいぐるみ12マス
+찌가 풍덩! 무엇이 걸렸을까? 황금 대어면 12칸 + 한 번 더!,Splash goes the bobber! Land the golden fish for 12 + Extra Roll!,ウキがドボン！何がかかった？黄金の大魚なら12マス+もう1回！
+★황금 대어 12칸+한번더,★Golden Fish 12 + Extra Roll,★黄金の大魚12マス+もう1回
+1 ~ 5번 (각 1/6),No. 1 ~ 5 (1/6 each),1 ~ 5番 (各1/6)
+번호만큼 (1~5칸),That number (1-5),番号ぶん (1~5マス)
+★주관식 적중 (1/6),★Essay Hit (1/6),★記述式的中 (1/6)
+10칸 + 한 번 더,10 + Extra Roll,10マス + もう1回
+0칸 없음 · 최소 1칸 · 파워 게이지는 [풀 파워]만,No 0 · Minimum 1 · The power gauge only matters with [Full Power],0マスなし・最低1マス・パワーゲージは[フルパワー]のみ
+소형 인형 (90%),Small Doll (90%),小さなぬいぐるみ (90%)
+중형 경품 (70%),Medium Prize (70%),中くらいの景品 (70%)
+★대형 황금 인형 (45%),★Large Gold Doll (45%),★大きな黄金ぬいぐるみ (45%)
+3~4칸,3-4 spaces,3~4マス
+6~8칸,6-8 spaces,6~8マス
+놓치면,Miss,落としたら
+0칸 없음 · 굴릴 때마다 뽑을 인형을 직접 고른다,No 0 · Pick your doll on every roll,0マスなし・振るたびに狙うぬいぐるみを選ぶ
+낡은 장화 (15%),Old Boot (15%),古い長靴 (15%)
+피라미 (25%),Minnow (25%),小魚 (25%)
+통통한 붕어 (30%),Plump Crucian (30%),まるまるしたフナ (30%)
+대형 잉어 (20%),Big Carp (20%),大ゴイ (20%)
+★황금 대어 (10%),★Golden Fish (10%),★黄金の大魚 (10%)
+"연필
+굴리기","Roll
+Pencil","えんぴつを
+転がす"
+"인형
+뽑기","Grab
+a Doll","ぬいぐるみを
+取る"
+"낚싯대
+던지기","Cast
+the Rod","竿を
+投げる"
+정답은 %d번!,The answer is No. %d!,正解は%d番！
+★주관식 적중! 한 번 더!,★Essay Hit! Roll again!,★記述式的中！もう1回！
+"앗, 놓쳤다!","Oops, it slipped!",あっ、落とした！
+★대형 황금 인형 획득!,★Large Gold Doll won!,★大きな黄金ぬいぐるみ獲得！
+%s 획득!,%s won!,%s獲得！
+소형 인형,Small Doll,小さなぬいぐるみ
+중형 경품,Medium Prize,中くらいの景品
+대형 황금 인형,Large Gold Doll,大きな黄金ぬいぐるみ
+소형 인형 획득!,Small Doll won!,小さなぬいぐるみ獲得！
+중형 경품 획득!,Medium Prize won!,中くらいの景品獲得！
+★황금 대어! 한 번 더!,★Golden Fish! Roll again!,★黄金の大魚！もう1回！
+%s 낚았다!,Caught: %s!,%sを釣った！
+낡은 장화 낚았다!,Caught an old boot!,古い長靴を釣った！
+피라미 낚았다!,Caught a minnow!,小魚を釣った！
+통통한 붕어 낚았다!,Caught a plump crucian!,まるまるしたフナを釣った！
+대형 잉어 낚았다!,Caught a big carp!,大ゴイを釣った！
+낡은 장화,Old Boot,古い長靴
+피라미,Minnow,小魚
+통통한 붕어,Plump Crucian,まるまるしたフナ
+대형 잉어,Big Carp,大ゴイ
+뽑을 인형을 고르세요,Choose a doll to grab,ぬいぐるみを選んでね
+%s칸,%s spaces,%sマス
+연,P,鉛
+뽑,C,取
+낚,F,釣
+"◆ 파워 게이지를 빨간 끝(85% 이상)까지 채워 던지면 +2칸 (영구)
+◆ 게이지 도구(주사위·윷·친치로·야추·핀볼·펀치 머신·연필·낚싯대)만","◆ Release the gauge at the red end (85%+) for +2 spaces (permanent)
+◆ Gauge tools only (Dice, Yut, Chinchiro, Yacht, Pinball, Punch Machine, Pencil, Fishing Rod)","◆ ゲージを赤い端（85%以上）で離すと+2マス（永続）
+◆ ゲージのある道具のみ（サイコロ・ユッ・チンチロ・ヨット・ピンボール・パンチングマシン・えんぴつ・釣り竿）"
+◆ 게이지 도구(주사위·윷·친치로·야추·핀볼·펀치 머신·연필·낚싯대)만,"◆ Gauge tools only (Dice, Yut, Chinchiro, Yacht, Pinball, Punch Machine, Pencil, Fishing Rod)",◆ ゲージのある道具のみ（サイコロ・ユッ・チンチロ・ヨット・ピンボール・パンチングマシン・えんぴつ・釣り竿）
+◆ 게이지 도구(주사위·윷·친치로·야추·핀볼·펀치 머신)만,"◆ Gauge tools only (Dice, Yut, Chinchiro, Yacht, Pinball, Punch Machine)",◆ ゲージのある道具のみ（サイコロ・ユッ・チンチロ・ヨット・ピンボール・パンチングマシン）

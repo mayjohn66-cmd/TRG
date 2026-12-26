@@ -3049,3 +3049,17 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - 그림: `tools/art/build_beast_forest_placeholders.py`가 그린 임시본. 사도 원화가 없어 행동 문장(호랑이 얼굴·꼬치·여우 얼굴·주먹)으로 대신했다. 같은 경로에 덮어쓰면 교체된다. 미리보기는 `tools/art/capture_board_preview.gd`(`BOARD_ID`).
 - 소리: `Sfx.SYNTH` → OGG 5종 24 KB.
 - 시험: `test_beast_forest`(12개), `ui_beast_forest_test`(185항, `BEAST_CAPTURE=폴더`로 화면 저장)를 CI에 넣음.
+
+### 7.153-az HANDOFF-101 M2 판정 도구 3종 (1.5.0, `next` 전용) (2026-12-26)
+- `DICE_PENCIL`·`DICE_CLAW`·`DICE_FISHING`. `ReleaseGate.TOOL_SINCE`로 잠김: `preview`가 꺼지면 드래프트·도감·메뉴·[풀 파워] 설명까지 1.4.1과 같다.
+- 엔진: `core_engine/tools/tool_{pencil,claw,fishing}.gd`. 0칸 없음, 난수는 `GameState.rng`만. 숨은 템포 보정(`PacingDirector.REROLL_TOOLS`)에는 1.4.0 도구처럼 넣지 않았다(표의 확률 그대로).
+- 인형 고르기: `roll` 행동에 `doll`(0·1·2)을 실어 보낸다. 값이 없거나 이상하면 중형, 고른 값은 한 번 쓰면 지워진다(시간 초과·자동 굴림 = 중형).
+- 컴퓨터(`BotBrain.choose_doll`): 3칸이면 완주 → 소형, 12칸에 적 → 대형, 6~8칸에 적·완주 → 중형, 선두보다 남은 칸이 12칸 넘게 많음 → 대형, 그 밖은 중형.
+- 화면: `scenes/v150_tool_view.gd`(`V140ToolView`를 이어받은 3D 무대, 삼각형 850 / 4,628 / 3,360 이하). 인형뽑기는 `V140DirectControl`에서 고르기와 결과를 같은 무대로 잇는다: 오른쪽 버튼 셋, 인형 위 직접 누르기, 숫자 1·2·3. 스페이스로는 굴리지 않는다.
+- 순서: 원인 → 결과. 크레인은 출구 직전까지 성공과 실패가 똑같이 보이고, 낚싯대는 튀어 오를 때 처음 정체가 보인다.
+- 낚싯대는 [꺼내기] 뒤 판 가운데에 놓이고(`_fishing_idle`), 같은 자리에서 결과 연출이 이어진다.
+- 전리품: `exam_100.webp`(코드로 그림), 황금 물고기는 무대 모델을 받침대에 얹어 재사용(`RollTrophyModels`, `RollSuccessDisplay.UPRIGHT`).
+- 찾은 것: 일본어는 글꼴 줄이 높아 낮은 화면에서 인형 버튼끼리 겹쳤다 → 낮은 화면은 13px. 시험이 한·영·일을 모두 본다.
+- 소리: `Sfx.SYNTH` → OGG 9종 40 KB (1.5.0 누적 64 / 140 KB).
+- 찾은 것: 상태 알약이 보는 `gold`를 복권이 배열로 쓰고 있어 오류가 났다 → 인형뽑기는 `gold_doll`. 모든 도구의 대박 표시가 참/거짓인지 시험이 지킨다.
+- 시험: `test_v150_tools`(9개), `ui_v150_tools_test`(678항, `V150_SHOT_DIR=폴더`·`V150_LANG=ja`로 화면 저장)를 CI에 넣음.
