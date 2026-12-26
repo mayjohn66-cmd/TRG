@@ -40,7 +40,7 @@ const BREAD: Color = Color("d9a05b")
 const MINT: Color = Color("9af6cb")
 const COLLAR: Color = Color("ffbb5d")
 const STATUS_EFFECTS: Array[StringName] = [
-	SuperAugments.PACIFIST, SuperAugments.AGITATE, SuperAugments.BLIND_CITY, SuperAugments.NECKLACE,
+	SuperAugments.PACIFIST, SuperAugments.AGITATE, SuperAugments.BLIND_CITY, SuperAugments.NECKLACE, SuperAugments.REVERSE_ROUND,
 ]
 
 var board: MainBoard
@@ -54,7 +54,7 @@ func _init(owner: MainBoard) -> void:
 ## 이 초증강이 연출을 갖고 있는가 (폭주 기관차는 기관차 무대가 맡는다).
 static func handles(effect: StringName) -> bool:
 	return is_status_effect(effect) or effect in [SuperAugments.FLIP, SuperAugments.REDISTRIBUTE, SuperAugments.DEVIL, SuperAugments.MINEFIELD, SuperAugments.RAID,
-		SuperAugments.GAMBLER, SuperAugments.CASTLING, SuperAugments.BAKERY, SuperAugments.SNIPER, SuperAugments.NITRO, SuperAugments.GUARANTEE]
+		SuperAugments.GAMBLER, SuperAugments.CASTLING, SuperAugments.BAKERY, SuperAugments.SNIPER, SuperAugments.NITRO, SuperAugments.GUARANTEE, SuperAugments.BOARD_SHUFFLE]
 
 
 static func is_status_effect(effect: StringName) -> bool:
@@ -78,10 +78,49 @@ func play(effect: StringName, player_id: int, changes: Array) -> void:
 		SuperAugments.SNIPER: await _sniper(player_id, changes)
 		SuperAugments.NITRO: await _nitro(changes)
 		SuperAugments.GUARANTEE: await _guarantee(changes)
+		SuperAugments.BOARD_SHUFFLE: await _shuffle(_first(changes, "shuffle"))
+		SuperAugments.REVERSE_ROUND: await _reverse_round(player_id)
 		SuperAugments.PACIFIST: await _pacifist(player_id)
 		SuperAugments.AGITATE: await _agitate(player_id, _first(changes, "status_pick"))
 		SuperAugments.BLIND_CITY: await _blind_city(player_id)
 		SuperAugments.NECKLACE: await _necklace(player_id, _first(changes, "status_pick"))
+
+
+## 역주행 라운드 (SUPER_22, 1.5.0 M4): 길을 거꾸로 훑는 화살 물결 → 단계 배지가 [역주행]으로 바뀐다.
+func _reverse_round(player_id: int) -> void:
+	var stage := V150BoardFX.new()
+	stage.setup(board, &"reverse", board._motion_pace())
+	stage.title = L10n.t("역주행 라운드!")
+	stage.tint = Color("ff6b5e")
+	stage.arrow = -1
+	var track: Array[Vector2] = []
+	for index: int in range(BoardSpec.tile_count - 1, 0, -1):
+		track.append(board._tile_center(index))
+	stage.set_track(track)
+	await board._play_board_fx(stage)
+	if _alive():
+		board._reveal_super_status(player_id, SuperAugments.REVERSE_ROUND)
+		board._refresh_augment_timeline()
+
+
+## 보드 대환장 셔플 (SUPER_23, 1.5.0 M4): 말과 함정이 한꺼번에 소용돌이로 떠올라 새 자리로 내려앉는다.
+func _shuffle(change: Dictionary) -> void:
+	if change.is_empty():
+		return
+	var stage := V150BoardFX.new()
+	stage.setup(board, &"shuffle", board._motion_pace())
+	for stop: Dictionary in change["stops"]:
+		var view := _view(int(stop["pawn"]))
+		if view != null:
+			board._kill_fx(view)
+			stage.add_pawn(int(stop["pawn"]), view, stop["to"], float(stop["scale"]))
+	for trap: Dictionary in change["traps"]:
+		stage.add_trap(trap["from"], trap["to"], trap["texture"])
+	await board._play_board_fx(stage)
+	if _alive():
+		for tile: int in change["tiles"]:
+			board._trap_pending.erase(tile)
+		board._refresh_tiles()
 
 
 func _pacifist(player_id: int) -> void:

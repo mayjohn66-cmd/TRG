@@ -231,12 +231,14 @@ func set_law_context(id: String, board_center: Vector2, avatar: StringName, winn
 			_prelude._hurricane.set_board_context(board)
 	if id == "LAW_11" and _spot_board != null and _spot_board.get_ref() != null:
 		_prelude._board_stage.set_board_context(_spot_board.get_ref())
+	if id == "LAW_13":
+		_prelude._board_stage.set_actor(portrait)
 	_prelude.set_scene_palette(Color(str(THEME.paper(id))),Color(str(THEME.of(id)["ink"])))
 	var poster_ink:=_poster._pattern.material as ShaderMaterial
 	poster_ink.set_shader_parameter("paper_tone",Color(str(THEME.paper(id))))
 	poster_ink.set_shader_parameter("ink_tone",Color(str(THEME.of(id)["ink"])))
 	poster_ink.set_shader_parameter("scene_blend",0.70 if id!="FINISH" else 0.0)
-	if id in ["LAW_01","LAW_02","LAW_03","LAW_06","LAW_07","LAW_08","LAW_09","LAW_10","LAW_11"]: move_child(_prelude,_poster.get_index()+1)
+	if id in ["LAW_01","LAW_02","LAW_03","LAW_06","LAW_07","LAW_08","LAW_09","LAW_10","LAW_11","LAW_12","LAW_13"]: move_child(_prelude,_poster.get_index()+1)
 	_prelude.hide()
 	if id=="LAW_03":
 		_caption_panel=CAPTION_PANEL.new();add_child(_caption_panel)
@@ -711,7 +713,7 @@ func _set_themed_time(t: float) -> void:
 		_prelude.set_scene_blend(0.70*_ease_out(_ramp(t,0.0,0.55)) if not before and law_id!="FINISH" else 0.0)
 		_prelude.set_backdrop_mix(_ease_out(_ramp(t,0.0,0.75)) if not before and law_id!="FINISH" else 0.0)
 		var carry := law_id=="LAW_05"
-		var dice_carry := law_id in ["FINISH","LAW_01","LAW_02","LAW_03","LAW_06","LAW_07","LAW_08","LAW_09","LAW_10","LAW_11"]
+		var dice_carry := law_id in ["FINISH","LAW_01","LAW_02","LAW_03","LAW_06","LAW_07","LAW_08","LAW_09","LAW_10","LAW_11","LAW_12","LAW_13"]
 		var overlap := PRELUDE.ALCHEMY.FADE_SECONDS if carry else 0.26
 		_prelude.visible = _intro_view>=0 or (not before and (dice_carry or t<overlap))
 		_prelude.modulate.a = 1.0-leave if dice_carry else 1.0

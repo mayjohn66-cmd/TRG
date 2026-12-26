@@ -43,9 +43,10 @@ func _init() -> void:
 
 
 ## 라운드에 맞춰 단계를 바꾼다 (바뀐 게 없으면 다시 그리지 않는다).
-func refresh(round_number: int) -> void:
+## reverse: 역주행 라운드(SUPER_22, 1.5.0) 동안에는 단계 대신 역주행을 알린다 (단계 일정은 그대로 툴팁에).
+func refresh(round_number: int, reverse: bool = false) -> void:
 	var now: int = MatchPhase.phase(round_number)
-	var key: String = "%d:%s:%s" % [now, L10n.current_lang, str(TempoUp.stage_rounds)]
+	var key: String = "%d:%s:%s:%s" % [now, L10n.current_lang, str(TempoUp.stage_rounds), reverse]
 	if key == _key:
 		return
 	_key = key
@@ -53,7 +54,11 @@ func refresh(round_number: int) -> void:
 	var color: Color = MatchPhase.COLORS[now]
 	_style.bg_color = MatchPhase.TINTS[now]
 	_style.border_color = color
-	_label.text = L10n.t(label_for(round_number))
+	if reverse:
+		color = Color("d6336c")
+		_style.bg_color = Color("ffe3ec")
+		_style.border_color = color
+	_label.text = "◀◀ " + L10n.t("역주행 라운드") if reverse else L10n.t(label_for(round_number))
 	_label.add_theme_color_override("font_color", color.darkened(0.25))
 	var font: Font = _label.get_theme_font("font")
 	var font_size: int = FONT_SIZE

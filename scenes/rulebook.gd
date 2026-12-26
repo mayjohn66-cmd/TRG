@@ -2718,7 +2718,7 @@ func _ch_capture() -> Dictionary:
 		{"title": "공격 카드", "art": &"attack", "tone": Color("ff6b6b"), "chips": ["발동 경보", "막을 수 있음"],
 			"summary": "카드 설명에 [b][공격 발동][/b]이 붙은 카드예요. 상대의 말이나 차례를 직접 노리고, 쓰면 먼저 [b]공격 카드 발동![/b] 경보가 뜨고 어떤 카드인지 공개돼요.",
 			"rows": [["말 날리기", "상대 말을 출발선으로 사출해요 (그 말에 업힌 말도 함께)"], ["자리 흔들기", "말 위치를 바꾸거나 설치물을 부숴요"], ["차례 빼앗기", "상대의 다음 차례를 자동으로 진행시켜요"]],
-			"points": ["맞은 사람은 [b]공격 방어[/b]·[b]만능 방어[/b] 카드로 막을 수 있어요", "상대를 약하게 해도 공격이 아닌 [b][너프 발동][/b] 카드는 막을 수 없어요", "사출 면역(기억상실빔 라운드)·수은 보호막이 있으면 날아가지 않아요", "카드마다 자세한 효과는 [b]도감 → 카드[/b]"]},
+			"points": ["맞은 사람은 [b]공격 방어[/b]·[b]만능 방어[/b] 카드로 막을 수 있어요", "상대를 약하게 해도 공격이 아닌 [b][너프 발동][/b] 카드는 막을 수 없어요", "사출 면역(기억상실빔 라운드)·수은 보호막이 있으면 날아가지 않아요", "카드마다 자세한 효과는 [b]도감 → 카드[/b]"] + _trick_exception()},
 		{"title": "방어 카드", "art": &"defense", "tone": Color("74c0fc"), "chips": ["4가지"],
 			"summary": "공격받으면 [b]막을 수 있는 방어 카드가 있을 때만[/b] 쓸지 물어봐요. 막는 공격에 따라 네 가지로 나뉘어요.",
 			"rows": [["잡기 방어", "적 말이 내 말을 잡을 때"], ["공격 방어", "공격 카드에 맞을 때"], ["함정 방어", "내 말이 남의 함정에 걸렸을 때"], ["만능 방어", "어떤 공격이든"]],
@@ -2730,7 +2730,7 @@ func _ch_capture() -> Dictionary:
 		{"title": "공격 방어", "shield_badge": true, "art": &"attack", "tone": Color("74c0fc"), "chips": ["공격 카드만"],
 			"summary": "상대가 낸 [b]공격 카드[/b]에 맞았을 때 써요. 그 카드의 효과가 나에게 오지 않아요.",
 			"rows": [["막는 방법", "카드마다 달라요: 그냥 피하기 · 덤으로 카드 1장 · 맞은 카드를 내 손패로 빼앗기 · 공격자에게 반사"], ["반사", "공격자의 선두 말이 출발선으로 (해킹은 공격자가 그대로 받아요)"]],
-			"points": ["잡기와 함정은 막지 못해요", "밴·스킵·이의 있음 같은 [b][너프 발동][/b] 카드는 공격이 아니라서 막지 못해요"]},
+			"points": ["잡기와 함정은 막지 못해요", "밴·스킵·이의 있음 같은 [b][너프 발동][/b] 카드는 공격이 아니라서 막지 못해요"] + _trick_exception()},
 		{"title": "함정 방어", "shield_badge": true, "art": &"trap_card", "tone": Color("74c0fc"), "chips": ["남의 함정"],
 			"summary": "내 말이 [b]남이 깐 함정[/b]에 걸렸을 때 써요. 내 차례에 걸려도 쓸 수 있어요.",
 			"rows": [["막는 방법", "카드마다 달라요: 함정을 부수고 더 전진 · 함정을 무효로 하고 설치자의 카드 빼앗기 · 그 함정 카드를 내 손패로"]],
@@ -2765,6 +2765,11 @@ const ACTIVATE_NOTES: Dictionary = {
 	"너프 발동": "상대를 약하게 하지만 공격은 아니라서 막을 수 없어요",
 	"기타 발동": "모두에게 걸리거나 걸린 상태를 풀어요",
 }
+
+
+## 1.5.0: 너프 발동 가운데 트릭(ACT_30)만 방어 카드로 막힌다 (아직 잠긴 판에서는 적지 않는다).
+static func _trick_exception() -> Array:
+	return ["너프 발동 중에서 [b]트릭[/b]만은 공격 방어·만능 방어로 막을 수 있어요"] if ReleaseGate.card_open(&"ACT_30") else []
 
 
 static func _counter_kind(card_id: StringName) -> String:
@@ -2908,7 +2913,8 @@ func _ch_cards() -> Dictionary:
 				rows.append(["막는 공격", _counter_kind(card_id)])
 			GameEnums.CardCategory.INSTANT:
 				var kind: String = MainBoard.activate_kind(card_id)
-				rows.append(["종류", "%s: %s" % [kind, ACTIVATE_NOTES.get(kind, "")]])
+				var note: String = "상대를 약하게 해요. 이 카드는 공격 방어·만능 방어로 막힐 수 있어요" if card_id == &"ACT_30" else str(ACTIVATE_NOTES.get(kind, ""))
+				rows.append(["종류", "%s: %s" % [kind, note]])
 			GameEnums.CardCategory.TRAP:
 				tone = Color("b197fc")
 				rows.append(["방법", "보드에 끌어 놓고 %s 고르기" % ("코너" if card.corner_only else "칸")])

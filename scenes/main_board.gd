@@ -127,7 +127,7 @@ const STEP_LINGER_MIN_MSEC: int = 60
 ## 처치 확정 대기의 최대 시간(초): 방어 결정이 이보다 오래 걸리면(연결 끊김 등) 연출을 계속한다.
 const COUNTER_GATE_LIMIT: float = 30.0
 ## 상대를 해치는 공격 카드: 카드를 공개하기 전에 [공격 카드 발동!] 경보를 먼저 띄운다.
-const ATTACK_CARDS: Array[StringName] = [&"ACT_02", &"ACT_03", &"ACT_07", &"ACT_08", &"ACT_09", &"ACT_09A", &"ACT_09B", &"ACT_09C", &"ACT_09D", &"ACT_09E", &"ACT_09F", &"ACT_09G", &"ACT_10", &"ACT_21", &"ACT_23", &"ACT_31", &"ACT_36"]  # 1.4.0 서버 롤백 / 1.3.1: 이의 있음·밴·스킵은 너프 발동으로
+const ATTACK_CARDS: Array[StringName] = [&"ACT_02", &"ACT_03", &"ACT_07", &"ACT_08", &"ACT_09", &"ACT_09A", &"ACT_09B", &"ACT_09C", &"ACT_09D", &"ACT_09E", &"ACT_09F", &"ACT_09G", &"ACT_10", &"ACT_21", &"ACT_23", &"ACT_31", &"ACT_36", &"ACT_29", &"ACT_34"]  # 1.4.0 서버 롤백 / 1.3.1: 이의 있음·밴·스킵은 너프 발동으로
 const ATTACK_TAG: String = "공격"
 const HAND_RAISED_Y: float = -92.0
 ## 우측 하단 기물 독에서 기물 슬롯이 놓이는 기준 y (필살기 버튼 줄 아래).
@@ -164,6 +164,7 @@ static func category_label(card: BaseCard) -> String:
 const ACTIVATE_KINDS: Dictionary = {
 	&"ACT_04": "버프 발동", &"ACT_11": "버프 발동", &"ACT_12": "버프 발동", &"ACT_13": "버프 발동", &"ACT_17": "버프 발동",
 	&"ACT_19": "버프 발동", &"ACT_22": "버프 발동", &"ACT_24": "버프 발동", &"ACT_26": "버프 발동", &"ACT_32": "버프 발동",
+	&"ACT_30": "너프 발동",  # 1.5.0 트릭: 너프지만 공격 방어·만능 방어로 막을 수 있다
 	&"ACT_18": "너프 발동", &"ACT_20": "너프 발동", &"ACT_06": "너프 발동", &"ACT_14": "너프 발동", &"ACT_15": "너프 발동",
 	&"ACT_16": "기타 발동", &"ACT_25": "기타 발동", &"ACT_28": "기타 발동",
 }
@@ -261,6 +262,9 @@ const CARD_SUMMARIES: Dictionary = {
 	&"SUM_04": "[상단 코너] 팽이 소환 · 라운드마다 가장 가까운 적 말 쪽으로 1칸 · 부딪힌 칸의 모든 말을 출발선으로 사출하고 소멸",
 	&"SUM_05": "[상단 코너] 트럭 소환 · 라운드마다 정방향 3칸 질주 · 부딪힌 적 말을 출발선으로 사출하고 그 상대에게 카드 1장 · 2번 부딪히면 퇴장",
 	&"ACT_02": "[공격 발동] 상대 선두 말을 출발선으로 장외 사출",
+	&"ACT_29": "[공격 발동] 보드 위 모든 말을 앞 또는 뒤로 1칸 · 겹치면 내 말이 남고 상대 말은 출발선으로 사출",
+	&"ACT_30": "[너프 발동] 상대 1명의 다음 턴 판정 도구를 무작위 다른 도구로 교체",
+	&"ACT_34": "[공격 발동] 고른 코너 앞뒤 3칸의 모든 말을 그 코너로 소집 · 내 말(없으면 가장 가까웠던 말)만 남고 나머지는 사출",
 	&"ACT_03": "[공격 발동] 다음 플레이어의 선두 말을 출발선으로 사출 + 내 선두 말 +4칸 전진",
 	&"ACT_04": "[버프 발동] 이번 굴림 +4칸",
 	&"ACT_06": "[너프 발동] 지정한 플레이어의 특수 승리 기록 1개를 0으로 초기화",
@@ -1705,6 +1709,9 @@ func _bind_state() -> void:
 				if _profiles.has(player_id):
 					_number_pop(_profile_center(player_id), "카드 -1!", Color("ff8787"))))
 	state.penguin_flew.connect(_on_penguin_flew)
+	state.mass_shifted.connect(_on_mass_shifted)
+	state.tool_tricked.connect(_on_tool_tricked)
+	state.board_shuffled.connect(_on_board_shuffled)
 	state.hack_applied.connect(_on_hack_applied)
 	state.card_drawn.connect(func(player_id: int, card_id: StringName) -> void:
 		# 방해령 허리케인 포스!!가 법전에 있을 때 새 종류의 방해령을 손에 넣으면 프로필 위에 모인 종류 수가 튀어 오른다 (법전 진행도와 같은 값)
@@ -2636,7 +2643,7 @@ func _refresh_augment_timeline() -> void:
 	if _phase_badge != null:
 		_phase_badge.visible = not manager.is_game_over and state.round_number >= 1
 		if _phase_badge.visible:
-			_phase_badge.refresh(state.round_number)
+			_phase_badge.refresh(state.round_number, _reverse_round_visible())
 	var show: bool = manager.draft_enabled and not manager.is_game_over and state.round_number >= 1
 	_augment_timeline.visible = show
 	if not show:
@@ -6065,6 +6072,7 @@ func _refresh_status_stamps(player_id: int) -> void:
 		host.add_child(stamp)
 		if _fx_on() and not instant_roll_for_test:
 			stamp.slam_in(self)
+	_refresh_trick_mark(player_id)
 
 
 func _confirmed_hack_turns(player_id: int) -> int:
@@ -6097,6 +6105,160 @@ func _refresh_hack_stamp(host: Control, visible_stamp: bool) -> void:
 
 func _is_hack_turn(player_id: int) -> bool:
 	return manager.current_player_id() == player_id and manager._hack_turn_player == player_id
+
+
+## 트릭 (ACT_30, 1.5.0 M4): 걸린 사람의 프로필에 바뀔 도구가 담긴 보라 동전을 붙인다. 연출을 켠 판에서는 카드 연출이 나온 뒤에 보인다.
+func _refresh_trick_mark(player_id: int) -> void:
+	var host: Control = _pawn_bar if player_id == local_player_id and _pawn_bar != null else _profiles[player_id]["avatar"]
+	var mark := host.get_node_or_null("TrickMark") as TrickMark
+	var tool_id: StringName = StringName(state.tool_tricks.get(player_id, &""))
+	if tool_id == &"" and state.swapped_tools.has(player_id):
+		tool_id = (state.tools[player_id] as BaseJudgmentTool).tool_id  # 바뀐 도구로 굴리는 차례 동안에도 표시한다
+	if tool_id == &"" or manager.is_game_over or state.is_graduated(player_id) or _trick_pending.has(player_id):
+		if mark != null:
+			host.remove_child(mark)
+			mark.queue_free()
+		return
+	if mark == null:
+		mark = TrickMark.new()
+		host.add_child(mark)
+		mark.position = Vector2(host.size.x - TrickMark.EDGE + 8.0, -14.0) if host == _pawn_bar else Vector2(-8.0, host.size.y - TrickMark.EDGE + 8.0)
+	mark.configure(tool_id)
+
+
+## 카드 알림이 아직 끝나지 않아 트릭 표시를 미뤄 둔 사람들.
+var _trick_pending: Dictionary = {}
+
+
+func _on_tool_tricked(by_player: int, target: int, tool_id: StringName) -> void:
+	var swapped: String = L10n.t(ToolRegistry.create(tool_id).display_name)
+	_log_line(L10n.tf("[트릭] %s의 다음 차례 판정 도구가 [%s](으)로 바뀝니다", [_player_name(target), swapped]), Color("b197fc"))
+	if not _fx_on() or not _profiles.has(target):
+		return
+	_trick_pending[target] = true
+	_fx_when_announced(_play_tool_trick.bind(by_player, target, tool_id))
+
+
+## 트릭: 시전자에게서 날아간 별이 대상의 도구 그림을 뒤집는다 → 바뀔 도구 이름 → 표시가 남는다.
+func _play_tool_trick(by_player: int, target: int, tool_id: StringName) -> void:
+	var generation: int = _fx_generation
+	var pace: float = _motion_pace()
+	var to: Vector2 = _profile_center(target)
+	if not to.is_finite():
+		_trick_pending.erase(target)
+		return
+	var from: Vector2 = _profile_center(by_player)
+	var mark := TrickMark.new()
+	mark.name = "TrickFlip"
+	mark.z_index = 72
+	add_child(mark)
+	var original: StringName = (state.swapped_tools.get(target, state.tools[target]) as BaseJudgmentTool).tool_id
+	mark.configure(tool_id, original)
+	mark.flip = 0.0
+	mark.pivot_offset = mark.size * 0.5
+	mark.scale = Vector2.ONE * 0.5
+	var stand: Vector2 = to.lerp(_board_center(), 0.30) - mark.size * 0.5
+	mark.position = (from if from.is_finite() else _board_center()) - mark.size * 0.5
+	Sfx.play(&"card_throw", -5.0)
+	var fly := create_tween().set_parallel(true)
+	fly.tween_property(mark, "position", stand, 0.34 * pace).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	fly.tween_property(mark, "scale", Vector2.ONE * 2.2, 0.34 * pace).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await _await_tween(fly)
+	if generation == _fx_generation:
+		Sfx.play(&"copy_morph", -6.0)
+		await _await_tween(mark.play_flip(pace))
+	if generation == _fx_generation:
+		_floating_badge(stand + mark.size * 0.5 + Vector2(0, 66), L10n.t(ToolRegistry.create(tool_id).display_name) + "!", Color("d9b8ff"), 26)
+		Sfx.play(&"good", -8.0)
+		await _await_seconds(0.55 * pace)
+	if generation == _fx_generation:
+		var tuck := create_tween().set_parallel(true)
+		tuck.tween_property(mark, "position", to - mark.size * 0.5, 0.22 * pace).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tuck.tween_property(mark, "scale", Vector2.ONE, 0.22 * pace)
+		await _await_tween(tuck)
+	if is_instance_valid(mark):
+		mark.queue_free()
+	if generation == _fx_generation:
+		_trick_pending.erase(target)
+		_refresh_trick_mark(target)
+
+
+## 역주행 라운드 표시를 켜도 되는가 (초증강 연출이 나온 뒤부터).
+func _reverse_round_visible() -> bool:
+	if state == null or not SuperStatus.reverse_active(state):
+		return false
+	for player_id: int in _player_ids:
+		if _super_mark_pending(player_id, SuperAugments.REVERSE_ROUND):
+			return false
+	return true
+
+
+## 1.5.0 M4 보드 연출 한 장면을 끝까지 보여 준다.
+func _play_board_fx(stage: V150BoardFX) -> void:
+	add_child(stage)
+	var generation: int = _fx_generation
+	while generation == _fx_generation and is_instance_valid(stage) and not stage.complete:
+		await get_tree().process_frame
+	if is_instance_valid(stage):
+		stage.finish()
+		stage.queue_free()
+
+
+## 단체 이동 카드 (ACT_29·ACT_34): 카드 알림 → 방향 배너 → 전체 말 동시 이동 → (방어 결정 뒤) 정산. 배너와 이동이 한 단계 안에서 차례로 끝난다 (HANDOFF-058).
+func _on_mass_shifted(kind: StringName, moves: Array[Dictionary], info: Dictionary) -> void:
+	var spot: int = int(info["spot"])
+	var forward: bool = spot > 0
+	if kind == MassShift.ROOFTOP:
+		_log_line(L10n.tf("[옥상으로 따라와!] %d번 코너로 말 %d무리 소집", [spot, moves.size()]), Color("ffb257"))
+	else:
+		_log_line(L10n.t("[OMR 밀려 쓰기] 전원 앞으로 +1!" if forward else "[OMR 밀려 쓰기] 전원 뒤로 -1!"), Color("ffd43b"))
+	if not _fx_on():
+		return
+	var stops: Array[Dictionary] = []
+	for move: Dictionary in moves:
+		if int(move["to"]) == GameEnums.GOAL_TILE:
+			continue  # 완주는 정산 때 자기 연출로 보여 준다
+		var pawn: PlayerPawn = state.get_pawn(int(move["pawn"]))
+		stops.append({"pawn": pawn.entity_id, "to": _pawn_position_at(pawn, int(move["to"])), "scale": _depth_scale(tile_norm(int(move["to"])).y)})
+	enqueue_step(_play_mass_shift.bind(kind, stops, spot))
+
+
+func _play_mass_shift(kind: StringName, stops: Array[Dictionary], spot: int) -> void:
+	var stage := V150BoardFX.new()
+	stage.setup(self, kind, _motion_pace())
+	if kind == MassShift.ROOFTOP:
+		stage.title = L10n.t("옥상으로 집합!")
+		stage.tint = V150BoardFX.ROOF
+		stage.set_meta("corner", _tile_center(spot))
+	else:
+		stage.title = L10n.t("전원 앞으로 +1!" if spot > 0 else "전원 뒤로 -1!")
+		stage.tint = V150BoardFX.FORWARD if spot > 0 else V150BoardFX.BACKWARD
+		stage.arrow = spot
+	for stop: Dictionary in stops:
+		var view: Node2D = _pawn_views.get(int(stop["pawn"]))
+		if view != null and is_instance_valid(view):
+			_kill_fx(view)
+			stage.add_pawn(int(stop["pawn"]), view, stop["to"], float(stop["scale"]))
+	await _play_board_fx(stage)
+
+
+## 보드 대환장 셔플 (SUPER_23): 자리를 바꾸기 직전의 말·함정 자리를 적어 두고, 초증강 연출이 한꺼번에 돌려 옮긴다 (SuperFX._shuffle).
+func _on_board_shuffled(moves: Array[Dictionary], traps: Array) -> void:
+	if not _fx_on() or not _draft_in_progress():
+		return
+	var stops: Array[Dictionary] = []
+	for move: Dictionary in moves:
+		var pawn: PlayerPawn = state.get_pawn(int(move["pawn"]))
+		stops.append({"pawn": pawn.entity_id, "to": _pawn_position_at(pawn, int(move["to"])), "scale": _depth_scale(tile_norm(int(move["to"])).y)})
+	var lifted: Array[Dictionary] = []
+	for entry: Dictionary in traps:
+		var picture: Texture2D = null
+		for attachment: TileAttachment in state.board.get_tile(int(entry["from"])).attachments:
+			if attachment.attachment_id == str(entry["id"]) and _trap_known(attachment) and not _mimic_disguised(attachment):
+				picture = _trap_icon(attachment)
+		lifted.append({"from": _tile_center(int(entry["from"])), "to": _tile_center(int(entry["to"])), "texture": picture})
+		_trap_pending[int(entry["to"])] = true
+	_note_super({"kind": "shuffle", "stops": stops, "traps": lifted, "tiles": traps.map(func(entry: Dictionary) -> int: return int(entry["to"]))})
 
 
 func _refresh_hack_window() -> void:
@@ -6738,6 +6900,8 @@ static func law_win_reason(law_id: String, value: int) -> String:
 		"LAW_09": return "베루·사리·메죵 3종 손패 집결 · 대폭풍으로 보드 초토화!"
 		"LAW_10": return "공격을 %d번 막아 낸 5겹 철문 · 5중 나생문 완성!" % value
 		"LAW_11": return "말 %d개가 한 덩어리로 결승선을 뚫었다 · 천원돌파!" % value
+		"LAW_12": return "간격 %d칸을 %d번 맞췄다 · 완벽한 균형!" % [VictoryLaw.BALANCE_GAP, value]
+		"LAW_13": return "리벤지 부스터 출발로 %d번 되갚았다 · 배로 갚아준다!" % value
 	return ""
 
 
@@ -10230,6 +10394,16 @@ func _on_card_pressed(player_id: int, card_id: StringName) -> void:
 			if targets.is_empty():
 				return
 			_show_choice("[%s] 대상을 고르세요" % card.display_name, targets, _play_card_with.bind(player_id, card_id, "target_player"), 3)
+		&"ACT_29":  # OMR 밀려 쓰기 (1.5.0 M4): 모두를 앞으로 밀지 뒤로 밀지 고른다
+			_show_choice("[%s] 어느 쪽으로 밀려 쓸까요?" % card.display_name, [{"label": "전원 앞으로 +1", "value": 1}, {"label": "전원 뒤로 -1", "value": -1}], _play_card_with.bind(player_id, card_id, "direction"))
+		&"ACT_30":  # 트릭 (1.5.0 M4): 다음 차례의 판정 도구를 바꿀 상대
+			var tricked: Array[Dictionary] = []
+			for target: int in ToolTrickCommand.targets(state, player_id):
+				tricked.append({"label": _player_name(target), "portrait": _choice_portrait(target), "value": target})
+			if tricked.is_empty():
+				_refuse_card("[%s] 걸 수 있는 상대가 없습니다." % card.display_name)
+				return
+			_show_choice("[%s] 대상을 고르세요" % card.display_name, tricked, _play_card_with.bind(player_id, card_id, "target_player"), 3)
 		&"ACT_31":  # 서버 롤백 (1.4.0, D1): 상대를 고르면 그 손패가 내 화면에만 펼쳐지고, 태울 1장을 고른다
 			var victims: Array[Dictionary] = []
 			for target: int in CardRollback.targets(state, player_id):
@@ -11227,6 +11401,7 @@ func _reset_presentation() -> void:
 	_draft_deferred.clear()
 	_super_changes.clear()
 	_super_hidden.clear()
+	_trick_pending.clear()
 	_necklace_blast_tiles.clear()
 	_steal_from = -1
 	_gambler_flash.clear()
@@ -12806,7 +12981,7 @@ func _begin_tile_pick(player_id: int, card_id: StringName) -> void:
 		_show_center_banner(no_tile, Color("ff8787"))  # 로그만 남기면 눌러도 아무 일도 없는 것처럼 보인다
 		_cancel_tile_pick()
 		return
-	var purpose: String = "함정을 설치할" if card.category == GameEnums.CardCategory.TRAP else ("순간이동할" if card_id == &"ACT_13" else "소환할")
+	var purpose: String = "함정을 설치할" if card.category == GameEnums.CardCategory.TRAP else ("순간이동할" if card_id == &"ACT_13" else ("소집할" if card_id == &"ACT_34" else "소환할"))
 	var exclusion: String = pick_exclusion_text(card)
 	var lava_banner: Node = get_node_or_null("LavaRulesBanner")
 	if lava_banner != null:
@@ -13166,8 +13341,8 @@ static func augment_card_info(definition: AugmentDef, game_state: GameState, pla
 
 ## UX-12 (HANDOFF-096): 카드 이름 아래 분류 칩 (최대 2개). 보급 중 어느 칩에도 들지 않는 것은 원래 분류 이름을 쓴다.
 const EVERYONE_AUGMENTS: Array[StringName] = [UtilityAugments.SHORTEN_GOAL, UtilityAugments.REROLL_ALL_AUG,
-	SuperAugments.REDISTRIBUTE, SuperAugments.RAID, SuperAugments.CASTLING, SuperAugments.RUNAWAY, SuperAugments.BLIND_CITY, SuperAugments.SHARED_HAND, SuperAugments.FINGER_SNAP]
-const LASTING_SUPERS: Array[StringName] = [SuperAugments.DEVIL, SuperAugments.GAMBLER, SuperAugments.GUARANTEE, SuperAugments.PACIFIST, SuperAugments.AGITATE, SuperAugments.BLIND_CITY, SuperAugments.NECKLACE, SuperAugments.SHARED_HAND]
+	SuperAugments.REDISTRIBUTE, SuperAugments.RAID, SuperAugments.CASTLING, SuperAugments.RUNAWAY, SuperAugments.BLIND_CITY, SuperAugments.SHARED_HAND, SuperAugments.FINGER_SNAP, SuperAugments.REVERSE_ROUND, SuperAugments.BOARD_SHUFFLE]
+const LASTING_SUPERS: Array[StringName] = [SuperAugments.DEVIL, SuperAugments.GAMBLER, SuperAugments.GUARANTEE, SuperAugments.PACIFIST, SuperAugments.AGITATE, SuperAugments.BLIND_CITY, SuperAugments.NECKLACE, SuperAugments.SHARED_HAND, SuperAugments.REVERSE_ROUND]
 
 
 static func augment_chips(definition: AugmentDef) -> Array[String]:
@@ -15078,6 +15253,24 @@ func _on_event(kind: StringName, data: Dictionary) -> void:
 			_enqueue_late(func() -> void:
 				if _law_fx != null and _fx_on():
 					_law_fx.show_chain(chain_player, int(data["chain"]), int(data["goal"])))
+		&"law_balance":  # 완벽한 균형 (1.5.0 M4): 16칸 간격이 맞은 두 말의 칸을 달성 원인으로 비춘다
+			var level: int = int(data["player_id"])
+			var pair: Array[int] = []
+			for pawn_id: int in data["pawns"]:
+				pair.append(state.get_pawn(pawn_id).current_tile_idx)
+			_law_cause_tiles["%d:LAW_12" % level] = pair
+			_log_line(L10n.tf("[완벽한 균형] %s: %d칸 간격 달성 (%d/%d)", [_player_name(level), VictoryLaw.BALANCE_GAP, int(data["value"]), int(data["goal"])]), Color("ffd45e"))
+		&"tool_trick_started":  # 트릭 (1.5.0 M4): 이번 차례만 다른 판정 도구
+			var tricked_player: int = int(data["player_id"])
+			var trick_name: String = L10n.t(ToolRegistry.create(StringName(data["tool_id"])).display_name)
+			_record(tricked_player, L10n.tf("트릭! 이번 차례의 판정 도구가 [%s](으)로 바뀜", [_bb(trick_name)]), "", true)
+			_fx_when_announced(func() -> void:
+				var spot: Vector2 = _profile_center(tricked_player)
+				if spot.is_finite():
+					_floating_badge(spot.lerp(_board_center(), 0.35), L10n.t("트릭!") + " " + trick_name, Color("d9b8ff"), 28)
+					Sfx.play(&"copy_morph", -8.0))
+		&"tool_trick_ended":
+			_log_line(L10n.tf("[트릭] %s의 판정 도구가 [%s](으)로 돌아왔습니다", [_player_name(int(data["player_id"])), L10n.t(ToolRegistry.create(StringName(data["tool_id"])).display_name)]), Color("b197fc"))
 		&"law_kaiji_move":
 			var kaiji_player: int = int(data["player_id"])
 			var kaiji_path: Array = data["path"]
@@ -15890,7 +16083,9 @@ func _record_ejection(pawn_id: int, by_player: int, now: bool = false, cause: St
 	var label: String = _bq("%d번 말" % victim.slot)
 	if _player_ids.has(by_player) and by_player != victim.owner_id:
 		var cause_card: BaseCard = CardRegistry.get_card(cause) if cause != &"" else null
-		if cause_card != null:  # 직접 잡은 게 아니라 설치해 둔 함정이 잡았다: 원인을 밝힌다
+		if cause_card != null and cause_card.category != GameEnums.CardCategory.TRAP:  # 단체 이동 카드(ACT_29·ACT_34)가 날렸다: 카드 이름을 붙인다
+			_record(by_player, "%s의 %s 처치! (카드 [%s])" % [_log_who(victim.owner_id), label, L10n.t(cause_card.display_name)], "", true, now)
+		elif cause_card != null:  # 직접 잡은 게 아니라 설치해 둔 함정이 잡았다: 원인을 밝힌다
 			_record(by_player, "%s의 %s 처치! (설치한 [%s]에 걸림)" % [_log_who(victim.owner_id), label, L10n.t(cause_card.display_name)], "", true, now)
 		else:
 			_record(by_player, "%s의 %s 처치!" % [_log_who(victim.owner_id), label], "", true, now)

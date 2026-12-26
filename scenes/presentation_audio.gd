@@ -8,6 +8,8 @@ const BAD_CARROT = preload("res://scenes/bad_carrot_stage.gd")
 const SPIRIT_BOMB = preload("res://scenes/spirit_bomb_stage.gd")
 const JACK_O_LANTERN = preload("res://scenes/jack_o_lantern_stage.gd")
 const BEAST_FEAST = preload("res://scenes/beast_feast_stage.gd")
+const PERFECT_BALANCE = preload("res://scenes/perfect_balance_stage.gd")
+const DOUBLE_BACK = preload("res://scenes/double_back_stage.gd")
 const RASHOMON = preload("res://scenes/rashomon_stage.gd")
 const GIGA_DRILL = preload("res://scenes/giga_drill_stage.gd")
 var _owner:WeakRef
@@ -139,6 +141,14 @@ static func victory_plan(id:String,offset:float,finale:float,confirm:bool) -> Ar
 			cues.append(cue(offset + GIGA_DRILL.ROCKET_AT, &"giga_drill_rise", -8.0))
 			cues.append(cue(offset + GIGA_DRILL.IMPACT_AT, &"hero_impact", -8.0))
 			cues.append(cue(offset + GIGA_DRILL.IMPACT_AT, &"giga_drill_break", -7.0))
+		"LAW_12":  # 완벽한 균형 (1.5.0 M4): 말 두 개가 접시에 툭툭 → 수평이 맞는 순간 맑은 한 방
+			for land: float in PERFECT_BALANCE.DROP_AT:
+				cues.append(cue(offset + land, &"toy_click", -3.0))
+			cues.append(cue(offset + PERFECT_BALANCE.IMPACT_AT, &"magic_complete", -4.0))
+		"LAW_13":  # 배로 갚아준다! (1.5.0 M4): 불길 → 손가락 → 대사 도장 쾅
+			cues.append(cue(offset + 0.10, &"revenge_ignite", -5.0))
+			cues.append(cue(offset + DOUBLE_BACK.POINT_AT, &"dash", -4.0))
+			cues.append(cue(offset + DOUBLE_BACK.IMPACT_AT, &"hero_impact", -3.0))
 		"LAW_09":
 			cues.append(cue(offset+0.02,&"hurricane_wind",-2.0,offset+2.55))
 			cues.append(cue(offset+0.66,&"hero_impact",-2.0))

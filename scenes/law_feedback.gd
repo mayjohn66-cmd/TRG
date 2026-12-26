@@ -15,6 +15,8 @@ const GAIN_STYLE: Dictionary = {
 	&"feast": ["meat", "잔칫상 막타! (%d/%d)", "LAW_02"],  # 수인 숲 (1.5.0): 방문이 아니라 네 번째 멈춤만 센다
 	&"ejected": ["anger", "동네북 분노 충전! (%d/%d)", "LAW_06"],
 	&"underdog": ["horse", "하극상 처치 +1! (%d/%d)", "LAW_08"],
+	&"balance": ["scale", "완벽한 간격! (%d/%d)", "LAW_12"],  # 1.5.0 M4
+	&"double_back": ["payback", "배로 갚아줬다! (%d/%d)", "LAW_13"],
 }
 const ORB_SECONDS: float = 0.62
 const POPUP_SECONDS: float = 1.7
@@ -67,6 +69,8 @@ func _is_animating() -> bool:
 
 static func icon(icon_name: String) -> Texture2D:
 	if icon_name=="meat": return TextureCache.fetch("res://assets/fx/beast_v150/meat.webp")
+	if icon_name=="scale": return TextureCache.fetch("res://content_trickcal/illustrations/laws/LAW_12.png")
+	if icon_name=="payback": return TextureCache.fetch("res://content_trickcal/illustrations/laws/LAW_13.png")
 	if icon_name=="mochi_sword": return TextureCache.fetch("res://content_trickcal/illustrations/laws/LAW_01.png")
 	if icon_name=="attack": return TextureCache.fetch("res://content_trickcal/illustrations/laws/LAW_08.png")
 	if icon_name=="perma": return TextureCache.fetch("res://content_trickcal/illustrations/laws/LAW_06.png")

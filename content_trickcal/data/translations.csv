@@ -4454,3 +4454,31 @@ OMR 밀려 쓰기,Shifted Answer Sheet,マークシートずれ書き
 내 말 2개가 정확히 16칸 간격인 채 내 차례를 {p1}회 종료,End your turn {p1} times with 2 of your pawns exactly 16 spaces apart,自分の駒2個がちょうど16マス離れた状態で自分のターンを{p1}回終える
 배로 갚아준다!,Double Back!,倍返しだ！
 리벤지 부스터 출발 이동으로 적 말 처치 {p1}회 (한 번 출발에 최대 1회),Capture enemy pawns {p1} times with a Revenge Booster launch move (max 1 per launch),リベンジブースターの出発移動で敵の駒を{p1}回倒す（1回の出発につき最大1回）
+너프 발동 중에서 [b]트릭[/b]만은 공격 방어·만능 방어로 막을 수 있어요,[b]Trick[/b] is the one Nerf card that Attack and Universal defenses can block,デバフ発動のうち[b]トリック[/b]だけは攻撃防御・万能防御で防げます
+상대를 약하게 해요. 이 카드는 공격 방어·만능 방어로 막힐 수 있어요,Weakens an opponent. This card can be blocked by Attack and Universal defenses,相手を弱らせます。このカードは攻撃防御・万能防御で防がれることがあります
+완벽한 간격! (%d/%d),Perfect gap! (%d/%d),完璧な間隔！(%d/%d)
+배로 갚아줬다! (%d/%d),Paid back double! (%d/%d),倍返し成功！(%d/%d)
+[공격 발동] 보드 위 모든 말을 앞 또는 뒤로 1칸 · 겹치면 내 말이 남고 상대 말은 출발선으로 사출,[Attack] Every pawn on the board moves 1 space forward or back · where they collide yours stay and opponents' are launched to the start,[攻撃発動] ボード上のすべての駒を前か後ろへ1マス・重なったら自分の駒が残り相手の駒はスタートへ射出
+[너프 발동] 상대 1명의 다음 턴 판정 도구를 무작위 다른 도구로 교체,[Nerf] Swap one opponent's judgment tool for a random different one on their next turn,[デバフ発動] 相手1人の次のターンの判定道具をランダムな別の道具に入れ替える
+[공격 발동] 고른 코너 앞뒤 3칸의 모든 말을 그 코너로 소집 · 내 말(없으면 가장 가까웠던 말)만 남고 나머지는 사출,"[Attack] Summon every pawn within 3 spaces of a corner onto it · yours stay (or the closest one if you have none), the rest are launched",[攻撃発動] 選んだコーナーの前後3マスのすべての駒を招集・自分の駒（なければ一番近かった駒）だけが残り、残りは射出
+[트릭] %s의 다음 차례 판정 도구가 [%s](으)로 바뀝니다,[Trick] %s's judgment tool becomes [%s] next turn,[トリック] %sの次のターンの判定道具が[%s]に変わります
+[옥상으로 따라와!] %d번 코너로 말 %d무리 소집,[Meet Me on the Rooftop!] Corner %d summons %d groups of pawns,[屋上に来い！] %d番コーナーに駒%d組を招集
+[OMR 밀려 쓰기] 전원 앞으로 +1!,[Shifted Answer Sheet] Everyone forward +1!,[マークシートずれ書き] 全員前へ +1！
+[OMR 밀려 쓰기] 전원 뒤로 -1!,[Shifted Answer Sheet] Everyone back -1!,[マークシートずれ書き] 全員後ろへ -1！
+옥상으로 집합!,To the rooftop!,屋上に集合！
+전원 앞으로 +1!,Everyone forward +1!,全員前へ +1！
+전원 뒤로 -1!,Everyone back -1!,全員後ろへ -1！
+전원 앞으로 +1,Everyone forward +1,全員前へ +1
+전원 뒤로 -1,Everyone back -1,全員後ろへ -1
+간격 %d칸을 %d번 맞췄다 · 완벽한 균형!,Kept a %d-space gap %d times · Perfectly balanced!,%dマスの間隔を%d回そろえた・完璧な均衡！
+리벤지 부스터 출발로 %d번 되갚았다 · 배로 갚아준다!,Struck back %d times off a Revenge Booster start · Double back!,リベンジブースターの出発で%d回やり返した・倍返しだ！
+[%s] 어느 쪽으로 밀려 쓸까요?,[%s] Which way should everyone shift?,[%s] どちらへずらしますか？
+[%s] 걸 수 있는 상대가 없습니다.,[%s] There is no opponent you can target.,[%s] 対象にできる相手がいません。
+소집할,gathering,招集する
+[완벽한 균형] %s: %d칸 간격 달성 (%d/%d),[Perfectly Balanced] %s: %d-space gap reached (%d/%d),[完璧な均衡] %s: %dマス間隔を達成 (%d/%d)
+트릭! 이번 차례의 판정 도구가 [%s](으)로 바뀜,Trick! This turn's judgment tool is now [%s],トリック！このターンの判定道具が[%s]に変化
+트릭!,Trick!,トリック！
+[트릭] %s의 판정 도구가 [%s](으)로 돌아왔습니다,[Trick] %s's judgment tool is back to [%s],[トリック] %sの判定道具が[%s]に戻りました
+%s의 %s 처치! (카드 [%s]),%s's %s eliminated! (card [%s]),%sの%sを撃破！（カード[%s]）
+역주행 라운드!,Wrong-Way Round!,逆走ラウンド！
+트릭! 다음 차례의 판정 도구가 [%s](으)로 바뀝니다,Trick! Next turn's judgment tool will be [%s],トリック！次のターンの判定道具が[%s]に変わります

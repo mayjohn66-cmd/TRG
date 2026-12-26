@@ -17,9 +17,11 @@ const JACK_O_LANTERN = preload("res://scenes/jack_o_lantern_stage.gd")
 const RASHOMON = preload("res://scenes/rashomon_stage.gd")
 const GIGA_DRILL = preload("res://scenes/giga_drill_stage.gd")
 const BEAST_FEAST = preload("res://scenes/beast_feast_stage.gd")
-const STAGES: Dictionary = {&"monatium_cash": MONATIUM_CASH, &"bad_carrot": BAD_CARROT, &"spirit_bomb": SPIRIT_BOMB, &"jack_o_lantern": JACK_O_LANTERN, &"rashomon": RASHOMON, &"giga_drill": GIGA_DRILL, &"beast_feast": BEAST_FEAST}
-## 보드와 상관없이 자기 무대를 쓰는 공용 특수 승리 (1.4.0 M5: 5중 나생문 · M6: 천원돌파).
-const LAW_STAGES: Dictionary = {"LAW_10": &"rashomon", "LAW_11": &"giga_drill"}
+const PERFECT_BALANCE = preload("res://scenes/perfect_balance_stage.gd")
+const DOUBLE_BACK = preload("res://scenes/double_back_stage.gd")
+const STAGES: Dictionary = {&"monatium_cash": MONATIUM_CASH, &"bad_carrot": BAD_CARROT, &"spirit_bomb": SPIRIT_BOMB, &"jack_o_lantern": JACK_O_LANTERN, &"rashomon": RASHOMON, &"giga_drill": GIGA_DRILL, &"beast_feast": BEAST_FEAST, &"perfect_balance": PERFECT_BALANCE, &"double_back": DOUBLE_BACK}
+## 보드와 상관없이 자기 무대를 쓰는 공용 특수 승리 (1.4.0 M5: 5중 나생문 · M6: 천원돌파 · 1.5.0 M4: 완벽한 균형·배로 갚아준다!).
+const LAW_STAGES: Dictionary = {"LAW_10": &"rashomon", "LAW_11": &"giga_drill", "LAW_12": &"perfect_balance", "LAW_13": &"double_back"}
 const TRAP = preload("res://scenes/infinite_trap_stage.gd")
 const RACE = preload("res://scenes/race_finish_stage.gd")
 const HURRICANE = preload("res://scenes/hurricane_force_stage.gd")
