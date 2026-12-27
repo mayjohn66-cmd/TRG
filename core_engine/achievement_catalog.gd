@@ -63,7 +63,7 @@ const DEFS: Array[Dictionary] = [
 	{"id": &"ACH_30", "cat": HIDDEN, "name": "오늘 운세 대흉", "desc": "한 판 안에 0칸 + 턴 종료 굴림 3회 당하기", "hidden": true},
 	{"id": &"ACH_31", "cat": INTRO, "name": "수인 숲 첫 걸음", "desc": "「수인 숲」 보드판에서 1위로 승리", "since": "1.5.0"},
 	{"id": &"ACH_32", "cat": LAW, "name": "잔칫상 막타 장인", "desc": "수인 숲 전용 법전 「수인 마을 대잔치」 달성", "since": "1.5.0"},
-	{"id": &"ACH_33", "cat": LAW, "name": "완벽한 균형", "desc": "공용 법전 「완벽한 균형」 달성", "retro": true, "since": "1.5.0"},
+	{"id": &"ACH_33", "cat": LAW, "name": "데칼코마니", "desc": "공용 법전 「완벽한 균형」 달성", "retro": true, "since": "1.5.0"},
 	{"id": &"ACH_34", "cat": LAW, "name": "배로 갚아준다!", "desc": "공용 법전 「배로 갚아준다!」 달성", "retro": true, "since": "1.5.0"},
 	{"id": &"ACH_35", "cat": SCENE, "name": "찍기 신공", "desc": "육각 연필로 주관식 적중 (10칸+한번더)", "since": "1.5.0"},
 	{"id": &"ACH_36", "cat": SCENE, "name": "전설의 월척", "desc": "강태공 낚싯대로 황금 대어 (12칸+한번더) 낚기", "since": "1.5.0"},

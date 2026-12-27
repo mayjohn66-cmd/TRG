@@ -3103,4 +3103,5 @@ godot --headless --audio-driver Dummy --path . -s res://tests/ui_live_hotfix_tes
 - 점검: `dev`(1.4.1)와 잠금 상태의 `next`에서 도감 11장·도전과제·보드·법전·빈 기록을 글로 뽑아 비교했다. 다른 곳은 M3에서 일부러 채운 간식·미니 장난감 소개뿐이다.
 - 찾은 것: 추적기가 보드 id를 직접 비교하고 있어 `test_board_catalog`가 막았다 → 전용 법전 키(`LAW_02:B`)로 수인 숲을 알아본다.
 - 시험: `test_achievements`(20개, 비트 40개 전수 왕복 포함), `ui_achievements_test`(지금까지 배포 검사에 없던 것을 함께 넣음), 새 `ui_v150_codex_test`(잠금표에서 1.5.0 항목을 읽어 열리면 도감에 모두 있고 닫히면 이름도 없는지, 한·영·일)를 CI에 넣음.
+- 이름: `ACH_33`은 기획서의 「완벽한 균형」이 `ACH_22`와 겹쳐 사용자 결정으로 「데칼코마니」로 바꿨다(법전 `LAW_12`의 이름은 그대로).
 - 남은 것: 새 카드 3장의 `parody_quote`, 임시 그림의 정식 원화 교체, `config/version` 1.5.0과 업데이트 소식은 출시할 때.
