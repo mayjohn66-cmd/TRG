@@ -9,10 +9,12 @@ class_name AchievementTracker
 extends RefCounted
 
 ## 판 결과로 정해지는 업적: 결과 화면이 뜬 뒤 우하단 토스트 (Q8). 나머지는 그 사건의 연출 뒤 상단 중앙.
-const RESULT_IDS: Array[StringName] = [&"ACH_01", &"ACH_06", &"ACH_07", &"ACH_08", &"ACH_09", &"ACH_10", &"ACH_11", &"ACH_12", &"ACH_13", &"ACH_14", &"ACH_15", &"ACH_16", &"ACH_24"]
+const RESULT_IDS: Array[StringName] = [&"ACH_01", &"ACH_06", &"ACH_07", &"ACH_08", &"ACH_09", &"ACH_10", &"ACH_11", &"ACH_12", &"ACH_13", &"ACH_14", &"ACH_15", &"ACH_16", &"ACH_24", &"ACH_31", &"ACH_32", &"ACH_33", &"ACH_34"]
 ## 놀이터 불닭 단계 -> 정복 업적.
 const CONQUER_LEVELS: Dictionary = {3: &"ACH_07", 5: &"ACH_08", 6: &"ACH_09"}
-const LAW_ACHIEVEMENTS: Dictionary = {"LAW_10": &"ACH_13", "LAW_11": &"ACH_14", "LAW_05": &"ACH_15"}
+const LAW_ACHIEVEMENTS: Dictionary = {"LAW_10": &"ACH_13", "LAW_11": &"ACH_14", "LAW_05": &"ACH_15", "LAW_12": &"ACH_33", "LAW_13": &"ACH_34"}
+## 수인 숲의 전용 법전 「수인 마을 대잔치」 (보드 id 대신 이 데이터로 그 보드를 알아본다: ACH_31·32).
+const BEAST_LAW: String = "LAW_02:B"
 const STOPWATCH_TOLERANCE: int = 5  # 센티초 (0.05초)
 const BAD_ROLLS_GOAL: int = 3
 const MATCH_KILLS_GOAL: int = 3
@@ -33,6 +35,8 @@ var pending: Array[StringName] = []
 var counter_delta: Dictionary = {}
 var toured: bool = false
 var law_board: String = ""
+## 이 판에서 내 말이 수인 마을 광장에서 만난 사람 (ACH_38).
+var plaza_met: Array[StringName] = []
 var match_kills: int = 0
 var bad_rolls: int = 0
 
@@ -40,6 +44,8 @@ var _fresh: Array[StringName] = []
 var _base_kills: int = 0
 var _base_blocks: int = 0
 var _mimic_victims: Dictionary = {}
+## 역주행 라운드에 뒤로 달리다 잡은 적 말 (ACH_40: 사출이 확정되면 인정).
+var _reverse_victims: Dictionary = {}
 var _plan_hand: int = -1
 
 
@@ -51,6 +57,8 @@ func begin(game: GameState, local_player: int, board: StringName) -> void:
 	_base_blocks = state.stat(me, VictoryLaw.BLOCKS)
 	if not state.pawn_sent_to_start.is_connected(_on_sent_to_start):
 		state.pawn_sent_to_start.connect(_on_sent_to_start)
+	if not state.tile_event.is_connected(_on_tile_event):
+		state.tile_event.connect(_on_tile_event)
 
 
 ## 세는 중인가 (디버그로 오염되지 않았고, AI 대타 중이 아님).
@@ -68,6 +76,7 @@ func taint() -> void:
 	counter_delta.clear()
 	toured = false
 	law_board = ""
+	plaza_met.clear()
 
 
 func is_unlocked(id: StringName) -> bool:
@@ -105,6 +114,14 @@ func _handle(kind: StringName, data: Dictionary) -> void:
 			var mover: PlayerPawn = state.get_pawn(int(data.get("pawn_id", -1)))
 			if mover != null and mover.owner_id == me and _own_count(data.get("stacked_pawn_ids", [])) >= 1:
 				_grant(&"ACH_03")
+			if mover != null and mover.owner_id == me and bool(data.get("backward", false)):
+				for id: Variant in data.get("captured", []):
+					var caught: PlayerPawn = state.get_pawn(int(id))
+					if caught != null and caught.owner_id != me:
+						_reverse_victims[int(id)] = true
+		&"skill_used":
+			if int(data.get("player_id", -1)) == me and V150SkillCommand.SKILLS.has(StringName(str(data.get("skill", "")))):
+				_bump(AchievementCatalog.V150_SKILLS, 1, &"ACH_39")
 		&"stack_resolved":
 			if int(data.get("player_id", -1)) == me and bool(data.get("stacked", false)) and _own_count(data.get("members", [])) >= 2:
 				_grant(&"ACH_03")
@@ -157,6 +174,12 @@ func _on_roll(result: Dictionary) -> void:
 		_grant(&"ACH_17")
 	if (tool_id == &"DICE_CROC" or tool_id == &"DICE_SODA") and bool(details.get("full", false)) and not bool(details.get("bitten", false)) and not bool(details.get("burst", false)):
 		_grant(&"ACH_19")
+	if tool_id == &"DICE_PENCIL" and bool(details.get("star", false)):
+		_grant(&"ACH_35")
+	if tool_id == &"DICE_FISHING" and bool(details.get("golden", false)):
+		_grant(&"ACH_36")
+	if tool_id == &"DICE_CLAW" and bool(details.get("gold_doll", false)):
+		_grant(&"ACH_37")
 	# Q6: 도구 이름 대신 결과로 판단한다 (0칸 + 그 굴림으로 차례 끝)
 	if int(result.get("steps", -1)) == 0 and bool(result.get("ends_turn", false)):
 		bad_rolls += 1
@@ -174,22 +197,30 @@ func _on_ranked(rank: int, reason: String) -> void:
 			_grant(&"ACH_10")
 		if law and _finished_at_graduation() == 0:
 			_grant(&"ACH_24")
+		if _board_law_key("LAW_02") == BEAST_LAW:
+			_grant(&"ACH_31")
 	if not law:
 		return
 	_grant(&"ACH_11")
 	if LAW_ACHIEVEMENTS.has(reason):
 		_grant(LAW_ACHIEVEMENTS[reason])
-	var variant: Dictionary = BoardCatalog.law_variant(board_id, reason)
-	var key: String = str(variant.get("geometry_key", ""))
+	var key: String = _board_law_key(reason)
 	if key != "":
 		law_board = key
 		if key == "LAW_02:G":
 			_grant(&"ACH_12")
+		if key == BEAST_LAW:
+			_grant(&"ACH_32")
 	var laws: Array = PlayerSave.cleared_laws()
 	if not laws.has(reason):
 		laws.append(reason)
 	if laws.size() >= LawRegistry.open_ids().size():
 		_grant(&"ACH_16")
+
+
+## 지금 보드판의 그 법전 판 이름 (예: "LAW_02:G", 보드판이 따로 없는 법전은 "").
+func _board_law_key(law_id: String) -> String:
+	return str(BoardCatalog.law_variant(board_id, law_id).get("geometry_key", ""))
 
 
 ## 졸업 직전에 완주해 있던 내 말 수 (졸업하면 말을 보드에서 철수시키므로 졸업 기록을 본다).
@@ -214,6 +245,7 @@ func _poll_stats() -> void:
 	_base_blocks = blocks
 	if not active():
 		_mimic_victims.clear()
+		_reverse_victims.clear()
 		return
 	if new_kills > 0:
 		match_kills += new_kills
@@ -226,6 +258,11 @@ func _poll_stats() -> void:
 			if victim != null and not victim.has_left_start:
 				_grant(&"ACH_21")
 		_mimic_victims.clear()
+		for pawn_id: int in _reverse_victims.keys():
+			var caught: PlayerPawn = state.get_pawn(pawn_id)
+			if caught != null and not caught.has_left_start:
+				_grant(&"ACH_40")
+		_reverse_victims.clear()
 	if new_blocks > 0:
 		_bump(AchievementCatalog.DEFENSES, new_blocks, &"ACH_26")
 	# 방어로 되돌아온 미믹 피해는 잊는다
@@ -233,6 +270,10 @@ func _poll_stats() -> void:
 		var pawn: PlayerPawn = state.get_pawn(pawn_id)
 		if pawn == null or pawn.has_left_start:
 			_mimic_victims.erase(pawn_id)
+	for pawn_id: int in _reverse_victims.keys():
+		var back: PlayerPawn = state.get_pawn(pawn_id)
+		if back == null or back.has_left_start:
+			_reverse_victims.erase(pawn_id)
 
 
 func _on_sent_to_start(pawn_id: int, by_player: int) -> void:
@@ -246,6 +287,23 @@ func _on_sent_to_start(pawn_id: int, by_player: int) -> void:
 		_grant(&"ACH_28")
 	elif cause == &"TRP_12" and by_player == me and pawn.owner_id != me:
 		_mimic_victims[pawn_id] = true
+
+
+## 수인 마을 광장: 내 말이 만난 사람을 모은다 (4명 모두 = ACH_38).
+func _on_tile_event(pawn_id: int, _tile: int, kind: StringName, info: Dictionary) -> void:
+	if kind != &"plaza" or not active():
+		return
+	var pawn: PlayerPawn = state.get_pawn(pawn_id)
+	var host: StringName = StringName(str(info.get("host", "")))
+	if pawn == null or pawn.owner_id != me or not BeastForest.HOSTS.has(host) or plaza_met.has(host):
+		return
+	plaza_met.append(host)
+	var known: Array = PlayerSave.plaza_hosts()
+	for met: StringName in plaza_met:
+		if not known.has(String(met)):
+			known.append(String(met))
+	if known.size() >= BeastForest.HOSTS.size():
+		_grant(&"ACH_38")
 
 
 func _own_count(ids: Variant) -> int:
@@ -266,7 +324,7 @@ func _bump(key: String, amount: int, goal_id: StringName) -> void:
 
 
 func _grant(id: StringName) -> bool:
-	if tainted or is_unlocked(id):
+	if tainted or not AchievementCatalog.is_open_id(id) or is_unlocked(id):
 		return false
 	pending.append(id)
 	_fresh.append(id)
@@ -290,9 +348,12 @@ func commit() -> void:
 		changed = PlayerSave.mark_toured_board(board_id, false) or changed
 	if law_board != "":
 		changed = PlayerSave.mark_law_board(law_board, false) or changed
+	for host: StringName in plaza_met:
+		changed = PlayerSave.mark_plaza_host(host, false) or changed
 	pending.clear()
 	counter_delta.clear()
 	toured = false
 	law_board = ""
+	plaza_met.clear()
 	if changed:
 		PlayerSave.save()

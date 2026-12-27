@@ -15,18 +15,18 @@ func run() -> void:
 	paper.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var gallery := Control.new()
 	host.add_child(gallery)
-	for i: int in 31:
-		var id := StringName("ACH_%02d" % (i + 1) if i < 30 else "ACH_HIDDEN_LOCK")
-		var icon := AchievementArt.icon(id, true, 144)
+	for i: int in 41:
+		var id := StringName("ACH_%02d" % (i + 1) if i < 40 else "ACH_HIDDEN_LOCK")
+		var icon := AchievementArt.icon(id, true, 112)
 		gallery.add_child(icon)
-		icon.position = Vector2(43 + (i % 8) * 160, 30 + (i / 8) * 178)
+		icon.position = Vector2(16 + (i % 11) * 122, 30 + (i / 11) * 160)
 		var label := Label.new()
 		label.text = String(id)
 		label.add_theme_font_override("font", CardSkin.FONT)
 		label.add_theme_font_size_override("font_size", 15)
 		label.add_theme_color_override("font_color", Color("3b2a1e"))
-		label.position = icon.position + Vector2(0, 142)
-		label.size.x = 144
+		label.position = icon.position + Vector2(0, 110)
+		label.size.x = 112
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		gallery.add_child(label)
 	await capture("badges-all.png")

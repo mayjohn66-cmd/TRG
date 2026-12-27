@@ -206,7 +206,7 @@ func refresh() -> void:
 	for child: Node in _grid.get_children():
 		child.queue_free()
 		_grid.remove_child(child)
-	for def: Dictionary in AchievementCatalog.DEFS:
+	for def: Dictionary in AchievementCatalog.open_defs():
 		if AchievementCatalog.in_filter(def["id"], filter):
 			_grid.add_child(build_card(def["id"]))
 

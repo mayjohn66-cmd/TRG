@@ -154,8 +154,9 @@ static func has_achievement(id: Variant) -> bool:
 	return achievements().has(str(id))
 
 
+## 달성한 수 (지금 버전에 열린 것만 센다).
 static func achievement_count() -> int:
-	return achievements().size()
+	return achievements().filter(func(id: Variant) -> bool: return AchievementCatalog.is_open_id(id)).size()
 
 
 ## 도전과제를 달성 처리한다: 처음이면 기록하고 true. save=false면 저장은 부른 쪽이 한다.
@@ -224,7 +225,25 @@ static func mark_law_board(key: String, save_now: bool = true) -> bool:
 	return true
 
 
-## 30비트 달성 마스크 (AchievementCatalog 순서).
+## 수인 마을 광장에서 만난 사람 (1.5.0, ACH_38).
+static func plaza_hosts() -> Array:
+	return (data().get("plaza_hosts", []) as Array).duplicate()
+
+
+static func mark_plaza_host(host: Variant, save_now: bool = true) -> bool:
+	var id: String = str(host)
+	if not BeastForest.HOSTS.has(StringName(id)) or plaza_hosts().has(id):
+		return false
+	var list: Array = plaza_hosts()
+	list.append(id)
+	list.sort()
+	_data["plaza_hosts"] = list
+	if save_now:
+		save()
+	return true
+
+
+## 달성 마스크 (AchievementCatalog 순서: 0~29 = 1.4.0 30종, 30~39 = 1.5.0 10종).
 static func achievements_mask() -> int:
 	var mask: int = 0
 	for id: Variant in achievements():
@@ -262,6 +281,10 @@ static func apply_retroactive() -> bool:
 		wanted.append("ACH_14")
 	if has_law("LAW_05"):
 		wanted.append("ACH_15")
+	if has_law("LAW_12"):
+		wanted.append("ACH_33")
+	if has_law("LAW_13"):
+		wanted.append("ACH_34")
 	if law_count() >= LawRegistry.open_ids().size():
 		wanted.append("ACH_16")
 	var changed: bool = false
@@ -274,6 +297,10 @@ static func apply_retroactive() -> bool:
 # 비트: 0~29 달성 마스크 · 30~34 사출(0~30) · 35~39 방어(0~20) · 40~43 풀 파워(0~10) · 44~48 보드 일주 = 49비트 -> base32 10글자(50비트).
 const ACH_ALPHABET: String = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"  # Crockford base32 (I·L·O·U 없음)
 const ACH_CHARS: int = 10
+# 1.5.0 확장 (HANDOFF-101 M5): ACH_31~40을 하나라도 달성했으면 꼬리 끝에 base32 2글자(10비트 = 달성 마스크 30~39)를 더 붙인다.
+# 그때는 셋째 바이트를 00이어도 항상 넣는다: 하이픈이 빠진 코드도 길이(18)만으로 예전 코드(4·6·14·16)와 구별된다. 하나도 없으면 1.4.0 코드 그대로다.
+const ACH_BASE_COUNT: int = 30
+const ACH_EXTRA_CHARS: int = 2
 
 
 static func achievement_bits() -> int:
@@ -285,17 +312,22 @@ static func achievement_bits() -> int:
 	return bits
 
 
-static func encode_achievement_bits(bits: int) -> String:
+## ACH_31~40 달성 비트 (10비트).
+static func achievement_extra_bits() -> int:
+	return (achievements_mask() >> ACH_BASE_COUNT) & 0x3FF
+
+
+static func encode_achievement_bits(bits: int, chars: int = ACH_CHARS) -> String:
 	var text: String = ""
-	for i: int in ACH_CHARS:
+	for i: int in chars:
 		text = ACH_ALPHABET[(bits >> (5 * i)) & 31] + text
 	return text
 
 
 ## 꼬리 글자를 비트로 (잘못되면 -1).
-static func decode_achievement_bits(text: String) -> int:
+static func decode_achievement_bits(text: String, chars: int = ACH_CHARS) -> int:
 	var raw: String = text.strip_edges().to_upper()
-	if raw.length() != ACH_CHARS:
+	if raw.length() != chars:
 		return -1
 	var bits: int = 0
 	for ch: String in raw:
@@ -307,10 +339,12 @@ static func decode_achievement_bits(text: String) -> int:
 
 
 ## 비트를 기록 사전 조각으로 ({"achievements", "ach_counts", "toured_boards"}). 목표치를 넘는 값은 목표치로.
-static func achievement_fields(bits: int) -> Dictionary:
+## extra = ACH_31~40 비트 (구형 코드는 0 = 미달성).
+static func achievement_fields(bits: int, extra: int = 0) -> Dictionary:
 	var list: Array = []
-	for index: int in AchievementCatalog.count():
-		if bits & (1 << index):
+	var mask: int = (bits & 0x3FFFFFFF) | (extra << ACH_BASE_COUNT)
+	for index: int in AchievementCatalog.DEFS.size():
+		if mask & (1 << index):
 			list.append(str(AchievementCatalog.DEFS[index]["id"]))
 	var counts: Dictionary = {}
 	var raw: Dictionary = {AchievementCatalog.KILLS: (bits >> 30) & 31, AchievementCatalog.DEFENSES: (bits >> 35) & 31, AchievementCatalog.FULL_POWER: (bits >> 40) & 15}
@@ -353,10 +387,13 @@ static func short_code() -> String:
 	var laws: int = laws_mask()
 	var code: String = "%s-%02X%02X" % [str(get_value("player_tag", "")), laws & 0xFF, buldak_mask() | (((laws >> 8) & 7) << 5)]
 	var extra: int = (1 if buldak_cleared(BotTemper.LAVA) else 0) | ((laws >> 11) << 1)
-	code += "%02X" % extra if extra != 0 else ""
+	var ach_extra: int = achievement_extra_bits()
+	code += "%02X" % extra if extra != 0 or ach_extra != 0 else ""
 	# 1.4.0 도전과제: 업적·카운터가 하나라도 있으면 "-" + base32 10글자 (없으면 예전 코드 그대로, HANDOFF-073 Q3)
 	var bits: int = achievement_bits()
-	return code + ("-" + encode_achievement_bits(bits) if bits != 0 else "")
+	if bits == 0 and ach_extra == 0:
+		return code
+	return code + "-" + encode_achievement_bits(bits) + (encode_achievement_bits(ach_extra, ACH_EXTRA_CHARS) if ach_extra != 0 else "")
 
 
 ## 짧은 코드를 읽는다: "4BGC-A51F" 또는 "닉네임#4BGC-A51F" (대소문자·앞뒤 공백 무시). 잘못되면 빈 사전.
@@ -367,7 +404,7 @@ static func parse_short(text: String) -> Dictionary:
 	if hash_at >= 0:
 		nickname = raw.substr(0, hash_at).strip_edges()
 		raw = raw.substr(hash_at + 1)
-	var regex := RegEx.create_from_string("^([A-Za-z0-9]{4})-([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})?(?:-([0-9A-Za-z]{10}))?$")
+	var regex := RegEx.create_from_string("^([A-Za-z0-9]{4})-([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})?(?:-([0-9A-Za-z]{10})([0-9A-Za-z]{2})?)?$")
 	var found: RegExMatch = regex.search(raw.strip_edges())
 	if found == null:
 		return {}
@@ -387,9 +424,16 @@ static func parse_short(text: String) -> Dictionary:
 		ach_bits = decode_achievement_bits(found.get_string(5))
 		if ach_bits < 0 or (ach_bits >> 49) != 0:
 			return {}
+	var ach_extra: int = 0
+	if found.get_string(6) != "":
+		ach_extra = decode_achievement_bits(found.get_string(6), ACH_EXTRA_CHARS)
+		if ach_extra < 0:
+			return {}
 	var parsed: Dictionary = {"player_tag": tag, "laws": laws, "buldak": buldak, "nickname": nickname}
 	if ach_bits != 0:
 		parsed["ach_bits"] = ach_bits  # 1.4.0 도전과제 꼬리가 있을 때만
+	if ach_extra != 0:
+		parsed["ach_extra"] = ach_extra  # 1.5.0 ACH_31~40
 	return parsed
 
 
@@ -414,7 +458,7 @@ static func import_short(text: String, nickname: String = "") -> bool:
 		if int(parsed["buldak"]) & (1 << (level - 1)):
 			buldak[str(level)] = {"clears": 1, "best_round": 0}  # 최단 라운드는 코드에 없다
 	incoming["cleared_buldak"] = buldak
-	incoming.merge(achievement_fields(int(parsed.get("ach_bits", 0))), true)
+	incoming.merge(achievement_fields(int(parsed.get("ach_bits", 0)), int(parsed.get("ach_extra", 0))), true)
 	var merged: Dictionary = merge(_data, incoming)
 	merged["player_tag"] = incoming["player_tag"]
 	if str(incoming["nickname"]) != "":
@@ -442,11 +486,11 @@ static func tidy_short(text: String) -> String:
 	var tail: String = RoomCode.half_width(text.substr(hash_at + 1)).to_upper()
 	var plain: String = RegEx.create_from_string("[^A-Z0-9]").sub(tail, "", true)
 	var record: int = plain.length() - 4
-	if record not in [4, 6, 14, 16]:
+	if record not in [4, 6, 14, 16, 18]:
 		# 아직 다 치지 않았다: 공백만 걷고 겹친 하이픈을 하나로
 		tail = RegEx.create_from_string("[^A-Z0-9-]").sub(tail, "", true)
 		return head + RegEx.create_from_string("-{2,}").sub(tail, "-", true)
-	var body: int = record if record <= 6 else record - 10
+	var body: int = record if record <= 6 else (6 if record == 18 else record - 10)
 	var code: String = "%s-%s" % [plain.substr(0, 4), plain.substr(4, body)]
 	return head + (code if record <= 6 else "%s-%s" % [code, plain.substr(4 + body)])
 
@@ -578,7 +622,7 @@ static func merge(a: Dictionary, b: Dictionary) -> Dictionary:
 			buldak[key] = current
 	result["cleared_buldak"] = buldak
 	# 도전과제: 달성·보드·보드별 법전은 합집합, 카운터는 큰 쪽 (목표치에서 멈춘다)
-	for key: String in ["achievements", "toured_boards", "law_boards"]:
+	for key: String in ["achievements", "toured_boards", "law_boards", "plaza_hosts"]:
 		var union: Array = []
 		for source: Dictionary in [a, b]:
 			var items: Variant = source.get(key, [])
@@ -586,11 +630,19 @@ static func merge(a: Dictionary, b: Dictionary) -> Dictionary:
 				continue
 			for item: Variant in items:
 				var text: String = str(item)
-				var valid: bool = AchievementCatalog.has(text) if key == "achievements" else (AchievementCatalog.tour_boards().has(StringName(text)) if key == "toured_boards" else text != "")
+				var valid: bool = text != ""
+				match key:
+					"achievements":
+						valid = AchievementCatalog.has(text)
+					"toured_boards":
+						valid = AchievementCatalog.tour_boards().has(StringName(text))
+					"plaza_hosts":
+						valid = BeastForest.HOSTS.has(StringName(text))
 				if valid and not union.has(text):
 					union.append(text)
 		union.sort()
-		result[key] = union
+		if key != "plaza_hosts" or not union.is_empty():  # 1.5.0 항목은 있을 때만 (빈 기록은 1.4.x와 똑같다)
+			result[key] = union
 	var counts: Dictionary = {}
 	for source: Dictionary in [a, b]:
 		var values: Variant = source.get("ach_counts", {})

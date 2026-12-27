@@ -3960,7 +3960,7 @@ Lv.6 용암: 시작 판정 도구 무작위 · 함정 비공개 · 초증강 2�
 연성진 완성,Transmutation Circle Complete,錬成陣完成
 공용 법전 「보드연성진」 달성,Achieve the common law 「Board Transmutation Circle」,共通法典「ボード錬成陣」を達成する
 엘리아스 법전왕,Elias Law Master,エリアス法典王
-특수 승리 법전 11종 전체 수집,Collect all 11 special victory laws,特殊勝利法典11種をすべて集める
+특수 승리 법전 %d종 전체 수집,Collect all %d special victory laws,特殊勝利法典%d種をすべて集める
 기계 파괴자,Machine Breaker,マシン破壊者
 펀치 머신 950점+ (기계 과부하) 달성,Score 950+ on the punch machine (overload),パンチマシンで950点以上(マシン過負荷)を出す
 인간 스톱워치,Human Stopwatch,人間ストップウォッチ
@@ -4483,3 +4483,21 @@ OMR 밀려 쓰기,Shifted Answer Sheet,マークシートずれ書き
 역주행 라운드!,Wrong-Way Round!,逆走ラウンド！
 트릭! 다음 차례의 판정 도구가 [%s](으)로 바뀝니다,Trick! Next turn's judgment tool will be [%s],トリック！次のターンの判定道具が[%s]に変わります
 상대를 약하게 해도 공격이 아닌 [b][너프 발동][/b] 카드는 막을 수 없어요 (트릭은 예외),"[b][Nerf][/b] cards weaken rivals but aren't attacks, so they can't be blocked (except Trick)",相手を弱めても攻撃ではない[b][デバフ発動][/b]カードは防げません（トリックは例外）
+수인 숲 첫 걸음,First Steps in Beast Forest,けものの森の第一歩
+「수인 숲」 보드판에서 1위로 승리,Win in 1st place on the Beast Forest board,「けものの森」ボードで1位になって勝利する
+잔칫상 막타 장인,Feast Finisher,宴のラストヒット職人
+수인 숲 전용 법전 「수인 마을 대잔치」 달성,Achieve the Beast Forest law 「Beast Village Feast」,けものの森専用の法典「けもの村のごちそう祭り」を達成する
+공용 법전 「완벽한 균형」 달성,Achieve the common law 「Perfectly Balanced」,共通法典「完璧な均衡」を達成する
+공용 법전 「배로 갚아준다!」 달성,Achieve the common law 「Double Back!」,共通法典「倍返しだ！」を達成する
+찍기 신공,Master Guesser,当てずっぽうの達人
+육각 연필로 주관식 적중 (10칸+한번더),Land the Essay Hit on the Hexagon Pencil (10 + Extra Roll),六角えんぴつで記述式的中（10マス+もう1回）を出す
+전설의 월척,Legendary Catch,伝説の大物
+강태공 낚싯대로 황금 대어 (12칸+한번더) 낚기,Catch the Golden Fish with the Master Angler Rod (12 + Extra Roll),太公望の釣り竿で黄金の大魚（12マス+もう1回）を釣る
+인형뽑기 고수,Claw Machine Pro,クレーンゲーム名人
+인형뽑기 크레인에서 대형 황금 인형 (12칸) 뽑기,Grab the Large Gold Doll (12) from the Claw Machine,クレーンゲームで大きな黄金ぬいぐるみ（12マス）を取る
+수인 마을 인싸,Beast Village Socialite,けもの村の人気者
+수인 마을 광장에서 티그·베니·루포·디아나 모두 만나기,"Meet Tig, Beni, Rupo and Diana at the Village Plaza",村の広場でティグ・ベニー・ルポ・ディアナ全員に会う
+문방구와 캠핑,Stationery and Camping,文房具とキャンプ
+문방구·캠핑 기물의 필살기를 누적 5회 발동,Use Stationery or Camping piece skills 5 times in total,文房具・キャンプの駒の必殺技を累計5回使う
+역주행 무법자,Wrong-Way Outlaw,逆走の無法者
+역주행 라운드에 뒤로 달리며 적 말 처치,Take out an enemy piece while running backward in a Wrong-Way Round,逆走ラウンドで後ろに走りながら敵の駒を倒す

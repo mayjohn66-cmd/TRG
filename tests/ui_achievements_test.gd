@@ -1,7 +1,7 @@
 # File: res://tests/ui_achievements_test.gd
 # Class: (SceneTree 스크립트, class_name 없음)
 # Role: 1.4.0 스팀식 도전과제 UI (HANDOFF-073) - PC(1366×768)·모바일(844×390) × 한·영·일:
-#       허브 [★ 도전과제 N/30] 버튼이 위쪽 줄 다른 버튼과 겹치지 않고 화면 안에 있다 · 오버레이 헤더/필터 6종/2열 카드/[기록 백업/복구]가 화면 안 ·
+#       허브 [★ 도전과제 N/전체] 버튼이 위쪽 줄 다른 버튼과 겹치지 않고 화면 안에 있다 · 오버레이 헤더/필터 6종/2열 카드/[기록 백업/복구]가 화면 안 ·
 #       토스트 FIFO(한 번에 하나) · 인게임 상단 중앙 · 허브/결과 우하단 · 입력 비차단 · 1.3.x(게이트 닫힘)에는 버튼이 없다.
 extends SceneTree
 
@@ -37,6 +37,14 @@ func run() -> void:
 	GameSession.nickname = "에르핀"
 	# 1.3.x: 게이트가 닫혀 있으면 허브에 버튼이 없다
 	ReleaseGate.preview = false
+	if not ReleaseGate.is_open("1.5.0"):
+		# 1.5.0이 닫혀 있으면 오버레이는 1.4.0 30종 그대로다
+		var before := AchievementOverlay.open(root)
+		await process_frame
+		expect((before.find_child("Cards", true, false) as GridContainer).get_child_count() == 30, "1.5.0 잠금: 카드 30장")
+		expect((before.find_child("RateText", true, false) as Label).text == "1 / 30 (3%)", "1.5.0 잠금: 달성률은 30종 기준")
+		before.queue_free()
+		await process_frame
 	if not ReleaseGate.is_open("1.4.0"):
 		var closed: StartMenu = (load("res://scenes/start_menu.tscn") as PackedScene).instantiate()
 		closed.change_scene_enabled = false
@@ -76,7 +84,7 @@ func _check_hub(dimensions: Vector2i, language: String) -> void:
 	var button: Button = menu.find_child("HubAchievements", true, false) as Button
 	expect(button != null, "허브 도전과제 버튼 " + tag)
 	if button != null:
-		expect(button.text.contains("1/30"), "버튼에 N/30: %s (%s)" % [button.text, tag])
+		expect(button.text.contains("1/40"), "버튼에 N/40: %s (%s)" % [button.text, tag])
 		var rect: Rect2 = button.get_global_rect()
 		expect(_inside(rect, view) and rect.position.y < 80.0, "버튼은 위쪽 줄 화면 안 %s %s" % [rect, tag])
 		for other: String in ["HubUpdates", "HubRules", "HubSettings"]:
@@ -94,14 +102,29 @@ func _check_hub(dimensions: Vector2i, language: String) -> void:
 		var labels: Array[String] = []
 		for child: Node in filters.get_children():
 			labels.append((child as Button).text)
-		expect(labels[0].contains("30") and labels[1].contains("6") and labels[2].contains("4") and labels[4].contains("8"), "필터 개수: %s" % str(labels))
+		expect(labels[0].contains("40") and labels[1].contains("7") and labels[2].contains("4") and labels[3].contains("9") and labels[4].contains("11"), "필터 개수: %s" % str(labels))
 	var grid: GridContainer = overlay.find_child("Cards", true, false) as GridContainer
-	expect(grid != null and grid.columns == 2 and grid.get_child_count() == 30, "2열 카드 30장 " + tag)
+	expect(grid != null and grid.columns == 2 and grid.get_child_count() == 40, "2열 카드 40장 " + tag)
 	expect(overlay.find_child("Backup", true, false) != null and (overlay.find_child("Backup", true, false) as Control).visible, "[기록 백업/복구] 버튼 " + tag)
-	expect((overlay.find_child("RateText", true, false) as Label).text == "1 / 30 (3%)", "달성률 " + tag)
+	expect((overlay.find_child("RateText", true, false) as Label).text == "1 / 40 (3%)", "달성률 " + tag)
 	overlay.set_filter(&"grind")
 	await process_frame
-	expect(grid.get_child_count() == 6, "누적·히든 필터 6장 " + tag)
+	expect(grid.get_child_count() == 9, "누적·히든 필터 9장 " + tag)
+	# 1.5.0 10종: 배지가 있고, 이름·조건이 카드 안에서 잘리지 않는다 (히든은 공용 자물쇠)
+	overlay.set_filter(&"all")
+	await process_frame
+	for index: int in range(31, 41):
+		var id := StringName("ACH_%02d" % index)
+		var card: Control = grid.get_node_or_null("Card_%s" % id) as Control
+		expect(card != null, "%s 카드 %s" % [id, tag])
+		if card == null:
+			continue
+		var badge: AchievementArt.Badge = card.find_child("Icon", true, false) as AchievementArt.Badge
+		expect(badge != null and badge.asset_path.ends_with("ACH_HIDDEN_LOCK.png" if id == &"ACH_40" else "%s.png" % id), "%s 배지 %s" % [id, tag])
+		for part: String in ["Name", "Desc"]:
+			var label: Label = card.find_child(part, true, false) as Label
+			var width: float = label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
+			expect(width <= label.size.x + 0.5, "%s %s 글이 잘리지 않는다 (%.0f > %.0f) %s: %s" % [id, part, width, label.size.x, tag, label.text])
 	overlay.close()
 	menu.queue_free()
 	await process_frame

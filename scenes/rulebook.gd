@@ -2460,7 +2460,7 @@ func _ch_start() -> Dictionary:
 		{"title": "말마다 능력", "art": &"pawn_ability", "tone": Color("f08aa8"), "chips": ["증강", "필살기 1회"],
 			"summary": "증강으로 기본 말을 [b]체스·장기·쇼기·바둑·모노폴리…[/b] 말로 진화시켜요. 말마다 늘 켜진 능력(패시브)과 한 판에 한 번 쓰는 필살기가 있어요.",
 			"points": ["필살기는 내 차례 시작에, 굴리기 전에 써요", "같은 기물은 두 번 받을 수 없어요", "보드 위 말에 마우스를 올리면 능력이 보여요", "자세한 건 [b]도감 → 말[/b]"]},
-		{"title": "굴리는 도구", "art": &"tool_swap", "tone": Color("5fc1e8"), "chips": ["%d종" % (AugmentRegistry.SWAPPABLE_TOOLS.size() + 1)],
+		{"title": "굴리는 도구", "art": &"tool_swap", "tone": Color("5fc1e8"), "chips": ["%d종" % (AugmentRegistry.SWAPPABLE_TOOLS.filter(func(id: StringName) -> bool: return ReleaseGate.tool_open(id)).size() + 1)],
 			"summary": "기본 주사위로 시작해 증강으로 [b]윷·룰렛·홀덤·슬롯·다트…[/b]로 바꿔요. 도구마다 칸 수와 족보가 달라요.",
 			"points": ["0칸이 나오는 도구는 대부분 그대로 턴이 끝나요 (윷 낙·타로 광대 등)", "[b]한 번 더![/b]는 먼저 다 굴려 칸 칩으로 쌓은 뒤 나온 순서대로 움직여요 (보너스 굴림이 실패해도 쌓은 칩은 지켜요)", "게임 중 오른쪽 카드에 지금 도구의 규칙표가 나와요", "카드·타로처럼 직접 골라 뒤집는 도구도 있어요", "자세한 건 [b]도감 → 도구[/b]"]},
 		{"title": "카드와 법전", "art": &"card_law", "tone": Color("f0c14e"), "chips": ["생떼 카드", "특수 승리"],
@@ -2997,7 +2997,7 @@ static func _law_judgement(law: VictoryLaw) -> String:
 ## 초증강: 하이리스크 하이리턴. 판을 한 번에 뒤집을 수 있지만 내게도 화살이 돌아올 수 있는 증강들.
 func _ch_super() -> Dictionary:
 	var entries: Array = [
-		{"title": "하이리스크 하이리턴", "art": &"super", "tone": Color("ffd43b"), "chips": ["초증강", "%d종" % SuperAugments.ALL_IDS.size()],
+		{"title": "하이리스크 하이리턴", "art": &"super", "tone": Color("ffd43b"), "chips": ["초증강", "%d종" % SuperAugments.ALL_IDS.filter(func(id: StringName) -> bool: return ReleaseGate.is_open(str(ReleaseGate.AUGMENT_SINCE.get(id, "")))).size()],
 			"summary": "초증강은 [b]판을 한 번에 뒤집는[/b] 증강이에요. 크게 얻는 대신 [b]내 말도 다칠 수 있어요[/b].",
 			"rows": [["한 방", "판 뒤집기 · 저격수의 표적"], ["도박", "주사위 도박사 · 악마의 계약"], ["강탈", "도적단 대습격 · 빵집 털이 · 공산주의 재분배"], ["난장판", "폭주 기관차 · 강제 캐슬링 · 광란의 지뢰밭 · 강제 연대책임"], ["질주", "아우토반 니트로: 선두 말이 코너까지 직진, 길을 막은 칸은 전부 장외 사출"], ["지속/상태", "평화주의자 · 날조와 선동 · 눈먼 자의 도시 · 사출 목걸이"]],
 			"points": ["폭주 기관차는 내 말도 가리지 않아요", "강제 연대책임은 선두와 꼴찌 말의 운명을 묶어요", "조건이 안 맞는 초증강은 드래프트에 나오지 않아요"],

@@ -179,3 +179,7 @@ v2의 AI 재해석 심볼에는 원본에 없는 윗부분 곡선과 달라진 �
 ## 1.5 특수 승리·카드·초증강 그림 (2026-12-26)
 
 `assets/cards/ACT_29.png`·`ACT_30.png`·`ACT_34.png`, `content_trickcal/illustrations/laws/LAW_12.png`·`LAW_13.png`, `content_trickcal/illustrations/augments/SUPER_22.png`·`SUPER_23.png`, `assets/fx/balance_v150/`, `assets/fx/double_back_v150/`는 `tools/art/v150_m4/build.js`가 직접 그린 벡터(SVG)를 구운 프로젝트 자체 그림입니다. 외부 그림이나 AI 생성 그림은 쓰지 않았습니다.
+
+## 1.5 도전과제 배지 10장 (2026-12-27)
+
+`assets/ui/trickcal/achievement_runtime/ACH_31.png`~`ACH_40.png`는 `tools/art/v150_m5/build.js`가 직접 그린 벡터(SVG)를 150px로 구운 프로젝트 자체 그림입니다. 바깥 프레임은 1.4의 공유 프레임을 그대로 씁니다. 외부 그림이나 AI 생성 그림은 쓰지 않았습니다.
